@@ -22,12 +22,24 @@ from app.middleware.auth import get_optional_player
 from app.services.pod_data import fetch_pod_matches, season_match_filter, season_scope_dep
 from app.services.season_stats import replay_elo
 from app.services.seasons import SeasonScope
+from app.schemas.pod_dynamics import (
+    CalendarResponse,
+    ColorStatsResponse,
+    DeckStatsResponse,
+    EliminationStatsResponse,
+    EloHistoryResponse,
+    GamesTogetherResponse,
+    InsightsResponse,
+    MatchupsResponse,
+    PlayerTrendsResponse,
+    PodDynamicsOverview,
+)
 from beanie import PydanticObjectId
 
 router = APIRouter()
 
 
-@router.get("/elo-history")
+@router.get("/elo-history", response_model=EloHistoryResponse)
 async def get_elo_history(
     player_id: Optional[str] = Query(None, description="Player ID (defaults to current player)"),
     current_player: Optional[Player] = Depends(get_optional_player),
@@ -103,7 +115,7 @@ async def get_elo_history(
     }
 
 
-@router.get("/player-trends")
+@router.get("/player-trends", response_model=PlayerTrendsResponse, response_model_exclude_unset=True)
 async def get_player_trends(
     player_id: Optional[str] = Query(None, description="Player ID (defaults to current player)"),
     current_player: Optional[Player] = Depends(get_optional_player),
@@ -306,7 +318,7 @@ async def get_player_trends(
     }
 
 
-@router.get("/overview")
+@router.get("/overview", response_model=PodDynamicsOverview)
 async def get_pod_dynamics_overview(
     current_player: Optional[Player] = Depends(get_optional_player),
     scope: SeasonScope = Depends(season_scope_dep),
@@ -364,7 +376,7 @@ async def get_pod_dynamics_overview(
     }
 
 
-@router.get("/matchups")
+@router.get("/matchups", response_model=MatchupsResponse)
 async def get_head_to_head_matchups(
     current_player: Optional[Player] = Depends(get_optional_player),
     scope: SeasonScope = Depends(season_scope_dep),
@@ -442,7 +454,7 @@ async def get_head_to_head_matchups(
     }
 
 
-@router.get("/games-together")
+@router.get("/games-together", response_model=GamesTogetherResponse)
 async def get_games_together_stats(
     player_id: Optional[str] = Query(None, description="Player ID (defaults to current player)"),
     current_player: Optional[Player] = Depends(get_optional_player),
@@ -547,7 +559,7 @@ async def get_games_together_stats(
     }
 
 
-@router.get("/deck-stats")
+@router.get("/deck-stats", response_model=DeckStatsResponse)
 async def get_deck_stats(
     current_player: Optional[Player] = Depends(get_optional_player),
     scope: SeasonScope = Depends(season_scope_dep),
@@ -674,7 +686,7 @@ async def get_deck_stats(
     }
 
 
-@router.get("/color-stats")
+@router.get("/color-stats", response_model=ColorStatsResponse)
 async def get_color_stats(
     current_player: Optional[Player] = Depends(get_optional_player),
     scope: SeasonScope = Depends(season_scope_dep),
@@ -779,7 +791,7 @@ async def get_color_stats(
     }
 
 
-@router.get("/insights")
+@router.get("/insights", response_model=InsightsResponse, response_model_exclude_unset=True)
 async def get_auto_insights(
     current_player: Optional[Player] = Depends(get_optional_player),
     scope: SeasonScope = Depends(season_scope_dep),
@@ -984,7 +996,7 @@ async def get_auto_insights(
     }
 
 
-@router.get("/calendar")
+@router.get("/calendar", response_model=CalendarResponse, response_model_exclude_unset=True)
 async def get_play_frequency_calendar(
     current_player: Optional[Player] = Depends(get_optional_player)
 ) -> Dict[str, Any]:
@@ -1073,7 +1085,7 @@ async def get_play_frequency_calendar(
     }
 
 
-@router.get("/elimination-stats")
+@router.get("/elimination-stats", response_model=EliminationStatsResponse)
 async def get_elimination_stats(
     current_player: Optional[Player] = Depends(get_optional_player),
     scope: SeasonScope = Depends(season_scope_dep),
