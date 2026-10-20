@@ -66,3 +66,15 @@ async def get_optional_player(
 
     player = await Player.get(player_id)
     return player
+
+
+async def get_superuser(
+    current_player: Player = Depends(get_current_player)
+) -> Player:
+    """Require the authenticated player to be a superuser"""
+    if not current_player.is_superuser:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Superuser access required",
+        )
+    return current_player

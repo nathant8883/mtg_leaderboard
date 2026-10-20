@@ -2,12 +2,13 @@ import logging
 from fastapi import APIRouter, HTTPException, status, Depends, Query
 from beanie import PydanticObjectId
 from typing import Dict, Any, Optional, List
+from pydantic import BaseModel
 
 from app.models.player import Player, Deck
 from app.models.match import Match
 from app.models.pod import Pod
 from app.models.event import Event
-from app.middleware.auth import get_current_player, get_optional_player
+from app.middleware.auth import get_current_player, get_optional_player, get_superuser
 from app.routers.leaderboard import build_player_leaderboard, load_pod_stats_data
 from app.services.pod_data import season_scope_dep
 from app.services.season_awards import badges_by_deck
@@ -17,6 +18,12 @@ logger = logging.getLogger(__name__)
 
 
 router = APIRouter()
+
+
+class CreatePlayerRequest(BaseModel):
+    """Request body for creating a player (admin only)"""
+    name: str
+    avatar: Optional[str] = None
 
 
 @router.get("/")
@@ -308,8 +315,12 @@ async def get_player_event_placements(
 
 
 @router.post("/", status_code=status.HTTP_201_CREATED)
-async def create_player(player: Player):
-    """Create a new player"""
+async def create_player(
+    request: CreatePlayerRequest,
+    _: Player = Depends(get_superuser),
+):
+    """Create a new player (superuser only)"""
+    player = Player(name=request.name, avatar=request.avatar)
     await player.insert()
     return {
         "id": str(player.id),
@@ -372,8 +383,11 @@ async def update_player(
 
 
 @router.delete("/{player_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_player(player_id: PydanticObjectId):
-    """Delete a player"""
+async def delete_player(
+    player_id: PydanticObjectId,
+    _: Player = Depends(get_superuser),
+):
+    """Delete a player (superuser only)"""
     player = await Player.get(player_id)
     if not player:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Player not found")

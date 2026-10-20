@@ -1336,7 +1336,7 @@ export const eventApi = {
     podIndex: number,
     state: { elapsed_seconds: number; player_states: Record<string, { player_id: string; life: number; eliminated: boolean; eliminated_by_player_id?: string; elimination_type?: string }> },
   ): Promise<void> => {
-    await axios.put(`/api/events/${eventId}/rounds/${round}/pods/${podIndex}/game-state`, state);
+    await api.put(`/events/${eventId}/rounds/${round}/pods/${podIndex}/game-state`, state);
   },
 
   searchSets: async (query: string): Promise<DraftSet[]> => {

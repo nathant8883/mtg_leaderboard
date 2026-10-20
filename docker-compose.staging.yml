@@ -1,0 +1,86 @@
+# Staging stack at https://mtg-staging.turner-labs.net (LAN-only).
+#
+#   docker compose -f docker-compose.staging.yml up -d --build
+#
+# Fully separate from prod: own project name, containers, network and Mongo
+# volume. Unlike prod, the backend code is baked into the image (no bind
+# mount), so staging runs exactly what was built.
+# Needs backend/.env.staging.local with a JWT_SECRET_KEY distinct from prod.
+name: mtg-staging
+
+services:
+  mongodb:
+    image: mongo:4.4
+    container_name: mtg-staging-mongodb
+    ports:
+      - "127.0.0.1:27019:27017"
+    volumes:
+      - mongodb_data:/data/db
+    environment:
+      - MONGO_INITDB_DATABASE=mtg_leaderboard
+    networks:
+      - mtg-staging-network
+    healthcheck:
+      test: ["CMD", "mongo", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: mtg-staging-backend
+    env_file:
+      - ./backend/.env
+      - ./backend/.env.staging.local
+    environment:
+      - MONGODB_URL=mongodb://mtg-staging-mongodb:27017
+      - DATABASE_NAME=mtg_leaderboard
+      - CORS_ORIGINS=["https://mtg-staging.turner-labs.net"]
+      - environment=development
+      - FRONTEND_URL=https://mtg-staging.turner-labs.net
+      - GOOGLE_REDIRECT_URI=https://mtg-staging.turner-labs.net/api/auth/google/callback
+      - LOGFIRE_TOKEN=
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    networks:
+      - mtg-staging-network
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_ENVIRONMENT: development
+    container_name: mtg-staging-frontend
+    environment:
+      - BACKEND_HOST=mtg-staging-backend
+    depends_on:
+      - backend
+    networks:
+      - mtg-staging-network
+      - homeserver
+    restart: unless-stopped
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=homeserver"
+      - "traefik.http.routers.mtg-staging-secure.rule=Host(`mtg-staging.turner-labs.net`)"
+      - "traefik.http.routers.mtg-staging-secure.entrypoints=https"
+      - "traefik.http.routers.mtg-staging-secure.tls=true"
+      - "traefik.http.routers.mtg-staging-secure.tls.certresolver=cloudflare"
+      - "traefik.http.routers.mtg-staging-secure.middlewares=secured@file"
+      - "traefik.http.routers.mtg-staging-secure.service=mtg-staging"
+      - "traefik.http.services.mtg-staging.loadbalancer.server.port=80"
+
+networks:
+  mtg-staging-network:
+    driver: bridge
+  homeserver:
+    external: true
+
+volumes:
+  mongodb_data:

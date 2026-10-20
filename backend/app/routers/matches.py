@@ -7,7 +7,7 @@ from typing import Optional
 from app.models.match import Match, MatchPlayer
 from app.models.player import Player, Deck
 from app.models.pod import Pod
-from app.middleware.auth import get_optional_player
+from app.middleware.auth import get_current_player, get_optional_player
 from app.services.elo_service import process_match_elo, recalculate_pod_elo
 from app.services.season_awards import mark_season_stale
 
@@ -246,8 +246,27 @@ async def create_match(
     return serialize_match(match)
 
 
+async def require_match_admin(match: Match, current_player: Player) -> None:
+    """Only superusers or admins of the match's pod may edit or delete it"""
+    if current_player.is_superuser:
+        return
+    if match.pod_id:
+        pod = await Pod.get(PydanticObjectId(match.pod_id))
+        player_id = str(current_player.id)
+        if pod and (pod.creator_id == player_id or player_id in pod.admin_ids):
+            return
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="Only pod admins can modify this match",
+    )
+
+
 @router.put("/{match_id}")
-async def update_match(match_id: PydanticObjectId, request: UpdateMatchRequest):
+async def update_match(
+    match_id: PydanticObjectId,
+    request: UpdateMatchRequest,
+    current_player: Player = Depends(get_current_player),
+):
     """
     Update an existing match.
 
@@ -256,6 +275,7 @@ async def update_match(match_id: PydanticObjectId, request: UpdateMatchRequest):
     match = await Match.get(match_id)
     if not match:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Match not found")
+    await require_match_admin(match, current_player)
 
     # Captured before edits so moving a match between seasons refreshes both
     original_match_date = match.match_date
@@ -376,11 +396,15 @@ async def update_match(match_id: PydanticObjectId, request: UpdateMatchRequest):
 
 
 @router.delete("/{match_id}", status_code=status.HTTP_204_NO_CONTENT)
-async def delete_match(match_id: PydanticObjectId):
+async def delete_match(
+    match_id: PydanticObjectId,
+    current_player: Player = Depends(get_current_player),
+):
     """Delete a match"""
     match = await Match.get(match_id)
     if not match:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Match not found")
+    await require_match_admin(match, current_player)
 
     # Store pod_id before deleting
     pod_id = match.pod_id

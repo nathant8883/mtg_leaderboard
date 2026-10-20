@@ -1067,8 +1067,32 @@ async def update_game_state(
     round_num: int,
     pod_index: int,
     request: UpdateGameStateRequest,
+    current_player: Player = Depends(get_current_player),
 ):
-    """Update live game state for a pod (NO AUTH — called by match host's phone)"""
+    """Update live game state for a pod (called by match host's phone)"""
+    event = await Event.get(event_id)
+    if not event:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event not found")
+
+    target_pod = next(
+        (pa for r in event.rounds if r.round_number == round_num
+         for pa in r.pods if pa.pod_index == pod_index),
+        None,
+    )
+    if target_pod is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pod not found in this round")
+
+    player_id_str = str(current_player.id)
+    if (
+        player_id_str not in target_pod.player_ids
+        and event.creator_id != player_id_str
+        and not current_player.is_superuser
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You must be in this pod to update its game state",
+        )
+
     player_states = {}
     for pid, state in request.player_states.items():
         player_states[pid] = {
