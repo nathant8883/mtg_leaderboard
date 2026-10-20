@@ -1,0 +1,18 @@
+{
+  "name": "@podpal/tokens",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Pod Pal design tokens shared by the web and mobile apps",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "~5.9.3"
+  }
+}

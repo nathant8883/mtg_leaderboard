@@ -3,12 +3,14 @@
   "private": true,
   "workspaces": [
     "apps/web",
+    "apps/mobile",
     "packages/*"
   ],
   "scripts": {
     "dev:web": "npm run dev -w @podpal/web",
     "build:web": "npm run build -w @podpal/web",
     "test": "npm test --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present"
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "dev:mobile": "npm run start -w @podpal/mobile"
   }
 }
