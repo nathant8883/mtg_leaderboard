@@ -1,0 +1,152 @@
+import {
+  authAppleNativeLogin,
+  authDeleteMe,
+  authDevLogin,
+  authGetMe,
+  authLogout,
+  type LoginResponse,
+  type MeResponse,
+} from '@podpal/api-client';
+import * as AppleAuthentication from 'expo-apple-authentication';
+import Storage from 'expo-sqlite/kv-store';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+
+import { queryClient } from '@/lib/api';
+import { clearTokens, getRefreshToken, loadSession, onSignedOut, saveTokens } from '@/lib/auth/session';
+import { PLATFORM } from '@/lib/config';
+
+// Last known profile, so the app opens signed in while offline
+const PLAYER_CACHE_KEY = 'auth.player';
+
+type AuthStatus = 'loading' | 'signedOut' | 'signedIn';
+
+interface AuthContextValue {
+  status: AuthStatus;
+  player: MeResponse | null;
+  signInWithApple: () => Promise<void>;
+  signInDev: () => Promise<void>;
+  signOut: () => Promise<void>;
+  deleteAccount: () => Promise<void>;
+  refreshPlayer: () => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [status, setStatus] = useState<AuthStatus>('loading');
+  const [player, setPlayer] = useState<MeResponse | null>(null);
+
+  const resetLocal = useCallback(async () => {
+    await clearTokens();
+    await Storage.removeItemAsync(PLAYER_CACHE_KEY);
+    queryClient.clear();
+    setPlayer(null);
+    setStatus('signedOut');
+  }, []);
+
+  const loadPlayer = useCallback(async (): Promise<boolean> => {
+    const { data, response } = await authGetMe();
+    if (data) {
+      setPlayer(data);
+      await Storage.setItemAsync(PLAYER_CACHE_KEY, JSON.stringify(data));
+      return true;
+    }
+    return response?.status !== 401;
+  }, []);
+
+  const completeLogin = useCallback(
+    async (login: LoginResponse) => {
+      await saveTokens({ access_token: login.access_token, refresh_token: login.refresh_token });
+      if (await loadPlayer()) {
+        setStatus('signedIn');
+      }
+    },
+    [loadPlayer],
+  );
+
+  useEffect(() => {
+    (async () => {
+      if (!(await loadSession())) {
+        setStatus('signedOut');
+        return;
+      }
+      const cached = await Storage.getItemAsync(PLAYER_CACHE_KEY);
+      if (cached) setPlayer(JSON.parse(cached));
+      try {
+        if (!(await loadPlayer())) {
+          await resetLocal();
+          return;
+        }
+      } catch {
+        // Offline at launch: keep the cached profile and stored tokens
+        if (!cached) {
+          setStatus('signedOut');
+          return;
+        }
+      }
+      setStatus('signedIn');
+    })();
+    return onSignedOut(() => {
+      void resetLocal();
+    });
+  }, [loadPlayer, resetLocal]);
+
+  const signInWithApple = useCallback(async () => {
+    const credential = await AppleAuthentication.signInAsync({
+      requestedScopes: [
+        AppleAuthentication.AppleAuthenticationScope.FULL_NAME,
+        AppleAuthentication.AppleAuthenticationScope.EMAIL,
+      ],
+    });
+    if (!credential.identityToken) throw new Error('Apple did not return an identity token');
+    const name = credential.fullName ? AppleAuthentication.formatFullName(credential.fullName) : undefined;
+    const { data, error } = await authAppleNativeLogin({
+      body: {
+        identity_token: credential.identityToken,
+        client: PLATFORM === 'android' ? 'android' : 'ios',
+        name: name || undefined,
+      },
+    });
+    if (!data) throw new Error(error ? JSON.stringify(error) : 'Sign in failed');
+    await completeLogin(data);
+  }, [completeLogin]);
+
+  const signInDev = useCallback(async () => {
+    const { data } = await authDevLogin();
+    if (!data) throw new Error('Dev login failed');
+    await completeLogin(data);
+  }, [completeLogin]);
+
+  const signOut = useCallback(async () => {
+    const refreshToken = await getRefreshToken();
+    try {
+      await authLogout({ body: { refresh_token: refreshToken } });
+    } catch {
+      // Offline: the server-side session expires on its own
+    }
+    await resetLocal();
+  }, [resetLocal]);
+
+  const deleteAccount = useCallback(async () => {
+    const { response } = await authDeleteMe();
+    if (!response?.ok) throw new Error(`Delete failed: ${response?.status}`);
+    await resetLocal();
+  }, [resetLocal]);
+
+  const refreshPlayer = useCallback(async () => {
+    await loadPlayer();
+  }, [loadPlayer]);
+
+  const value = useMemo(
+    () => ({ status, player, signInWithApple, signInDev, signOut, deleteAccount, refreshPlayer }),
+    [status, player, signInWithApple, signInDev, signOut, deleteAccount, refreshPlayer],
+  );
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function useAuth(): AuthContextValue {
+  const context = useContext(AuthContext);
+  if (!context) throw new Error('useAuth must be used within AuthProvider');
+  return context;
+}
