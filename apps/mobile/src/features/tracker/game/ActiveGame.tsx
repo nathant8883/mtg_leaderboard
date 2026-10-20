@@ -1,0 +1,517 @@
+/**
+ * The live game (port of web's ActiveGame). Every state change goes through
+ * core's gameReducer / diceRollReducer; this component owns only UI state
+ * (menu, commander-damage perspective, dice timers, change deltas).
+ */
+import {
+  diceRollReducer,
+  gameReducer,
+  getCommanderDamage,
+  getKillDisplay,
+  getScoopPhrase,
+  getWinnerPosition,
+  initialDiceRollState,
+  isLethalCommanderDamage,
+  rollDie,
+  type ActiveGameState,
+  type GameAction,
+  type PlayerSlot,
+} from '@podpal/core';
+import { colors, fontSizes, radii, spacing } from '@podpal/tokens';
+import { Clock, Crown, Dices, Menu, Sword, X } from 'lucide-react-native';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { CenterButton } from '@/features/tracker/components/CenterButton';
+import { CloseButton, Overlay, PillButton, Title, trackerColors } from '@/features/tracker/components/primitives';
+import { TableGrid } from '@/features/tracker/components/TableGrid';
+import { SeatCard, type SeatMode } from '@/features/tracker/game/SeatCard';
+import { hapticForTransition, selectionHaptic } from '@/features/tracker/haptics';
+import { formatDuration, isTopRow } from '@/features/tracker/layout';
+
+/** Change badges on the +/- buttons clear this long after the last step */
+const DELTA_CLEAR_MS = 1000;
+/** How often the running clock is written into the saved game */
+const CLOCK_SAVE_EVERY_S = 10;
+
+type Deltas = Record<number, number>;
+
+/** Wall clock for elimination timestamps (only ever called from event handlers) */
+const timestamp = () => Date.now();
+
+function useDeltas() {
+  const [deltas, setDeltas] = useState<Deltas>({});
+  const timers = useRef<Record<number, ReturnType<typeof setTimeout>>>({});
+
+  const add = useCallback((key: number, delta: number) => {
+    setDeltas((prev) => ({ ...prev, [key]: (prev[key] ?? 0) + delta }));
+    clearTimeout(timers.current[key]);
+    timers.current[key] = setTimeout(() => {
+      setDeltas((prev) => {
+        const next = { ...prev };
+        delete next[key];
+        return next;
+      });
+      delete timers.current[key];
+    }, DELTA_CLEAR_MS);
+  }, []);
+
+  const clear = useCallback(() => {
+    Object.values(timers.current).forEach(clearTimeout);
+    timers.current = {};
+    setDeltas({});
+  }, []);
+
+  useEffect(() => {
+    const pending = timers.current;
+    return () => Object.values(pending).forEach(clearTimeout);
+  }, []);
+
+  return { deltas, add, clear };
+}
+
+export function ActiveGame({
+  players,
+  gameState,
+  isQuickPlay,
+  onUpdateGameState,
+  onGameComplete,
+  onExit,
+  onPlayAgain,
+}: {
+  players: PlayerSlot[];
+  gameState: ActiveGameState;
+  isQuickPlay: boolean;
+  onUpdateGameState: (state: ActiveGameState) => void;
+  onGameComplete: (winnerPosition: number, finalState: ActiveGameState) => void;
+  /** Confirmed exit: discard the game */
+  onExit: () => void;
+  /** Quick play: start over after the winner screen */
+  onPlayAgain: () => void;
+}) {
+  const playerCount = players.length;
+  const [seconds, setSeconds] = useState(gameState.elapsedSeconds || 0);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [tracking, setTracking] = useState<number | null>(null);
+  const [shakeKey, setShakeKey] = useState(0);
+  const [showWinnerSelect, setShowWinnerSelect] = useState(false);
+  const [confirmEliminate, setConfirmEliminate] = useState<number | null>(null);
+  const [confirmExit, setConfirmExit] = useState(false);
+  const [quickWinner, setQuickWinner] = useState<PlayerSlot | null>(null);
+  const [selectingFirst, setSelectingFirst] = useState(gameState.firstPlayerPosition === undefined);
+  const [dice, dispatchDice] = useReducer(diceRollReducer, initialDiceRollState);
+  const lifeDeltas = useDeltas();
+  const damageDeltas = useDeltas();
+
+  // Latest game state. Updated synchronously on dispatch so two players
+  // pressing in the same tick both land.
+  const stateRef = useRef(gameState);
+  const secondsRef = useRef(seconds);
+  useEffect(() => {
+    stateRef.current = gameState;
+  }, [gameState]);
+  useEffect(() => {
+    secondsRef.current = seconds;
+  }, [seconds]);
+
+  const dispatchGame = useCallback(
+    (action: GameAction): ActiveGameState => {
+      const current = stateRef.current;
+      const next = gameReducer(current, action);
+      if (next !== current) {
+        stateRef.current = next;
+        onUpdateGameState(next);
+      }
+      return next;
+    },
+    [onUpdateGameState],
+  );
+
+  // Clock: display every second, written into the saved game every few seconds
+  useEffect(() => {
+    const interval = setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => clearInterval(interval);
+  }, []);
+  useEffect(() => {
+    if (seconds > 0 && seconds % CLOCK_SAVE_EVERY_S === 0) {
+      dispatchGame({ type: 'setElapsedSeconds', seconds });
+    }
+  }, [seconds, dispatchGame]);
+
+  // ---- end of game --------------------------------------------------------
+
+  const complete = (winnerPosition: number, state: ActiveGameState) => {
+    const winner = players.find((p) => p.position === winnerPosition);
+    if (isQuickPlay) {
+      if (winner) setQuickWinner(winner);
+      return;
+    }
+    onGameComplete(winnerPosition, gameReducer(state, { type: 'setElapsedSeconds', seconds: secondsRef.current }));
+  };
+
+  /** One player left and every elimination confirmed */
+  const checkCompletion = (state: ActiveGameState) => {
+    const winner = getWinnerPosition(state);
+    if (winner !== null) complete(winner, state);
+  };
+
+  // ---- life and commander damage -----------------------------------------
+
+  const changeLife = (position: number, delta: number, isHold: boolean) => {
+    const prev = stateRef.current;
+    const next = dispatchGame({ type: 'lifeChange', position, delta, now: timestamp() });
+    hapticForTransition(prev, next, isHold);
+    lifeDeltas.add(position, delta);
+    checkCompletion(next);
+  };
+
+  const changeCommanderDamage = (fromPosition: number, delta: number, isHold: boolean) => {
+    if (tracking === null) return;
+    const prev = stateRef.current;
+    const before = getCommanderDamage(prev, tracking, fromPosition);
+    const next = dispatchGame({ type: 'commanderDamageChange', position: tracking, fromPosition, delta, now: timestamp() });
+    const actual = getCommanderDamage(next, tracking, fromPosition) - before;
+    if (actual !== 0) {
+      hapticForTransition(prev, next, isHold);
+      damageDeltas.add(fromPosition, actual);
+      setShakeKey((k) => k + 1);
+    }
+    checkCompletion(next);
+  };
+
+  const enterCommander = (position: number) => {
+    if (stateRef.current.playerStates[position].eliminated) return;
+    selectionHaptic();
+    lifeDeltas.clear();
+    damageDeltas.clear();
+    setMenuOpen(false);
+    setTracking(position);
+  };
+
+  const exitCommander = () => {
+    lifeDeltas.clear();
+    damageDeltas.clear();
+    setTracking(null);
+  };
+
+  // ---- eliminations -------------------------------------------------------
+
+  const forceEliminate = (position: number) => {
+    const prev = stateRef.current;
+    const next = dispatchGame({ type: 'forceEliminate', position, now: timestamp() });
+    hapticForTransition(prev, next, false);
+    setConfirmEliminate(null);
+    if (tracking === position) exitCommander();
+    checkCompletion(next);
+  };
+
+  // ---- first player: tap or d20 roll-off ----------------------------------
+
+  const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
+  const rollInterval = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const later = (fn: () => void, ms: number) => {
+    const t = setTimeout(() => {
+      timers.current.delete(t);
+      fn();
+    }, ms);
+    timers.current.add(t);
+  };
+
+  const stopRollInterval = () => {
+    if (rollInterval.current) clearInterval(rollInterval.current);
+    rollInterval.current = null;
+  };
+
+  useEffect(() => {
+    const pending = timers.current;
+    return () => {
+      pending.forEach(clearTimeout);
+      if (rollInterval.current) clearInterval(rollInterval.current);
+    };
+  }, []);
+
+  const faces = (positions: number[]) =>
+    Object.fromEntries(positions.map((p) => [p, rollDie(Math.random())])) as Record<number, number>;
+
+  const allPositions = players.map((p) => p.position);
+
+  const spin = (positions: number[]) => {
+    stopRollInterval();
+    rollInterval.current = setInterval(() => dispatchDice({ type: 'tick', values: faces(positions) }), 50);
+  };
+
+  const stopSequentially = (positions: number[]) => {
+    stopRollInterval();
+    dispatchDice({ type: 'beginStopping' });
+    const order = [...positions].sort(() => Math.random() - 0.5);
+    order.forEach((position, i) => {
+      later(() => {
+        dispatchDice({ type: 'stopDie', position, value: rollDie(Math.random()) });
+        selectionHaptic();
+        if (i === order.length - 1) later(() => dispatchDice({ type: 'reveal', positions }), 300);
+      }, i * 200);
+    });
+  };
+
+  const startRoll = () => {
+    if (dice.phase !== 'idle') return;
+    dispatchDice({ type: 'start', values: faces(allPositions) });
+    spin(allPositions);
+    later(() => stopSequentially(allPositions), 1500);
+  };
+
+  const pickFirst = (position: number) => {
+    setSelectingFirst(false);
+    dispatchDice({ type: 'reset' });
+    selectionHaptic();
+    dispatchGame({ type: 'setFirstPlayer', position });
+  };
+
+  // After the reveal: celebrate the winner, or re-roll only the tied dice
+  const outcome = dice.outcome;
+  useEffect(() => {
+    if (!outcome) return;
+    const t = setTimeout(
+      () => {
+        if (outcome.type === 'winner') {
+          pickFirst(outcome.position);
+        } else {
+          dispatchDice({ type: 'startTiebreaker', positions: outcome.positions, values: faces(outcome.positions) });
+          spin(outcome.positions);
+          later(() => stopSequentially(outcome.positions), 1200);
+        }
+      },
+      outcome.type === 'winner' ? 1500 : 1000,
+    );
+    return () => clearTimeout(t);
+    // Fires once per reveal; the handlers only use refs, setters and stable props
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [outcome]);
+
+  const reroll = () => {
+    setMenuOpen(false);
+    setSelectingFirst(true);
+    dispatchDice({ type: 'reset' });
+    dispatchGame({ type: 'clearFirstPlayer' });
+    later(() => {
+      dispatchDice({ type: 'start', values: faces(allPositions) });
+      spin(allPositions);
+      later(() => stopSequentially(allPositions), 1500);
+    }, 100);
+  };
+
+  // ---- hardware back: close what's open, else ask to exit -----------------
+
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (menuOpen) setMenuOpen(false);
+      else if (showWinnerSelect) setShowWinnerSelect(false);
+      else if (confirmEliminate !== null) setConfirmEliminate(null);
+      else if (confirmExit) setConfirmExit(false);
+      else if (tracking !== null) setTracking(null);
+      else setConfirmExit(true);
+      return true;
+    });
+    return () => sub.remove();
+  }, [menuOpen, showWinnerSelect, confirmEliminate, confirmExit, tracking]);
+
+  // ---- render ---------------------------------------------------------------
+
+  const rolling = selectingFirst && dice.phase !== 'idle';
+  const byPosition = new Map(players.map((p) => [p.position, p]));
+
+  const seatMode = (position: number): SeatMode => {
+    if (selectingFirst) return { type: 'firstPlayer', die: dice.dice[position], canPick: dice.phase === 'idle' };
+    if (tracking === null) return { type: 'life', delta: lifeDeltas.deltas[position] };
+    if (tracking === position) return { type: 'commanderTracking', shakeKey };
+    const damage = getCommanderDamage(gameState, tracking, position);
+    return { type: 'commanderOpponent', damage, lethal: isLethalCommanderDamage(damage), delta: damageDeltas.deltas[position] };
+  };
+
+  const center = selectingFirst
+    ? {
+        label: 'Roll for first player',
+        tone: 'roll' as const,
+        icon: <Dices color={trackerColors.gold} size={32} />,
+        onPress: startRoll,
+      }
+    : tracking !== null
+      ? { label: 'Leave commander damage', tone: 'commander' as const, icon: <Sword color={colors.text} size={30} />, onPress: exitCommander }
+      : {
+          label: menuOpen ? 'Close menu' : 'Menu',
+          tone: 'default' as const,
+          icon: menuOpen ? <X color={colors.text} size={30} /> : <Menu color={colors.text} size={30} />,
+          onPress: () => setMenuOpen((open) => !open),
+        };
+
+  const eliminatePlayer = confirmEliminate !== null ? byPosition.get(confirmEliminate) : undefined;
+
+  return (
+    <View style={styles.screen}>
+      <TableGrid
+        playerCount={playerCount}
+        renderSlot={(position) => {
+          const player = byPosition.get(position);
+          if (!player) return null;
+          const state = gameState.playerStates[position];
+          return (
+            <SeatCard
+              player={player}
+              state={state}
+              rotated={isTopRow(position, playerCount)}
+              mode={seatMode(position)}
+              isFirstPlayer={gameState.firstPlayerPosition === position}
+              killers={players.filter(
+                (p) => p.position !== position && !gameState.playerStates[p.position].eliminated && p.playerId,
+              )}
+              killDisplay={getKillDisplay(players, state.eliminatedByPlayerId, position)}
+              scoopPhrase={getScoopPhrase(position)}
+              onLife={(delta, isHold) => changeLife(position, delta, isHold)}
+              onCommanderDamage={(delta, isHold) => changeCommanderDamage(position, delta, isHold)}
+              onEnterCommander={() => enterCommander(position)}
+              onExitCommander={exitCommander}
+              onPickFirst={() => pickFirst(position)}
+              onRevive={() => dispatchGame({ type: 'revive', position })}
+              onKiller={(killerId) => checkCompletion(dispatchGame({ type: 'selectKiller', position, killerPlayerId: killerId }))}
+              onScoop={() => checkCompletion(dispatchGame({ type: 'selectScoop', position }))}
+              onForceEliminate={() => setConfirmEliminate(position)}
+            />
+          );
+        }}
+      />
+
+      <CenterButton label={center.label} tone={center.tone} disabled={rolling} onPress={center.onPress}>
+        {center.icon}
+      </CenterButton>
+
+      {menuOpen && (
+        <Overlay onDismiss={() => setMenuOpen(false)} panelStyle={styles.menu}>
+          <View style={styles.clock}>
+            <Clock color={colors.textMuted} size={18} />
+            <Text style={styles.clockText}>{formatDuration(seconds)}</Text>
+          </View>
+          <View style={styles.menuRow}>
+            <PillButton label="End Game" tone="primary" onPress={() => { setMenuOpen(false); setShowWinnerSelect(true); }} style={styles.grow} />
+            <PillButton label="Re-roll" icon={<Dices color={colors.text} size={18} />} onPress={reroll} style={styles.grow} />
+            <PillButton label="Exit Game" tone="danger" onPress={() => { setMenuOpen(false); setConfirmExit(true); }} style={styles.grow} />
+          </View>
+        </Overlay>
+      )}
+
+      {showWinnerSelect && (
+        <Overlay onDismiss={() => setShowWinnerSelect(false)} panelStyle={styles.wide}>
+          <Title>Select Winner</Title>
+          <View style={styles.winnerGrid}>
+            {players.map((player) => {
+              const out = gameState.playerStates[player.position].eliminated;
+              return (
+                <Pressable
+                  key={player.position}
+                  accessibilityRole="button"
+                  onPress={() => {
+                    setShowWinnerSelect(false);
+                    complete(player.position, stateRef.current);
+                  }}
+                  style={({ pressed }) => [styles.winnerBtn, out && styles.winnerOut, pressed && styles.pressed]}
+                >
+                  <View style={styles.initial}>
+                    <Text style={styles.initialText}>{player.playerName.charAt(0).toUpperCase()}</Text>
+                  </View>
+                  <Text style={styles.winnerName} numberOfLines={1}>
+                    {player.playerName}
+                  </Text>
+                  <Text style={styles.winnerDeck} numberOfLines={1}>
+                    {player.deckName}
+                  </Text>
+                  {out && (
+                    <View style={styles.outBadge}>
+                      <X color={colors.text} size={12} />
+                    </View>
+                  )}
+                </Pressable>
+              );
+            })}
+          </View>
+          <PillButton label="Cancel" onPress={() => setShowWinnerSelect(false)} />
+        </Overlay>
+      )}
+
+      {eliminatePlayer && (
+        <Overlay onDismiss={() => setConfirmEliminate(null)} rotated={isTopRow(eliminatePlayer.position, playerCount)}>
+          <Title style={styles.danger}>Eliminate {eliminatePlayer.playerName}?</Title>
+          <View style={styles.menuRow}>
+            <PillButton label="Cancel" onPress={() => setConfirmEliminate(null)} style={styles.grow} />
+            <PillButton label="Eliminate" tone="danger" onPress={() => forceEliminate(eliminatePlayer.position)} style={styles.grow} />
+          </View>
+        </Overlay>
+      )}
+
+      {confirmExit && (
+        <Overlay onDismiss={() => setConfirmExit(false)}>
+          <Title>Exit Game?</Title>
+          <View style={styles.menuRow}>
+            <PillButton label="Cancel" onPress={() => setConfirmExit(false)} style={styles.grow} />
+            <PillButton label="Exit" tone="danger" onPress={onExit} style={styles.grow} />
+          </View>
+        </Overlay>
+      )}
+
+      {quickWinner && (
+        <Overlay panelStyle={styles.quickWinner}>
+          <View style={styles.closeCorner}>
+            <CloseButton onPress={onExit} label="Exit" />
+          </View>
+          <View style={styles.crownCircle}>
+            <Crown color={trackerColors.gold} size={48} />
+          </View>
+          <Text style={styles.wins}>{quickWinner.playerName} Wins!</Text>
+          <PillButton label="Play Again" tone="success" onPress={onPlayAgain} />
+        </Overlay>
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#000' },
+  menu: { maxWidth: 560, alignItems: 'stretch' },
+  wide: { maxWidth: 640 },
+  menuRow: { flexDirection: 'row', gap: spacing.sm },
+  grow: { flex: 1 },
+  clock: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
+  clockText: { color: colors.text, fontSize: fontSizes.xl, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  winnerGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, justifyContent: 'center' },
+  winnerBtn: {
+    width: 130,
+    alignItems: 'center',
+    gap: 4,
+    padding: spacing.md,
+    borderRadius: radii.md,
+    backgroundColor: trackerColors.raised,
+    borderWidth: 2,
+    borderColor: trackerColors.raisedBorder,
+  },
+  winnerOut: { opacity: 0.6 },
+  pressed: { borderColor: colors.primary },
+  initial: { width: 36, height: 36, borderRadius: 18, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  initialText: { color: colors.text, fontWeight: '700' },
+  winnerName: { color: colors.text, fontSize: 13, fontWeight: '700' },
+  winnerDeck: { color: colors.textFaint, fontSize: 10 },
+  outBadge: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: trackerColors.red,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  danger: { color: trackerColors.red },
+  quickWinner: { maxWidth: 440, alignItems: 'center', borderColor: colors.primary, borderWidth: 2, paddingVertical: spacing.xl },
+  closeCorner: { position: 'absolute', top: spacing.md, right: spacing.md },
+  crownCircle: { width: 88, height: 88, borderRadius: 44, backgroundColor: colors.primary, alignItems: 'center', justifyContent: 'center' },
+  wins: { color: trackerColors.gold, fontSize: 32, fontWeight: '900', textAlign: 'center' },
+});
