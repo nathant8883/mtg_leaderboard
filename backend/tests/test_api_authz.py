@@ -152,3 +152,93 @@ async def test_outdated_native_app_gets_426_but_can_read_app_config(client, monk
     config = await client.get("/api/v1/app-config", headers=old)
     assert config.status_code == 200
     assert config.json()["min_supported_version"] == "1.2.0"
+
+
+async def make_active_event(creator: Player, seated: list[Player]) -> Event:
+    event = Event(
+        name="Test Event",
+        pod_id="pod",
+        creator_id=str(creator.id),
+        player_count=4,
+        round_count=1,
+        status="active",
+        current_round=1,
+        rounds=[Round(round_number=1, pods=[PodAssignment(
+            pod_index=0, player_ids=[str(p.id) for p in seated], match_status="in_progress",
+        )])],
+    )
+    await event.insert()
+    return event
+
+
+@pytest.mark.asyncio
+async def test_cancel_match_requires_pod_seat(client):
+    creator, seated, outsider = await make_player("Alice"), await make_player("Bob"), await make_player("Eve")
+    event = await make_active_event(creator, [seated])
+    url = f"/api/events/{event.id}/rounds/1/pods/0/cancel-match"
+
+    assert (await client.post(url, headers=auth(outsider))).status_code == 403
+    assert (await client.post(url, headers=auth(seated))).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_set_deck_rejects_outsiders_and_unseated_player_ids(client):
+    from app.models.player import Deck
+    creator, seated, outsider = await make_player("Alice"), await make_player("Bob"), await make_player("Eve")
+    event = await make_active_event(creator, [seated])
+    deck = Deck(name="D", player_id=str(seated.id), commander="X")
+    await deck.insert()
+    url = f"/api/events/{event.id}/rounds/1/pods/0/set-deck"
+
+    body = {"player_id": str(seated.id), "deck_id": str(deck.id)}
+    assert (await client.post(url, json=body, headers=auth(outsider))).status_code == 403
+    dotted = {"player_id": "x.y", "deck_id": str(deck.id)}
+    assert (await client.post(url, json=dotted, headers=auth(seated))).status_code == 400
+    assert (await client.post(url, json=body, headers=auth(seated))).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_complete_match_rejects_match_with_other_players(client):
+    creator, a, b = await make_player("Alice"), await make_player("Bob"), await make_player("Cara")
+    stranger = await make_player("Eve")
+    event = await make_active_event(creator, [a, b])
+    match = Match(
+        players=[
+            MatchPlayer(player_id=str(a.id), player_name="Bob", deck_id="d1", deck_name="D1", is_winner=True),
+            MatchPlayer(player_id=str(stranger.id), player_name="Eve", deck_id="d2", deck_name="D2"),
+        ],
+        winner_player_id=str(a.id), winner_deck_id="d1",
+    )
+    await match.insert()
+    url = f"/api/events/{event.id}/rounds/1/pods/0/complete-match"
+
+    assert (await client.post(url, json={"match_id": str(match.id)}, headers=auth(stranger))).status_code == 403
+    assert (await client.post(url, json={"match_id": str(match.id)}, headers=auth(a))).status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_game_state_validates_payload(client):
+    creator, seated = await make_player("Alice"), await make_player("Bob")
+    event = await make_active_event(creator, [seated])
+    url = f"/api/events/{event.id}/rounds/1/pods/0/game-state"
+
+    bad_life = {"player_states": {str(seated.id): {"life": "lots"}}}
+    assert (await client.put(url, json=bad_life, headers=auth(seated))).status_code == 422
+    unseated = {"player_states": {"someone-else": {"life": 10}}}
+    assert (await client.put(url, json=unseated, headers=auth(seated))).status_code == 400
+    assert (await client.get(f"/api/events/{event.id}/live")).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_player_id_invite_cannot_be_accepted_by_other_emailless_player(client):
+    admin, invitee, other = await make_player("Alice"), await make_player("Bob"), await make_player("Eve")
+    pod = Pod(name="P", creator_id=str(admin.id), admin_ids=[str(admin.id)], member_ids=[str(admin.id)])
+    await pod.insert()
+    from app.models.pod import PodInvite
+    invite = PodInvite(pod_id=str(pod.id), inviter_id=str(admin.id), invitee_player_id=str(invitee.id))
+    await invite.insert()
+
+    assert (await client.post(f"/api/pods/invites/{invite.id}/accept", headers=auth(other))).status_code == 403
+    listed = (await client.get("/api/pods/invites/", headers=auth(invitee))).json()
+    assert [i["id"] for i in listed] == [str(invite.id)]
+    assert (await client.post(f"/api/pods/invites/{invite.id}/accept", headers=auth(invitee))).status_code == 200

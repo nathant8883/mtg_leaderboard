@@ -55,13 +55,35 @@ class RegisterDraftDeckRequest(BaseModel):
     commander_image_url: Optional[str] = None
 
 
+class PlayerStateUpdate(BaseModel):
+    """One player's live state as sent by the match host's phone"""
+    life: int = 40
+    eliminated: bool = False
+    eliminated_by_player_id: Optional[str] = None
+    elimination_type: Optional[str] = None
+
+
 class UpdateGameStateRequest(BaseModel):
     """Game state update from match host's phone"""
     elapsed_seconds: int = 0
-    player_states: dict[str, dict] = Field(default_factory=dict)
+    player_states: dict[str, PlayerStateUpdate] = Field(default_factory=dict)
 
 
 # ==================== HELPERS ====================
+
+def require_pod_participant(event: Event, target_pod: PodAssignment, current_player: Player, action: str) -> None:
+    """Only players seated at the table, the event creator, or a superuser may act on a pod match"""
+    player_id_str = str(current_player.id)
+    if (
+        player_id_str not in target_pod.player_ids
+        and event.creator_id != player_id_str
+        and not current_player.is_superuser
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"You must be in this pod to {action}",
+        )
+
 
 def serialize_event(event: Event) -> dict:
     """Serialize an Event document for API response"""
@@ -440,7 +462,7 @@ async def list_events_for_pod(
 
 
 @router.get("/sets/search", response_model=list[SetSearchResult])
-async def search_sets(q: str = ""):
+async def search_sets(q: str = "", current_player: Player = Depends(get_current_player)):
     """Search for MTG sets via Scryfall (authenticated)"""
     results = await scryfall_service.search_sets(q)
     return results
@@ -731,6 +753,8 @@ async def cancel_pod_match(
     if target_pod is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pod not found in this round")
 
+    require_pod_participant(event, target_pod, current_player, "cancel this match")
+
     if target_pod.match_status != "in_progress":
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
@@ -756,7 +780,21 @@ async def set_pod_deck(
 ):
     """Record a player's deck selection for a pod (called during PlayerAssignment).
     Uses atomic $set to avoid race conditions when multiple players select decks simultaneously."""
-    # Fetch the deck first (independent of event state)
+    event = await Event.get(event_id)
+    if not event or event.status != "active":
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event, round, or pod not found")
+    target_pod = next(
+        (pa for r in event.rounds if r.round_number == round_num
+         for pa in r.pods if pa.pod_index == pod_index),
+        None,
+    )
+    if target_pod is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Event, round, or pod not found")
+    require_pod_participant(event, target_pod, current_player, "choose decks")
+    # Also guards the Mongo field path below: only seated player IDs are used as keys
+    if request.player_id not in target_pod.player_ids:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Player is not in this pod")
+
     deck = await Deck.get(PydanticObjectId(request.deck_id))
     if not deck:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Deck not found")
@@ -842,10 +880,22 @@ async def complete_pod_match(
             detail="This pod match is already completed",
         )
 
+    require_pod_participant(event, target_pod, current_player, "complete this match")
+
     # Fetch the match document
     match = await Match.get(PydanticObjectId(request.match_id))
     if not match:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Match not found")
+    if {mp.player_id for mp in match.players} != set(target_pod.player_ids):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Match players don't match this pod",
+        )
+    if match.event_id and match.event_id != str(event.id):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Match already belongs to another event",
+        )
 
     # Link match to event
     match.event_id = str(event.id)
@@ -1097,15 +1147,14 @@ async def update_game_state(
             detail="You must be in this pod to update its game state",
         )
 
-    player_states = {}
-    for pid, state in request.player_states.items():
-        player_states[pid] = {
-            "player_id": pid,
-            "life": state.get("life", 40),
-            "eliminated": state.get("eliminated", False),
-            "eliminated_by_player_id": state.get("eliminated_by_player_id"),
-            "elimination_type": state.get("elimination_type"),
-        }
+    unknown = set(request.player_states) - set(target_pod.player_ids)
+    if unknown:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Player is not in this pod")
+
+    player_states = {
+        pid: {"player_id": pid, **state.model_dump()}
+        for pid, state in request.player_states.items()
+    }
 
     game_state_doc = {
         "elapsed_seconds": request.elapsed_seconds,

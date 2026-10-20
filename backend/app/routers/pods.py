@@ -546,29 +546,25 @@ async def invite_to_pod(
     }
 
 
+def invite_is_for(invite: PodInvite, player_email: str | None, player_id_str: str) -> bool:
+    """Match an invite to its recipient. A missing email must never match another
+    missing email, or any email-less player could accept a player-ID invite."""
+    if invite.invitee_player_id:
+        return invite.invitee_player_id == player_id_str
+    return bool(player_email) and invite.invitee_email == player_email
+
+
 @router.get("/invites/", response_model=list[PendingPodInvite])
 async def get_pending_invites(current_player: Player = Depends(get_current_player)):
     """Get pending pod invites for current user"""
     player_email = current_player.email
     player_id_str = str(current_player.id)
 
-    if not player_email:
-        return []  # Guest users or users without email have no invites
-
-    # Find invites by email or player_id
-    invites = await PodInvite.find(
-        {
-            "$and": [
-                {"status": "pending"},
-                {
-                    "$or": [
-                        {"invitee_email": player_email},
-                        {"invitee_player_id": player_id_str}
-                    ]
-                }
-            ]
-        }
-    ).to_list()
+    # Find invites by player_id, or by email when the player has one
+    targets = [{"invitee_player_id": player_id_str}]
+    if player_email:
+        targets.append({"invitee_email": player_email})
+    invites = await PodInvite.find({"status": "pending", "$or": targets}).to_list()
 
     # Enrich with pod and inviter details
     result = []
@@ -607,7 +603,7 @@ async def accept_invite(
     player_email = current_player.email
     player_id_str = str(current_player.id)
 
-    if invite.invitee_email != player_email and invite.invitee_player_id != player_id_str:
+    if not invite_is_for(invite, player_email, player_id_str):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="This invite is not for you"
@@ -665,7 +661,7 @@ async def decline_invite(
     player_email = current_player.email
     player_id_str = str(current_player.id)
 
-    if invite.invitee_email != player_email and invite.invitee_player_id != player_id_str:
+    if not invite_is_for(invite, player_email, player_id_str):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="This invite is not for you"
