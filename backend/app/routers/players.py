@@ -11,6 +11,14 @@ from app.models.pod import Pod
 from app.models.event import Event
 from app.middleware.auth import get_current_player, get_optional_player, get_superuser
 from app.routers.leaderboard import build_player_leaderboard, load_pod_stats_data
+from app.schemas.players import (
+    EventPlacement,
+    GuestPlayerResponse,
+    PlayerDetailResponse,
+    PlayerSearchResult,
+    PlayerSummary,
+    PodPlayerResponse,
+)
 from app.services.pod_data import season_scope_dep
 from app.services.season_awards import badges_by_deck
 from app.services.seasons import SeasonScope, season_to_dict, season_today
@@ -27,7 +35,7 @@ class CreatePlayerRequest(BaseModel):
     avatar: Optional[str] = None
 
 
-@router.get("/")
+@router.get("/", response_model=list[PodPlayerResponse])
 async def get_all_players(current_player: Optional[Player] = Depends(get_optional_player)):
     """Get all players in current pod. Returns empty list if no pod context.
     Superusers always see all players regardless of pod membership."""
@@ -76,7 +84,7 @@ async def get_all_players(current_player: Optional[Player] = Depends(get_optiona
     ]
 
 
-@router.get("/search")
+@router.get("/search", response_model=list[PlayerSearchResult])
 async def search_players(q: str):
     """Search players by name (case-insensitive, excludes guest players)"""
     if not q or len(q.strip()) == 0:
@@ -106,7 +114,7 @@ async def search_players(q: str):
     ]
 
 
-@router.get("/{player_id}")
+@router.get("/{player_id}", response_model=PlayerSummary)
 async def get_player(player_id: PydanticObjectId):
     """Get a specific player by ID"""
     player = await Player.get(player_id)
@@ -121,7 +129,7 @@ async def get_player(player_id: PydanticObjectId):
     }
 
 
-@router.get("/{player_id}/detail")
+@router.get("/{player_id}/detail", response_model=PlayerDetailResponse)
 async def get_player_detail(
     player_id: PydanticObjectId,
     current_player: Optional[Player] = Depends(get_optional_player),
@@ -268,7 +276,7 @@ async def get_player_detail(
     }
 
 
-@router.get("/{player_id}/event-placements")
+@router.get("/{player_id}/event-placements", response_model=list[EventPlacement])
 async def get_player_event_placements(
     player_id: PydanticObjectId,
     pod_id: Optional[str] = Query(None),
@@ -316,7 +324,7 @@ async def get_player_event_placements(
     return placements
 
 
-@router.post("/", status_code=status.HTTP_201_CREATED)
+@router.post("/", status_code=status.HTTP_201_CREATED, response_model=PlayerSummary)
 async def create_player(
     request: CreatePlayerRequest,
     _: Player = Depends(get_superuser),
@@ -333,7 +341,7 @@ async def create_player(
     }
 
 
-@router.post("/guest", status_code=status.HTTP_201_CREATED)
+@router.post("/guest", status_code=status.HTTP_201_CREATED, response_model=GuestPlayerResponse)
 async def create_guest_player(name: str):
     """Create a guest player for one-time match tracking"""
     guest = Player(
@@ -352,7 +360,7 @@ async def create_guest_player(name: str):
     }
 
 
-@router.put("/{player_id}")
+@router.put("/{player_id}", response_model=PlayerSummary)
 async def update_player(
     player_id: PydanticObjectId,
     updated_player: Player,

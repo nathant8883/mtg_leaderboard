@@ -13,6 +13,15 @@ from app.config import settings
 from app.models.player import Player
 from app.models.pod import Pod
 from app.middleware.auth import get_current_player
+from app.schemas.auth import (
+    AccountExportResponse,
+    LoginResponse,
+    LogoutResponse,
+    MeResponse,
+    ProfileResponse,
+    SwitchPodResponse,
+    TokenPairResponse,
+)
 from app.services.account import delete_account, export_account
 from app.services.identity import (
     VerifiedIdentity,
@@ -149,14 +158,24 @@ oauth.register(
 )
 
 
-@router.get("/google/login")
+@router.get(
+    "/google/login",
+    response_class=RedirectResponse,
+    status_code=status.HTTP_302_FOUND,
+    responses={302: {"description": "Redirect to Google's consent screen"}},
+)
 async def google_login(request: Request):
     """Initiate Google OAuth flow"""
     redirect_uri = settings.google_redirect_uri
     return await oauth.google.authorize_redirect(request, redirect_uri)
 
 
-@router.get("/google/callback")
+@router.get(
+    "/google/callback",
+    response_class=RedirectResponse,
+    status_code=status.HTTP_307_TEMPORARY_REDIRECT,
+    responses={307: {"description": "Redirect to the frontend login page with a code or an error"}},
+)
 async def google_callback(request: Request):
     """Handle Google OAuth callback"""
     try:
@@ -203,7 +222,7 @@ async def google_callback(request: Request):
         return RedirectResponse(url=f"{settings.frontend_url}/login?error=auth_failed")
 
 
-@router.get("/me")
+@router.get("/me", response_model=MeResponse)
 async def get_me(current_player: Player = Depends(get_current_player)):
     """Get current authenticated player"""
     return {
@@ -222,7 +241,7 @@ async def get_me(current_player: Player = Depends(get_current_player)):
     }
 
 
-@router.put("/profile")
+@router.put("/profile", response_model=ProfileResponse)
 async def update_profile(
     profile_update: PlayerProfileUpdate,
     current_player: Player = Depends(get_current_player)
@@ -265,7 +284,7 @@ async def update_profile(
     }
 
 
-@router.post("/token")
+@router.post("/token", response_model=LoginResponse)
 async def exchange_code(request: CodeExchangeRequest):
     """Exchange the single-use code from the OAuth redirect for a token pair"""
     player_id = await redeem_auth_code(request.code)
@@ -275,13 +294,13 @@ async def exchange_code(request: CodeExchangeRequest):
     return await login_response(player, "web")
 
 
-@router.post("/refresh")
+@router.post("/refresh", response_model=TokenPairResponse)
 async def refresh(request: RefreshRequest):
     """Rotate a refresh token: returns a new access token and a new refresh token"""
     return await rotate_refresh_token(request.refresh_token)
 
 
-@router.post("/google/native")
+@router.post("/google/native", response_model=LoginResponse)
 async def google_native_login(request: GoogleNativeLoginRequest):
     """Sign in with a Google ID token obtained by the native app"""
     identity = await verify_google_id_token(request.id_token)
@@ -289,7 +308,7 @@ async def google_native_login(request: GoogleNativeLoginRequest):
     return await login_response(player, request.client)
 
 
-@router.post("/apple/native")
+@router.post("/apple/native", response_model=LoginResponse)
 async def apple_native_login(request: AppleNativeLoginRequest):
     """Sign in with an Apple identity token obtained by the native app"""
     identity = await verify_apple_identity_token(request.identity_token, request.name)
@@ -297,7 +316,7 @@ async def apple_native_login(request: AppleNativeLoginRequest):
     return await login_response(player, request.client)
 
 
-@router.post("/logout")
+@router.post("/logout", response_model=LogoutResponse)
 async def logout(request: Optional[LogoutRequest] = None):
     """Revoke the session's refresh token (access tokens expire on their own)"""
     if request and request.refresh_token:
@@ -311,13 +330,13 @@ async def delete_me(current_player: Player = Depends(get_current_player)):
     await delete_account(current_player)
 
 
-@router.get("/me/export")
+@router.get("/me/export", response_model=AccountExportResponse)
 async def export_me(current_player: Player = Depends(get_current_player)):
     """Download everything stored about the current account"""
     return await export_account(current_player)
 
 
-@router.post("/dev/login")
+@router.post("/dev/login", response_model=LoginResponse)
 async def dev_login():
     """Development-only login endpoint that creates/returns a test user
 
@@ -346,7 +365,7 @@ async def dev_login():
     return await login_response(player, "web")
 
 
-@router.post("/switch-pod")
+@router.post("/switch-pod", response_model=SwitchPodResponse)
 async def switch_pod(
     pod_id: str,
     current_player: Player = Depends(get_current_player)

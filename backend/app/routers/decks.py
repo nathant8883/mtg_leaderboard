@@ -9,6 +9,7 @@ logger = logging.getLogger(__name__)
 from app.models.player import Deck, Player
 from app.models.match import Match
 from app.models.pod import Pod
+from app.schemas.decks import DeckMatchCounts, DeckResponse, PendingDeckResponse
 from app.services.scryfall import scryfall_service
 from app.middleware.auth import get_current_player, get_optional_player
 
@@ -32,7 +33,7 @@ class CreateQuickDeckRequest(BaseModel):
     commander: str
 
 
-@router.get("/")
+@router.get("/", response_model=list[DeckResponse])
 async def get_all_decks(current_player: Optional[Player] = Depends(get_optional_player)):
     """Get all enabled decks from current pod. Returns empty list if no pod context."""
     # No auth or no pod — return empty (pod context required)
@@ -76,7 +77,7 @@ async def get_all_decks(current_player: Optional[Player] = Depends(get_optional_
     ]
 
 
-@router.get("/pending")
+@router.get("/pending", response_model=list[PendingDeckResponse])
 async def get_pending_decks(current_player: Player = Depends(get_current_player)):
     """Get all quick decks pending review for the current player"""
     decks = await Deck.find(
@@ -115,7 +116,7 @@ async def get_pending_decks(current_player: Player = Depends(get_current_player)
     return result
 
 
-@router.get("/match-counts")
+@router.get("/match-counts", response_model=DeckMatchCounts)
 async def get_deck_match_counts(current_player: Optional[Player] = Depends(get_optional_player)):
     """Get the number of matches each deck has been played in."""
     pipeline = [
@@ -126,7 +127,7 @@ async def get_deck_match_counts(current_player: Optional[Player] = Depends(get_o
     return {item["_id"]: item["count"] for item in results if item["_id"]}
 
 
-@router.get("/{deck_id}")
+@router.get("/{deck_id}", response_model=DeckResponse)
 async def get_deck(deck_id: PydanticObjectId):
     """Get a specific deck by ID"""
     deck = await Deck.get(deck_id)
@@ -146,7 +147,7 @@ async def get_deck(deck_id: PydanticObjectId):
     }
 
 
-@router.post("/", status_code=status.HTTP_201_CREATED)
+@router.post("/", status_code=status.HTTP_201_CREATED, response_model=DeckResponse)
 async def create_deck(
     deck_request: CreateDeckRequest,
     current_player: Player = Depends(get_current_player)
@@ -221,7 +222,7 @@ async def create_deck(
     }
 
 
-@router.post("/quick", status_code=status.HTTP_201_CREATED)
+@router.post("/quick", status_code=status.HTTP_201_CREATED, response_model=DeckResponse)
 async def create_quick_deck(
     deck_request: CreateQuickDeckRequest,
     current_player: Player = Depends(get_current_player)
@@ -279,7 +280,7 @@ async def create_quick_deck(
     }
 
 
-@router.post("/{deck_id}/accept")
+@router.post("/{deck_id}/accept", response_model=DeckResponse)
 async def accept_quick_deck(
     deck_id: PydanticObjectId,
     current_player: Player = Depends(get_current_player)
@@ -323,7 +324,7 @@ async def accept_quick_deck(
     }
 
 
-@router.put("/{deck_id}")
+@router.put("/{deck_id}", response_model=DeckResponse)
 async def update_deck(
     deck_id: PydanticObjectId,
     deck_request: CreateDeckRequest,
