@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:4.4
+        ports: ["27099:27017"]
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Install
+        run: uv sync --extra dev --python 3.13
+      - name: Tests
+        run: uv run --python 3.13 pytest -q
+      - name: API contract snapshot unchanged
+        run: |
+          uv run --python 3.13 python -m tests.contract.api_snapshot /tmp/snapshot.json
+          diff tests/contract/baseline.json /tmp/snapshot.json
+
+  js:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - uses: astral-sh/setup-uv@v6
+      - run: npm ci
+      - name: Core tests
+        run: npm test -w @podpal/core
+      - name: Typecheck
+        run: npm run typecheck --workspaces --if-present
+      - name: Generated API client is up to date
+        run: |
+          (cd backend && uv sync --python 3.13)
+          npm run check -w @podpal/api-client
+      - name: Web build
+        run: npm run build:web
