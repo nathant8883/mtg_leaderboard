@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Loader2, AlertCircle, CheckCircle, Trash2, Edit, LogIn, AlertTriangle, RefreshCw, X } from 'lucide-react';
 import offlineQueue, { ERROR_STRATEGIES } from '../services/offlineQueue';
-import { QueuedMatch } from '../types/queueTypes';
+import type { QueuedMatch } from '@podpal/core';
 
 interface SyncQueueProps {
   onClose: () => void;

@@ -12,6 +12,11 @@ export * from './game/diceRoll';
 // Match request
 export * from './match/buildMatchRequest';
 
+// Offline queue
+export * from './queue/matchHash';
+export * from './queue/errors';
+export * from './queue/offlineQueue';
+
 // Utils
 export * from './utils/localDate';
 export * from './utils/seasonBadges';
