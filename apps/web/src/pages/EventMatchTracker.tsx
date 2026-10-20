@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { eventApi, matchApi } from '../services/api';
-import type { TournamentEvent, CreateMatchRequest, DraftDeck } from '../services/api';
+import type { TournamentEvent, DraftDeck } from '../services/api';
 import toast from 'react-hot-toast';
 
 // Reuse existing match tracker components
@@ -13,9 +13,16 @@ import ExitConfirmModal from '../components/match-tracker/ExitConfirmModal';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { useOrientationLock } from '../hooks/useOrientationLock';
 
-// Types from MatchTracker
-import type { PlayerSlot, ActiveGameState, MatchState, LayoutType } from './MatchTracker';
-import { toLocalDateString } from '../utils/localDate';
+import {
+  buildMatchRequest,
+  createInitialGameState,
+  getTotalSlots,
+  isRegisteredWithDeck,
+  type PlayerSlot,
+  type ActiveGameState,
+  type MatchState,
+  type LayoutType,
+} from '@podpal/core';
 
 const EVENT_MATCH_POINTER_KEY = 'mtg_active_event_match';
 
@@ -120,7 +127,7 @@ export function EventMatchTracker() {
         // Create empty slots like regular MatchTracker
         // For odd player counts, create extra slots so players can choose positions
         const podSize = pod.player_ids.length;
-        const totalSlots = podSize === 3 ? 4 : podSize === 5 ? 6 : podSize;
+        const totalSlots = getTotalSlots(podSize);
         const emptyPlayers: PlayerSlot[] = Array.from({ length: totalSlots }, (_, i) => ({
           position: i + 1,
           playerId: null,
@@ -256,23 +263,11 @@ export function EventMatchTracker() {
       const activePlayers = players.filter((p) => p.playerId !== null);
 
       // Initialize game state
-      const gameState: ActiveGameState = {
-        startTime: new Date(),
-        elapsedSeconds: 0,
-        playerStates: {},
-      };
-
-      activePlayers.forEach((player) => {
-        gameState.playerStates[player.position] = {
-          life: matchState.startingLife,
-          eliminated: false,
-          eliminatedAt: null,
-          revived: false,
-          forceEliminated: false,
-          commanderDamage: {},
-          eliminationConfirmed: false,
-        };
-      });
+      const gameState = createInitialGameState(
+        activePlayers.map((p) => p.position),
+        matchState.startingLife,
+        new Date()
+      );
 
       setMatchState({
         ...matchState,
@@ -309,90 +304,15 @@ export function EventMatchTracker() {
       const winner = matchState.players.find(
         (p) => p.position === matchState.winnerPosition
       );
-      if (!winner?.playerId || !winner?.deckId) {
+      if (!isRegisteredWithDeck(winner)) {
         toast.error('Winner data is incomplete');
         return;
       }
 
-      // Build player-deck pairs
-      const playerDeckPairs = matchState.players
-        .filter((p) => p.playerId && p.deckId)
-        .map((p) => ({ player_id: p.playerId!, deck_id: p.deckId! }));
-
-      const matchDate = toLocalDateString(matchState.gameState.startTime);
-
-      // Calculate first player position index
-      let firstPlayerPosition: number | undefined;
-      if (matchState.gameState.firstPlayerPosition !== undefined) {
-        const firstPlayer = matchState.players.find(
-          (p) => p.position === matchState.gameState!.firstPlayerPosition
-        );
-        if (firstPlayer?.playerId) {
-          const idx = playerDeckPairs.findIndex(
-            (p) => p.player_id === firstPlayer.playerId
-          );
-          // findIndex returns -1 when the first player isn't in playerDeckPairs
-          // (e.g. borrowed deck / guest). Leave it undefined rather than sending
-          // -1, which the backend rejects.
-          firstPlayerPosition = idx >= 0 ? idx : undefined;
-        }
-      }
-
-      // Calculate elimination orders
-      const eliminationOrders: Record<string, number> = {};
-      const playerStates = matchState.gameState.playerStates;
-
-      const eliminatedWithTimestamps = matchState.players
-        .filter(
-          (p) =>
-            p.playerId &&
-            playerStates[p.position]?.eliminated &&
-            playerStates[p.position]?.eliminatedAt
-        )
-        .map((p) => ({
-          playerId: p.playerId!,
-          eliminatedAt: playerStates[p.position].eliminatedAt!,
-        }))
-        .sort((a, b) => b.eliminatedAt - a.eliminatedAt);
-
-      if (winner.playerId) {
-        eliminationOrders[winner.playerId] = 1;
-      }
-
-      eliminatedWithTimestamps.forEach((player, idx) => {
-        if (player.playerId !== winner.playerId) {
-          eliminationOrders[player.playerId] = idx + 2;
-        }
+      // Event matches have never sent borrowed_from_player_id
+      const matchRequest = buildMatchRequest(matchState.players, matchState.gameState, winner, {
+        includeBorrowedDecks: false,
       });
-
-      // Build elimination details
-      const eliminationDetails: Record<
-        string,
-        { eliminated_by_player_id?: string; elimination_type: 'kill' | 'scoop' }
-      > = {};
-      for (const player of matchState.players) {
-        if (!player.playerId) continue;
-        const state = playerStates[player.position];
-        if (state?.eliminationConfirmed && state.eliminationType) {
-          eliminationDetails[player.playerId] = {
-            eliminated_by_player_id: state.eliminatedByPlayerId || undefined,
-            elimination_type: state.eliminationType,
-          };
-        }
-      }
-
-      const matchRequest: CreateMatchRequest = {
-        player_deck_pairs: playerDeckPairs,
-        winner_player_id: winner.playerId,
-        winner_deck_id: winner.deckId,
-        match_date: matchDate,
-        duration_seconds: matchState.gameState.elapsedSeconds,
-        first_player_position: firstPlayerPosition,
-        elimination_orders:
-          Object.keys(eliminationOrders).length > 0 ? eliminationOrders : undefined,
-        elimination_details:
-          Object.keys(eliminationDetails).length > 0 ? eliminationDetails : undefined,
-      };
 
       // Step 1: Save match to server
       const savedMatch = await matchApi.create(matchRequest);

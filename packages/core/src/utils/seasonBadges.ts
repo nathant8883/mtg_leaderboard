@@ -1,4 +1,4 @@
-import type { SeasonBadgeRef } from '../services/api';
+import type { SeasonBadgeRef } from '../types/season';
 
 export interface SeasonBadgeStyle {
   label: string;       // "Season Champion"

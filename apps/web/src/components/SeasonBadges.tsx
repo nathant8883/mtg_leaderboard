@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { SeasonAward } from '../services/api';
-import { getSeasonBadgeStyle, seasonName, sortBadges } from '../utils/seasonBadges';
+import { getSeasonBadgeStyle, seasonName, sortBadges } from '@podpal/core';
 import ColorPips from './ColorPips';
 
 interface SeasonBadgesProps {

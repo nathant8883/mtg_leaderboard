@@ -1,5 +1,5 @@
 import type { SeasonBadgeRef } from '../services/api';
-import { getSeasonBadgeStyle, seasonName, shortBadgeLabel, sortBadges } from '../utils/seasonBadges';
+import { getSeasonBadgeStyle, seasonName, shortBadgeLabel, sortBadges } from '@podpal/core';
 
 interface SeasonBadgeChipsProps {
   badges?: SeasonBadgeRef[];

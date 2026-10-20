@@ -1,4 +1,4 @@
-import type { CreateMatchRequest } from '../services/api';
+import type { CreateMatchRequest } from './match';
 
 /**
  * Status of a queued match in the offline queue

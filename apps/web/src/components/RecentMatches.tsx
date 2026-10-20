@@ -1,7 +1,7 @@
 import { Trophy, Clock, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { Match, Deck, EloHistoryPoint, TournamentEvent } from '../services/api';
-import type { PendingMatch } from '../types/matchTypes';
+import type { PendingMatch } from '@podpal/core';
 import { getColorIdentityStyle } from '../utils/manaColors';
 
 // Enhanced match player with commander image and ELO data

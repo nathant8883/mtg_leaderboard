@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import confetti from 'canvas-confetti';
 import { motion } from 'framer-motion';
 import type { SeasonAward, SeasonRecap } from '../services/api';
-import { getSeasonBadgeStyle } from '../utils/seasonBadges';
+import { getSeasonBadgeStyle } from '@podpal/core';
 import PlayerAvatar from './PlayerAvatar';
 import ColorPips from './ColorPips';
 
