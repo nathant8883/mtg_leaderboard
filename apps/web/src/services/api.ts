@@ -813,9 +813,7 @@ export const podApi = {
   },
 
   update: async (id: string, name?: string, description?: string, custom_image?: string): Promise<Pod> => {
-    const response = await api.put(`/pods/${id}`, null, {
-      params: { name, description, custom_image }
-    });
+    const response = await api.put(`/pods/${id}`, { name, description, custom_image });
     return response.data;
   },
 

@@ -995,12 +995,19 @@ export const podsGetPod = <ThrowOnError extends boolean = false>(options: Option
 /**
  * Update Pod
  *
- * Update pod details (admins only)
+ * Update pod details (admins only).
+ *
+ * Send fields in the JSON body. Query parameters are still accepted for older
+ * web builds, but images rarely fit in a URL (servers cap header size).
  */
 export const podsUpdatePod = <ThrowOnError extends boolean = false>(options: Options<PodsUpdatePodData, ThrowOnError>): RequestResult<PodsUpdatePodResponses, PodsUpdatePodErrors, ThrowOnError> => (options.client ?? client).put<PodsUpdatePodResponses, PodsUpdatePodErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/v1/pods/{pod_id}',
-    ...options
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
 });
 
 /**

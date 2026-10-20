@@ -64,7 +64,7 @@ function EditPodForm({ pod }: { pod: PodSummary }) {
     setError(invalid);
     if (invalid) return;
     update.mutate(
-      { path: { pod_id: pod.id }, query: { name: name.trim(), description: description.trim(), custom_image: image } },
+      { path: { pod_id: pod.id }, body: { name: name.trim(), description: description.trim(), custom_image: image } },
       {
         onSuccess: () => router.back(),
         onError: (e) => setError(apiErrorMessage(e, "Couldn't save pod")),

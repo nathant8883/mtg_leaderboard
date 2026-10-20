@@ -4454,6 +4454,26 @@ export type UpdateMatchRequest = {
 };
 
 /**
+ * UpdatePodRequest
+ *
+ * Pod fields to change; omitted fields are left alone. Empty custom_image removes it.
+ */
+export type UpdatePodRequest = {
+    /**
+     * Custom Image
+     */
+    custom_image?: string | null;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Name
+     */
+    name?: string | null;
+};
+
+/**
  * ValidationError
  */
 export type ValidationError = {
@@ -6617,7 +6637,10 @@ export type PodsGetPodResponses = {
 export type PodsGetPodResponse = PodsGetPodResponses[keyof PodsGetPodResponses];
 
 export type PodsUpdatePodData = {
-    body?: never;
+    /**
+     * Request
+     */
+    body?: UpdatePodRequest | null;
     path: {
         pod_id: PydanticObjectId;
     };

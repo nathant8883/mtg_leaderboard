@@ -1,9 +1,7 @@
 /**
  * Size math for images sent to the API as base64 JPEG data URIs.
  *
- * The profile endpoint rejects avatars whose decoded bytes exceed 2 MB. Pod
- * images travel URL-encoded in the PUT /pods/{id} query string, and uvicorn's
- * h11 parser rejects request heads over 16 KB, so they get a tiny budget.
+ * The API rejects avatars and pod images whose decoded bytes exceed 2 MB.
  */
 
 export const JPEG_DATA_URI_PREFIX = 'data:image/jpeg;base64,';
@@ -13,9 +11,9 @@ export const AVATAR_MAX_BYTES = 2 * 1024 * 1024;
 /** Avatars only ever render small; this keeps them light in every player list */
 export const AVATAR_MAX_DIMENSION = 512;
 
-/** Room left for the image in a 16 KB request head after the path and headers */
-export const POD_IMAGE_MAX_URL_CHARS = 12_000;
-export const POD_IMAGE_MAX_DIMENSION = 192;
+/** API limit on a pod image's decoded size (same rule as avatars) */
+export const POD_IMAGE_MAX_BYTES = 2 * 1024 * 1024;
+export const POD_IMAGE_MAX_DIMENSION = 512;
 
 /** Decoded size of a base64 string (ignores whitespace, accounts for padding) */
 export function base64DecodedBytes(base64: string): number {
@@ -57,9 +55,9 @@ export type DataUriBudget = (dataUri: string) => boolean;
 export const avatarBudget: DataUriBudget = (dataUri) =>
   base64DecodedBytes(dataUri.slice(dataUri.indexOf(',') + 1)) <= AVATAR_MAX_BYTES;
 
-/** Pod image rule: the URL-encoded query value must fit the request head */
+/** Pod image rule: sent in the JSON body, capped at 2 MB decoded like avatars */
 export const podImageBudget: DataUriBudget = (dataUri) =>
-  encodeURIComponent(dataUri).length <= POD_IMAGE_MAX_URL_CHARS;
+  base64DecodedBytes(dataUri.slice(dataUri.indexOf(',') + 1)) <= POD_IMAGE_MAX_BYTES;
 
 /** Encode with each attempt in turn; return the first JPEG data URI within budget */
 export async function encodeWithinBudget(

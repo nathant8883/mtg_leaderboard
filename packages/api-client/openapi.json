@@ -7915,6 +7915,46 @@
         "title": "UpdateMatchRequest",
         "type": "object"
       },
+      "UpdatePodRequest": {
+        "description": "Pod fields to change; omitted fields are left alone. Empty custom_image removes it.",
+        "properties": {
+          "custom_image": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Image"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          }
+        },
+        "title": "UpdatePodRequest",
+        "type": "object"
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -11709,7 +11749,7 @@
         ]
       },
       "put": {
-        "description": "Update pod details (admins only)",
+        "description": "Update pod details (admins only).\n\nSend fields in the JSON body. Query parameters are still accepted for older\nweb builds, but images rarely fit in a URL (servers cap header size).",
         "operationId": "pods-update_pod",
         "parameters": [
           {
@@ -11748,6 +11788,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/UpdatePodRequest"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Request"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {

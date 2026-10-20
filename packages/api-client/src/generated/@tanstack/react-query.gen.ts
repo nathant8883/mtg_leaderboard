@@ -1689,7 +1689,10 @@ export const podsGetPodOptions = (options: Options<PodsGetPodData>) => queryOpti
 /**
  * Update Pod
  *
- * Update pod details (admins only)
+ * Update pod details (admins only).
+ *
+ * Send fields in the JSON body. Query parameters are still accepted for older
+ * web builds, but images rarely fit in a URL (servers cap header size).
  */
 export const podsUpdatePodMutation = (options?: Partial<Options<PodsUpdatePodData>>): UseMutationOptions<PodsUpdatePodResponse, PodsUpdatePodError, Options<PodsUpdatePodData>> => {
     const mutationOptions: UseMutationOptions<PodsUpdatePodResponse, PodsUpdatePodError, Options<PodsUpdatePodData>> = {

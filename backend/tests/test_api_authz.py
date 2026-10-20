@@ -242,3 +242,36 @@ async def test_player_id_invite_cannot_be_accepted_by_other_emailless_player(cli
     listed = (await client.get("/api/pods/invites/", headers=auth(invitee))).json()
     assert [i["id"] for i in listed] == [str(invite.id)]
     assert (await client.post(f"/api/pods/invites/{invite.id}/accept", headers=auth(invitee))).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_update_pod_accepts_large_image_in_body(client):
+    import base64
+    admin = await make_player("Alice")
+    pod = Pod(name="P", creator_id=str(admin.id), admin_ids=[str(admin.id)], member_ids=[str(admin.id)])
+    await pod.insert()
+    image = "data:image/png;base64," + base64.b64encode(b"x" * 200_000).decode()
+
+    resp = await client.put(f"/api/pods/{pod.id}", json={"name": "Renamed", "custom_image": image}, headers=auth(admin))
+    assert resp.status_code == 200
+    saved = await Pod.get(pod.id)
+    assert saved.name == "Renamed" and saved.custom_image == image
+
+    bad = await client.put(f"/api/pods/{pod.id}", json={"custom_image": "not base64!"}, headers=auth(admin))
+    assert bad.status_code == 422
+    legacy = await client.put(f"/api/pods/{pod.id}", params={"description": "via query"}, headers=auth(admin))
+    assert legacy.status_code == 200 and (await Pod.get(pod.id)).description == "via query"
+    cleared = await client.put(f"/api/pods/{pod.id}", json={"custom_image": ""}, headers=auth(admin))
+    assert cleared.status_code == 200 and (await Pod.get(pod.id)).custom_image is None
+
+
+@pytest.mark.asyncio
+async def test_delete_pod_clears_current_pod(client):
+    admin = await make_player("Alice")
+    pod = Pod(name="P", creator_id=str(admin.id), admin_ids=[str(admin.id)], member_ids=[str(admin.id)])
+    await pod.insert()
+    await admin.set({Player.pod_ids: [str(pod.id)], Player.current_pod_id: str(pod.id)})
+
+    assert (await client.delete(f"/api/pods/{pod.id}", headers=auth(admin))).status_code == 204
+    reloaded = await Player.get(admin.id)
+    assert reloaded.current_pod_id is None and reloaded.pod_ids == []

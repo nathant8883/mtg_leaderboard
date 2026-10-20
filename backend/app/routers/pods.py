@@ -1,6 +1,7 @@
-from fastapi import APIRouter, HTTPException, status, Depends
+from fastapi import APIRouter, Body, HTTPException, status, Depends
+from pydantic import BaseModel, field_validator
 from beanie import PydanticObjectId
-from typing import List, Dict, Any
+from typing import List, Dict, Any, Optional
 from datetime import datetime
 
 from app.models.pod import Pod, PodInvite
@@ -109,15 +110,38 @@ async def get_pod(
     }
 
 
+class UpdatePodRequest(BaseModel):
+    """Pod fields to change; omitted fields are left alone. Empty custom_image removes it."""
+    name: Optional[str] = None
+    description: Optional[str] = None
+    custom_image: Optional[str] = None
+
+    @field_validator("custom_image")
+    @classmethod
+    def validate_custom_image(cls, v: str | None) -> str | None:
+        if v == "":
+            return v
+        return Pod.validate_custom_image(v)
+
+
 @router.put("/{pod_id}", response_model=PodResponse)
 async def update_pod(
     pod_id: PydanticObjectId,
+    request: Optional[UpdatePodRequest] = Body(None),
     name: str = None,
     description: str = None,
     custom_image: str = None,
     current_player: Player = Depends(get_current_player)
 ):
-    """Update pod details (admins only)"""
+    """Update pod details (admins only).
+
+    Send fields in the JSON body. Query parameters are still accepted for older
+    web builds, but images rarely fit in a URL (servers cap header size).
+    """
+    if request is not None:
+        name = request.name if request.name is not None else name
+        description = request.description if request.description is not None else description
+        custom_image = request.custom_image if request.custom_image is not None else custom_image
     pod = await Pod.get(pod_id)
     if not pod:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pod not found")
@@ -183,6 +207,14 @@ async def delete_pod(
         )
 
     await pod.delete()
+    # Don't leave anyone pointing at the deleted pod
+    pod_id_str = str(pod_id)
+    for member in await Player.find({"$or": [{"pod_ids": pod_id_str}, {"current_pod_id": pod_id_str}]}).to_list():
+        remaining = [p for p in member.pod_ids if p != pod_id_str]
+        update = {Player.pod_ids: remaining}
+        if member.current_pod_id == pod_id_str:
+            update[Player.current_pod_id] = remaining[0] if remaining else None
+        await member.set(update)
 
 
 @router.post("/{pod_id}/leave", response_model=PodMessage)

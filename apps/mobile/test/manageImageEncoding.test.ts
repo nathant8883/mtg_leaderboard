@@ -9,7 +9,7 @@ import {
   fitWithin,
   JPEG_DATA_URI_PREFIX,
   podImageBudget,
-  POD_IMAGE_MAX_URL_CHARS,
+  POD_IMAGE_MAX_BYTES,
 } from '@/features/manage/imageEncoding';
 
 const b64 = (bytes: number) => Buffer.alloc(bytes, 7).toString('base64');
@@ -62,9 +62,9 @@ describe('budgets', () => {
     expect(avatarBudget(JPEG_DATA_URI_PREFIX + b64(AVATAR_MAX_BYTES + 1))).toBe(false);
   });
 
-  it('pod image: URL-encoded length within the request-head budget', () => {
-    expect(podImageBudget(JPEG_DATA_URI_PREFIX + b64(4000))).toBe(true);
-    expect(podImageBudget(JPEG_DATA_URI_PREFIX + b64(POD_IMAGE_MAX_URL_CHARS))).toBe(false);
+  it('pod image: decoded bytes at most 2 MB, as the API checks', () => {
+    expect(podImageBudget(JPEG_DATA_URI_PREFIX + b64(POD_IMAGE_MAX_BYTES))).toBe(true);
+    expect(podImageBudget(JPEG_DATA_URI_PREFIX + b64(POD_IMAGE_MAX_BYTES + 1))).toBe(false);
   });
 });
 
