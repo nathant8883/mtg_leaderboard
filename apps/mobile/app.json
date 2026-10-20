@@ -58,6 +58,15 @@
         {
           "initialOrientation": "PORTRAIT_UP"
         }
+      ],
+      "expo-sharing",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Pod Pal uses your photos for your profile picture and pod images.",
+          "cameraPermission": false,
+          "microphonePermission": false
+        }
       ]
     ],
     "experiments": {
