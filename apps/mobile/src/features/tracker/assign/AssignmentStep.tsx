@@ -1,0 +1,206 @@
+/** Seat assignment on the table grid (port of web's PlayerAssignment) */
+import { getSeatColor, type PlayerSlot } from '@podpal/core';
+import { colors, fontSizes, spacing } from '@podpal/tokens';
+import { ArrowLeft, Plus } from 'lucide-react-native';
+import { useCallback, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+import { usePodData, type Deck, type Player } from '@/features/tracker/assign/podData';
+import { DeckPicker, GuestNameForm, PlayerPicker } from '@/features/tracker/assign/Pickers';
+import { CenterButton } from '@/features/tracker/components/CenterButton';
+import { FILL, ROTATED, trackerColors } from '@/features/tracker/components/primitives';
+import { SeatBackground } from '@/features/tracker/components/SeatBackground';
+import { TableGrid } from '@/features/tracker/components/TableGrid';
+import { isTopRow } from '@/features/tracker/layout';
+
+type Phase =
+  | { type: 'grid' }
+  | { type: 'player'; position: number }
+  | { type: 'guest'; position: number }
+  | { type: 'deck'; position: number; player: Player };
+
+export function AssignmentStep({
+  playerCount,
+  initialPlayers,
+  onComplete,
+  onBack,
+}: {
+  playerCount: number;
+  initialPlayers: PlayerSlot[];
+  onComplete: (players: PlayerSlot[]) => void;
+  onBack: () => void;
+}) {
+  const [slots, setSlots] = useState(initialPlayers);
+  const [phase, setPhase] = useState<Phase>({ type: 'grid' });
+  const pod = usePodData(true);
+
+  const filled = slots.filter((s) => s.playerId !== null).length;
+  const ready = filled >= playerCount;
+  const assignedDeckIds = slots.flatMap((s) => (s.deckId ? [s.deckId] : []));
+
+  const setSlot = useCallback((slot: PlayerSlot) => {
+    setSlots((prev) => prev.map((s) => (s.position === slot.position ? slot : s)));
+    setPhase({ type: 'grid' });
+  }, []);
+
+  const openSlot = (position: number) => {
+    const slot = slots[position - 1];
+    if (!slot.playerId && ready) return; // the spare seat of an odd count stays empty
+    setPhase({ type: 'player', position });
+  };
+
+  const selectDeck = useCallback(
+    (position: number, player: Player, deck: Deck, owner?: Player) =>
+      setSlot({
+        position,
+        playerId: player.id,
+        playerName: player.name,
+        deckId: deck.id,
+        deckName: deck.name,
+        commanderName: deck.commander,
+        commanderImageUrl: deck.commander_image_url || '',
+        isGuest: false,
+        killMessages: player.kill_messages,
+        borrowedFromPlayerId: owner?.id ?? null,
+        borrowedFromPlayerName: owner?.name ?? null,
+      }),
+    [setSlot],
+  );
+
+  const deckPhase = phase.type === 'deck' ? phase : null;
+  const onDeckSelected = useCallback(
+    (deck: Deck) => deckPhase && selectDeck(deckPhase.position, deckPhase.player, deck),
+    [deckPhase, selectDeck],
+  );
+
+  return (
+    <View style={styles.screen}>
+      <TableGrid
+        playerCount={playerCount}
+        renderSlot={(position) => {
+          const slot = slots[position - 1];
+          const disabled = !slot.playerId && ready;
+          return (
+            <Pressable
+              onPress={() => openSlot(position)}
+              disabled={disabled}
+              accessibilityRole="button"
+              accessibilityLabel={slot.playerId ? slot.playerName : `Seat ${position}`}
+              style={[styles.slot, isTopRow(position, playerCount) && ROTATED, disabled && styles.slotDisabled]}
+            >
+              {slot.playerId ? (
+                <SeatBackground position={position} />
+              ) : (
+                <View style={[styles.emptyBorder, { borderColor: getSeatColor(position).primary }]} />
+              )}
+              {slot.playerId ? (
+                <View style={styles.slotContent}>
+                  <Text style={styles.slotName} numberOfLines={1}>
+                    {slot.playerName}
+                  </Text>
+                  <Text style={styles.slotDeck} numberOfLines={1}>
+                    {slot.deckName}
+                  </Text>
+                  {slot.borrowedFromPlayerName ? (
+                    <Text style={styles.borrowed} numberOfLines={1}>
+                      Borrowed from {slot.borrowedFromPlayerName}
+                    </Text>
+                  ) : null}
+                  {slot.isGuest ? <Text style={styles.guest}>Guest</Text> : null}
+                </View>
+              ) : (
+                <Plus color={colors.text} size={48} opacity={disabled ? 0.3 : 0.8} />
+              )}
+            </Pressable>
+          );
+        }}
+      />
+
+      <CenterButton
+        label={ready ? 'Start game' : 'Back'}
+        tone={ready ? 'ready' : 'default'}
+        onPress={() => (ready ? onComplete(slots) : onBack())}
+      >
+        {ready ? <Text style={styles.go}>GO</Text> : <ArrowLeft color={colors.text} size={30} />}
+      </CenterButton>
+
+      {phase.type === 'player' && (
+        <PlayerPicker
+          seat={phase.position}
+          rotated={isTopRow(phase.position, playerCount)}
+          players={pod.players}
+          loading={pod.loading}
+          failed={pod.failed}
+          onRetry={pod.refetch}
+          assigned={slots}
+          onSelect={(player) => setPhase({ type: 'deck', position: phase.position, player })}
+          onGuest={() => setPhase({ type: 'guest', position: phase.position })}
+          onBack={() => setPhase({ type: 'grid' })}
+        />
+      )}
+
+      {phase.type === 'guest' && (
+        <GuestNameForm
+          rotated={isTopRow(phase.position, playerCount)}
+          onBack={() => setPhase({ type: 'player', position: phase.position })}
+          onCreated={(guest) =>
+            setSlot({
+              position: phase.position,
+              playerId: guest.id,
+              playerName: guest.name,
+              deckId: null,
+              deckName: 'Guest Deck',
+              commanderName: 'Unknown Commander',
+              commanderImageUrl: '',
+              isGuest: true,
+            })
+          }
+        />
+      )}
+
+      {phase.type === 'deck' && (
+        <DeckPicker
+          seat={phase.position}
+          rotated={isTopRow(phase.position, playerCount)}
+          player={phase.player}
+          decks={pod.decks}
+          players={pod.players}
+          loading={pod.loading}
+          assignedDeckIds={assignedDeckIds}
+          onSelect={onDeckSelected}
+          onBorrow={(deck, owner) => selectDeck(phase.position, phase.player, deck, owner)}
+          onDeckCreated={pod.addDeck}
+          onBack={() => setPhase({ type: 'player', position: phase.position })}
+        />
+      )}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#000' },
+  slot: { flex: 1, borderRadius: 16, overflow: 'hidden', alignItems: 'center', justifyContent: 'center' },
+  slotDisabled: { opacity: 0.4 },
+  emptyBorder: {
+    ...FILL,
+    borderRadius: 16,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    backgroundColor: trackerColors.panel,
+  },
+  slotContent: { alignItems: 'center', paddingHorizontal: spacing.lg, gap: 2 },
+  slotName: { color: colors.text, fontSize: 26, fontWeight: '800', textShadowColor: 'rgba(0,0,0,0.4)', textShadowRadius: 6 },
+  slotDeck: { color: colors.text, fontSize: fontSizes.sm, opacity: 0.85 },
+  borrowed: { color: trackerColors.amber, fontSize: fontSizes.xs },
+  guest: {
+    color: colors.text,
+    fontSize: 11,
+    marginTop: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    borderRadius: 6,
+    backgroundColor: 'rgba(0,0,0,0.3)',
+    overflow: 'hidden',
+  },
+  go: { color: colors.text, fontSize: 24, fontWeight: '900' },
+});
