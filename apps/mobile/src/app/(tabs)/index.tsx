@@ -11,6 +11,7 @@ import { ActivityIndicator, RefreshControl, StyleSheet, View } from 'react-nativ
 
 import { ErrorState, Section } from '@/components/display/Section';
 import { AppText, EmptyState, Screen } from '@/components/ui';
+import { DynamicsLink } from '@/features/dynamics/DynamicsLink';
 import { rankedElos, TopDeckRow, TopPlayerRow } from '@/features/stats/LeaderboardCards';
 import { MatchCard } from '@/features/stats/MatchCard';
 import { SeasonBanner } from '@/features/stats/SeasonBanner';
@@ -61,6 +62,8 @@ function Dashboard() {
       ) : (
         <StatsCards stats={stats.data} />
       )}
+
+      <DynamicsLink />
 
       <Section
         title="Top Players"
