@@ -8,6 +8,7 @@ import { MatchHistory } from './pages/MatchHistory.tsx'
 import { PodDynamics } from './pages/PodDynamics.tsx'
 import MatchTracker from './pages/MatchTracker.tsx'
 import { NotFound } from './pages/NotFound.tsx'
+import { PrivacyPolicy, TermsOfService } from './pages/Legal.tsx'
 import { MainLayout } from './components/MainLayout.tsx'
 import { RequireAuth } from './components/RequireAuth.tsx'
 import { LoadingScreen } from './components/LoadingScreen.tsx'
@@ -59,6 +60,8 @@ createRoot(document.getElementById('root')!).render(
             <Toaster />
             <Routes>
             <Route path="/login" element={<Login />} />
+            <Route path="/privacy" element={<PrivacyPolicy />} />
+            <Route path="/terms" element={<TermsOfService />} />
 
             {/* Match Tracker - Standalone full-screen route (no MainLayout) */}
             <Route

@@ -39,6 +39,7 @@ class Player(Document):
     email: Optional[str] = None  # From Google OAuth
     google_id: Optional[str] = None  # Google OAuth unique ID
     picture: Optional[str] = None  # Google profile picture URL
+    apple_id: Optional[str] = None  # Sign in with Apple unique ID
     custom_avatar: Optional[str] = None  # Base64-encoded custom avatar image (overrides picture)
 
     # Custom kill messages (displayed when this player eliminates someone)
@@ -47,6 +48,7 @@ class Player(Document):
     # Admin/permissions
     is_superuser: bool = False  # Can access admin panel and manage all data
     is_guest: bool = False  # Guest players for one-time match tracking
+    deleted_at: Optional[datetime] = None  # Set when the account owner deleted it; PII is scrubbed
 
     # Pod membership
     pod_ids: list[str] = Field(default_factory=list)  # IDs of pods this player belongs to

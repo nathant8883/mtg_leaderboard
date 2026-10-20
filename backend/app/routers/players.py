@@ -1,4 +1,5 @@
 import logging
+import re
 from fastapi import APIRouter, HTTPException, status, Depends, Query
 from beanie import PydanticObjectId
 from typing import Dict, Any, Optional, List
@@ -34,7 +35,7 @@ async def get_all_players(current_player: Optional[Player] = Depends(get_optiona
     # Superusers always see all non-guest players
     if current_player and current_player.is_superuser:
         players = await Player.find(
-            {"$or": [{"is_guest": False}, {"is_guest": {"$exists": False}}]}
+            {"$or": [{"is_guest": False}, {"is_guest": {"$exists": False}}], "deleted_at": None}
         ).to_list()
     # No auth or no pod — return empty (pod context required)
     elif not current_player or not current_player.current_pod_id:
@@ -85,8 +86,9 @@ async def search_players(q: str):
     players = await Player.find(
         {
             "$and": [
-                {"name": {"$regex": q, "$options": "i"}},
-                {"$or": [{"is_guest": False}, {"is_guest": {"$exists": False}}]}
+                {"name": {"$regex": re.escape(q), "$options": "i"}},
+                {"$or": [{"is_guest": False}, {"is_guest": {"$exists": False}}]},
+                {"deleted_at": None},
             ]
         }
     ).limit(10).to_list()

@@ -27,8 +27,15 @@ class Settings(BaseSettings):
     # JWT settings
     jwt_secret_key: str = "your-secret-key-change-in-production"
     jwt_algorithm: str = "HS256"
-    jwt_expiration_days: int = 90  # 90 days for long-term offline usage
-    jwt_expiration_minutes: int = 1440  # Deprecated: Use jwt_expiration_days instead
+    jwt_issuer: str = "podpal"
+    jwt_audience: str = "podpal-api"
+    access_token_minutes: int = 60
+    refresh_token_days: int = 90  # Sliding: every refresh issues a fresh 90-day token, so offline use keeps working
+
+    # Native sign-in: every OAuth client ID whose Google ID tokens we accept
+    # (google_client_id is always included), and Apple audiences (bundle ID / Services ID)
+    google_native_client_ids: list[str] = []
+    apple_client_ids: list[str] = []
 
     # Frontend URL for redirects after OAuth
     frontend_url: str = "http://localhost:5173"

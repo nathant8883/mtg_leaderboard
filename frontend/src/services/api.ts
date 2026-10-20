@@ -1,4 +1,6 @@
 import axios from 'axios';
+import type { AxiosError, InternalAxiosRequestConfig } from 'axios';
+import { authService } from './auth';
 
 const api = axios.create({
   baseURL: '/api',
@@ -10,7 +12,7 @@ const api = axios.create({
 // Add JWT token to all requests
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('mtg_auth_token');
+    const token = authService.getToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -18,6 +20,29 @@ api.interceptors.request.use(
   },
   (error) => {
     return Promise.reject(error);
+  }
+);
+
+// Access tokens are short-lived: on 401, refresh once and retry the request
+api.interceptors.response.use(
+  (response) => response,
+  async (error: AxiosError) => {
+    const original = error.config as (InternalAxiosRequestConfig & { _retried?: boolean }) | undefined;
+    if (error.response?.status !== 401 || !original || original._retried) {
+      return Promise.reject(error);
+    }
+    original._retried = true;
+    let token: string | null;
+    try {
+      token = await authService.refreshAccessToken();
+    } catch {
+      return Promise.reject(error);
+    }
+    if (!token) {
+      return Promise.reject(error);
+    }
+    original.headers.Authorization = `Bearer ${token}`;
+    return api(original);
   }
 );
 
@@ -900,6 +925,19 @@ export const podApi = {
 };
 
 // Auth API Functions
+export const accountApi = {
+  // Permanently scrub the current account's personal data and sign out everywhere
+  delete: async (): Promise<void> => {
+    await api.delete('/auth/me');
+  },
+
+  // Everything stored about the current account
+  export: async (): Promise<unknown> => {
+    const response = await api.get('/auth/me/export');
+    return response.data;
+  },
+};
+
 export const authApi = {
   switchPod: async (podId: string): Promise<{ message: string; current_pod_id: string; pod_name: string }> => {
     const response = await api.post('/auth/switch-pod', null, {

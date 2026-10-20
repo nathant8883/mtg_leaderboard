@@ -1,5 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import type { ReactNode } from 'react';
+import { authService } from '../services/auth';
+import type { TokenPair } from '../services/auth';
 
 interface Player {
   id: string;
@@ -21,7 +23,7 @@ interface AuthContextType {
   currentPlayer: Player | null;
   loading: boolean;
   isGuest: boolean;
-  login: (token: string) => Promise<void>;
+  login: (tokens: TokenPair) => Promise<void>;
   loginAsGuest: () => void;
   logout: () => void;
   refreshPlayer: () => Promise<void>;
@@ -29,7 +31,6 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const TOKEN_KEY = 'mtg_auth_token';
 const GUEST_MODE_KEY = 'mtg_guest_mode';
 
 type AuthCheckResult = {
@@ -51,7 +52,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       });
 
       if (!response.ok) {
-        // 401 means token is actually invalid/expired
+        // Access tokens are short-lived; try the refresh token once before giving up
+        if (response.status === 401 && retryCount === 0) {
+          const refreshed = await authService.refreshAccessToken();
+          if (refreshed) {
+            return fetchCurrentPlayer(refreshed, retryCount + 1);
+          }
+        }
+        // 401 means the session is actually invalid/expired
         if (response.status === 401) {
           console.log('Token is invalid or expired (401)');
           return { player: null, isAuthFailure: true };
@@ -78,30 +86,30 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
-  const login = async (token: string) => {
-    localStorage.setItem(TOKEN_KEY, token);
+  const login = async (tokens: TokenPair) => {
+    authService.setTokens(tokens);
     localStorage.removeItem(GUEST_MODE_KEY); // Clear guest mode on login
     setIsGuest(false);
-    const { player } = await fetchCurrentPlayer(token);
+    const { player } = await fetchCurrentPlayer(tokens.access_token);
     setCurrentPlayer(player);
   };
 
   const loginAsGuest = () => {
     localStorage.setItem(GUEST_MODE_KEY, 'true');
-    localStorage.removeItem(TOKEN_KEY); // Clear any existing token
+    authService.clearTokens(); // Clear any existing tokens
     setIsGuest(true);
     setCurrentPlayer(null);
   };
 
   const logout = () => {
-    localStorage.removeItem(TOKEN_KEY);
+    authService.clearTokens();
     localStorage.removeItem(GUEST_MODE_KEY);
     setCurrentPlayer(null);
     setIsGuest(false);
   };
 
   const refreshPlayer = async () => {
-    const token = localStorage.getItem(TOKEN_KEY);
+    const token = authService.getToken();
     if (token && !isGuest) {
       const { player } = await fetchCurrentPlayer(token);
       setCurrentPlayer(player);
@@ -112,7 +120,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   useEffect(() => {
     const initAuth = async () => {
       const guestMode = localStorage.getItem(GUEST_MODE_KEY);
-      const token = localStorage.getItem(TOKEN_KEY);
+      const token = authService.getToken();
       const isOnline = navigator.onLine;
 
       if (guestMode === 'true') {
@@ -133,7 +141,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
         } else if (isAuthFailure) {
           // Token is actually invalid/expired (401) - clear it and switch to guest mode
           console.log('Token expired or invalid - clearing and switching to guest mode');
-          localStorage.removeItem(TOKEN_KEY);
+          authService.clearTokens();
           localStorage.setItem(GUEST_MODE_KEY, 'true');
           setIsGuest(true);
         } else {

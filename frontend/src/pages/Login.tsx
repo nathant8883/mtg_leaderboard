@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { authService } from '../services/auth';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
@@ -13,12 +13,13 @@ export const Login: React.FC = () => {
   const [skipRedirect, setSkipRedirect] = useState(false);
 
   useEffect(() => {
-    // Handle OAuth callback with token
-    const token = searchParams.get('token');
-    if (token) {
-      login(token).then(() => {
-        navigate('/');
-      });
+    // Handle OAuth callback: exchange the single-use code for a token pair
+    const code = searchParams.get('code');
+    if (code) {
+      authService.exchangeCode(code)
+        .then(login)
+        .then(() => navigate('/'))
+        .catch((err) => console.error('Login code exchange failed:', err));
     }
 
     // Handle error from OAuth
@@ -56,7 +57,7 @@ export const Login: React.FC = () => {
       }
 
       const data = await response.json();
-      await login(data.access_token);
+      await login(data);
       navigate('/');
     } catch (error) {
       console.error('Dev login error:', error);
@@ -169,6 +170,11 @@ export const Login: React.FC = () => {
           >
             🎮 Play Now (Quick Match)
           </button>
+
+          <div style={{ marginTop: '24px', fontSize: '12px', textAlign: 'center', display: 'flex', gap: '16px', justifyContent: 'center' }}>
+            <Link to="/privacy" style={{ color: '#6b7280' }}>Privacy</Link>
+            <Link to="/terms" style={{ color: '#6b7280' }}>Terms</Link>
+          </div>
         </div>
       </div>
     </div>

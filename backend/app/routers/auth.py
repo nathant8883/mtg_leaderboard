@@ -7,17 +7,69 @@ from pydantic import BaseModel, Field, field_validator
 import base64
 import re
 
+from typing import Literal, Optional
+
 from app.config import settings
 from app.models.player import Player
 from app.models.pod import Pod
-from app.utils.jwt import create_access_token
 from app.middleware.auth import get_current_player
+from app.services.account import delete_account, export_account
+from app.services.identity import (
+    VerifiedIdentity,
+    find_or_create_player,
+    verify_apple_identity_token,
+    verify_google_id_token,
+)
+from app.services.tokens import (
+    create_auth_code,
+    issue_tokens,
+    redeem_auth_code,
+    revoke_refresh_token,
+    rotate_refresh_token,
+)
+from app.utils.jwt import create_access_token
 from beanie import PydanticObjectId
 
 router = APIRouter()
 
-# Hardcoded superuser emails
-SUPERUSER_EMAILS = ["nathant8883@yahoo.com"]
+ClientType = Literal["web", "ios", "android"]
+
+
+class CodeExchangeRequest(BaseModel):
+    code: str
+
+
+class RefreshRequest(BaseModel):
+    refresh_token: str
+
+
+class LogoutRequest(BaseModel):
+    refresh_token: Optional[str] = None
+
+
+class GoogleNativeLoginRequest(BaseModel):
+    id_token: str
+    client: ClientType
+
+
+class AppleNativeLoginRequest(BaseModel):
+    identity_token: str
+    client: ClientType
+    name: Optional[str] = None  # Apple only provides it to the app on first sign-in
+
+
+def serialize_login_player(player: Player) -> dict:
+    return {
+        "id": str(player.id),
+        "name": player.name,
+        "email": player.email,
+        "avatar": player.avatar,
+        "picture": player.picture,
+    }
+
+
+async def login_response(player: Player, client: Optional[str]) -> dict:
+    return {**await issue_tokens(str(player.id), client), "player": serialize_login_player(player)}
 
 
 class PlayerProfileUpdate(BaseModel):
@@ -119,58 +171,28 @@ async def google_callback(request: Request):
                 detail="Failed to get user info from Google"
             )
 
-        google_id = user_info.get('sub')
-        email = user_info.get('email')
-        name = user_info.get('name')
-        picture = user_info.get('picture')
-
-        if not google_id or not email:
+        if not user_info.get('sub') or not user_info.get('email'):
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Missing required user information"
             )
 
-        # Find existing player by google_id
-        player = await Player.find_one(Player.google_id == google_id)
+        player = await find_or_create_player(VerifiedIdentity(
+            provider="google",
+            subject=user_info['sub'],
+            email=user_info['email'],
+            name=user_info.get('name'),
+            picture=user_info.get('picture'),
+        ))
 
-        if not player:
-            # Find by email as fallback (in case player exists but not linked)
-            player = await Player.find_one(Player.email == email)
-
-        if not player:
-            # Create new player
-            is_superuser = email in SUPERUSER_EMAILS
-            player = Player(
-                name=name or email.split('@')[0],
-                email=email,
-                google_id=google_id,
-                picture=picture,
-                avatar=name[0].upper() if name else email[0].upper(),
-                is_superuser=is_superuser
-            )
-            await player.insert()
-        else:
-            # Update existing player with Google info if not already set
-            update_data = {}
-            if not player.google_id:
-                update_data[Player.google_id] = google_id
-            if not player.email:
-                update_data[Player.email] = email
-            if not player.picture:
-                update_data[Player.picture] = picture
-
-            # Always ensure superuser status is correct for hardcoded emails
-            if email in SUPERUSER_EMAILS and not player.is_superuser:
-                update_data[Player.is_superuser] = True
-
-            if update_data:
-                await player.set(update_data)
-
-        # Create JWT token
+        # Single-use code the web app exchanges at /token for a token pair.
+        # `token` is a legacy access token for clients still on the old build;
+        # remove once they've all updated.
+        code = await create_auth_code(str(player.id))
         access_token = create_access_token(str(player.id))
 
         # Redirect to frontend login page with token
-        redirect_url = f"{settings.frontend_url}/login?token={access_token}"
+        redirect_url = f"{settings.frontend_url}/login?code={code}&token={access_token}"
         return RedirectResponse(url=redirect_url)
 
     except Exception as e:
@@ -243,10 +265,56 @@ async def update_profile(
     }
 
 
+@router.post("/token")
+async def exchange_code(request: CodeExchangeRequest):
+    """Exchange the single-use code from the OAuth redirect for a token pair"""
+    player_id = await redeem_auth_code(request.code)
+    player = await Player.get(PydanticObjectId(player_id))
+    if not player or player.deleted_at:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Player not found")
+    return await login_response(player, "web")
+
+
+@router.post("/refresh")
+async def refresh(request: RefreshRequest):
+    """Rotate a refresh token: returns a new access token and a new refresh token"""
+    return await rotate_refresh_token(request.refresh_token)
+
+
+@router.post("/google/native")
+async def google_native_login(request: GoogleNativeLoginRequest):
+    """Sign in with a Google ID token obtained by the native app"""
+    identity = await verify_google_id_token(request.id_token)
+    player = await find_or_create_player(identity)
+    return await login_response(player, request.client)
+
+
+@router.post("/apple/native")
+async def apple_native_login(request: AppleNativeLoginRequest):
+    """Sign in with an Apple identity token obtained by the native app"""
+    identity = await verify_apple_identity_token(request.identity_token, request.name)
+    player = await find_or_create_player(identity)
+    return await login_response(player, request.client)
+
+
 @router.post("/logout")
-async def logout():
-    """Logout endpoint (JWT is stateless, so this is mostly for symmetry)"""
+async def logout(request: Optional[LogoutRequest] = None):
+    """Revoke the session's refresh token (access tokens expire on their own)"""
+    if request and request.refresh_token:
+        await revoke_refresh_token(request.refresh_token)
     return {"message": "Logged out successfully"}
+
+
+@router.delete("/me", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_me(current_player: Player = Depends(get_current_player)):
+    """Permanently delete the current account's personal data and sign out everywhere"""
+    await delete_account(current_player)
+
+
+@router.get("/me/export")
+async def export_me(current_player: Player = Depends(get_current_player)):
+    """Download everything stored about the current account"""
+    return await export_account(current_player)
 
 
 @router.post("/dev/login")
@@ -275,20 +343,7 @@ async def dev_login():
         )
         await player.insert()
 
-    # Create JWT token
-    access_token = create_access_token(str(player.id))
-
-    return {
-        "access_token": access_token,
-        "token_type": "bearer",
-        "player": {
-            "id": str(player.id),
-            "name": player.name,
-            "email": player.email,
-            "avatar": player.avatar,
-            "picture": player.picture
-        }
-    }
+    return await login_response(player, "web")
 
 
 @router.post("/switch-pod")

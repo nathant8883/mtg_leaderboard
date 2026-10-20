@@ -1,6 +1,8 @@
 import React, { useState, useRef } from 'react';
 import { X, Plus } from 'lucide-react';
-import { playerApi } from '../services/api';
+import { useNavigate } from 'react-router-dom';
+import { accountApi, playerApi } from '../services/api';
+import { useAuth } from '../contexts/AuthContext';
 
 const MAX_KILL_MESSAGES = 5;
 const MAX_MESSAGE_LENGTH = 50;
@@ -30,7 +32,10 @@ const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [nameError, setNameError] = useState<string | null>(null);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { logout } = useAuth();
+  const navigate = useNavigate();
 
   const validateName = (value: string): boolean => {
     if (!value || value.trim().length < 3) {
@@ -129,6 +134,36 @@ const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
       console.error('Error updating profile:', err);
       setError(err.response?.data?.detail || 'Failed to update profile');
     } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleExportData = async () => {
+    setError(null);
+    try {
+      const data = await accountApi.export();
+      const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'podpal-data.json';
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (err: any) {
+      console.error('Error exporting data:', err);
+      setError(err.response?.data?.detail || 'Failed to export data');
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      await accountApi.delete();
+      logout();
+      navigate('/login', { replace: true });
+    } catch (err: any) {
+      console.error('Error deleting account:', err);
+      setError(err.response?.data?.detail || 'Failed to delete account');
       setLoading(false);
     }
   };
@@ -310,6 +345,53 @@ const ProfileEditModal: React.FC<ProfileEditModalProps> = ({
               <p className="text-[#909296] text-xs mt-2 m-0">
                 These messages randomly appear when you eliminate a player.
               </p>
+            </div>
+
+            {/* Account Section */}
+            <div className="mb-5">
+              <label className="text-[#C1C2C5] text-sm font-semibold block mb-2">Account</label>
+              {confirmingDelete ? (
+                <div className="p-3 bg-red-500/10 border border-red-500/20 rounded-[6px]">
+                  <p className="text-red-400 text-sm m-0 mb-3">Delete your account? This can't be undone.</p>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      className="flex-1 py-2 px-4 bg-transparent border border-[#2C2E33] text-[#C1C2C5] rounded-[6px] text-sm font-semibold cursor-pointer transition-all hover:bg-[#25262B] disabled:opacity-50 disabled:cursor-not-allowed"
+                      onClick={() => setConfirmingDelete(false)}
+                      disabled={loading}
+                    >
+                      Keep Account
+                    </button>
+                    <button
+                      type="button"
+                      className="flex-1 py-2 px-4 bg-[#fa5252] border-none text-white rounded-[6px] text-sm font-semibold cursor-pointer transition-all hover:bg-[#e03131] disabled:opacity-50 disabled:cursor-not-allowed"
+                      onClick={handleDeleteAccount}
+                      disabled={loading}
+                    >
+                      Delete Permanently
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    className="flex-1 py-2 px-4 bg-transparent border border-[#2C2E33] text-[#C1C2C5] rounded-[6px] text-sm font-semibold cursor-pointer transition-all hover:bg-[#25262B] disabled:opacity-50 disabled:cursor-not-allowed"
+                    onClick={handleExportData}
+                    disabled={loading}
+                  >
+                    Export Data
+                  </button>
+                  <button
+                    type="button"
+                    className="flex-1 py-2 px-4 bg-transparent border border-[#fa5252] text-[#fa5252] rounded-[6px] text-sm font-semibold cursor-pointer transition-all hover:bg-[#fa5252] hover:text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                    onClick={() => setConfirmingDelete(true)}
+                    disabled={loading}
+                  >
+                    Delete Account
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Buttons */}

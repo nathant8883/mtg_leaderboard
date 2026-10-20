@@ -37,7 +37,7 @@ async def get_current_player(
         )
 
     player = await Player.get(player_id)
-    if player is None:
+    if player is None or player.deleted_at is not None:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Player not found",
@@ -65,6 +65,8 @@ async def get_optional_player(
         return None
 
     player = await Player.get(player_id)
+    if player is not None and player.deleted_at is not None:
+        return None
     return player
 
 
