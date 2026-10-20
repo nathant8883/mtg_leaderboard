@@ -7,6 +7,7 @@ from typing import Optional
 from app.models.match import Match, MatchPlayer
 from app.models.player import Player, Deck
 from app.models.pod import Pod
+from app.models.analytics import EloHistoryEntry
 from app.middleware.auth import get_current_player, get_optional_player
 from app.schemas.matches import MatchResponse
 from app.services.elo_service import process_match_elo, recalculate_pod_elo
@@ -39,36 +40,59 @@ class UpdateMatchRequest(BaseModel):
     elimination_details: dict[str, dict] | None = None  # Maps player_id to {eliminated_by_player_id?, elimination_type}
 
 
-def serialize_match(match: Match) -> dict:
-    """Helper function to serialize a match with id instead of _id"""
-    return {
-        "id": str(match.id),
-        "players": [
-            {
-                "player_id": p.player_id,
-                "player_name": p.player_name,
-                "deck_id": p.deck_id,
-                "deck_name": p.deck_name,
-                "deck_colors": p.deck_colors,
-                "elimination_order": p.elimination_order,
-                "is_winner": p.is_winner,
-                "eliminated_by_player_id": p.eliminated_by_player_id,
-                "elimination_type": p.elimination_type,
-                "borrowed_from_player_id": p.borrowed_from_player_id,
-                "borrowed_from_player_name": p.borrowed_from_player_name
-            }
-            for p in match.players
-        ],
-        "winner_player_id": match.winner_player_id,
-        "winner_deck_id": match.winner_deck_id,
-        "pod_id": match.pod_id,
-        "event_id": match.event_id,
-        "event_round": match.event_round,
-        "match_date": match.match_date.isoformat(),
-        "duration_seconds": match.duration_seconds,
-        "first_player_position": match.first_player_position,
-        "created_at": match.created_at.isoformat()
-    }
+async def serialize_matches(matches: list[Match]) -> list[dict]:
+    """Serialize matches with id instead of _id, joining each seat's commander
+    art and Elo change in two batched queries (not one per player)"""
+    deck_ids = {PydanticObjectId(p.deck_id) for m in matches for p in m.players if PydanticObjectId.is_valid(p.deck_id)}
+    images = {
+        str(d.id): d.commander_image_url
+        for d in await Deck.find({"_id": {"$in": list(deck_ids)}}).to_list()
+    } if deck_ids else {}
+    match_ids = [str(m.id) for m in matches]
+    elo = {
+        (e.match_id, e.player_id): e
+        for e in await EloHistoryEntry.find({"match_id": {"$in": match_ids}}).to_list()
+    } if match_ids else {}
+
+    def seat(match: Match, p: MatchPlayer) -> dict:
+        entry = elo.get((str(match.id), p.player_id))
+        return {
+            "player_id": p.player_id,
+            "player_name": p.player_name,
+            "deck_id": p.deck_id,
+            "deck_name": p.deck_name,
+            "deck_colors": p.deck_colors,
+            "elimination_order": p.elimination_order,
+            "is_winner": p.is_winner,
+            "eliminated_by_player_id": p.eliminated_by_player_id,
+            "elimination_type": p.elimination_type,
+            "borrowed_from_player_id": p.borrowed_from_player_id,
+            "borrowed_from_player_name": p.borrowed_from_player_name,
+            "commander_image_url": images.get(p.deck_id),
+            "elo_change": entry.elo_change if entry else None,
+            "elo_after": entry.elo_after if entry else None,
+        }
+
+    return [
+        {
+            "id": str(match.id),
+            "players": [seat(match, p) for p in match.players],
+            "winner_player_id": match.winner_player_id,
+            "winner_deck_id": match.winner_deck_id,
+            "pod_id": match.pod_id,
+            "event_id": match.event_id,
+            "event_round": match.event_round,
+            "match_date": match.match_date.isoformat(),
+            "duration_seconds": match.duration_seconds,
+            "first_player_position": match.first_player_position,
+            "created_at": match.created_at.isoformat()
+        }
+        for match in matches
+    ]
+
+
+async def serialize_match(match: Match) -> dict:
+    return (await serialize_matches([match]))[0]
 
 
 @router.get("/", response_model=list[MatchResponse])
@@ -85,7 +109,7 @@ async def get_all_matches(
             Match.pod_id == current_player.current_pod_id
         ).sort(-Match.match_date, -Match.created_at).skip(skip).limit(limit).to_list()
 
-    return [serialize_match(match) for match in matches]
+    return await serialize_matches(matches)
 
 
 @router.get("/recent", response_model=list[MatchResponse])
@@ -101,7 +125,7 @@ async def get_recent_matches(
             Match.pod_id == current_player.current_pod_id
         ).sort(-Match.match_date, -Match.created_at).limit(limit).to_list()
 
-    return [serialize_match(match) for match in matches]
+    return await serialize_matches(matches)
 
 
 @router.get("/{match_id}", response_model=MatchResponse)
@@ -110,7 +134,7 @@ async def get_match(match_id: PydanticObjectId):
     match = await Match.get(match_id)
     if not match:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Match not found")
-    return serialize_match(match)
+    return await serialize_match(match)
 
 
 @router.post("/", status_code=status.HTTP_201_CREATED, response_model=MatchResponse)
@@ -244,7 +268,7 @@ async def create_match(
         await mark_season_stale(match.pod_id, [match.match_date])
 
     # Return serialized match
-    return serialize_match(match)
+    return await serialize_match(match)
 
 
 async def require_match_admin(match: Match, current_player: Player) -> None:
@@ -393,7 +417,7 @@ async def update_match(
         await recalculate_pod_elo(match.pod_id)
         await mark_season_stale(match.pod_id, [original_match_date, match.match_date])
 
-    return serialize_match(match)
+    return await serialize_match(match)
 
 
 @router.delete("/{match_id}", status_code=status.HTTP_204_NO_CONTENT)

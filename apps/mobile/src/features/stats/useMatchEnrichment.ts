@@ -1,37 +1,29 @@
-import type { EloHistoryPoint, MatchResponse } from '@podpal/api-client';
-import { decksGetAllDecksOptions, podDynamicsGetEloHistoryOptions } from '@podpal/api-client/query';
-import { useQueries, useQuery } from '@tanstack/react-query';
+import type { MatchResponse } from '@podpal/api-client';
+import { useMemo } from 'react';
 
 export interface MatchExtras {
   /** Commander art by deck id */
   commanderImage: (deckId: string) => string | null;
-  /** Elo change and rating after the match for one player, when known */
-  elo: (matchId: string, playerId: string) => EloHistoryPoint | undefined;
+  /** Elo change and rating after the match for one player, when the match was rated */
+  elo: (matchId: string, playerId: string) => { change: number; elo: number } | undefined;
 }
 
-/**
- * MatchResponse carries no commander art or Elo, so (like web) join the pod's
- * deck list and each player's all-time Elo history onto the matches.
- */
+/** Index the per-seat commander art and Elo the API includes on each match */
 export function useMatchEnrichment(matches: MatchResponse[]): MatchExtras {
-  const decks = useQuery(decksGetAllDecksOptions());
-
-  const playerIds = [...new Set(matches.flatMap((m) => m.players.map((p) => p.player_id)))].sort();
-  const histories = useQueries({
-    queries: playerIds.map((playerId) => ({
-      ...podDynamicsGetEloHistoryOptions({ query: { player_id: playerId, season: 'all' } }),
-      staleTime: 60_000,
-    })),
-  });
-
-  const images = new Map((decks.data ?? []).map((d) => [d.id, d.commander_image_url]));
-  const eloByKey = new Map<string, EloHistoryPoint>();
-  histories.forEach((history, index) => {
-    history.data?.history.forEach((point) => eloByKey.set(`${point.match_id}:${playerIds[index]}`, point));
-  });
-
-  return {
-    commanderImage: (deckId) => images.get(deckId) ?? null,
-    elo: (matchId, playerId) => eloByKey.get(`${matchId}:${playerId}`),
-  };
+  return useMemo(() => {
+    const images = new Map<string, string | null>();
+    const elo = new Map<string, { change: number; elo: number }>();
+    for (const match of matches) {
+      for (const seat of match.players) {
+        if (!images.get(seat.deck_id)) images.set(seat.deck_id, seat.commander_image_url);
+        if (seat.elo_change !== null && seat.elo_after !== null) {
+          elo.set(`${match.id}:${seat.player_id}`, { change: seat.elo_change, elo: seat.elo_after });
+        }
+      }
+    }
+    return {
+      commanderImage: (deckId) => images.get(deckId) ?? null,
+      elo: (matchId, playerId) => elo.get(`${matchId}:${playerId}`),
+    };
+  }, [matches]);
 }

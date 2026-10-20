@@ -4091,6 +4091,17 @@
             ],
             "title": "Borrowed From Player Name"
           },
+          "commander_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commander Image Url"
+          },
           "deck_colors": {
             "items": {
               "type": "string"
@@ -4139,6 +4150,28 @@
             ],
             "title": "Elimination Type"
           },
+          "elo_after": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elo After"
+          },
+          "elo_change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elo Change"
+          },
           "is_winner": {
             "title": "Is Winner",
             "type": "boolean"
@@ -4163,7 +4196,10 @@
           "eliminated_by_player_id",
           "elimination_type",
           "borrowed_from_player_id",
-          "borrowed_from_player_name"
+          "borrowed_from_player_name",
+          "commander_image_url",
+          "elo_change",
+          "elo_after"
         ],
         "title": "MatchPlayerResponse",
         "type": "object"

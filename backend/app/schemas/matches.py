@@ -16,6 +16,9 @@ class MatchPlayerResponse(ApiModel):
     elimination_type: str | None  # "kill" | "scoop" by convention; not validated on write
     borrowed_from_player_id: str | None
     borrowed_from_player_name: str | None
+    commander_image_url: str | None  # Current art of the deck played (None for draft/deleted decks)
+    elo_change: float | None  # None when the match isn't Elo-rated (no pod)
+    elo_after: float | None
 
 
 class MatchResponse(ApiModel):

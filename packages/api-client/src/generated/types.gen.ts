@@ -2322,6 +2322,10 @@ export type MatchPlayerResponse = {
      */
     borrowed_from_player_name: string | null;
     /**
+     * Commander Image Url
+     */
+    commander_image_url: string | null;
+    /**
      * Deck Colors
      */
     deck_colors: Array<string>;
@@ -2345,6 +2349,14 @@ export type MatchPlayerResponse = {
      * Elimination Type
      */
     elimination_type: string | null;
+    /**
+     * Elo After
+     */
+    elo_after: number | null;
+    /**
+     * Elo Change
+     */
+    elo_change: number | null;
     /**
      * Is Winner
      */
