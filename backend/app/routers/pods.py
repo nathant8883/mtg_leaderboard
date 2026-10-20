@@ -6,13 +6,17 @@ from datetime import datetime
 from app.models.pod import Pod, PodInvite
 from app.models.player import Player
 from app.middleware.auth import get_current_player
+from app.schemas.pods import (
+    AcceptPodInviteResponse, PendingPodInvite, PodDetail, PodInviteResponse, PodMember, PodMessage, PodResponse,
+    PodSummary,
+)
 
 router = APIRouter()
 
 
 # ==================== POD CRUD ENDPOINTS ====================
 
-@router.get("/")
+@router.get("/", response_model=list[PodSummary])
 async def get_user_pods(current_player: Player = Depends(get_current_player)):
     """Get all pods the current user belongs to"""
     player_id_str = str(current_player.id)
@@ -37,7 +41,7 @@ async def get_user_pods(current_player: Player = Depends(get_current_player)):
     ]
 
 
-@router.post("/", status_code=status.HTTP_201_CREATED)
+@router.post("/", status_code=status.HTTP_201_CREATED, response_model=PodResponse)
 async def create_pod(
     name: str,
     description: str = None,
@@ -74,7 +78,7 @@ async def create_pod(
     }
 
 
-@router.get("/{pod_id}")
+@router.get("/{pod_id}", response_model=PodDetail)
 async def get_pod(
     pod_id: PydanticObjectId,
     current_player: Player = Depends(get_current_player)
@@ -105,7 +109,7 @@ async def get_pod(
     }
 
 
-@router.put("/{pod_id}")
+@router.put("/{pod_id}", response_model=PodResponse)
 async def update_pod(
     pod_id: PydanticObjectId,
     name: str = None,
@@ -181,7 +185,7 @@ async def delete_pod(
     await pod.delete()
 
 
-@router.post("/{pod_id}/leave")
+@router.post("/{pod_id}/leave", response_model=PodMessage)
 async def leave_pod(
     pod_id: PydanticObjectId,
     current_player: Player = Depends(get_current_player)
@@ -231,7 +235,7 @@ async def leave_pod(
 
 # ==================== POD MEMBERS ====================
 
-@router.get("/{pod_id}/members")
+@router.get("/{pod_id}/members", response_model=list[PodMember])
 async def get_pod_members(
     pod_id: PydanticObjectId,
     current_player: Player = Depends(get_current_player)
@@ -272,7 +276,7 @@ async def get_pod_members(
     return members
 
 
-@router.delete("/{pod_id}/members/{player_id}")
+@router.delete("/{pod_id}/members/{player_id}", response_model=PodMessage)
 async def remove_member(
     pod_id: PydanticObjectId,
     player_id: str,
@@ -340,7 +344,7 @@ async def remove_member(
     return {"message": "Member removed successfully"}
 
 
-@router.post("/{pod_id}/members/{player_id}/promote")
+@router.post("/{pod_id}/members/{player_id}/promote", response_model=PodMessage)
 async def promote_to_admin(
     pod_id: PydanticObjectId,
     player_id: str,
@@ -381,7 +385,7 @@ async def promote_to_admin(
     return {"message": "Member promoted to admin successfully"}
 
 
-@router.post("/{pod_id}/members/{player_id}/demote")
+@router.post("/{pod_id}/members/{player_id}/demote", response_model=PodMessage)
 async def demote_from_admin(
     pod_id: PydanticObjectId,
     player_id: str,
@@ -438,7 +442,7 @@ async def demote_from_admin(
 
 # ==================== POD INVITATIONS ====================
 
-@router.post("/{pod_id}/invite", status_code=status.HTTP_201_CREATED)
+@router.post("/{pod_id}/invite", status_code=status.HTTP_201_CREATED, response_model=PodInviteResponse)
 async def invite_to_pod(
     pod_id: PydanticObjectId,
     invitee_email: str = None,
@@ -542,7 +546,7 @@ async def invite_to_pod(
     }
 
 
-@router.get("/invites/")
+@router.get("/invites/", response_model=list[PendingPodInvite])
 async def get_pending_invites(current_player: Player = Depends(get_current_player)):
     """Get pending pod invites for current user"""
     player_email = current_player.email
@@ -589,7 +593,7 @@ async def get_pending_invites(current_player: Player = Depends(get_current_playe
     return result
 
 
-@router.post("/invites/{invite_id}/accept")
+@router.post("/invites/{invite_id}/accept", response_model=AcceptPodInviteResponse)
 async def accept_invite(
     invite_id: PydanticObjectId,
     current_player: Player = Depends(get_current_player)
@@ -647,7 +651,7 @@ async def accept_invite(
     }
 
 
-@router.post("/invites/{invite_id}/decline")
+@router.post("/invites/{invite_id}/decline", response_model=PodMessage)
 async def decline_invite(
     invite_id: PydanticObjectId,
     current_player: Player = Depends(get_current_player)

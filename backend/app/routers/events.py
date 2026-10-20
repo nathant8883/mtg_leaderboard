@@ -12,6 +12,10 @@ from app.models.match import Match
 from app.models.player import Player, Deck
 from app.models.pod import Pod
 from app.middleware.auth import get_current_player
+from app.schemas.events import (
+    BusyPlayersResponse, CancelPodMatchResponse, EventResponse, EventStatusOk, SetPodDeckResponse, SetSearchResult,
+    StartPodMatchResponse,
+)
 
 router = APIRouter()
 
@@ -264,7 +268,7 @@ def _swiss_pair(standings: list[StandingsEntry], previous_rounds: list[Round]) -
 
 # ==================== CRUD ENDPOINTS ====================
 
-@router.get("/busy-players")
+@router.get("/busy-players", response_model=BusyPlayersResponse)
 async def get_busy_players(current_player: Player = Depends(get_current_player)):
     """Return players currently in non-completed events and organizer active event info"""
     player_id_str = str(current_player.id)
@@ -288,7 +292,7 @@ async def get_busy_players(current_player: Player = Depends(get_current_player))
     }
 
 
-@router.post("/", status_code=status.HTTP_201_CREATED)
+@router.post("/", status_code=status.HTTP_201_CREATED, response_model=EventResponse)
 async def create_event(
     request: CreateEventRequest,
     current_player: Player = Depends(get_current_player),
@@ -411,7 +415,7 @@ async def create_event(
     return serialize_event(event)
 
 
-@router.get("/pod/{pod_id}")
+@router.get("/pod/{pod_id}", response_model=list[EventResponse])
 async def list_events_for_pod(
     pod_id: PydanticObjectId,
     current_player: Player = Depends(get_current_player),
@@ -435,14 +439,14 @@ async def list_events_for_pod(
     return [serialize_event(e) for e in events]
 
 
-@router.get("/sets/search")
+@router.get("/sets/search", response_model=list[SetSearchResult])
 async def search_sets(q: str = ""):
     """Search for MTG sets via Scryfall (authenticated)"""
     results = await scryfall_service.search_sets(q)
     return results
 
 
-@router.get("/{event_id}")
+@router.get("/{event_id}", response_model=EventResponse)
 async def get_event(
     event_id: PydanticObjectId,
     current_player: Player = Depends(get_current_player),
@@ -494,7 +498,7 @@ async def delete_event(
 
 # ==================== TOURNAMENT FLOW ENDPOINTS ====================
 
-@router.post("/{event_id}/start")
+@router.post("/{event_id}/start", response_model=EventResponse)
 async def start_tournament(
     event_id: PydanticObjectId,
     current_player: Player = Depends(get_current_player),
@@ -570,7 +574,7 @@ async def start_tournament(
     return serialize_event(event)
 
 
-@router.post("/{event_id}/draft-decks")
+@router.post("/{event_id}/draft-decks", response_model=EventResponse)
 async def register_draft_deck(
     event_id: PydanticObjectId,
     request: RegisterDraftDeckRequest,
@@ -615,7 +619,7 @@ async def register_draft_deck(
     return serialize_event(event)
 
 
-@router.post("/{event_id}/rounds/{round_num}/pods/{pod_index}/start-match")
+@router.post("/{event_id}/rounds/{round_num}/pods/{pod_index}/start-match", response_model=StartPodMatchResponse)
 async def start_pod_match(
     event_id: PydanticObjectId,
     round_num: int,
@@ -689,7 +693,7 @@ async def start_pod_match(
     }
 
 
-@router.post("/{event_id}/rounds/{round_num}/pods/{pod_index}/cancel-match")
+@router.post("/{event_id}/rounds/{round_num}/pods/{pod_index}/cancel-match", response_model=CancelPodMatchResponse)
 async def cancel_pod_match(
     event_id: PydanticObjectId,
     round_num: int,
@@ -742,7 +746,7 @@ async def cancel_pod_match(
     return {"status": "cancelled", "pod_index": pod_index}
 
 
-@router.post("/{event_id}/rounds/{round_num}/pods/{pod_index}/set-deck")
+@router.post("/{event_id}/rounds/{round_num}/pods/{pod_index}/set-deck", response_model=SetPodDeckResponse)
 async def set_pod_deck(
     event_id: PydanticObjectId,
     round_num: int,
@@ -783,7 +787,7 @@ async def set_pod_deck(
     return {"status": "ok", "player_id": request.player_id, "deck_name": deck.name}
 
 
-@router.post("/{event_id}/rounds/{round_num}/pods/{pod_index}/complete-match")
+@router.post("/{event_id}/rounds/{round_num}/pods/{pod_index}/complete-match", response_model=EventResponse)
 async def complete_pod_match(
     event_id: PydanticObjectId,
     round_num: int,
@@ -901,7 +905,7 @@ async def complete_pod_match(
     return serialize_event(event)
 
 
-@router.post("/{event_id}/advance-round")
+@router.post("/{event_id}/advance-round", response_model=EventResponse)
 async def advance_round(
     event_id: PydanticObjectId,
     current_player: Player = Depends(get_current_player),
@@ -973,7 +977,7 @@ async def advance_round(
     return serialize_event(event)
 
 
-@router.post("/{event_id}/complete")
+@router.post("/{event_id}/complete", response_model=EventResponse)
 async def complete_tournament(
     event_id: PydanticObjectId,
     current_player: Player = Depends(get_current_player),
@@ -1019,7 +1023,7 @@ async def complete_tournament(
     return serialize_event(event)
 
 
-@router.post("/{event_id}/cancel")
+@router.post("/{event_id}/cancel", response_model=EventResponse)
 async def cancel_event(
     event_id: PydanticObjectId,
     current_player: Player = Depends(get_current_player),
@@ -1051,7 +1055,7 @@ async def cancel_event(
 
 # ==================== PUBLIC ENDPOINT ====================
 
-@router.get("/{event_id}/live")
+@router.get("/{event_id}/live", response_model=EventResponse)
 async def get_live_event(event_id: PydanticObjectId):
     """Public live view of an event (NO AUTH required)"""
     event = await Event.get(event_id)
@@ -1061,7 +1065,7 @@ async def get_live_event(event_id: PydanticObjectId):
     return serialize_event(event)
 
 
-@router.put("/{event_id}/rounds/{round_num}/pods/{pod_index}/game-state")
+@router.put("/{event_id}/rounds/{round_num}/pods/{pod_index}/game-state", response_model=EventStatusOk)
 async def update_game_state(
     event_id: PydanticObjectId,
     round_num: int,
