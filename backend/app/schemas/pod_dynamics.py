@@ -140,7 +140,7 @@ class CommanderStats(ApiModel):
     colors: list[str]
 
 
-class PlayerDeckStats(ApiModel):
+class PodPlayerDeckStats(ApiModel):
     deck_id: str
     name: str
     colors: list[str]
@@ -151,7 +151,7 @@ class PlayerDeckStats(ApiModel):
 
 class DeckStatsResponse(ApiModel):
     commanders: list[CommanderStats]
-    player_decks: list[PlayerDeckStats]
+    player_decks: list[PodPlayerDeckStats]
     total_games: int
 
 

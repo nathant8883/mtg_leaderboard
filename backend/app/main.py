@@ -8,6 +8,7 @@ import logfire
 from app.config import settings
 from app.database import init_db, close_db
 from app.middleware.client_version import ClientVersionMiddleware
+from app.schemas.base import ApiModel
 from app.routers import players, decks, matches, leaderboard, scryfall, auth, pods, analytics, pod_dynamics, events, seasons, meta
 
 if settings.logfire_token:
@@ -35,6 +36,8 @@ app = FastAPI(
     description=settings.api_description,
     lifespan=lifespan,
     generate_unique_id_function=operation_id,
+    # One schema per model; otherwise models with defaults split into -Input/-Output names
+    separate_input_output_schemas=False,
 )
 
 if settings.logfire_token:
@@ -83,7 +86,13 @@ app.include_router(api_v1, prefix="/api/v1")
 app.include_router(api_legacy, prefix="/api")
 
 
-@app.get("/")
+class RootResponse(ApiModel):
+    message: str
+    version: str
+    docs: str
+
+
+@app.get("/", response_model=RootResponse)
 async def root():
     return {
         "message": "Pod Pal API",
