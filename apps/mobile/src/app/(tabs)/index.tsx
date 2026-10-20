@@ -1,23 +1,27 @@
-import { leaderboardGetDashboardStatsOptions } from '@podpal/api-client/query';
-import { spacing } from '@podpal/tokens';
+import {
+  leaderboardGetDashboardStatsOptions,
+  leaderboardGetDeckLeaderboardOptions,
+  leaderboardGetPlayerLeaderboardOptions,
+  matchesGetRecentMatchesOptions,
+} from '@podpal/api-client/query';
+import { colors, spacing } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
-import { RefreshControl, StyleSheet, View } from 'react-native';
+import { router } from 'expo-router';
+import { ActivityIndicator, RefreshControl, StyleSheet, View } from 'react-native';
 
-import { AppText, Card, EmptyState, Loading, Screen } from '@/components/ui';
+import { ErrorState, Section } from '@/components/display/Section';
+import { AppText, EmptyState, Screen } from '@/components/ui';
+import { rankedElos, TopDeckRow, TopPlayerRow } from '@/features/stats/LeaderboardCards';
+import { MatchCard } from '@/features/stats/MatchCard';
+import { SeasonBanner } from '@/features/stats/SeasonBanner';
+import { StatsCards } from '@/features/stats/StatsCards';
+import { useSeason } from '@/features/stats/season';
+import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
+import { useMatchEnrichment } from '@/features/stats/useMatchEnrichment';
 import { useAuth } from '@/lib/auth/AuthProvider';
-
-function Stat({ label, value }: { label: string; value: string | number }) {
-  return (
-    <Card style={styles.stat}>
-      <AppText variant="label">{label}</AppText>
-      <AppText variant="heading">{value}</AppText>
-    </Card>
-  );
-}
 
 export default function HomeScreen() {
   const { player } = useAuth();
-  const stats = useQuery({ ...leaderboardGetDashboardStatsOptions(), enabled: !!player?.current_pod_id });
 
   if (!player?.current_pod_id) {
     return (
@@ -27,44 +31,103 @@ export default function HomeScreen() {
       </Screen>
     );
   }
-  if (stats.isPending) return <Loading />;
+  return <Dashboard />;
+}
 
-  const data = stats.data;
+function Dashboard() {
+  const { seasonParam } = useSeason();
+  const seasonQuery = { query: { season: seasonParam } };
+
+  const stats = useQuery(leaderboardGetDashboardStatsOptions(seasonQuery));
+  const players = useQuery(leaderboardGetPlayerLeaderboardOptions(seasonQuery));
+  const decks = useQuery(leaderboardGetDeckLeaderboardOptions(seasonQuery));
+  const recent = useQuery(matchesGetRecentMatchesOptions({ query: { limit: 3 } }));
+  const extras = useMatchEnrichment(recent.data ?? []);
+  const { refreshing, onRefresh } = usePullToRefresh([stats, players, decks, recent]);
+
+  const topPlayers = (players.data ?? []).filter((p) => p.ranked).slice(0, 3);
+  const elos = rankedElos(topPlayers);
+  const topDecks = (decks.data ?? []).filter((d) => d.ranked).slice(0, 3);
+  const openPlayer = (id: string) => router.push({ pathname: '/players/[playerId]', params: { playerId: id } });
+
   return (
-    <Screen refreshControl={<RefreshControl refreshing={stats.isRefetching} onRefresh={() => void stats.refetch()} />}>
-      <AppText variant="title">{data?.season?.label ?? 'Pod Pal'}</AppText>
-      {data ? (
-        <>
-          <View style={styles.grid}>
-            <Stat label="Games" value={data.total_games} />
-            <Stat label="Players" value={data.total_players} />
-            <Stat label="Decks" value={data.total_decks} />
-          </View>
-          {data.current_leader && (
-            <Card>
-              <AppText variant="label">Leader</AppText>
-              <AppText variant="heading">{data.current_leader.player_name}</AppText>
-              <AppText variant="muted">
-                {data.current_leader.wins}W · {data.current_leader.win_rate}% win rate
-              </AppText>
-            </Card>
-          )}
-          {data.most_played_deck && (
-            <Card>
-              <AppText variant="label">Most played deck</AppText>
-              <AppText variant="heading">{data.most_played_deck.deck_name}</AppText>
-              <AppText variant="muted">{data.most_played_deck.player_name} · {data.most_played_deck.games_played} games</AppText>
-            </Card>
-          )}
-        </>
+    <Screen refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}>
+      <SeasonBanner />
+
+      {stats.isPending ? (
+        <SectionLoading />
+      ) : stats.isError ? (
+        <ErrorState onRetry={() => void stats.refetch()} />
       ) : (
-        <EmptyState title="Couldn't load stats" />
+        <StatsCards stats={stats.data} />
       )}
+
+      <Section
+        title="Top Players"
+        action="View All"
+        onAction={() => router.navigate({ pathname: '/leaderboard', params: { tab: 'players' } })}
+      >
+        {players.isPending ? (
+          <SectionLoading />
+        ) : players.isError ? (
+          <ErrorState onRetry={() => void players.refetch()} />
+        ) : topPlayers.length === 0 ? (
+          <EmptyState title="No ranked players yet" />
+        ) : (
+          topPlayers.map((p, i) => (
+            <TopPlayerRow key={p.player_id} player={p} rank={i + 1} elos={elos} onPress={() => openPlayer(p.player_id)} />
+          ))
+        )}
+      </Section>
+
+      <Section
+        title="Top Decks"
+        action="View All"
+        onAction={() => router.navigate({ pathname: '/leaderboard', params: { tab: 'decks' } })}
+      >
+        {decks.isPending ? (
+          <SectionLoading />
+        ) : decks.isError ? (
+          <ErrorState onRetry={() => void decks.refetch()} />
+        ) : topDecks.length === 0 ? (
+          <EmptyState title="No ranked decks yet" />
+        ) : (
+          topDecks.map((d, i) => (
+            <TopDeckRow key={d.deck_id} deck={d} rank={i + 1} onPress={() => openPlayer(d.player_id)} />
+          ))
+        )}
+      </Section>
+
+      <Section title="Recent Matches" action="View All" onAction={() => router.push('/matches')}>
+        {recent.isPending ? (
+          <SectionLoading />
+        ) : recent.isError ? (
+          <ErrorState onRetry={() => void recent.refetch()} />
+        ) : recent.data.length === 0 ? (
+          <EmptyState title="No matches yet" />
+        ) : (
+          recent.data.map((match) => (
+            <MatchCard
+              key={match.id}
+              match={match}
+              extras={extras}
+              onPress={() => router.push({ pathname: '/matches/[matchId]', params: { matchId: match.id } })}
+            />
+          ))
+        )}
+      </Section>
     </Screen>
   );
 }
 
+function SectionLoading() {
+  return (
+    <View style={styles.loading}>
+      <ActivityIndicator color={colors.primary} />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', gap: spacing.md },
-  stat: { flex: 1 },
+  loading: { paddingVertical: spacing.xl, alignItems: 'center' },
 });
