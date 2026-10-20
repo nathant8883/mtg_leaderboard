@@ -1,0 +1,27 @@
+{
+  "name": "@podpal/api-client",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Typed Pod Pal API client generated from the backend's OpenAPI schema",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./query": "./src/generated/@tanstack/react-query.gen.ts"
+  },
+  "scripts": {
+    "generate": "npm run schema && openapi-ts",
+    "schema": "cd ../../backend && uv run --quiet python -m scripts.dump_openapi > ../packages/api-client/openapi.json",
+    "check": "npm run generate && git diff --exit-code -- openapi.json src/generated",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "^5.104.1"
+  },
+  "devDependencies": {
+    "@hey-api/openapi-ts": "0.99.0",
+    "@tanstack/react-query": "5.104.1",
+    "typescript": "~5.9.3"
+  }
+}
