@@ -10,7 +10,7 @@ BACKEND_PID=$!
 
 # Start frontend in background
 echo "⚛️  Starting frontend on port 5173..."
-cd ../frontend && npm run dev &
+cd .. && npm run dev:web &
 FRONTEND_PID=$!
 
 echo ""

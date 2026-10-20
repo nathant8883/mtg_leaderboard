@@ -43,16 +43,15 @@ Pod Pal - A full-stack web application for tracking Magic: The Gathering Command
 
 3. **Start Frontend** (Terminal 2):
    ```bash
-   cd frontend
-   npm install  # Only needed first time
-   npm run dev
+   npm install       # From the repo root (npm workspaces), first time only
+   npm run dev:web
    ```
    - Frontend will run on http://localhost:5173
    - Hot Module Replacement (HMR) enabled - instant updates on file changes
    - Access the app at http://localhost:5173
 
 **Development Tips:**
-- CSS changes in `frontend/src/App.css` will hot-reload instantly
+- CSS changes in `apps/web/src/App.css` will hot-reload instantly
 - React component changes will hot-reload without full page refresh
 - Backend API changes will auto-reload the server
 - MongoDB data persists between restarts
@@ -95,6 +94,17 @@ docker compose ps
 - Frontend: Host `3000` → Container `80` (Nginx)
 
 **Note:** Docker setup uses production builds (Nginx for frontend), so changes require rebuilding containers. Use local development for faster iteration.
+
+## Repository Layout
+
+npm workspaces monorepo (root `package.json`), with one lockfile at the root:
+- `apps/web` (`@podpal/web`): the React/Vite PWA
+- `packages/core` (`@podpal/core`): platform-independent logic and types shared with the upcoming mobile app. It's consumed as TypeScript source with no build step. Tests run with `npm test -w @podpal/core`.
+- `backend/`: FastAPI. Not part of the npm workspace.
+
+The web Docker image builds from the repo root (`apps/web/Dockerfile`). When a new workspace package is added, add its `package.json` COPY line there.
+
+A LAN-only staging stack runs at `https://mtg-staging.turner-labs.net`: `docker compose -f docker-compose.staging.yml up -d --build`.
 
 ## Architecture & Data Flow
 
@@ -207,10 +217,10 @@ The application uses **Tailwind CSS v4** with a hybrid approach:
 
 **Configuration:**
 - **CSS-first approach**: No `tailwind.config.js` file
-- Configuration in `frontend/src/index.css` using `@import "tailwindcss"`
+- Configuration in `apps/web/src/index.css` using `@import "tailwindcss"`
 - Vite plugin: `@tailwindcss/vite` configured in `vite.config.ts`
 
-**CSS Layer Organization (`frontend/src/index.css`):**
+**CSS Layer Organization (`apps/web/src/index.css`):**
 ```css
 @import "tailwindcss";
 
@@ -262,7 +272,7 @@ const tier = getWinRateTier(winRate);
 <div className="inline-flex items-center gap-3 px-3 py-2 rounded-[8px] bg-gradient-card">
 ```
 
-**Reference:** See `/frontend/TAILWIND_MIGRATION_GUIDE.md` for detailed migration patterns, common issues, and complete examples.
+**Reference:** See `/apps/web/TAILWIND_MIGRATION_GUIDE.md` for detailed migration patterns, common issues, and complete examples.
 
 ### Database Relationships
 
@@ -355,7 +365,7 @@ app.include_router(new_router.router, prefix="/api/endpoint", tags=["tag"])
 
 **Critical for Match Tracker UI:** The app is designed for landscape orientation with the phone in the center of the table. Players sit on opposite sides, so the UI rotates elements 180° for players on the opposite side to view their cards right-side up.
 
-**Layout System** (`frontend/src/index.css`):
+**Layout System** (`apps/web/src/index.css`):
 - Uses CSS grid with class pattern: `players-grid layout-{layout} players-{playerCount}`
 - Grid layouts:
   - **3 players**: 2x2 grid (4 slots, one blank)
@@ -409,10 +419,10 @@ app.include_router(new_router.router, prefix="/api/endpoint", tags=["tag"])
 - Remember: rotation is position-based (top vs bottom row), not player-based
 
 **Files to Reference:**
-- CSS: `frontend/src/index.css` (lines 880-1663)
+- CSS: `apps/web/src/index.css` (lines 880-1663)
 - Components:
-  - `frontend/src/components/match-tracker/PlayerAssignment.tsx` (lines 175-213)
-  - `frontend/src/components/match-tracker/ActiveGame.tsx` (lines 570-660)
+  - `apps/web/src/components/match-tracker/PlayerAssignment.tsx` (lines 175-213)
+  - `apps/web/src/components/match-tracker/ActiveGame.tsx` (lines 570-660)
 
 ### API Response Formats
 
