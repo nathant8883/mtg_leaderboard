@@ -9,6 +9,15 @@ from app.models.player import Player
 from app.models.pod import Pod
 from app.models.season import SeasonAward, SeasonFinalization
 from app.routers.leaderboard import build_deck_leaderboard, build_player_leaderboard, load_pod_stats_data
+from app.schemas.leaderboard import SeasonStandingsResponse
+from app.schemas.seasons import (
+    HallOfFameSeason,
+    RecapSeenResponse,
+    SeasonAwardWithPod,
+    SeasonFinalizeResponse,
+    SeasonListResponse,
+    SeasonRecapResponse,
+)
 from app.services.pod_data import get_pod
 from app.services.season_awards import ensure_pod_seasons_finalized, finalize_season
 from app.services.season_recap import build_season_recap, pending_recap, recap_key
@@ -37,7 +46,7 @@ def _check_season(season_number: int) -> None:
         raise HTTPException(status_code=404, detail=f"Season {season_number} not found")
 
 
-@router.get("/")
+@router.get("/", response_model=SeasonListResponse)
 async def list_all_seasons(
     current_player: Optional[Player] = Depends(get_optional_player),
 ) -> Dict[str, Any]:
@@ -59,7 +68,7 @@ async def list_all_seasons(
     return {"current": current, "seasons": seasons, "today": today.isoformat()}
 
 
-@router.get("/awards/")
+@router.get("/awards/", response_model=list[SeasonAwardWithPod], response_model_exclude_unset=True)
 async def get_awards(
     player_id: Optional[str] = Query(None),
     deck_id: Optional[str] = Query(None),
@@ -90,7 +99,7 @@ async def get_awards(
     return [_award_out(a, pod_names) for a in awards]
 
 
-@router.get("/hall-of-fame/")
+@router.get("/hall-of-fame/", response_model=list[HallOfFameSeason], response_model_exclude_unset=True)
 async def get_hall_of_fame(
     current_player: Optional[Player] = Depends(get_optional_player),
 ) -> list[Dict[str, Any]]:
@@ -118,7 +127,9 @@ async def get_hall_of_fame(
     return result
 
 
-@router.get("/recap/pending/")
+@router.get(
+    "/recap/pending/", response_model=Optional[SeasonRecapResponse], response_model_exclude_unset=True
+)
 async def get_pending_recap(
     current_player: Player = Depends(get_current_player),
 ) -> Optional[Dict[str, Any]]:
@@ -135,7 +146,9 @@ def _require_completed_pod_season(current_player: Player, season_number: int) ->
     return current_player.current_pod_id
 
 
-@router.get("/{season_number}/recap/")
+@router.get(
+    "/{season_number}/recap/", response_model=SeasonRecapResponse, response_model_exclude_unset=True
+)
 async def get_season_recap(
     season_number: int,
     current_player: Player = Depends(get_current_player),
@@ -146,7 +159,7 @@ async def get_season_recap(
     return await build_season_recap(pod_id, season_number, str(current_player.id))
 
 
-@router.post("/{season_number}/recap/seen/")
+@router.post("/{season_number}/recap/seen/", response_model=RecapSeenResponse)
 async def mark_recap_seen(
     season_number: int,
     current_player: Player = Depends(get_current_player),
@@ -160,7 +173,7 @@ async def mark_recap_seen(
     return {"ok": True}
 
 
-@router.get("/{season_number}/standings/")
+@router.get("/{season_number}/standings/", response_model=SeasonStandingsResponse)
 async def get_season_standings(
     season_number: int,
     limit: int = Query(3, ge=1, le=50),
@@ -180,7 +193,7 @@ async def get_season_standings(
     }
 
 
-@router.post("/{season_number}/finalize/")
+@router.post("/{season_number}/finalize/", response_model=SeasonFinalizeResponse)
 async def refinalize_season(
     season_number: int,
     pod_id: Optional[str] = Query(None, description="Defaults to the caller's current pod; 'all' for every pod"),

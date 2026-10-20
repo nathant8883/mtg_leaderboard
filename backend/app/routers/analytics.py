@@ -17,12 +17,19 @@ from app.models.match import Match
 from app.models.analytics import PlayerEloRating
 from app.middleware.auth import get_optional_player
 from app.services.elo_service import get_rising_star
+from app.schemas.analytics import (
+    EloLeaderboardEntry,
+    EloLeaderResponse,
+    KingmakerResponse,
+    PodBalanceResponse,
+    RisingStarResponse,
+)
 from beanie import PydanticObjectId
 
 router = APIRouter()
 
 
-@router.get("/elo/leaderboard")
+@router.get("/elo/leaderboard", response_model=list[EloLeaderboardEntry])
 async def get_elo_leaderboard(
     current_player: Optional[Player] = Depends(get_optional_player)
 ) -> List[Dict[str, Any]]:
@@ -57,7 +64,7 @@ async def get_elo_leaderboard(
     return result
 
 
-@router.get("/pod-balance")
+@router.get("/pod-balance", response_model=PodBalanceResponse, response_model_exclude_unset=True)
 async def get_pod_balance(
     current_player: Optional[Player] = Depends(get_optional_player)
 ) -> Dict[str, Any]:
@@ -146,7 +153,7 @@ async def get_pod_balance(
     }
 
 
-@router.get("/rising-star")
+@router.get("/rising-star", response_model=RisingStarResponse, response_model_exclude_unset=True)
 async def get_rising_star_endpoint(
     current_player: Optional[Player] = Depends(get_optional_player)
 ) -> Dict[str, Any]:
@@ -187,7 +194,9 @@ async def get_rising_star_endpoint(
     }
 
 
-@router.get("/players/{player_id}/kingmaker")
+@router.get(
+    "/players/{player_id}/kingmaker", response_model=KingmakerResponse, response_model_exclude_unset=True
+)
 async def get_player_kingmaker(
     player_id: str,
     current_player: Optional[Player] = Depends(get_optional_player)
@@ -293,7 +302,7 @@ async def get_player_kingmaker(
     }
 
 
-@router.get("/elo/leader")
+@router.get("/elo/leader", response_model=Optional[EloLeaderResponse])
 async def get_elo_leader(
     current_player: Optional[Player] = Depends(get_optional_player)
 ) -> Optional[Dict[str, Any]]:
