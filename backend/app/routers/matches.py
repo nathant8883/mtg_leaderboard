@@ -8,6 +8,7 @@ from app.models.match import Match, MatchPlayer
 from app.models.player import Player, Deck
 from app.models.pod import Pod
 from app.middleware.auth import get_current_player, get_optional_player
+from app.schemas.matches import MatchResponse
 from app.services.elo_service import process_match_elo, recalculate_pod_elo
 from app.services.season_awards import mark_season_stale
 
@@ -70,7 +71,7 @@ def serialize_match(match: Match) -> dict:
     }
 
 
-@router.get("/")
+@router.get("/", response_model=list[MatchResponse])
 async def get_all_matches(
     limit: int = 50,
     skip: int = 0,
@@ -87,7 +88,7 @@ async def get_all_matches(
     return [serialize_match(match) for match in matches]
 
 
-@router.get("/recent")
+@router.get("/recent", response_model=list[MatchResponse])
 async def get_recent_matches(
     limit: int = 10,
     current_player: Optional[Player] = Depends(get_optional_player)
@@ -103,7 +104,7 @@ async def get_recent_matches(
     return [serialize_match(match) for match in matches]
 
 
-@router.get("/{match_id}")
+@router.get("/{match_id}", response_model=MatchResponse)
 async def get_match(match_id: PydanticObjectId):
     """Get a specific match by ID"""
     match = await Match.get(match_id)
@@ -112,7 +113,7 @@ async def get_match(match_id: PydanticObjectId):
     return serialize_match(match)
 
 
-@router.post("/", status_code=status.HTTP_201_CREATED)
+@router.post("/", status_code=status.HTTP_201_CREATED, response_model=MatchResponse)
 async def create_match(
     request: CreateMatchRequest,
     current_player: Optional[Player] = Depends(get_optional_player)
@@ -261,7 +262,7 @@ async def require_match_admin(match: Match, current_player: Player) -> None:
     )
 
 
-@router.put("/{match_id}")
+@router.put("/{match_id}", response_model=MatchResponse)
 async def update_match(
     match_id: PydanticObjectId,
     request: UpdateMatchRequest,

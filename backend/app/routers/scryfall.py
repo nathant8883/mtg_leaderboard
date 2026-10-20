@@ -1,11 +1,16 @@
 """Scryfall API proxy endpoints."""
 from fastapi import APIRouter, Query, HTTPException
+from app.schemas.scryfall import (
+    CommanderDetailsResponse,
+    CommanderPrintingsResponse,
+    CommanderSearchResponse,
+)
 from app.services.scryfall import scryfall_service
 
 router = APIRouter()
 
 
-@router.get("/commanders/search")
+@router.get("/commanders/search", response_model=CommanderSearchResponse)
 async def search_commanders(
     q: str = Query(..., min_length=2, description="Search query for commander names"),
     limit: int = Query(20, ge=1, le=50, description="Maximum number of results")
@@ -27,7 +32,7 @@ async def search_commanders(
         raise HTTPException(status_code=500, detail=f"Error searching Scryfall: {str(e)}")
 
 
-@router.get("/commanders/{name}/printings")
+@router.get("/commanders/{name}/printings", response_model=CommanderPrintingsResponse)
 async def get_commander_printings(name: str):
     """
     Get all unique artwork versions/printings for a specific commander.
@@ -49,7 +54,7 @@ async def get_commander_printings(name: str):
         raise HTTPException(status_code=500, detail=f"Error fetching commander printings: {str(e)}")
 
 
-@router.get("/commanders/{name}")
+@router.get("/commanders/{name}", response_model=CommanderDetailsResponse)
 async def get_commander_details(name: str):
     """
     Get full details for a specific commander by exact name.
