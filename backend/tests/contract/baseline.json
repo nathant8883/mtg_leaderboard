@@ -1,0 +1,9394 @@
+[
+ {
+  "body": {
+   "created_at": "<datetime>",
+   "duration_seconds": 1800,
+   "event_id": null,
+   "event_round": null,
+   "first_player_position": 0,
+   "id": "<id0>",
+   "match_date": "2026-07-03",
+   "players": [
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "W",
+      "U",
+      "B",
+      "G"
+     ],
+     "deck_id": "<id1>",
+     "deck_name": "Atraxa 1",
+     "eliminated_by_player_id": null,
+     "elimination_order": 1,
+     "elimination_type": null,
+     "is_winner": true,
+     "player_id": "<id2>",
+     "player_name": "Alice"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "R"
+     ],
+     "deck_id": "<id3>",
+     "deck_name": "Krenko 1",
+     "eliminated_by_player_id": "<id2>",
+     "elimination_order": 2,
+     "elimination_type": "kill",
+     "is_winner": false,
+     "player_id": "<id4>",
+     "player_name": "Bob"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "B",
+      "G"
+     ],
+     "deck_id": "<id5>",
+     "deck_name": "Meren of Clan Nel Toth 1",
+     "eliminated_by_player_id": null,
+     "elimination_order": 3,
+     "elimination_type": "scoop",
+     "is_winner": false,
+     "player_id": "<id6>",
+     "player_name": "Cara"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "U"
+     ],
+     "deck_id": "<id7>",
+     "deck_name": "Talrand 1",
+     "eliminated_by_player_id": "<id2>",
+     "elimination_order": 4,
+     "elimination_type": "kill",
+     "is_winner": false,
+     "player_id": "<id8>",
+     "player_name": "Dan"
+    }
+   ],
+   "pod_id": "<id9>",
+   "winner_deck_id": "<id1>",
+   "winner_player_id": "<id2>"
+  },
+  "req": "POST /api/matches/ as Alice",
+  "status": 201
+ },
+ {
+  "body": {
+   "created_at": "<datetime>",
+   "duration_seconds": 1860,
+   "event_id": null,
+   "event_round": null,
+   "first_player_position": 1,
+   "id": "<id10>",
+   "match_date": "2026-07-10",
+   "players": [
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "R"
+     ],
+     "deck_id": "<id3>",
+     "deck_name": "Krenko 1",
+     "eliminated_by_player_id": null,
+     "elimination_order": 1,
+     "elimination_type": null,
+     "is_winner": true,
+     "player_id": "<id4>",
+     "player_name": "Bob"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "W",
+      "U",
+      "B",
+      "G"
+     ],
+     "deck_id": "<id1>",
+     "deck_name": "Atraxa 1",
+     "eliminated_by_player_id": "<id4>",
+     "elimination_order": 2,
+     "elimination_type": "kill",
+     "is_winner": false,
+     "player_id": "<id2>",
+     "player_name": "Alice"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "U"
+     ],
+     "deck_id": "<id7>",
+     "deck_name": "Talrand 1",
+     "eliminated_by_player_id": null,
+     "elimination_order": 3,
+     "elimination_type": "scoop",
+     "is_winner": false,
+     "player_id": "<id8>",
+     "player_name": "Dan"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "W",
+      "B",
+      "R"
+     ],
+     "deck_id": "<id11>",
+     "deck_name": "Edgar Markov 1",
+     "eliminated_by_player_id": "<id4>",
+     "elimination_order": 4,
+     "elimination_type": "kill",
+     "is_winner": false,
+     "player_id": "<id12>",
+     "player_name": "Eve"
+    }
+   ],
+   "pod_id": "<id9>",
+   "winner_deck_id": "<id3>",
+   "winner_player_id": "<id4>"
+  },
+  "req": "POST /api/matches/ as Alice",
+  "status": 201
+ },
+ {
+  "body": {
+   "created_at": "<datetime>",
+   "duration_seconds": 1920,
+   "event_id": null,
+   "event_round": null,
+   "first_player_position": 2,
+   "id": "<id13>",
+   "match_date": "2026-07-17",
+   "players": [
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "B",
+      "G"
+     ],
+     "deck_id": "<id5>",
+     "deck_name": "Meren of Clan Nel Toth 1",
+     "eliminated_by_player_id": null,
+     "elimination_order": 1,
+     "elimination_type": null,
+     "is_winner": true,
+     "player_id": "<id6>",
+     "player_name": "Cara"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "R"
+     ],
+     "deck_id": "<id14>",
+     "deck_name": "Krenko 2",
+     "eliminated_by_player_id": "<id6>",
+     "elimination_order": 2,
+     "elimination_type": "kill",
+     "is_winner": false,
+     "player_id": "<id4>",
+     "player_name": "Bob"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "W",
+      "B",
+      "R"
+     ],
+     "deck_id": "<id11>",
+     "deck_name": "Edgar Markov 1",
+     "eliminated_by_player_id": null,
+     "elimination_order": 3,
+     "elimination_type": "scoop",
+     "is_winner": false,
+     "player_id": "<id12>",
+     "player_name": "Eve"
+    }
+   ],
+   "pod_id": "<id9>",
+   "winner_deck_id": "<id5>",
+   "winner_player_id": "<id6>"
+  },
+  "req": "POST /api/matches/ as Alice",
+  "status": 201
+ },
+ {
+  "body": {
+   "created_at": "<datetime>",
+   "duration_seconds": 1980,
+   "event_id": null,
+   "event_round": null,
+   "first_player_position": 3,
+   "id": "<id15>",
+   "match_date": "2026-08-01",
+   "players": [
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "W",
+      "U",
+      "B",
+      "G"
+     ],
+     "deck_id": "<id16>",
+     "deck_name": "Atraxa 2",
+     "eliminated_by_player_id": null,
+     "elimination_order": 1,
+     "elimination_type": null,
+     "is_winner": true,
+     "player_id": "<id2>",
+     "player_name": "Alice"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "B",
+      "G"
+     ],
+     "deck_id": "<id5>",
+     "deck_name": "Meren of Clan Nel Toth 1",
+     "eliminated_by_player_id": "<id2>",
+     "elimination_order": 2,
+     "elimination_type": "kill",
+     "is_winner": false,
+     "player_id": "<id6>",
+     "player_name": "Cara"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "U"
+     ],
+     "deck_id": "<id17>",
+     "deck_name": "Talrand 2",
+     "eliminated_by_player_id": null,
+     "elimination_order": 3,
+     "elimination_type": "scoop",
+     "is_winner": false,
+     "player_id": "<id8>",
+     "player_name": "Dan"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "W",
+      "B",
+      "R"
+     ],
+     "deck_id": "<id11>",
+     "deck_name": "Edgar Markov 1",
+     "eliminated_by_player_id": "<id2>",
+     "elimination_order": 4,
+     "elimination_type": "kill",
+     "is_winner": false,
+     "player_id": "<id12>",
+     "player_name": "Eve"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "R"
+     ],
+     "deck_id": "<id3>",
+     "deck_name": "Krenko 1",
+     "eliminated_by_player_id": null,
+     "elimination_order": 5,
+     "elimination_type": "scoop",
+     "is_winner": false,
+     "player_id": "<id4>",
+     "player_name": "Bob"
+    }
+   ],
+   "pod_id": "<id9>",
+   "winner_deck_id": "<id16>",
+   "winner_player_id": "<id2>"
+  },
+  "req": "POST /api/matches/ as Alice",
+  "status": 201
+ },
+ {
+  "body": {
+   "created_at": "<datetime>",
+   "duration_seconds": 2040,
+   "event_id": null,
+   "event_round": null,
+   "first_player_position": 0,
+   "id": "<id18>",
+   "match_date": "2026-08-22",
+   "players": [
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "U"
+     ],
+     "deck_id": "<id7>",
+     "deck_name": "Talrand 1",
+     "eliminated_by_player_id": null,
+     "elimination_order": 1,
+     "elimination_type": null,
+     "is_winner": true,
+     "player_id": "<id8>",
+     "player_name": "Dan"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "W",
+      "U",
+      "B",
+      "G"
+     ],
+     "deck_id": "<id1>",
+     "deck_name": "Atraxa 1",
+     "eliminated_by_player_id": "<id8>",
+     "elimination_order": 2,
+     "elimination_type": "kill",
+     "is_winner": false,
+     "player_id": "<id2>",
+     "player_name": "Alice"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "R"
+     ],
+     "deck_id": "<id3>",
+     "deck_name": "Krenko 1",
+     "eliminated_by_player_id": null,
+     "elimination_order": 3,
+     "elimination_type": "scoop",
+     "is_winner": false,
+     "player_id": "<id4>",
+     "player_name": "Bob"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "B",
+      "G"
+     ],
+     "deck_id": "<id19>",
+     "deck_name": "Meren of Clan Nel Toth 2",
+     "eliminated_by_player_id": "<id8>",
+     "elimination_order": 4,
+     "elimination_type": "kill",
+     "is_winner": false,
+     "player_id": "<id6>",
+     "player_name": "Cara"
+    }
+   ],
+   "pod_id": "<id9>",
+   "winner_deck_id": "<id7>",
+   "winner_player_id": "<id8>"
+  },
+  "req": "POST /api/matches/ as Alice",
+  "status": 201
+ },
+ {
+  "body": {
+   "created_at": "<datetime>",
+   "duration_seconds": 2100,
+   "event_id": null,
+   "event_round": null,
+   "first_player_position": 1,
+   "id": "<id20>",
+   "match_date": "2026-09-05",
+   "players": [
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "W",
+      "U",
+      "B",
+      "G"
+     ],
+     "deck_id": "<id1>",
+     "deck_name": "Atraxa 1",
+     "eliminated_by_player_id": null,
+     "elimination_order": 1,
+     "elimination_type": null,
+     "is_winner": true,
+     "player_id": "<id2>",
+     "player_name": "Alice"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "W",
+      "B",
+      "R"
+     ],
+     "deck_id": "<id11>",
+     "deck_name": "Edgar Markov 1",
+     "eliminated_by_player_id": "<id2>",
+     "elimination_order": 2,
+     "elimination_type": "kill",
+     "is_winner": false,
+     "player_id": "<id12>",
+     "player_name": "Eve"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "B",
+      "G"
+     ],
+     "deck_id": "<id5>",
+     "deck_name": "Meren of Clan Nel Toth 1",
+     "eliminated_by_player_id": null,
+     "elimination_order": 3,
+     "elimination_type": "scoop",
+     "is_winner": false,
+     "player_id": "<id6>",
+     "player_name": "Cara"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "R"
+     ],
+     "deck_id": "<id14>",
+     "deck_name": "Krenko 2",
+     "eliminated_by_player_id": "<id2>",
+     "elimination_order": 4,
+     "elimination_type": "kill",
+     "is_winner": false,
+     "player_id": "<id4>",
+     "player_name": "Bob"
+    }
+   ],
+   "pod_id": "<id9>",
+   "winner_deck_id": "<id1>",
+   "winner_player_id": "<id2>"
+  },
+  "req": "POST /api/matches/ as Alice",
+  "status": 201
+ },
+ {
+  "body": {
+   "created_at": "<datetime>",
+   "duration_seconds": 2160,
+   "event_id": null,
+   "event_round": null,
+   "first_player_position": 2,
+   "id": "<id21>",
+   "match_date": "2026-09-26",
+   "players": [
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "W",
+      "B",
+      "R"
+     ],
+     "deck_id": "<id11>",
+     "deck_name": "Edgar Markov 1",
+     "eliminated_by_player_id": null,
+     "elimination_order": 1,
+     "elimination_type": null,
+     "is_winner": true,
+     "player_id": "<id12>",
+     "player_name": "Eve"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "U"
+     ],
+     "deck_id": "<id7>",
+     "deck_name": "Talrand 1",
+     "eliminated_by_player_id": "<id12>",
+     "elimination_order": 2,
+     "elimination_type": "kill",
+     "is_winner": false,
+     "player_id": "<id8>",
+     "player_name": "Dan"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "W",
+      "U",
+      "B",
+      "G"
+     ],
+     "deck_id": "<id16>",
+     "deck_name": "Atraxa 2",
+     "eliminated_by_player_id": null,
+     "elimination_order": 3,
+     "elimination_type": "scoop",
+     "is_winner": false,
+     "player_id": "<id2>",
+     "player_name": "Alice"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "B",
+      "G"
+     ],
+     "deck_id": "<id5>",
+     "deck_name": "Meren of Clan Nel Toth 1",
+     "eliminated_by_player_id": "<id12>",
+     "elimination_order": 4,
+     "elimination_type": "kill",
+     "is_winner": false,
+     "player_id": "<id6>",
+     "player_name": "Cara"
+    }
+   ],
+   "pod_id": "<id9>",
+   "winner_deck_id": "<id11>",
+   "winner_player_id": "<id12>"
+  },
+  "req": "POST /api/matches/ as Alice",
+  "status": 201
+ },
+ {
+  "body": {
+   "created_at": "<datetime>",
+   "duration_seconds": 2220,
+   "event_id": null,
+   "event_round": null,
+   "first_player_position": 3,
+   "id": "<id22>",
+   "match_date": "2026-10-03",
+   "players": [
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "R"
+     ],
+     "deck_id": "<id14>",
+     "deck_name": "Krenko 2",
+     "eliminated_by_player_id": null,
+     "elimination_order": 1,
+     "elimination_type": null,
+     "is_winner": true,
+     "player_id": "<id4>",
+     "player_name": "Bob"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "W",
+      "U",
+      "B",
+      "G"
+     ],
+     "deck_id": "<id1>",
+     "deck_name": "Atraxa 1",
+     "eliminated_by_player_id": "<id4>",
+     "elimination_order": 2,
+     "elimination_type": "kill",
+     "is_winner": false,
+     "player_id": "<id2>",
+     "player_name": "Alice"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "B",
+      "G"
+     ],
+     "deck_id": "<id5>",
+     "deck_name": "Meren of Clan Nel Toth 1",
+     "eliminated_by_player_id": null,
+     "elimination_order": 3,
+     "elimination_type": "scoop",
+     "is_winner": false,
+     "player_id": "<id6>",
+     "player_name": "Cara"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "U"
+     ],
+     "deck_id": "<id7>",
+     "deck_name": "Talrand 1",
+     "eliminated_by_player_id": "<id4>",
+     "elimination_order": 4,
+     "elimination_type": "kill",
+     "is_winner": false,
+     "player_id": "<id8>",
+     "player_name": "Dan"
+    }
+   ],
+   "pod_id": "<id9>",
+   "winner_deck_id": "<id14>",
+   "winner_player_id": "<id4>"
+  },
+  "req": "POST /api/matches/ as Alice",
+  "status": 201
+ },
+ {
+  "body": {
+   "created_at": "<datetime>",
+   "duration_seconds": 2280,
+   "event_id": null,
+   "event_round": null,
+   "first_player_position": 2,
+   "id": "<id23>",
+   "match_date": "2026-10-10",
+   "players": [
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "W",
+      "U",
+      "B",
+      "G"
+     ],
+     "deck_id": "<id1>",
+     "deck_name": "Atraxa 1",
+     "eliminated_by_player_id": null,
+     "elimination_order": 1,
+     "elimination_type": null,
+     "is_winner": true,
+     "player_id": "<id2>",
+     "player_name": "Alice"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "R"
+     ],
+     "deck_id": "<id3>",
+     "deck_name": "Krenko 1",
+     "eliminated_by_player_id": "<id2>",
+     "elimination_order": 2,
+     "elimination_type": "kill",
+     "is_winner": false,
+     "player_id": "<id4>",
+     "player_name": "Bob"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "U"
+     ],
+     "deck_id": "<id17>",
+     "deck_name": "Talrand 2",
+     "eliminated_by_player_id": null,
+     "elimination_order": 3,
+     "elimination_type": "scoop",
+     "is_winner": false,
+     "player_id": "<id8>",
+     "player_name": "Dan"
+    }
+   ],
+   "pod_id": "<id9>",
+   "winner_deck_id": "<id1>",
+   "winner_player_id": "<id2>"
+  },
+  "req": "POST /api/matches/ as Alice",
+  "status": 201
+ },
+ {
+  "body": {
+   "created_at": "<datetime>",
+   "duration_seconds": 2340,
+   "event_id": null,
+   "event_round": null,
+   "first_player_position": 4,
+   "id": "<id24>",
+   "match_date": "2026-10-17",
+   "players": [
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "B",
+      "G"
+     ],
+     "deck_id": "<id19>",
+     "deck_name": "Meren of Clan Nel Toth 2",
+     "eliminated_by_player_id": null,
+     "elimination_order": 1,
+     "elimination_type": null,
+     "is_winner": true,
+     "player_id": "<id6>",
+     "player_name": "Cara"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "W",
+      "B",
+      "R"
+     ],
+     "deck_id": "<id11>",
+     "deck_name": "Edgar Markov 1",
+     "eliminated_by_player_id": "<id6>",
+     "elimination_order": 2,
+     "elimination_type": "kill",
+     "is_winner": false,
+     "player_id": "<id12>",
+     "player_name": "Eve"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "W",
+      "U",
+      "B",
+      "G"
+     ],
+     "deck_id": "<id16>",
+     "deck_name": "Atraxa 2",
+     "eliminated_by_player_id": null,
+     "elimination_order": 3,
+     "elimination_type": "scoop",
+     "is_winner": false,
+     "player_id": "<id2>",
+     "player_name": "Alice"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "R"
+     ],
+     "deck_id": "<id14>",
+     "deck_name": "Krenko 2",
+     "eliminated_by_player_id": "<id6>",
+     "elimination_order": 4,
+     "elimination_type": "kill",
+     "is_winner": false,
+     "player_id": "<id4>",
+     "player_name": "Bob"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "U"
+     ],
+     "deck_id": "<id7>",
+     "deck_name": "Talrand 1",
+     "eliminated_by_player_id": null,
+     "elimination_order": 5,
+     "elimination_type": "scoop",
+     "is_winner": false,
+     "player_id": "<id8>",
+     "player_name": "Dan"
+    }
+   ],
+   "pod_id": "<id9>",
+   "winner_deck_id": "<id19>",
+   "winner_player_id": "<id6>"
+  },
+  "req": "POST /api/matches/ as Alice",
+  "status": 201
+ },
+ {
+  "body": {
+   "created_at": "<datetime>",
+   "duration_seconds": 999,
+   "event_id": null,
+   "event_round": null,
+   "first_player_position": 0,
+   "id": "<id0>",
+   "match_date": "2026-07-03",
+   "players": [
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "W",
+      "U",
+      "B",
+      "G"
+     ],
+     "deck_id": "<id1>",
+     "deck_name": "Atraxa 1",
+     "eliminated_by_player_id": null,
+     "elimination_order": 1,
+     "elimination_type": null,
+     "is_winner": true,
+     "player_id": "<id2>",
+     "player_name": "Alice"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "R"
+     ],
+     "deck_id": "<id3>",
+     "deck_name": "Krenko 1",
+     "eliminated_by_player_id": "<id2>",
+     "elimination_order": 2,
+     "elimination_type": "kill",
+     "is_winner": false,
+     "player_id": "<id4>",
+     "player_name": "Bob"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "B",
+      "G"
+     ],
+     "deck_id": "<id5>",
+     "deck_name": "Meren of Clan Nel Toth 1",
+     "eliminated_by_player_id": null,
+     "elimination_order": 3,
+     "elimination_type": "scoop",
+     "is_winner": false,
+     "player_id": "<id6>",
+     "player_name": "Cara"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "U"
+     ],
+     "deck_id": "<id7>",
+     "deck_name": "Talrand 1",
+     "eliminated_by_player_id": "<id2>",
+     "elimination_order": 4,
+     "elimination_type": "kill",
+     "is_winner": false,
+     "player_id": "<id8>",
+     "player_name": "Dan"
+    }
+   ],
+   "pod_id": "<id9>",
+   "winner_deck_id": "<id1>",
+   "winner_player_id": "<id2>"
+  },
+  "req": "PUT /api/matches/<id0> as Root",
+  "status": 200
+ },
+ {
+  "body": {
+   "avatar": "B",
+   "created_at": "<datetime>",
+   "custom_avatar": null,
+   "deck_ids": [
+    "<id3>",
+    "<id14>"
+   ],
+   "email": "bob@example.com",
+   "id": "<id4>",
+   "is_superuser": false,
+   "kill_messages": [
+    "boom",
+    "pow"
+   ],
+   "name": "Bobby",
+   "picture": null
+  },
+  "req": "PUT /api/auth/profile as Bob",
+  "status": 200
+ },
+ {
+  "body": {
+   "avatar": "",
+   "created_at": "<datetime>",
+   "id": "<id25>",
+   "is_guest": true,
+   "name": "Walk-in"
+  },
+  "req": "POST /api/players/guest as anon",
+  "status": 201
+ },
+ {
+  "body": {
+   "avatar": "M",
+   "created_at": "<datetime>",
+   "deck_ids": [],
+   "id": "<id26>",
+   "name": "Manual"
+  },
+  "req": "POST /api/players/ as Root",
+  "status": 201
+ },
+ {
+  "body": {
+   "current_pod_id": "<id9>",
+   "message": "Switched pod successfully",
+   "pod_name": "Friday Night"
+  },
+  "req": "POST /api/auth/switch-pod as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "awards_by_pod": {
+    "<id9>": 7
+   },
+   "season": 0
+  },
+  "req": "POST /api/seasons/0/finalize/ as Root",
+  "status": 200
+ },
+ {
+  "body": {
+   "docs": "/docs",
+   "message": "Pod Pal API",
+   "version": "3.2.0"
+  },
+  "req": "GET / as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "avatar": "A",
+   "created_at": "<datetime>",
+   "current_pod_id": "<id9>",
+   "custom_avatar": null,
+   "deck_ids": [
+    "<id1>",
+    "<id16>"
+   ],
+   "email": "alice@example.com",
+   "id": "<id2>",
+   "is_superuser": false,
+   "kill_messages": [
+    "gg"
+   ],
+   "name": "Alice",
+   "picture": null,
+   "pod_ids": [
+    "<id9>"
+   ]
+  },
+  "req": "GET /api/auth/me as Alice",
+  "status": 200
+ },
+ {
+  "body": [
+   {
+    "avatar": "A",
+    "created_at": "<datetime>",
+    "custom_avatar": null,
+    "deck_ids": [
+     "<id1>",
+     "<id16>"
+    ],
+    "id": "<id2>",
+    "kill_messages": [
+     "gg"
+    ],
+    "name": "Alice",
+    "picture": null
+   },
+   {
+    "avatar": "B",
+    "created_at": "<datetime>",
+    "custom_avatar": null,
+    "deck_ids": [
+     "<id3>",
+     "<id14>"
+    ],
+    "id": "<id4>",
+    "kill_messages": [
+     "boom",
+     "pow"
+    ],
+    "name": "Bobby",
+    "picture": null
+   },
+   {
+    "avatar": "C",
+    "created_at": "<datetime>",
+    "custom_avatar": null,
+    "deck_ids": [
+     "<id5>",
+     "<id19>"
+    ],
+    "id": "<id6>",
+    "kill_messages": [],
+    "name": "Cara",
+    "picture": null
+   },
+   {
+    "avatar": "D",
+    "created_at": "<datetime>",
+    "custom_avatar": null,
+    "deck_ids": [
+     "<id7>",
+     "<id17>"
+    ],
+    "id": "<id8>",
+    "kill_messages": [],
+    "name": "Dan",
+    "picture": null
+   },
+   {
+    "avatar": "E",
+    "created_at": "<datetime>",
+    "custom_avatar": null,
+    "deck_ids": [
+     "<id11>",
+     "<id27>"
+    ],
+    "id": "<id12>",
+    "kill_messages": [],
+    "name": "Eve",
+    "picture": null
+   }
+  ],
+  "req": "GET /api/players/ as Alice",
+  "status": 200
+ },
+ {
+  "body": [
+   {
+    "avatar": "A",
+    "custom_avatar": null,
+    "id": "<id2>",
+    "name": "Alice",
+    "picture": null
+   },
+   {
+    "avatar": "C",
+    "custom_avatar": null,
+    "id": "<id6>",
+    "name": "Cara",
+    "picture": null
+   },
+   {
+    "avatar": "D",
+    "custom_avatar": null,
+    "id": "<id8>",
+    "name": "Dan",
+    "picture": null
+   },
+   {
+    "avatar": "M",
+    "custom_avatar": null,
+    "id": "<id26>",
+    "name": "Manual",
+    "picture": null
+   }
+  ],
+  "req": "GET /api/players/search?q=a as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "avatar": "A",
+   "created_at": "<datetime>",
+   "deck_ids": [
+    "<id1>",
+    "<id16>"
+   ],
+   "id": "<id2>",
+   "name": "Alice"
+  },
+  "req": "GET /api/players/<id2> as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "active_decks": 2,
+   "avatar": "A",
+   "custom_avatar": null,
+   "decks": [
+    {
+     "colors": [
+      "W",
+      "U",
+      "B",
+      "G"
+     ],
+     "commander": "Atraxa, Praetors' Voice",
+     "commander_image_url": "https://img.example/0.jpg",
+     "deck_id": "<id1>",
+     "deck_name": "Atraxa 1",
+     "disabled": false,
+     "games_played": 2,
+     "losses": 1,
+     "season_badges": [
+      {
+       "award_type": "deck_placement",
+       "placement": 1,
+       "season": 0
+      }
+     ],
+     "win_rate": 50.0,
+     "wins": 1
+    },
+    {
+     "colors": [
+      "W",
+      "U",
+      "B",
+      "G"
+     ],
+     "commander": "Atraxa, Praetors' Voice",
+     "commander_image_url": "https://img.example/0.jpg",
+     "deck_id": "<id16>",
+     "deck_name": "Atraxa 2",
+     "disabled": false,
+     "games_played": 1,
+     "losses": 1,
+     "season_badges": [],
+     "win_rate": 0.0,
+     "wins": 0
+    }
+   ],
+   "favorite_color_combo": [
+    "B",
+    "G",
+    "U",
+    "W"
+   ],
+   "favorite_single_color": "W",
+   "losses": 2,
+   "member_since": "<datetime>",
+   "picture": null,
+   "player_id": "<id2>",
+   "player_name": "Alice",
+   "rank": null,
+   "season": {
+    "days_remaining": 73,
+    "end": "2026-12-31",
+    "is_complete": false,
+    "is_current": true,
+    "label": "Season 1",
+    "number": 1,
+    "quarter_label": "Q4 2026",
+    "start": "2026-10-01"
+   },
+   "season_elo": 1007,
+   "season_peak_elo": 1011,
+   "total_games": 3,
+   "win_rate": 33.3,
+   "wins": 1
+  },
+  "req": "GET /api/players/<id2>/detail as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "active_decks": 2,
+   "avatar": "A",
+   "custom_avatar": null,
+   "decks": [
+    {
+     "colors": [
+      "W",
+      "U",
+      "B",
+      "G"
+     ],
+     "commander": "Atraxa, Praetors' Voice",
+     "commander_image_url": "https://img.example/0.jpg",
+     "deck_id": "<id1>",
+     "deck_name": "Atraxa 1",
+     "disabled": false,
+     "games_played": 4,
+     "losses": 2,
+     "season_badges": [
+      {
+       "award_type": "deck_placement",
+       "placement": 1,
+       "season": 0
+      }
+     ],
+     "win_rate": 50.0,
+     "wins": 2
+    },
+    {
+     "colors": [
+      "W",
+      "U",
+      "B",
+      "G"
+     ],
+     "commander": "Atraxa, Praetors' Voice",
+     "commander_image_url": "https://img.example/0.jpg",
+     "deck_id": "<id16>",
+     "deck_name": "Atraxa 2",
+     "disabled": false,
+     "games_played": 2,
+     "losses": 1,
+     "season_badges": [],
+     "win_rate": 50.0,
+     "wins": 1
+    }
+   ],
+   "favorite_color_combo": [
+    "B",
+    "G",
+    "U",
+    "W"
+   ],
+   "favorite_single_color": "W",
+   "losses": 3,
+   "member_since": "<datetime>",
+   "picture": null,
+   "player_id": "<id2>",
+   "player_name": "Alice",
+   "rank": 1,
+   "season": {
+    "days_remaining": 0,
+    "end": "2026-09-30",
+    "is_complete": true,
+    "is_current": false,
+    "label": "Founder's Season",
+    "number": 0,
+    "quarter_label": "Before Season 1",
+    "start": "2000-01-01"
+   },
+   "season_elo": 1026,
+   "season_peak_elo": 1033,
+   "total_games": 6,
+   "win_rate": 50.0,
+   "wins": 3
+  },
+  "req": "GET /api/players/<id2>/detail?season=0 as Alice",
+  "status": 200
+ },
+ {
+  "body": [
+   {
+    "custom_image": null,
+    "event_date": "2026-08-15",
+    "event_id": "<id28>",
+    "event_name": "Summer Cup",
+    "event_type": "tournament",
+    "placement": 1,
+    "set_icon_svg_uri": null,
+    "total_points": 4
+   }
+  ],
+  "req": "GET /api/players/<id2>/event-placements as Alice",
+  "status": 200
+ },
+ {
+  "body": [
+   {
+    "colors": [
+     "W",
+     "U",
+     "B",
+     "G"
+    ],
+    "commander": "Atraxa, Praetors' Voice",
+    "commander_image_url": "https://img.example/0.jpg",
+    "created_at": "<datetime>",
+    "created_by_player_id": null,
+    "disabled": false,
+    "id": "<id1>",
+    "is_quick_deck": false,
+    "name": "Atraxa 1",
+    "player_id": "<id2>"
+   },
+   {
+    "colors": [
+     "W",
+     "U",
+     "B",
+     "G"
+    ],
+    "commander": "Atraxa, Praetors' Voice",
+    "commander_image_url": "https://img.example/0.jpg",
+    "created_at": "<datetime>",
+    "created_by_player_id": null,
+    "disabled": false,
+    "id": "<id16>",
+    "is_quick_deck": false,
+    "name": "Atraxa 2",
+    "player_id": "<id2>"
+   },
+   {
+    "colors": [
+     "R"
+    ],
+    "commander": "Krenko, Mob Boss",
+    "commander_image_url": "https://img.example/1.jpg",
+    "created_at": "<datetime>",
+    "created_by_player_id": null,
+    "disabled": false,
+    "id": "<id3>",
+    "is_quick_deck": false,
+    "name": "Krenko 1",
+    "player_id": "<id4>"
+   },
+   {
+    "colors": [
+     "R"
+    ],
+    "commander": "Krenko, Mob Boss",
+    "commander_image_url": "https://img.example/1.jpg",
+    "created_at": "<datetime>",
+    "created_by_player_id": null,
+    "disabled": false,
+    "id": "<id14>",
+    "is_quick_deck": false,
+    "name": "Krenko 2",
+    "player_id": "<id4>"
+   },
+   {
+    "colors": [
+     "B",
+     "G"
+    ],
+    "commander": "Meren of Clan Nel Toth",
+    "commander_image_url": "https://img.example/2.jpg",
+    "created_at": "<datetime>",
+    "created_by_player_id": null,
+    "disabled": false,
+    "id": "<id5>",
+    "is_quick_deck": false,
+    "name": "Meren of Clan Nel Toth 1",
+    "player_id": "<id6>"
+   },
+   {
+    "colors": [
+     "B",
+     "G"
+    ],
+    "commander": "Meren of Clan Nel Toth",
+    "commander_image_url": "https://img.example/2.jpg",
+    "created_at": "<datetime>",
+    "created_by_player_id": null,
+    "disabled": false,
+    "id": "<id19>",
+    "is_quick_deck": false,
+    "name": "Meren of Clan Nel Toth 2",
+    "player_id": "<id6>"
+   },
+   {
+    "colors": [
+     "U"
+    ],
+    "commander": "Talrand, Sky Summoner",
+    "commander_image_url": "https://img.example/3.jpg",
+    "created_at": "<datetime>",
+    "created_by_player_id": null,
+    "disabled": false,
+    "id": "<id7>",
+    "is_quick_deck": false,
+    "name": "Talrand 1",
+    "player_id": "<id8>"
+   },
+   {
+    "colors": [
+     "U"
+    ],
+    "commander": "Talrand, Sky Summoner",
+    "commander_image_url": "https://img.example/3.jpg",
+    "created_at": "<datetime>",
+    "created_by_player_id": null,
+    "disabled": false,
+    "id": "<id17>",
+    "is_quick_deck": false,
+    "name": "Talrand 2",
+    "player_id": "<id8>"
+   },
+   {
+    "colors": [
+     "W",
+     "B",
+     "R"
+    ],
+    "commander": "Edgar Markov",
+    "commander_image_url": "https://img.example/4.jpg",
+    "created_at": "<datetime>",
+    "created_by_player_id": null,
+    "disabled": false,
+    "id": "<id11>",
+    "is_quick_deck": false,
+    "name": "Edgar Markov 1",
+    "player_id": "<id12>"
+   }
+  ],
+  "req": "GET /api/decks/ as Alice",
+  "status": 200
+ },
+ {
+  "body": [],
+  "req": "GET /api/decks/pending as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "<id11>": 6,
+   "<id14>": 4,
+   "<id16>": 3,
+   "<id17>": 2,
+   "<id19>": 2,
+   "<id1>": 6,
+   "<id3>": 5,
+   "<id5>": 6,
+   "<id7>": 6
+  },
+  "req": "GET /api/decks/match-counts as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "colors": [
+    "W",
+    "U",
+    "B",
+    "G"
+   ],
+   "commander": "Atraxa, Praetors' Voice",
+   "commander_image_url": "https://img.example/0.jpg",
+   "created_at": "<datetime>",
+   "created_by_player_id": null,
+   "disabled": false,
+   "id": "<id1>",
+   "is_quick_deck": false,
+   "name": "Atraxa 1",
+   "player_id": "<id2>"
+  },
+  "req": "GET /api/decks/<id1> as Alice",
+  "status": 200
+ },
+ {
+  "body": [
+   {
+    "created_at": "<datetime>",
+    "duration_seconds": 2340,
+    "event_id": null,
+    "event_round": null,
+    "first_player_position": 4,
+    "id": "<id24>",
+    "match_date": "2026-10-17",
+    "players": [
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "B",
+       "G"
+      ],
+      "deck_id": "<id19>",
+      "deck_name": "Meren of Clan Nel Toth 2",
+      "eliminated_by_player_id": null,
+      "elimination_order": 1,
+      "elimination_type": null,
+      "is_winner": true,
+      "player_id": "<id6>",
+      "player_name": "Cara"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "B",
+       "R"
+      ],
+      "deck_id": "<id11>",
+      "deck_name": "Edgar Markov 1",
+      "eliminated_by_player_id": "<id6>",
+      "elimination_order": 2,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id12>",
+      "player_name": "Eve"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "U",
+       "B",
+       "G"
+      ],
+      "deck_id": "<id16>",
+      "deck_name": "Atraxa 2",
+      "eliminated_by_player_id": null,
+      "elimination_order": 3,
+      "elimination_type": "scoop",
+      "is_winner": false,
+      "player_id": "<id2>",
+      "player_name": "Alice"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "R"
+      ],
+      "deck_id": "<id14>",
+      "deck_name": "Krenko 2",
+      "eliminated_by_player_id": "<id6>",
+      "elimination_order": 4,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id4>",
+      "player_name": "Bob"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "U"
+      ],
+      "deck_id": "<id7>",
+      "deck_name": "Talrand 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 5,
+      "elimination_type": "scoop",
+      "is_winner": false,
+      "player_id": "<id8>",
+      "player_name": "Dan"
+     }
+    ],
+    "pod_id": "<id9>",
+    "winner_deck_id": "<id19>",
+    "winner_player_id": "<id6>"
+   },
+   {
+    "created_at": "<datetime>",
+    "duration_seconds": 2280,
+    "event_id": null,
+    "event_round": null,
+    "first_player_position": 2,
+    "id": "<id23>",
+    "match_date": "2026-10-10",
+    "players": [
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "U",
+       "B",
+       "G"
+      ],
+      "deck_id": "<id1>",
+      "deck_name": "Atraxa 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 1,
+      "elimination_type": null,
+      "is_winner": true,
+      "player_id": "<id2>",
+      "player_name": "Alice"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "R"
+      ],
+      "deck_id": "<id3>",
+      "deck_name": "Krenko 1",
+      "eliminated_by_player_id": "<id2>",
+      "elimination_order": 2,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id4>",
+      "player_name": "Bob"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "U"
+      ],
+      "deck_id": "<id17>",
+      "deck_name": "Talrand 2",
+      "eliminated_by_player_id": null,
+      "elimination_order": 3,
+      "elimination_type": "scoop",
+      "is_winner": false,
+      "player_id": "<id8>",
+      "player_name": "Dan"
+     }
+    ],
+    "pod_id": "<id9>",
+    "winner_deck_id": "<id1>",
+    "winner_player_id": "<id2>"
+   },
+   {
+    "created_at": "<datetime>",
+    "duration_seconds": 2220,
+    "event_id": null,
+    "event_round": null,
+    "first_player_position": 3,
+    "id": "<id22>",
+    "match_date": "2026-10-03",
+    "players": [
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "R"
+      ],
+      "deck_id": "<id14>",
+      "deck_name": "Krenko 2",
+      "eliminated_by_player_id": null,
+      "elimination_order": 1,
+      "elimination_type": null,
+      "is_winner": true,
+      "player_id": "<id4>",
+      "player_name": "Bob"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "U",
+       "B",
+       "G"
+      ],
+      "deck_id": "<id1>",
+      "deck_name": "Atraxa 1",
+      "eliminated_by_player_id": "<id4>",
+      "elimination_order": 2,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id2>",
+      "player_name": "Alice"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "B",
+       "G"
+      ],
+      "deck_id": "<id5>",
+      "deck_name": "Meren of Clan Nel Toth 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 3,
+      "elimination_type": "scoop",
+      "is_winner": false,
+      "player_id": "<id6>",
+      "player_name": "Cara"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "U"
+      ],
+      "deck_id": "<id7>",
+      "deck_name": "Talrand 1",
+      "eliminated_by_player_id": "<id4>",
+      "elimination_order": 4,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id8>",
+      "player_name": "Dan"
+     }
+    ],
+    "pod_id": "<id9>",
+    "winner_deck_id": "<id14>",
+    "winner_player_id": "<id4>"
+   },
+   {
+    "created_at": "<datetime>",
+    "duration_seconds": 2160,
+    "event_id": null,
+    "event_round": null,
+    "first_player_position": 2,
+    "id": "<id21>",
+    "match_date": "2026-09-26",
+    "players": [
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "B",
+       "R"
+      ],
+      "deck_id": "<id11>",
+      "deck_name": "Edgar Markov 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 1,
+      "elimination_type": null,
+      "is_winner": true,
+      "player_id": "<id12>",
+      "player_name": "Eve"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "U"
+      ],
+      "deck_id": "<id7>",
+      "deck_name": "Talrand 1",
+      "eliminated_by_player_id": "<id12>",
+      "elimination_order": 2,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id8>",
+      "player_name": "Dan"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "U",
+       "B",
+       "G"
+      ],
+      "deck_id": "<id16>",
+      "deck_name": "Atraxa 2",
+      "eliminated_by_player_id": null,
+      "elimination_order": 3,
+      "elimination_type": "scoop",
+      "is_winner": false,
+      "player_id": "<id2>",
+      "player_name": "Alice"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "B",
+       "G"
+      ],
+      "deck_id": "<id5>",
+      "deck_name": "Meren of Clan Nel Toth 1",
+      "eliminated_by_player_id": "<id12>",
+      "elimination_order": 4,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id6>",
+      "player_name": "Cara"
+     }
+    ],
+    "pod_id": "<id9>",
+    "winner_deck_id": "<id11>",
+    "winner_player_id": "<id12>"
+   },
+   {
+    "created_at": "<datetime>",
+    "duration_seconds": 2100,
+    "event_id": null,
+    "event_round": null,
+    "first_player_position": 1,
+    "id": "<id20>",
+    "match_date": "2026-09-05",
+    "players": [
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "U",
+       "B",
+       "G"
+      ],
+      "deck_id": "<id1>",
+      "deck_name": "Atraxa 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 1,
+      "elimination_type": null,
+      "is_winner": true,
+      "player_id": "<id2>",
+      "player_name": "Alice"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "B",
+       "R"
+      ],
+      "deck_id": "<id11>",
+      "deck_name": "Edgar Markov 1",
+      "eliminated_by_player_id": "<id2>",
+      "elimination_order": 2,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id12>",
+      "player_name": "Eve"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "B",
+       "G"
+      ],
+      "deck_id": "<id5>",
+      "deck_name": "Meren of Clan Nel Toth 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 3,
+      "elimination_type": "scoop",
+      "is_winner": false,
+      "player_id": "<id6>",
+      "player_name": "Cara"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "R"
+      ],
+      "deck_id": "<id14>",
+      "deck_name": "Krenko 2",
+      "eliminated_by_player_id": "<id2>",
+      "elimination_order": 4,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id4>",
+      "player_name": "Bob"
+     }
+    ],
+    "pod_id": "<id9>",
+    "winner_deck_id": "<id1>",
+    "winner_player_id": "<id2>"
+   },
+   {
+    "created_at": "<datetime>",
+    "duration_seconds": 2040,
+    "event_id": null,
+    "event_round": null,
+    "first_player_position": 0,
+    "id": "<id18>",
+    "match_date": "2026-08-22",
+    "players": [
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "U"
+      ],
+      "deck_id": "<id7>",
+      "deck_name": "Talrand 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 1,
+      "elimination_type": null,
+      "is_winner": true,
+      "player_id": "<id8>",
+      "player_name": "Dan"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "U",
+       "B",
+       "G"
+      ],
+      "deck_id": "<id1>",
+      "deck_name": "Atraxa 1",
+      "eliminated_by_player_id": "<id8>",
+      "elimination_order": 2,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id2>",
+      "player_name": "Alice"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "R"
+      ],
+      "deck_id": "<id3>",
+      "deck_name": "Krenko 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 3,
+      "elimination_type": "scoop",
+      "is_winner": false,
+      "player_id": "<id4>",
+      "player_name": "Bob"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "B",
+       "G"
+      ],
+      "deck_id": "<id19>",
+      "deck_name": "Meren of Clan Nel Toth 2",
+      "eliminated_by_player_id": "<id8>",
+      "elimination_order": 4,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id6>",
+      "player_name": "Cara"
+     }
+    ],
+    "pod_id": "<id9>",
+    "winner_deck_id": "<id7>",
+    "winner_player_id": "<id8>"
+   },
+   {
+    "created_at": "<datetime>",
+    "duration_seconds": 1980,
+    "event_id": null,
+    "event_round": null,
+    "first_player_position": 3,
+    "id": "<id15>",
+    "match_date": "2026-08-01",
+    "players": [
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "U",
+       "B",
+       "G"
+      ],
+      "deck_id": "<id16>",
+      "deck_name": "Atraxa 2",
+      "eliminated_by_player_id": null,
+      "elimination_order": 1,
+      "elimination_type": null,
+      "is_winner": true,
+      "player_id": "<id2>",
+      "player_name": "Alice"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "B",
+       "G"
+      ],
+      "deck_id": "<id5>",
+      "deck_name": "Meren of Clan Nel Toth 1",
+      "eliminated_by_player_id": "<id2>",
+      "elimination_order": 2,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id6>",
+      "player_name": "Cara"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "U"
+      ],
+      "deck_id": "<id17>",
+      "deck_name": "Talrand 2",
+      "eliminated_by_player_id": null,
+      "elimination_order": 3,
+      "elimination_type": "scoop",
+      "is_winner": false,
+      "player_id": "<id8>",
+      "player_name": "Dan"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "B",
+       "R"
+      ],
+      "deck_id": "<id11>",
+      "deck_name": "Edgar Markov 1",
+      "eliminated_by_player_id": "<id2>",
+      "elimination_order": 4,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id12>",
+      "player_name": "Eve"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "R"
+      ],
+      "deck_id": "<id3>",
+      "deck_name": "Krenko 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 5,
+      "elimination_type": "scoop",
+      "is_winner": false,
+      "player_id": "<id4>",
+      "player_name": "Bob"
+     }
+    ],
+    "pod_id": "<id9>",
+    "winner_deck_id": "<id16>",
+    "winner_player_id": "<id2>"
+   },
+   {
+    "created_at": "<datetime>",
+    "duration_seconds": 1920,
+    "event_id": null,
+    "event_round": null,
+    "first_player_position": 2,
+    "id": "<id13>",
+    "match_date": "2026-07-17",
+    "players": [
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "B",
+       "G"
+      ],
+      "deck_id": "<id5>",
+      "deck_name": "Meren of Clan Nel Toth 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 1,
+      "elimination_type": null,
+      "is_winner": true,
+      "player_id": "<id6>",
+      "player_name": "Cara"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "R"
+      ],
+      "deck_id": "<id14>",
+      "deck_name": "Krenko 2",
+      "eliminated_by_player_id": "<id6>",
+      "elimination_order": 2,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id4>",
+      "player_name": "Bob"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "B",
+       "R"
+      ],
+      "deck_id": "<id11>",
+      "deck_name": "Edgar Markov 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 3,
+      "elimination_type": "scoop",
+      "is_winner": false,
+      "player_id": "<id12>",
+      "player_name": "Eve"
+     }
+    ],
+    "pod_id": "<id9>",
+    "winner_deck_id": "<id5>",
+    "winner_player_id": "<id6>"
+   },
+   {
+    "created_at": "<datetime>",
+    "duration_seconds": 1860,
+    "event_id": null,
+    "event_round": null,
+    "first_player_position": 1,
+    "id": "<id10>",
+    "match_date": "2026-07-10",
+    "players": [
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "R"
+      ],
+      "deck_id": "<id3>",
+      "deck_name": "Krenko 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 1,
+      "elimination_type": null,
+      "is_winner": true,
+      "player_id": "<id4>",
+      "player_name": "Bob"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "U",
+       "B",
+       "G"
+      ],
+      "deck_id": "<id1>",
+      "deck_name": "Atraxa 1",
+      "eliminated_by_player_id": "<id4>",
+      "elimination_order": 2,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id2>",
+      "player_name": "Alice"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "U"
+      ],
+      "deck_id": "<id7>",
+      "deck_name": "Talrand 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 3,
+      "elimination_type": "scoop",
+      "is_winner": false,
+      "player_id": "<id8>",
+      "player_name": "Dan"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "B",
+       "R"
+      ],
+      "deck_id": "<id11>",
+      "deck_name": "Edgar Markov 1",
+      "eliminated_by_player_id": "<id4>",
+      "elimination_order": 4,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id12>",
+      "player_name": "Eve"
+     }
+    ],
+    "pod_id": "<id9>",
+    "winner_deck_id": "<id3>",
+    "winner_player_id": "<id4>"
+   },
+   {
+    "created_at": "<datetime>",
+    "duration_seconds": 999,
+    "event_id": null,
+    "event_round": null,
+    "first_player_position": 0,
+    "id": "<id0>",
+    "match_date": "2026-07-03",
+    "players": [
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "U",
+       "B",
+       "G"
+      ],
+      "deck_id": "<id1>",
+      "deck_name": "Atraxa 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 1,
+      "elimination_type": null,
+      "is_winner": true,
+      "player_id": "<id2>",
+      "player_name": "Alice"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "R"
+      ],
+      "deck_id": "<id3>",
+      "deck_name": "Krenko 1",
+      "eliminated_by_player_id": "<id2>",
+      "elimination_order": 2,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id4>",
+      "player_name": "Bob"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "B",
+       "G"
+      ],
+      "deck_id": "<id5>",
+      "deck_name": "Meren of Clan Nel Toth 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 3,
+      "elimination_type": "scoop",
+      "is_winner": false,
+      "player_id": "<id6>",
+      "player_name": "Cara"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "U"
+      ],
+      "deck_id": "<id7>",
+      "deck_name": "Talrand 1",
+      "eliminated_by_player_id": "<id2>",
+      "elimination_order": 4,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id8>",
+      "player_name": "Dan"
+     }
+    ],
+    "pod_id": "<id9>",
+    "winner_deck_id": "<id1>",
+    "winner_player_id": "<id2>"
+   }
+  ],
+  "req": "GET /api/matches/ as Alice",
+  "status": 200
+ },
+ {
+  "body": [
+   {
+    "created_at": "<datetime>",
+    "duration_seconds": 2220,
+    "event_id": null,
+    "event_round": null,
+    "first_player_position": 3,
+    "id": "<id22>",
+    "match_date": "2026-10-03",
+    "players": [
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "R"
+      ],
+      "deck_id": "<id14>",
+      "deck_name": "Krenko 2",
+      "eliminated_by_player_id": null,
+      "elimination_order": 1,
+      "elimination_type": null,
+      "is_winner": true,
+      "player_id": "<id4>",
+      "player_name": "Bob"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "U",
+       "B",
+       "G"
+      ],
+      "deck_id": "<id1>",
+      "deck_name": "Atraxa 1",
+      "eliminated_by_player_id": "<id4>",
+      "elimination_order": 2,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id2>",
+      "player_name": "Alice"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "B",
+       "G"
+      ],
+      "deck_id": "<id5>",
+      "deck_name": "Meren of Clan Nel Toth 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 3,
+      "elimination_type": "scoop",
+      "is_winner": false,
+      "player_id": "<id6>",
+      "player_name": "Cara"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "U"
+      ],
+      "deck_id": "<id7>",
+      "deck_name": "Talrand 1",
+      "eliminated_by_player_id": "<id4>",
+      "elimination_order": 4,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id8>",
+      "player_name": "Dan"
+     }
+    ],
+    "pod_id": "<id9>",
+    "winner_deck_id": "<id14>",
+    "winner_player_id": "<id4>"
+   },
+   {
+    "created_at": "<datetime>",
+    "duration_seconds": 2160,
+    "event_id": null,
+    "event_round": null,
+    "first_player_position": 2,
+    "id": "<id21>",
+    "match_date": "2026-09-26",
+    "players": [
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "B",
+       "R"
+      ],
+      "deck_id": "<id11>",
+      "deck_name": "Edgar Markov 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 1,
+      "elimination_type": null,
+      "is_winner": true,
+      "player_id": "<id12>",
+      "player_name": "Eve"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "U"
+      ],
+      "deck_id": "<id7>",
+      "deck_name": "Talrand 1",
+      "eliminated_by_player_id": "<id12>",
+      "elimination_order": 2,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id8>",
+      "player_name": "Dan"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "U",
+       "B",
+       "G"
+      ],
+      "deck_id": "<id16>",
+      "deck_name": "Atraxa 2",
+      "eliminated_by_player_id": null,
+      "elimination_order": 3,
+      "elimination_type": "scoop",
+      "is_winner": false,
+      "player_id": "<id2>",
+      "player_name": "Alice"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "B",
+       "G"
+      ],
+      "deck_id": "<id5>",
+      "deck_name": "Meren of Clan Nel Toth 1",
+      "eliminated_by_player_id": "<id12>",
+      "elimination_order": 4,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id6>",
+      "player_name": "Cara"
+     }
+    ],
+    "pod_id": "<id9>",
+    "winner_deck_id": "<id11>",
+    "winner_player_id": "<id12>"
+   },
+   {
+    "created_at": "<datetime>",
+    "duration_seconds": 2100,
+    "event_id": null,
+    "event_round": null,
+    "first_player_position": 1,
+    "id": "<id20>",
+    "match_date": "2026-09-05",
+    "players": [
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "U",
+       "B",
+       "G"
+      ],
+      "deck_id": "<id1>",
+      "deck_name": "Atraxa 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 1,
+      "elimination_type": null,
+      "is_winner": true,
+      "player_id": "<id2>",
+      "player_name": "Alice"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "B",
+       "R"
+      ],
+      "deck_id": "<id11>",
+      "deck_name": "Edgar Markov 1",
+      "eliminated_by_player_id": "<id2>",
+      "elimination_order": 2,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id12>",
+      "player_name": "Eve"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "B",
+       "G"
+      ],
+      "deck_id": "<id5>",
+      "deck_name": "Meren of Clan Nel Toth 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 3,
+      "elimination_type": "scoop",
+      "is_winner": false,
+      "player_id": "<id6>",
+      "player_name": "Cara"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "R"
+      ],
+      "deck_id": "<id14>",
+      "deck_name": "Krenko 2",
+      "eliminated_by_player_id": "<id2>",
+      "elimination_order": 4,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id4>",
+      "player_name": "Bob"
+     }
+    ],
+    "pod_id": "<id9>",
+    "winner_deck_id": "<id1>",
+    "winner_player_id": "<id2>"
+   }
+  ],
+  "req": "GET /api/matches/?limit=3&skip=2 as Alice",
+  "status": 200
+ },
+ {
+  "body": [
+   {
+    "created_at": "<datetime>",
+    "duration_seconds": 2340,
+    "event_id": null,
+    "event_round": null,
+    "first_player_position": 4,
+    "id": "<id24>",
+    "match_date": "2026-10-17",
+    "players": [
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "B",
+       "G"
+      ],
+      "deck_id": "<id19>",
+      "deck_name": "Meren of Clan Nel Toth 2",
+      "eliminated_by_player_id": null,
+      "elimination_order": 1,
+      "elimination_type": null,
+      "is_winner": true,
+      "player_id": "<id6>",
+      "player_name": "Cara"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "B",
+       "R"
+      ],
+      "deck_id": "<id11>",
+      "deck_name": "Edgar Markov 1",
+      "eliminated_by_player_id": "<id6>",
+      "elimination_order": 2,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id12>",
+      "player_name": "Eve"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "U",
+       "B",
+       "G"
+      ],
+      "deck_id": "<id16>",
+      "deck_name": "Atraxa 2",
+      "eliminated_by_player_id": null,
+      "elimination_order": 3,
+      "elimination_type": "scoop",
+      "is_winner": false,
+      "player_id": "<id2>",
+      "player_name": "Alice"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "R"
+      ],
+      "deck_id": "<id14>",
+      "deck_name": "Krenko 2",
+      "eliminated_by_player_id": "<id6>",
+      "elimination_order": 4,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id4>",
+      "player_name": "Bob"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "U"
+      ],
+      "deck_id": "<id7>",
+      "deck_name": "Talrand 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 5,
+      "elimination_type": "scoop",
+      "is_winner": false,
+      "player_id": "<id8>",
+      "player_name": "Dan"
+     }
+    ],
+    "pod_id": "<id9>",
+    "winner_deck_id": "<id19>",
+    "winner_player_id": "<id6>"
+   },
+   {
+    "created_at": "<datetime>",
+    "duration_seconds": 2280,
+    "event_id": null,
+    "event_round": null,
+    "first_player_position": 2,
+    "id": "<id23>",
+    "match_date": "2026-10-10",
+    "players": [
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "U",
+       "B",
+       "G"
+      ],
+      "deck_id": "<id1>",
+      "deck_name": "Atraxa 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 1,
+      "elimination_type": null,
+      "is_winner": true,
+      "player_id": "<id2>",
+      "player_name": "Alice"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "R"
+      ],
+      "deck_id": "<id3>",
+      "deck_name": "Krenko 1",
+      "eliminated_by_player_id": "<id2>",
+      "elimination_order": 2,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id4>",
+      "player_name": "Bob"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "U"
+      ],
+      "deck_id": "<id17>",
+      "deck_name": "Talrand 2",
+      "eliminated_by_player_id": null,
+      "elimination_order": 3,
+      "elimination_type": "scoop",
+      "is_winner": false,
+      "player_id": "<id8>",
+      "player_name": "Dan"
+     }
+    ],
+    "pod_id": "<id9>",
+    "winner_deck_id": "<id1>",
+    "winner_player_id": "<id2>"
+   },
+   {
+    "created_at": "<datetime>",
+    "duration_seconds": 2220,
+    "event_id": null,
+    "event_round": null,
+    "first_player_position": 3,
+    "id": "<id22>",
+    "match_date": "2026-10-03",
+    "players": [
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "R"
+      ],
+      "deck_id": "<id14>",
+      "deck_name": "Krenko 2",
+      "eliminated_by_player_id": null,
+      "elimination_order": 1,
+      "elimination_type": null,
+      "is_winner": true,
+      "player_id": "<id4>",
+      "player_name": "Bob"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "U",
+       "B",
+       "G"
+      ],
+      "deck_id": "<id1>",
+      "deck_name": "Atraxa 1",
+      "eliminated_by_player_id": "<id4>",
+      "elimination_order": 2,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id2>",
+      "player_name": "Alice"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "B",
+       "G"
+      ],
+      "deck_id": "<id5>",
+      "deck_name": "Meren of Clan Nel Toth 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 3,
+      "elimination_type": "scoop",
+      "is_winner": false,
+      "player_id": "<id6>",
+      "player_name": "Cara"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "U"
+      ],
+      "deck_id": "<id7>",
+      "deck_name": "Talrand 1",
+      "eliminated_by_player_id": "<id4>",
+      "elimination_order": 4,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id8>",
+      "player_name": "Dan"
+     }
+    ],
+    "pod_id": "<id9>",
+    "winner_deck_id": "<id14>",
+    "winner_player_id": "<id4>"
+   },
+   {
+    "created_at": "<datetime>",
+    "duration_seconds": 2160,
+    "event_id": null,
+    "event_round": null,
+    "first_player_position": 2,
+    "id": "<id21>",
+    "match_date": "2026-09-26",
+    "players": [
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "B",
+       "R"
+      ],
+      "deck_id": "<id11>",
+      "deck_name": "Edgar Markov 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 1,
+      "elimination_type": null,
+      "is_winner": true,
+      "player_id": "<id12>",
+      "player_name": "Eve"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "U"
+      ],
+      "deck_id": "<id7>",
+      "deck_name": "Talrand 1",
+      "eliminated_by_player_id": "<id12>",
+      "elimination_order": 2,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id8>",
+      "player_name": "Dan"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "U",
+       "B",
+       "G"
+      ],
+      "deck_id": "<id16>",
+      "deck_name": "Atraxa 2",
+      "eliminated_by_player_id": null,
+      "elimination_order": 3,
+      "elimination_type": "scoop",
+      "is_winner": false,
+      "player_id": "<id2>",
+      "player_name": "Alice"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "B",
+       "G"
+      ],
+      "deck_id": "<id5>",
+      "deck_name": "Meren of Clan Nel Toth 1",
+      "eliminated_by_player_id": "<id12>",
+      "elimination_order": 4,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id6>",
+      "player_name": "Cara"
+     }
+    ],
+    "pod_id": "<id9>",
+    "winner_deck_id": "<id11>",
+    "winner_player_id": "<id12>"
+   },
+   {
+    "created_at": "<datetime>",
+    "duration_seconds": 2100,
+    "event_id": null,
+    "event_round": null,
+    "first_player_position": 1,
+    "id": "<id20>",
+    "match_date": "2026-09-05",
+    "players": [
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "U",
+       "B",
+       "G"
+      ],
+      "deck_id": "<id1>",
+      "deck_name": "Atraxa 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 1,
+      "elimination_type": null,
+      "is_winner": true,
+      "player_id": "<id2>",
+      "player_name": "Alice"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "B",
+       "R"
+      ],
+      "deck_id": "<id11>",
+      "deck_name": "Edgar Markov 1",
+      "eliminated_by_player_id": "<id2>",
+      "elimination_order": 2,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id12>",
+      "player_name": "Eve"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "B",
+       "G"
+      ],
+      "deck_id": "<id5>",
+      "deck_name": "Meren of Clan Nel Toth 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 3,
+      "elimination_type": "scoop",
+      "is_winner": false,
+      "player_id": "<id6>",
+      "player_name": "Cara"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "R"
+      ],
+      "deck_id": "<id14>",
+      "deck_name": "Krenko 2",
+      "eliminated_by_player_id": "<id2>",
+      "elimination_order": 4,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id4>",
+      "player_name": "Bob"
+     }
+    ],
+    "pod_id": "<id9>",
+    "winner_deck_id": "<id1>",
+    "winner_player_id": "<id2>"
+   },
+   {
+    "created_at": "<datetime>",
+    "duration_seconds": 2040,
+    "event_id": null,
+    "event_round": null,
+    "first_player_position": 0,
+    "id": "<id18>",
+    "match_date": "2026-08-22",
+    "players": [
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "U"
+      ],
+      "deck_id": "<id7>",
+      "deck_name": "Talrand 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 1,
+      "elimination_type": null,
+      "is_winner": true,
+      "player_id": "<id8>",
+      "player_name": "Dan"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "U",
+       "B",
+       "G"
+      ],
+      "deck_id": "<id1>",
+      "deck_name": "Atraxa 1",
+      "eliminated_by_player_id": "<id8>",
+      "elimination_order": 2,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id2>",
+      "player_name": "Alice"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "R"
+      ],
+      "deck_id": "<id3>",
+      "deck_name": "Krenko 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 3,
+      "elimination_type": "scoop",
+      "is_winner": false,
+      "player_id": "<id4>",
+      "player_name": "Bob"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "B",
+       "G"
+      ],
+      "deck_id": "<id19>",
+      "deck_name": "Meren of Clan Nel Toth 2",
+      "eliminated_by_player_id": "<id8>",
+      "elimination_order": 4,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id6>",
+      "player_name": "Cara"
+     }
+    ],
+    "pod_id": "<id9>",
+    "winner_deck_id": "<id7>",
+    "winner_player_id": "<id8>"
+   },
+   {
+    "created_at": "<datetime>",
+    "duration_seconds": 1980,
+    "event_id": null,
+    "event_round": null,
+    "first_player_position": 3,
+    "id": "<id15>",
+    "match_date": "2026-08-01",
+    "players": [
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "U",
+       "B",
+       "G"
+      ],
+      "deck_id": "<id16>",
+      "deck_name": "Atraxa 2",
+      "eliminated_by_player_id": null,
+      "elimination_order": 1,
+      "elimination_type": null,
+      "is_winner": true,
+      "player_id": "<id2>",
+      "player_name": "Alice"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "B",
+       "G"
+      ],
+      "deck_id": "<id5>",
+      "deck_name": "Meren of Clan Nel Toth 1",
+      "eliminated_by_player_id": "<id2>",
+      "elimination_order": 2,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id6>",
+      "player_name": "Cara"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "U"
+      ],
+      "deck_id": "<id17>",
+      "deck_name": "Talrand 2",
+      "eliminated_by_player_id": null,
+      "elimination_order": 3,
+      "elimination_type": "scoop",
+      "is_winner": false,
+      "player_id": "<id8>",
+      "player_name": "Dan"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "B",
+       "R"
+      ],
+      "deck_id": "<id11>",
+      "deck_name": "Edgar Markov 1",
+      "eliminated_by_player_id": "<id2>",
+      "elimination_order": 4,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id12>",
+      "player_name": "Eve"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "R"
+      ],
+      "deck_id": "<id3>",
+      "deck_name": "Krenko 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 5,
+      "elimination_type": "scoop",
+      "is_winner": false,
+      "player_id": "<id4>",
+      "player_name": "Bob"
+     }
+    ],
+    "pod_id": "<id9>",
+    "winner_deck_id": "<id16>",
+    "winner_player_id": "<id2>"
+   },
+   {
+    "created_at": "<datetime>",
+    "duration_seconds": 1920,
+    "event_id": null,
+    "event_round": null,
+    "first_player_position": 2,
+    "id": "<id13>",
+    "match_date": "2026-07-17",
+    "players": [
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "B",
+       "G"
+      ],
+      "deck_id": "<id5>",
+      "deck_name": "Meren of Clan Nel Toth 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 1,
+      "elimination_type": null,
+      "is_winner": true,
+      "player_id": "<id6>",
+      "player_name": "Cara"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "R"
+      ],
+      "deck_id": "<id14>",
+      "deck_name": "Krenko 2",
+      "eliminated_by_player_id": "<id6>",
+      "elimination_order": 2,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id4>",
+      "player_name": "Bob"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "B",
+       "R"
+      ],
+      "deck_id": "<id11>",
+      "deck_name": "Edgar Markov 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 3,
+      "elimination_type": "scoop",
+      "is_winner": false,
+      "player_id": "<id12>",
+      "player_name": "Eve"
+     }
+    ],
+    "pod_id": "<id9>",
+    "winner_deck_id": "<id5>",
+    "winner_player_id": "<id6>"
+   },
+   {
+    "created_at": "<datetime>",
+    "duration_seconds": 1860,
+    "event_id": null,
+    "event_round": null,
+    "first_player_position": 1,
+    "id": "<id10>",
+    "match_date": "2026-07-10",
+    "players": [
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "R"
+      ],
+      "deck_id": "<id3>",
+      "deck_name": "Krenko 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 1,
+      "elimination_type": null,
+      "is_winner": true,
+      "player_id": "<id4>",
+      "player_name": "Bob"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "U",
+       "B",
+       "G"
+      ],
+      "deck_id": "<id1>",
+      "deck_name": "Atraxa 1",
+      "eliminated_by_player_id": "<id4>",
+      "elimination_order": 2,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id2>",
+      "player_name": "Alice"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "U"
+      ],
+      "deck_id": "<id7>",
+      "deck_name": "Talrand 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 3,
+      "elimination_type": "scoop",
+      "is_winner": false,
+      "player_id": "<id8>",
+      "player_name": "Dan"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "B",
+       "R"
+      ],
+      "deck_id": "<id11>",
+      "deck_name": "Edgar Markov 1",
+      "eliminated_by_player_id": "<id4>",
+      "elimination_order": 4,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id12>",
+      "player_name": "Eve"
+     }
+    ],
+    "pod_id": "<id9>",
+    "winner_deck_id": "<id3>",
+    "winner_player_id": "<id4>"
+   },
+   {
+    "created_at": "<datetime>",
+    "duration_seconds": 999,
+    "event_id": null,
+    "event_round": null,
+    "first_player_position": 0,
+    "id": "<id0>",
+    "match_date": "2026-07-03",
+    "players": [
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "W",
+       "U",
+       "B",
+       "G"
+      ],
+      "deck_id": "<id1>",
+      "deck_name": "Atraxa 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 1,
+      "elimination_type": null,
+      "is_winner": true,
+      "player_id": "<id2>",
+      "player_name": "Alice"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "R"
+      ],
+      "deck_id": "<id3>",
+      "deck_name": "Krenko 1",
+      "eliminated_by_player_id": "<id2>",
+      "elimination_order": 2,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id4>",
+      "player_name": "Bob"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "B",
+       "G"
+      ],
+      "deck_id": "<id5>",
+      "deck_name": "Meren of Clan Nel Toth 1",
+      "eliminated_by_player_id": null,
+      "elimination_order": 3,
+      "elimination_type": "scoop",
+      "is_winner": false,
+      "player_id": "<id6>",
+      "player_name": "Cara"
+     },
+     {
+      "borrowed_from_player_id": null,
+      "borrowed_from_player_name": null,
+      "deck_colors": [
+       "U"
+      ],
+      "deck_id": "<id7>",
+      "deck_name": "Talrand 1",
+      "eliminated_by_player_id": "<id2>",
+      "elimination_order": 4,
+      "elimination_type": "kill",
+      "is_winner": false,
+      "player_id": "<id8>",
+      "player_name": "Dan"
+     }
+    ],
+    "pod_id": "<id9>",
+    "winner_deck_id": "<id1>",
+    "winner_player_id": "<id2>"
+   }
+  ],
+  "req": "GET /api/matches/recent as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "created_at": "<datetime>",
+   "duration_seconds": 1980,
+   "event_id": null,
+   "event_round": null,
+   "first_player_position": 3,
+   "id": "<id15>",
+   "match_date": "2026-08-01",
+   "players": [
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "W",
+      "U",
+      "B",
+      "G"
+     ],
+     "deck_id": "<id16>",
+     "deck_name": "Atraxa 2",
+     "eliminated_by_player_id": null,
+     "elimination_order": 1,
+     "elimination_type": null,
+     "is_winner": true,
+     "player_id": "<id2>",
+     "player_name": "Alice"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "B",
+      "G"
+     ],
+     "deck_id": "<id5>",
+     "deck_name": "Meren of Clan Nel Toth 1",
+     "eliminated_by_player_id": "<id2>",
+     "elimination_order": 2,
+     "elimination_type": "kill",
+     "is_winner": false,
+     "player_id": "<id6>",
+     "player_name": "Cara"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "U"
+     ],
+     "deck_id": "<id17>",
+     "deck_name": "Talrand 2",
+     "eliminated_by_player_id": null,
+     "elimination_order": 3,
+     "elimination_type": "scoop",
+     "is_winner": false,
+     "player_id": "<id8>",
+     "player_name": "Dan"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "W",
+      "B",
+      "R"
+     ],
+     "deck_id": "<id11>",
+     "deck_name": "Edgar Markov 1",
+     "eliminated_by_player_id": "<id2>",
+     "elimination_order": 4,
+     "elimination_type": "kill",
+     "is_winner": false,
+     "player_id": "<id12>",
+     "player_name": "Eve"
+    },
+    {
+     "borrowed_from_player_id": null,
+     "borrowed_from_player_name": null,
+     "deck_colors": [
+      "R"
+     ],
+     "deck_id": "<id3>",
+     "deck_name": "Krenko 1",
+     "eliminated_by_player_id": null,
+     "elimination_order": 5,
+     "elimination_type": "scoop",
+     "is_winner": false,
+     "player_id": "<id4>",
+     "player_name": "Bob"
+    }
+   ],
+   "pod_id": "<id9>",
+   "winner_deck_id": "<id16>",
+   "winner_player_id": "<id2>"
+  },
+  "req": "GET /api/matches/<id15> as Alice",
+  "status": 200
+ },
+ {
+  "body": [
+   {
+    "avatar": "C",
+    "custom_avatar": null,
+    "deck_count": 2,
+    "elo": 1011,
+    "elo_change": 16.3,
+    "games_played": 2,
+    "losses": 1,
+    "picture": null,
+    "player_id": "<id6>",
+    "player_name": "Cara",
+    "ranked": false,
+    "season_badges": [],
+    "win_rate": 50.0,
+    "wins": 1
+   },
+   {
+    "avatar": "A",
+    "custom_avatar": null,
+    "deck_count": 2,
+    "elo": 1007,
+    "elo_change": -4.6,
+    "games_played": 3,
+    "losses": 2,
+    "picture": null,
+    "player_id": "<id2>",
+    "player_name": "Alice",
+    "ranked": false,
+    "season_badges": [
+     {
+      "award_type": "peak_elo",
+      "placement": 1,
+      "season": 0
+     },
+     {
+      "award_type": "player_placement",
+      "placement": 1,
+      "season": 0
+     }
+    ],
+    "win_rate": 33.3,
+    "wins": 1
+   },
+   {
+    "avatar": "B",
+    "custom_avatar": null,
+    "deck_count": 2,
+    "elo": 1003,
+    "elo_change": -4.4,
+    "games_played": 3,
+    "losses": 2,
+    "picture": null,
+    "player_id": "<id4>",
+    "player_name": "Bobby",
+    "ranked": false,
+    "season_badges": [],
+    "win_rate": 33.3,
+    "wins": 1
+   },
+   {
+    "avatar": "E",
+    "custom_avatar": null,
+    "deck_count": 2,
+    "elo": 996,
+    "elo_change": -4.0,
+    "games_played": 1,
+    "losses": 1,
+    "picture": null,
+    "player_id": "<id12>",
+    "player_name": "Eve",
+    "ranked": false,
+    "season_badges": [
+     {
+      "award_type": "player_placement",
+      "placement": 3,
+      "season": 0
+     }
+    ],
+    "win_rate": 0.0,
+    "wins": 0
+   },
+   {
+    "avatar": "D",
+    "custom_avatar": null,
+    "deck_count": 2,
+    "elo": 984,
+    "elo_change": -3.3,
+    "games_played": 3,
+    "losses": 3,
+    "picture": null,
+    "player_id": "<id8>",
+    "player_name": "Dan",
+    "ranked": false,
+    "season_badges": [
+     {
+      "award_type": "player_placement",
+      "placement": 2,
+      "season": 0
+     }
+    ],
+    "win_rate": 0.0,
+    "wins": 0
+   }
+  ],
+  "req": "GET /api/leaderboard/players as Alice",
+  "status": 200
+ },
+ {
+  "body": [
+   {
+    "avatar": "A",
+    "custom_avatar": null,
+    "deck_count": 2,
+    "elo": 1026,
+    "elo_change": -7.2,
+    "games_played": 6,
+    "losses": 3,
+    "picture": null,
+    "player_id": "<id2>",
+    "player_name": "Alice",
+    "ranked": true,
+    "season_badges": [
+     {
+      "award_type": "peak_elo",
+      "placement": 1,
+      "season": 0
+     },
+     {
+      "award_type": "player_placement",
+      "placement": 1,
+      "season": 0
+     }
+    ],
+    "win_rate": 50.0,
+    "wins": 3
+   },
+   {
+    "avatar": "D",
+    "custom_avatar": null,
+    "deck_count": 2,
+    "elo": 998,
+    "elo_change": -5.4,
+    "games_played": 5,
+    "losses": 4,
+    "picture": null,
+    "player_id": "<id8>",
+    "player_name": "Dan",
+    "ranked": true,
+    "season_badges": [
+     {
+      "award_type": "player_placement",
+      "placement": 2,
+      "season": 0
+     }
+    ],
+    "win_rate": 20.0,
+    "wins": 1
+   },
+   {
+    "avatar": "E",
+    "custom_avatar": null,
+    "deck_count": 2,
+    "elo": 997,
+    "elo_change": 17.4,
+    "games_played": 5,
+    "losses": 4,
+    "picture": null,
+    "player_id": "<id12>",
+    "player_name": "Eve",
+    "ranked": true,
+    "season_badges": [
+     {
+      "award_type": "player_placement",
+      "placement": 3,
+      "season": 0
+     }
+    ],
+    "win_rate": 20.0,
+    "wins": 1
+   },
+   {
+    "avatar": "C",
+    "custom_avatar": null,
+    "deck_count": 2,
+    "elo": 991,
+    "elo_change": -4.9,
+    "games_played": 6,
+    "losses": 5,
+    "picture": null,
+    "player_id": "<id6>",
+    "player_name": "Cara",
+    "ranked": true,
+    "season_badges": [],
+    "win_rate": 16.7,
+    "wins": 1
+   },
+   {
+    "avatar": "B",
+    "custom_avatar": null,
+    "deck_count": 2,
+    "elo": 988,
+    "elo_change": -5.0,
+    "games_played": 6,
+    "losses": 5,
+    "picture": null,
+    "player_id": "<id4>",
+    "player_name": "Bobby",
+    "ranked": true,
+    "season_badges": [],
+    "win_rate": 16.7,
+    "wins": 1
+   }
+  ],
+  "req": "GET /api/leaderboard/players?season=0 as Alice",
+  "status": 200
+ },
+ {
+  "body": [
+   {
+    "colors": [
+     "B",
+     "G"
+    ],
+    "commander": "Meren of Clan Nel Toth",
+    "commander_image_url": "https://img.example/2.jpg",
+    "deck_id": "<id19>",
+    "deck_name": "Meren of Clan Nel Toth 2",
+    "games_played": 1,
+    "losses": 0,
+    "player_custom_avatar": null,
+    "player_id": "<id6>",
+    "player_name": "Cara",
+    "player_picture": null,
+    "ranked": false,
+    "season_badges": [],
+    "win_rate": 100.0,
+    "wins": 1
+   },
+   {
+    "colors": [
+     "R"
+    ],
+    "commander": "Krenko, Mob Boss",
+    "commander_image_url": "https://img.example/1.jpg",
+    "deck_id": "<id14>",
+    "deck_name": "Krenko 2",
+    "games_played": 2,
+    "losses": 1,
+    "player_custom_avatar": null,
+    "player_id": "<id4>",
+    "player_name": "Bobby",
+    "player_picture": null,
+    "ranked": false,
+    "season_badges": [],
+    "win_rate": 50.0,
+    "wins": 1
+   },
+   {
+    "colors": [
+     "W",
+     "U",
+     "B",
+     "G"
+    ],
+    "commander": "Atraxa, Praetors' Voice",
+    "commander_image_url": "https://img.example/0.jpg",
+    "deck_id": "<id1>",
+    "deck_name": "Atraxa 1",
+    "games_played": 2,
+    "losses": 1,
+    "player_custom_avatar": null,
+    "player_id": "<id2>",
+    "player_name": "Alice",
+    "player_picture": null,
+    "ranked": false,
+    "season_badges": [
+     {
+      "award_type": "deck_placement",
+      "placement": 1,
+      "season": 0
+     }
+    ],
+    "win_rate": 50.0,
+    "wins": 1
+   },
+   {
+    "colors": [
+     "U"
+    ],
+    "commander": "Talrand, Sky Summoner",
+    "commander_image_url": "https://img.example/3.jpg",
+    "deck_id": "<id7>",
+    "deck_name": "Talrand 1",
+    "games_played": 2,
+    "losses": 2,
+    "player_custom_avatar": null,
+    "player_id": "<id8>",
+    "player_name": "Dan",
+    "player_picture": null,
+    "ranked": false,
+    "season_badges": [
+     {
+      "award_type": "deck_placement",
+      "placement": 2,
+      "season": 0
+     }
+    ],
+    "win_rate": 0.0,
+    "wins": 0
+   },
+   {
+    "colors": [
+     "W",
+     "B",
+     "R"
+    ],
+    "commander": "Edgar Markov",
+    "commander_image_url": "https://img.example/4.jpg",
+    "deck_id": "<id11>",
+    "deck_name": "Edgar Markov 1",
+    "games_played": 1,
+    "losses": 1,
+    "player_custom_avatar": null,
+    "player_id": "<id12>",
+    "player_name": "Eve",
+    "player_picture": null,
+    "ranked": false,
+    "season_badges": [],
+    "win_rate": 0.0,
+    "wins": 0
+   },
+   {
+    "colors": [
+     "U"
+    ],
+    "commander": "Talrand, Sky Summoner",
+    "commander_image_url": "https://img.example/3.jpg",
+    "deck_id": "<id17>",
+    "deck_name": "Talrand 2",
+    "games_played": 1,
+    "losses": 1,
+    "player_custom_avatar": null,
+    "player_id": "<id8>",
+    "player_name": "Dan",
+    "player_picture": null,
+    "ranked": false,
+    "season_badges": [],
+    "win_rate": 0.0,
+    "wins": 0
+   },
+   {
+    "colors": [
+     "B",
+     "G"
+    ],
+    "commander": "Meren of Clan Nel Toth",
+    "commander_image_url": "https://img.example/2.jpg",
+    "deck_id": "<id5>",
+    "deck_name": "Meren of Clan Nel Toth 1",
+    "games_played": 1,
+    "losses": 1,
+    "player_custom_avatar": null,
+    "player_id": "<id6>",
+    "player_name": "Cara",
+    "player_picture": null,
+    "ranked": false,
+    "season_badges": [],
+    "win_rate": 0.0,
+    "wins": 0
+   },
+   {
+    "colors": [
+     "R"
+    ],
+    "commander": "Krenko, Mob Boss",
+    "commander_image_url": "https://img.example/1.jpg",
+    "deck_id": "<id3>",
+    "deck_name": "Krenko 1",
+    "games_played": 1,
+    "losses": 1,
+    "player_custom_avatar": null,
+    "player_id": "<id4>",
+    "player_name": "Bobby",
+    "player_picture": null,
+    "ranked": false,
+    "season_badges": [
+     {
+      "award_type": "deck_placement",
+      "placement": 3,
+      "season": 0
+     }
+    ],
+    "win_rate": 0.0,
+    "wins": 0
+   },
+   {
+    "colors": [
+     "W",
+     "U",
+     "B",
+     "G"
+    ],
+    "commander": "Atraxa, Praetors' Voice",
+    "commander_image_url": "https://img.example/0.jpg",
+    "deck_id": "<id16>",
+    "deck_name": "Atraxa 2",
+    "games_played": 1,
+    "losses": 1,
+    "player_custom_avatar": null,
+    "player_id": "<id2>",
+    "player_name": "Alice",
+    "player_picture": null,
+    "ranked": false,
+    "season_badges": [],
+    "win_rate": 0.0,
+    "wins": 0
+   }
+  ],
+  "req": "GET /api/leaderboard/decks as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "avg_pod_size": 4.0,
+   "current_leader": {
+    "avatar": "C",
+    "custom_avatar": null,
+    "deck_count": 2,
+    "elo": 1011,
+    "elo_change": 16.3,
+    "games_played": 2,
+    "losses": 1,
+    "picture": null,
+    "player_id": "<id6>",
+    "player_name": "Cara",
+    "ranked": false,
+    "season_badges": [],
+    "win_rate": 50.0,
+    "wins": 1
+   },
+   "elo_leader": {
+    "custom_avatar": null,
+    "elo": 1011,
+    "games_rated": 2,
+    "picture": null,
+    "player_id": "<id6>",
+    "player_name": "Cara"
+   },
+   "last_game_date": "2026-10-17",
+   "most_games_player": {
+    "games_played": 3,
+    "player_custom_avatar": null,
+    "player_name": "Alice",
+    "player_picture": null
+   },
+   "most_played_deck": {
+    "commander_image_url": "https://img.example/0.jpg",
+    "deck_name": "Atraxa 1",
+    "games_played": 2,
+    "player_custom_avatar": null,
+    "player_name": "Alice",
+    "player_picture": null
+   },
+   "most_popular_color": {
+    "color": "B",
+    "percentage": 55.6
+   },
+   "most_popular_identity": {
+    "colors": [
+     "B",
+     "G",
+     "U",
+     "W"
+    ],
+    "count": 2,
+    "name": "Witch",
+    "percentage": 22.2
+   },
+   "pod_balance": null,
+   "rising_star": null,
+   "season": {
+    "days_remaining": 73,
+    "end": "2026-12-31",
+    "is_complete": false,
+    "is_current": true,
+    "label": "Season 1",
+    "number": 1,
+    "quarter_label": "Q4 2026",
+    "start": "2026-10-01"
+   },
+   "total_decks": 9,
+   "total_games": 3,
+   "total_players": 5
+  },
+  "req": "GET /api/leaderboard/stats as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "avg_pod_size": 4.0,
+   "current_leader": {
+    "avatar": "A",
+    "custom_avatar": null,
+    "deck_count": 2,
+    "elo": 1028,
+    "elo_change": -6.0,
+    "games_played": 9,
+    "losses": 5,
+    "picture": null,
+    "player_id": "<id2>",
+    "player_name": "Alice",
+    "ranked": true,
+    "season_badges": [
+     {
+      "award_type": "peak_elo",
+      "placement": 1,
+      "season": 0
+     },
+     {
+      "award_type": "player_placement",
+      "placement": 1,
+      "season": 0
+     }
+    ],
+    "win_rate": 44.4,
+    "wins": 4
+   },
+   "elo_leader": {
+    "custom_avatar": null,
+    "elo": 1028,
+    "games_rated": 9,
+    "picture": null,
+    "player_id": "<id2>",
+    "player_name": "Alice"
+   },
+   "last_game_date": "2026-10-17",
+   "most_games_player": {
+    "games_played": 9,
+    "player_custom_avatar": null,
+    "player_name": "Alice",
+    "player_picture": null
+   },
+   "most_played_deck": {
+    "commander_image_url": "https://img.example/0.jpg",
+    "deck_name": "Atraxa 1",
+    "games_played": 6,
+    "player_custom_avatar": null,
+    "player_name": "Alice",
+    "player_picture": null
+   },
+   "most_popular_color": {
+    "color": "B",
+    "percentage": 55.6
+   },
+   "most_popular_identity": {
+    "colors": [
+     "B",
+     "G",
+     "U",
+     "W"
+    ],
+    "count": 2,
+    "name": "Witch",
+    "percentage": 22.2
+   },
+   "pod_balance": {
+    "games_analyzed": 10,
+    "score": 72,
+    "status": "Healthy",
+    "unique_winners": 5
+   },
+   "rising_star": {
+    "current_elo": 1028,
+    "elo_gain": 28,
+    "player": {
+     "custom_avatar": null,
+     "picture": null,
+     "player_id": "<id2>",
+     "player_name": "Alice"
+    }
+   },
+   "season": null,
+   "total_decks": 9,
+   "total_games": 10,
+   "total_players": 5
+  },
+  "req": "GET /api/leaderboard/stats?season=all as Alice",
+  "status": 200
+ },
+ {
+  "body": [
+   {
+    "custom_avatar": null,
+    "elo": 1028,
+    "games_rated": 9,
+    "last_change": -6.0,
+    "peak_elo": 1034,
+    "picture": null,
+    "player_id": "<id2>",
+    "player_name": "Alice",
+    "rank": 1
+   },
+   {
+    "custom_avatar": null,
+    "elo": 1003,
+    "games_rated": 8,
+    "last_change": 16.8,
+    "peak_elo": 1011,
+    "picture": null,
+    "player_id": "<id6>",
+    "player_name": "Cara",
+    "rank": 2
+   },
+   {
+    "custom_avatar": null,
+    "elo": 993,
+    "games_rated": 9,
+    "last_change": -3.8,
+    "peak_elo": 1011,
+    "picture": null,
+    "player_id": "<id4>",
+    "player_name": "Bobby",
+    "rank": 3
+   },
+   {
+    "custom_avatar": null,
+    "elo": 993,
+    "games_rated": 6,
+    "last_change": -3.8,
+    "peak_elo": 1000,
+    "picture": null,
+    "player_id": "<id12>",
+    "player_name": "Eve",
+    "rank": 4
+   },
+   {
+    "custom_avatar": null,
+    "elo": 983,
+    "games_rated": 8,
+    "last_change": -3.2,
+    "peak_elo": 1004,
+    "picture": null,
+    "player_id": "<id8>",
+    "player_name": "Dan",
+    "rank": 5
+   }
+  ],
+  "req": "GET /api/analytics/elo/leaderboard as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "details": {
+    "dominant_player": null,
+    "games_analyzed": 10,
+    "gini_coefficient": 0.28,
+    "unique_winners": 5
+   },
+   "score": 72,
+   "status": "Healthy"
+  },
+  "req": "GET /api/analytics/pod-balance as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "current_elo": 1028,
+   "elo_gain": 28,
+   "games_in_window": 9,
+   "player": {
+    "custom_avatar": null,
+    "picture": null,
+    "player_id": "<id2>",
+    "player_name": "Alice"
+   }
+  },
+  "req": "GET /api/analytics/rising-star as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "analyzed_games": 10,
+   "kingmaker_for": []
+  },
+  "req": "GET /api/analytics/players/<id2>/kingmaker as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "custom_avatar": null,
+   "elo": 1028,
+   "games_rated": 9,
+   "picture": null,
+   "player_id": "<id2>",
+   "player_name": "Alice"
+  },
+  "req": "GET /api/analytics/elo/leader as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "current_elo": 1007,
+   "games_rated": 3,
+   "history": [
+    {
+     "change": -5.3,
+     "date": "2026-10-03",
+     "elo": 995,
+     "match_id": "<id22>"
+    },
+    {
+     "change": 16.5,
+     "date": "2026-10-10",
+     "elo": 1011,
+     "match_id": "<id23>"
+    },
+    {
+     "change": -4.6,
+     "date": "2026-10-17",
+     "elo": 1007,
+     "match_id": "<id24>"
+    }
+   ],
+   "lowest_elo": 995,
+   "peak_elo": 1011
+  },
+  "req": "GET /api/pod-dynamics/elo-history as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "consistency": {},
+   "first_player_stats": {
+    "as_first": {
+     "games": 0,
+     "win_rate": 0,
+     "wins": 0
+    },
+    "not_first": {
+     "games": 3,
+     "win_rate": 33.3,
+     "wins": 1
+    }
+   },
+   "games_with_placement_data": 3,
+   "placement_distribution": {
+    "1": {
+     "count": 1,
+     "percentage": 33.3
+    },
+    "2": {
+     "count": 1,
+     "percentage": 33.3
+    },
+    "3": {
+     "count": 1,
+     "percentage": 33.3
+    },
+    "4": {
+     "count": 0,
+     "percentage": 0.0
+    },
+    "5": {
+     "count": 0,
+     "percentage": 0.0
+    },
+    "6": {
+     "count": 0,
+     "percentage": 0.0
+    }
+   },
+   "pod_size_performance": {
+    "3": {
+     "games": 1,
+     "win_rate": 100.0,
+     "wins": 1
+    },
+    "4": {
+     "games": 1,
+     "win_rate": 0.0,
+     "wins": 0
+    },
+    "5": {
+     "games": 1,
+     "win_rate": 0.0,
+     "wins": 0
+    }
+   },
+   "total_games": 3,
+   "win_rate_trend": [
+    {
+     "date": "2026-10-03",
+     "game_number": 1,
+     "win_rate": 0.0
+    },
+    {
+     "date": "2026-10-10",
+     "game_number": 2,
+     "win_rate": 50.0
+    },
+    {
+     "date": "2026-10-17",
+     "game_number": 3,
+     "win_rate": 33.3
+    }
+   ]
+  },
+  "req": "GET /api/pod-dynamics/player-trends as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "avg_duration_minutes": 38.0,
+   "pod_balance_score": 100,
+   "total_games": 3,
+   "unique_winners": 3
+  },
+  "req": "GET /api/pod-dynamics/overview as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "matchups": {
+    "<id12>": {
+     "<id2>": {
+      "games": 1,
+      "losses": 0,
+      "win_rate": 0.0,
+      "wins": 0
+     },
+     "<id4>": {
+      "games": 1,
+      "losses": 0,
+      "win_rate": 0.0,
+      "wins": 0
+     },
+     "<id6>": {
+      "games": 1,
+      "losses": 1,
+      "win_rate": 0.0,
+      "wins": 0
+     },
+     "<id8>": {
+      "games": 1,
+      "losses": 0,
+      "win_rate": 0.0,
+      "wins": 0
+     }
+    },
+    "<id2>": {
+     "<id12>": {
+      "games": 1,
+      "losses": 0,
+      "win_rate": 0.0,
+      "wins": 0
+     },
+     "<id4>": {
+      "games": 3,
+      "losses": 1,
+      "win_rate": 33.3,
+      "wins": 1
+     },
+     "<id6>": {
+      "games": 2,
+      "losses": 1,
+      "win_rate": 0.0,
+      "wins": 0
+     },
+     "<id8>": {
+      "games": 3,
+      "losses": 0,
+      "win_rate": 33.3,
+      "wins": 1
+     }
+    },
+    "<id4>": {
+     "<id12>": {
+      "games": 1,
+      "losses": 0,
+      "win_rate": 0.0,
+      "wins": 0
+     },
+     "<id2>": {
+      "games": 3,
+      "losses": 1,
+      "win_rate": 33.3,
+      "wins": 1
+     },
+     "<id6>": {
+      "games": 2,
+      "losses": 1,
+      "win_rate": 50.0,
+      "wins": 1
+     },
+     "<id8>": {
+      "games": 3,
+      "losses": 0,
+      "win_rate": 33.3,
+      "wins": 1
+     }
+    },
+    "<id6>": {
+     "<id12>": {
+      "games": 1,
+      "losses": 0,
+      "win_rate": 100.0,
+      "wins": 1
+     },
+     "<id2>": {
+      "games": 2,
+      "losses": 0,
+      "win_rate": 50.0,
+      "wins": 1
+     },
+     "<id4>": {
+      "games": 2,
+      "losses": 1,
+      "win_rate": 50.0,
+      "wins": 1
+     },
+     "<id8>": {
+      "games": 2,
+      "losses": 0,
+      "win_rate": 50.0,
+      "wins": 1
+     }
+    },
+    "<id8>": {
+     "<id12>": {
+      "games": 1,
+      "losses": 0,
+      "win_rate": 0.0,
+      "wins": 0
+     },
+     "<id2>": {
+      "games": 3,
+      "losses": 1,
+      "win_rate": 0.0,
+      "wins": 0
+     },
+     "<id4>": {
+      "games": 3,
+      "losses": 1,
+      "win_rate": 0.0,
+      "wins": 0
+     },
+     "<id6>": {
+      "games": 2,
+      "losses": 1,
+      "win_rate": 0.0,
+      "wins": 0
+     }
+    }
+   },
+   "players": [
+    {
+     "id": "<id6>",
+     "name": "Cara"
+    },
+    {
+     "id": "<id12>",
+     "name": "Eve"
+    },
+    {
+     "id": "<id2>",
+     "name": "Alice"
+    },
+    {
+     "id": "<id4>",
+     "name": "Bob"
+    },
+    {
+     "id": "<id8>",
+     "name": "Dan"
+    }
+   ]
+  },
+  "req": "GET /api/pod-dynamics/matchups as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "best_partner": null,
+   "most_played_with": {
+    "avatar": null,
+    "games_together": 3,
+    "my_win_rate": 33.3,
+    "my_wins": 1,
+    "player_id": "<id4>",
+    "player_name": "Bob",
+    "their_win_rate": 33.3,
+    "their_wins": 1
+   },
+   "nemesis": null,
+   "partners": [
+    {
+     "avatar": null,
+     "games_together": 3,
+     "my_win_rate": 33.3,
+     "my_wins": 1,
+     "player_id": "<id4>",
+     "player_name": "Bob",
+     "their_win_rate": 33.3,
+     "their_wins": 1
+    },
+    {
+     "avatar": null,
+     "games_together": 3,
+     "my_win_rate": 33.3,
+     "my_wins": 1,
+     "player_id": "<id8>",
+     "player_name": "Dan",
+     "their_win_rate": 0.0,
+     "their_wins": 0
+    },
+    {
+     "avatar": null,
+     "games_together": 2,
+     "my_win_rate": 0.0,
+     "my_wins": 0,
+     "player_id": "<id6>",
+     "player_name": "Cara",
+     "their_win_rate": 50.0,
+     "their_wins": 1
+    },
+    {
+     "avatar": null,
+     "games_together": 1,
+     "my_win_rate": 0.0,
+     "my_wins": 0,
+     "player_id": "<id12>",
+     "player_name": "Eve",
+     "their_win_rate": 0.0,
+     "their_wins": 0
+    }
+   ],
+   "total_games": 3
+  },
+  "req": "GET /api/pod-dynamics/games-together as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "commanders": [
+    {
+     "colors": [
+      "B",
+      "G"
+     ],
+     "games": 1,
+     "name": "Meren of Clan Nel Toth 2",
+     "players": [
+      "Cara"
+     ],
+     "tier": "?",
+     "win_rate": 100.0,
+     "wins": 1
+    },
+    {
+     "colors": [
+      "R"
+     ],
+     "games": 2,
+     "name": "Krenko 2",
+     "players": [
+      "Bob"
+     ],
+     "tier": "?",
+     "win_rate": 50.0,
+     "wins": 1
+    },
+    {
+     "colors": [
+      "W",
+      "U",
+      "B",
+      "G"
+     ],
+     "games": 2,
+     "name": "Atraxa 1",
+     "players": [
+      "Alice"
+     ],
+     "tier": "?",
+     "win_rate": 50.0,
+     "wins": 1
+    },
+    {
+     "colors": [
+      "U"
+     ],
+     "games": 2,
+     "name": "Talrand 1",
+     "players": [
+      "Dan"
+     ],
+     "tier": "?",
+     "win_rate": 0.0,
+     "wins": 0
+    },
+    {
+     "colors": [
+      "W",
+      "B",
+      "R"
+     ],
+     "games": 1,
+     "name": "Edgar Markov 1",
+     "players": [
+      "Eve"
+     ],
+     "tier": "?",
+     "win_rate": 0.0,
+     "wins": 0
+    },
+    {
+     "colors": [
+      "W",
+      "U",
+      "B",
+      "G"
+     ],
+     "games": 1,
+     "name": "Atraxa 2",
+     "players": [
+      "Alice"
+     ],
+     "tier": "?",
+     "win_rate": 0.0,
+     "wins": 0
+    },
+    {
+     "colors": [
+      "R"
+     ],
+     "games": 1,
+     "name": "Krenko 1",
+     "players": [
+      "Bob"
+     ],
+     "tier": "?",
+     "win_rate": 0.0,
+     "wins": 0
+    },
+    {
+     "colors": [
+      "U"
+     ],
+     "games": 1,
+     "name": "Talrand 2",
+     "players": [
+      "Dan"
+     ],
+     "tier": "?",
+     "win_rate": 0.0,
+     "wins": 0
+    },
+    {
+     "colors": [
+      "B",
+      "G"
+     ],
+     "games": 1,
+     "name": "Meren of Clan Nel Toth 1",
+     "players": [
+      "Cara"
+     ],
+     "tier": "?",
+     "win_rate": 0.0,
+     "wins": 0
+    }
+   ],
+   "player_decks": [
+    {
+     "colors": [
+      "W",
+      "U",
+      "B",
+      "G"
+     ],
+     "deck_id": "<id1>",
+     "games": 2,
+     "name": "Atraxa 1",
+     "win_rate": 50.0,
+     "wins": 1
+    },
+    {
+     "colors": [
+      "W",
+      "U",
+      "B",
+      "G"
+     ],
+     "deck_id": "<id16>",
+     "games": 1,
+     "name": "Atraxa 2",
+     "win_rate": 0.0,
+     "wins": 0
+    }
+   ],
+   "total_games": 3
+  },
+  "req": "GET /api/pod-dynamics/deck-stats as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "by_color": {
+    "B": {
+     "games": 6,
+     "win_rate": 33.3,
+     "wins": 2
+    },
+    "G": {
+     "games": 5,
+     "win_rate": 40.0,
+     "wins": 2
+    },
+    "R": {
+     "games": 4,
+     "win_rate": 25.0,
+     "wins": 1
+    },
+    "U": {
+     "games": 6,
+     "win_rate": 16.7,
+     "wins": 1
+    },
+    "W": {
+     "games": 4,
+     "win_rate": 25.0,
+     "wins": 1
+    }
+   },
+   "by_color_count": {
+    "2-Color": {
+     "games": 2,
+     "win_rate": 50.0,
+     "wins": 1
+    },
+    "3-Color": {
+     "games": 1,
+     "win_rate": 0.0,
+     "wins": 0
+    },
+    "4-Color": {
+     "games": 3,
+     "win_rate": 33.3,
+     "wins": 1
+    },
+    "Mono": {
+     "games": 6,
+     "win_rate": 16.7,
+     "wins": 1
+    }
+   },
+   "meta_composition": {
+    "BG": {
+     "count": 2,
+     "percentage": 16.7
+    },
+    "BGUW": {
+     "count": 3,
+     "percentage": 25.0
+    },
+    "BRW": {
+     "count": 1,
+     "percentage": 8.3
+    },
+    "R": {
+     "count": 3,
+     "percentage": 25.0
+    },
+    "U": {
+     "count": 3,
+     "percentage": 25.0
+    }
+   },
+   "total_games": 3
+  },
+  "req": "GET /api/pod-dynamics/color-stats as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "insights": [],
+   "pod_health": {
+    "games_analyzed": 3,
+    "total_players": 5,
+    "underdog_wins_recent": 0,
+    "unique_winners_recent": 3,
+    "unique_winners_total": 3,
+    "variety_score": 60
+   }
+  },
+  "req": "GET /api/pod-dynamics/insights as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "calendar": [
+    {
+     "count": 0,
+     "date": "2025-10-21",
+     "month": 10,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2025-10-22",
+     "month": 10,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2025-10-23",
+     "month": 10,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2025-10-24",
+     "month": 10,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2025-10-25",
+     "month": 10,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2025-10-26",
+     "month": 10,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2025-10-27",
+     "month": 10,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2025-10-28",
+     "month": 10,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2025-10-29",
+     "month": 10,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2025-10-30",
+     "month": 10,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2025-10-31",
+     "month": 10,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2025-11-01",
+     "month": 11,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2025-11-02",
+     "month": 11,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2025-11-03",
+     "month": 11,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2025-11-04",
+     "month": 11,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2025-11-05",
+     "month": 11,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2025-11-06",
+     "month": 11,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2025-11-07",
+     "month": 11,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2025-11-08",
+     "month": 11,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2025-11-09",
+     "month": 11,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2025-11-10",
+     "month": 11,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2025-11-11",
+     "month": 11,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2025-11-12",
+     "month": 11,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2025-11-13",
+     "month": 11,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2025-11-14",
+     "month": 11,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2025-11-15",
+     "month": 11,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2025-11-16",
+     "month": 11,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2025-11-17",
+     "month": 11,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2025-11-18",
+     "month": 11,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2025-11-19",
+     "month": 11,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2025-11-20",
+     "month": 11,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2025-11-21",
+     "month": 11,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2025-11-22",
+     "month": 11,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2025-11-23",
+     "month": 11,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2025-11-24",
+     "month": 11,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2025-11-25",
+     "month": 11,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2025-11-26",
+     "month": 11,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2025-11-27",
+     "month": 11,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2025-11-28",
+     "month": 11,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2025-11-29",
+     "month": 11,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2025-11-30",
+     "month": 11,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2025-12-01",
+     "month": 12,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2025-12-02",
+     "month": 12,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2025-12-03",
+     "month": 12,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2025-12-04",
+     "month": 12,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2025-12-05",
+     "month": 12,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2025-12-06",
+     "month": 12,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2025-12-07",
+     "month": 12,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2025-12-08",
+     "month": 12,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2025-12-09",
+     "month": 12,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2025-12-10",
+     "month": 12,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2025-12-11",
+     "month": 12,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2025-12-12",
+     "month": 12,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2025-12-13",
+     "month": 12,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2025-12-14",
+     "month": 12,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2025-12-15",
+     "month": 12,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2025-12-16",
+     "month": 12,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2025-12-17",
+     "month": 12,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2025-12-18",
+     "month": 12,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2025-12-19",
+     "month": 12,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2025-12-20",
+     "month": 12,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2025-12-21",
+     "month": 12,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2025-12-22",
+     "month": 12,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2025-12-23",
+     "month": 12,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2025-12-24",
+     "month": 12,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2025-12-25",
+     "month": 12,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2025-12-26",
+     "month": 12,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2025-12-27",
+     "month": 12,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2025-12-28",
+     "month": 12,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2025-12-29",
+     "month": 12,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2025-12-30",
+     "month": 12,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2025-12-31",
+     "month": 12,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-01-01",
+     "month": 1,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-01-02",
+     "month": 1,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-01-03",
+     "month": 1,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-01-04",
+     "month": 1,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-01-05",
+     "month": 1,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-01-06",
+     "month": 1,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-01-07",
+     "month": 1,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-01-08",
+     "month": 1,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-01-09",
+     "month": 1,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-01-10",
+     "month": 1,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-01-11",
+     "month": 1,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-01-12",
+     "month": 1,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-01-13",
+     "month": 1,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-01-14",
+     "month": 1,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-01-15",
+     "month": 1,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-01-16",
+     "month": 1,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-01-17",
+     "month": 1,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-01-18",
+     "month": 1,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-01-19",
+     "month": 1,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-01-20",
+     "month": 1,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-01-21",
+     "month": 1,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-01-22",
+     "month": 1,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-01-23",
+     "month": 1,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-01-24",
+     "month": 1,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-01-25",
+     "month": 1,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-01-26",
+     "month": 1,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-01-27",
+     "month": 1,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-01-28",
+     "month": 1,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-01-29",
+     "month": 1,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-01-30",
+     "month": 1,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-01-31",
+     "month": 1,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-02-01",
+     "month": 2,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-02-02",
+     "month": 2,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-02-03",
+     "month": 2,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-02-04",
+     "month": 2,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-02-05",
+     "month": 2,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-02-06",
+     "month": 2,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-02-07",
+     "month": 2,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-02-08",
+     "month": 2,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-02-09",
+     "month": 2,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-02-10",
+     "month": 2,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-02-11",
+     "month": 2,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-02-12",
+     "month": 2,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-02-13",
+     "month": 2,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-02-14",
+     "month": 2,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-02-15",
+     "month": 2,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-02-16",
+     "month": 2,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-02-17",
+     "month": 2,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-02-18",
+     "month": 2,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-02-19",
+     "month": 2,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-02-20",
+     "month": 2,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-02-21",
+     "month": 2,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-02-22",
+     "month": 2,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-02-23",
+     "month": 2,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-02-24",
+     "month": 2,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-02-25",
+     "month": 2,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-02-26",
+     "month": 2,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-02-27",
+     "month": 2,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-02-28",
+     "month": 2,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-03-01",
+     "month": 3,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-03-02",
+     "month": 3,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-03-03",
+     "month": 3,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-03-04",
+     "month": 3,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-03-05",
+     "month": 3,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-03-06",
+     "month": 3,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-03-07",
+     "month": 3,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-03-08",
+     "month": 3,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-03-09",
+     "month": 3,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-03-10",
+     "month": 3,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-03-11",
+     "month": 3,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-03-12",
+     "month": 3,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-03-13",
+     "month": 3,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-03-14",
+     "month": 3,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-03-15",
+     "month": 3,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-03-16",
+     "month": 3,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-03-17",
+     "month": 3,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-03-18",
+     "month": 3,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-03-19",
+     "month": 3,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-03-20",
+     "month": 3,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-03-21",
+     "month": 3,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-03-22",
+     "month": 3,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-03-23",
+     "month": 3,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-03-24",
+     "month": 3,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-03-25",
+     "month": 3,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-03-26",
+     "month": 3,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-03-27",
+     "month": 3,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-03-28",
+     "month": 3,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-03-29",
+     "month": 3,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-03-30",
+     "month": 3,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-03-31",
+     "month": 3,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-04-01",
+     "month": 4,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-04-02",
+     "month": 4,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-04-03",
+     "month": 4,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-04-04",
+     "month": 4,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-04-05",
+     "month": 4,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-04-06",
+     "month": 4,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-04-07",
+     "month": 4,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-04-08",
+     "month": 4,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-04-09",
+     "month": 4,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-04-10",
+     "month": 4,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-04-11",
+     "month": 4,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-04-12",
+     "month": 4,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-04-13",
+     "month": 4,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-04-14",
+     "month": 4,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-04-15",
+     "month": 4,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-04-16",
+     "month": 4,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-04-17",
+     "month": 4,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-04-18",
+     "month": 4,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-04-19",
+     "month": 4,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-04-20",
+     "month": 4,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-04-21",
+     "month": 4,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-04-22",
+     "month": 4,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-04-23",
+     "month": 4,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-04-24",
+     "month": 4,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-04-25",
+     "month": 4,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-04-26",
+     "month": 4,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-04-27",
+     "month": 4,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-04-28",
+     "month": 4,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-04-29",
+     "month": 4,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-04-30",
+     "month": 4,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-05-01",
+     "month": 5,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-05-02",
+     "month": 5,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-05-03",
+     "month": 5,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-05-04",
+     "month": 5,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-05-05",
+     "month": 5,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-05-06",
+     "month": 5,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-05-07",
+     "month": 5,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-05-08",
+     "month": 5,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-05-09",
+     "month": 5,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-05-10",
+     "month": 5,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-05-11",
+     "month": 5,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-05-12",
+     "month": 5,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-05-13",
+     "month": 5,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-05-14",
+     "month": 5,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-05-15",
+     "month": 5,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-05-16",
+     "month": 5,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-05-17",
+     "month": 5,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-05-18",
+     "month": 5,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-05-19",
+     "month": 5,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-05-20",
+     "month": 5,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-05-21",
+     "month": 5,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-05-22",
+     "month": 5,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-05-23",
+     "month": 5,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-05-24",
+     "month": 5,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-05-25",
+     "month": 5,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-05-26",
+     "month": 5,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-05-27",
+     "month": 5,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-05-28",
+     "month": 5,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-05-29",
+     "month": 5,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-05-30",
+     "month": 5,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-05-31",
+     "month": 5,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-06-01",
+     "month": 6,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-06-02",
+     "month": 6,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-06-03",
+     "month": 6,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-06-04",
+     "month": 6,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-06-05",
+     "month": 6,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-06-06",
+     "month": 6,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-06-07",
+     "month": 6,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-06-08",
+     "month": 6,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-06-09",
+     "month": 6,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-06-10",
+     "month": 6,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-06-11",
+     "month": 6,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-06-12",
+     "month": 6,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-06-13",
+     "month": 6,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-06-14",
+     "month": 6,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-06-15",
+     "month": 6,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-06-16",
+     "month": 6,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-06-17",
+     "month": 6,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-06-18",
+     "month": 6,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-06-19",
+     "month": 6,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-06-20",
+     "month": 6,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-06-21",
+     "month": 6,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-06-22",
+     "month": 6,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-06-23",
+     "month": 6,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-06-24",
+     "month": 6,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-06-25",
+     "month": 6,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-06-26",
+     "month": 6,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-06-27",
+     "month": 6,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-06-28",
+     "month": 6,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-06-29",
+     "month": 6,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-06-30",
+     "month": 6,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-07-01",
+     "month": 7,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-07-02",
+     "month": 7,
+     "weekday": 3
+    },
+    {
+     "count": 1,
+     "date": "2026-07-03",
+     "month": 7,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-07-04",
+     "month": 7,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-07-05",
+     "month": 7,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-07-06",
+     "month": 7,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-07-07",
+     "month": 7,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-07-08",
+     "month": 7,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-07-09",
+     "month": 7,
+     "weekday": 3
+    },
+    {
+     "count": 1,
+     "date": "2026-07-10",
+     "month": 7,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-07-11",
+     "month": 7,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-07-12",
+     "month": 7,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-07-13",
+     "month": 7,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-07-14",
+     "month": 7,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-07-15",
+     "month": 7,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-07-16",
+     "month": 7,
+     "weekday": 3
+    },
+    {
+     "count": 1,
+     "date": "2026-07-17",
+     "month": 7,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-07-18",
+     "month": 7,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-07-19",
+     "month": 7,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-07-20",
+     "month": 7,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-07-21",
+     "month": 7,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-07-22",
+     "month": 7,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-07-23",
+     "month": 7,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-07-24",
+     "month": 7,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-07-25",
+     "month": 7,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-07-26",
+     "month": 7,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-07-27",
+     "month": 7,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-07-28",
+     "month": 7,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-07-29",
+     "month": 7,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-07-30",
+     "month": 7,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-07-31",
+     "month": 7,
+     "weekday": 4
+    },
+    {
+     "count": 1,
+     "date": "2026-08-01",
+     "month": 8,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-08-02",
+     "month": 8,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-08-03",
+     "month": 8,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-08-04",
+     "month": 8,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-08-05",
+     "month": 8,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-08-06",
+     "month": 8,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-08-07",
+     "month": 8,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-08-08",
+     "month": 8,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-08-09",
+     "month": 8,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-08-10",
+     "month": 8,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-08-11",
+     "month": 8,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-08-12",
+     "month": 8,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-08-13",
+     "month": 8,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-08-14",
+     "month": 8,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-08-15",
+     "month": 8,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-08-16",
+     "month": 8,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-08-17",
+     "month": 8,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-08-18",
+     "month": 8,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-08-19",
+     "month": 8,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-08-20",
+     "month": 8,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-08-21",
+     "month": 8,
+     "weekday": 4
+    },
+    {
+     "count": 1,
+     "date": "2026-08-22",
+     "month": 8,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-08-23",
+     "month": 8,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-08-24",
+     "month": 8,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-08-25",
+     "month": 8,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-08-26",
+     "month": 8,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-08-27",
+     "month": 8,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-08-28",
+     "month": 8,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-08-29",
+     "month": 8,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-08-30",
+     "month": 8,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-08-31",
+     "month": 8,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-09-01",
+     "month": 9,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-09-02",
+     "month": 9,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-09-03",
+     "month": 9,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-09-04",
+     "month": 9,
+     "weekday": 4
+    },
+    {
+     "count": 1,
+     "date": "2026-09-05",
+     "month": 9,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-09-06",
+     "month": 9,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-09-07",
+     "month": 9,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-09-08",
+     "month": 9,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-09-09",
+     "month": 9,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-09-10",
+     "month": 9,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-09-11",
+     "month": 9,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-09-12",
+     "month": 9,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-09-13",
+     "month": 9,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-09-14",
+     "month": 9,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-09-15",
+     "month": 9,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-09-16",
+     "month": 9,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-09-17",
+     "month": 9,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-09-18",
+     "month": 9,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-09-19",
+     "month": 9,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-09-20",
+     "month": 9,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-09-21",
+     "month": 9,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-09-22",
+     "month": 9,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-09-23",
+     "month": 9,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-09-24",
+     "month": 9,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-09-25",
+     "month": 9,
+     "weekday": 4
+    },
+    {
+     "count": 1,
+     "date": "2026-09-26",
+     "month": 9,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-09-27",
+     "month": 9,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-09-28",
+     "month": 9,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-09-29",
+     "month": 9,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-09-30",
+     "month": 9,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-10-01",
+     "month": 10,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-10-02",
+     "month": 10,
+     "weekday": 4
+    },
+    {
+     "count": 1,
+     "date": "2026-10-03",
+     "month": 10,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-10-04",
+     "month": 10,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-10-05",
+     "month": 10,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-10-06",
+     "month": 10,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-10-07",
+     "month": 10,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-10-08",
+     "month": 10,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-10-09",
+     "month": 10,
+     "weekday": 4
+    },
+    {
+     "count": 1,
+     "date": "2026-10-10",
+     "month": 10,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-10-11",
+     "month": 10,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-10-12",
+     "month": 10,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-10-13",
+     "month": 10,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-10-14",
+     "month": 10,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-10-15",
+     "month": 10,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-10-16",
+     "month": 10,
+     "weekday": 4
+    },
+    {
+     "count": 1,
+     "date": "2026-10-17",
+     "month": 10,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-10-18",
+     "month": 10,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-10-19",
+     "month": 10,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-10-20",
+     "month": 10,
+     "weekday": 1
+    }
+   ],
+   "stats": {
+    "avg_games_per_play_day": 1.0,
+    "best_weekday": "Sat",
+    "best_weekday_count": 7,
+    "busiest_month": "2026-10",
+    "busiest_month_count": 3,
+    "days_since_last_game": 3,
+    "longest_gap_days": 21,
+    "total_days_played": 10,
+    "total_games": 10
+   }
+  },
+  "req": "GET /api/pod-dynamics/calendar as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "avg_kills_per_game": 1.67,
+   "hunting_pairs": [],
+   "kill_leaders": [
+    {
+     "archetype": "Warlord",
+     "avatar": null,
+     "average_placement": 2.0,
+     "first_place": 1,
+     "fourth_plus": 0,
+     "games_played": 2,
+     "games_with_placement": 2,
+     "kill_rate": 1.0,
+     "kills_in_losses": 0,
+     "max_kills_in_game": 2,
+     "player_id": "<id6>",
+     "player_name": "Cara",
+     "scoop_rate": 100.0,
+     "second_place": 0,
+     "third_place": 1,
+     "times_killed": 0,
+     "times_scooped": 1,
+     "total_deaths": 1,
+     "total_kills": 2
+    },
+    {
+     "archetype": "Assassin",
+     "avatar": null,
+     "average_placement": 2.33,
+     "first_place": 1,
+     "fourth_plus": 1,
+     "games_played": 3,
+     "games_with_placement": 3,
+     "kill_rate": 0.67,
+     "kills_in_losses": 0,
+     "max_kills_in_game": 2,
+     "player_id": "<id4>",
+     "player_name": "Bob",
+     "scoop_rate": 0.0,
+     "second_place": 1,
+     "third_place": 0,
+     "times_killed": 2,
+     "times_scooped": 0,
+     "total_deaths": 2,
+     "total_kills": 2
+    },
+    {
+     "archetype": "Berserker",
+     "avatar": null,
+     "average_placement": 2.0,
+     "first_place": 1,
+     "fourth_plus": 0,
+     "games_played": 3,
+     "games_with_placement": 3,
+     "kill_rate": 0.33,
+     "kills_in_losses": 0,
+     "max_kills_in_game": 1,
+     "player_id": "<id2>",
+     "player_name": "Alice",
+     "scoop_rate": 50.0,
+     "second_place": 1,
+     "third_place": 1,
+     "times_killed": 1,
+     "times_scooped": 1,
+     "total_deaths": 2,
+     "total_kills": 1
+    },
+    {
+     "archetype": "Survivor",
+     "avatar": null,
+     "average_placement": 2.0,
+     "first_place": 0,
+     "fourth_plus": 0,
+     "games_played": 1,
+     "games_with_placement": 1,
+     "kill_rate": 0.0,
+     "kills_in_losses": 0,
+     "max_kills_in_game": 0,
+     "player_id": "<id12>",
+     "player_name": "Eve",
+     "scoop_rate": 0.0,
+     "second_place": 1,
+     "third_place": 0,
+     "times_killed": 1,
+     "times_scooped": 0,
+     "total_deaths": 1,
+     "total_kills": 0
+    },
+    {
+     "archetype": "Target",
+     "avatar": null,
+     "average_placement": 4.0,
+     "first_place": 0,
+     "fourth_plus": 2,
+     "games_played": 3,
+     "games_with_placement": 3,
+     "kill_rate": 0.0,
+     "kills_in_losses": 0,
+     "max_kills_in_game": 0,
+     "player_id": "<id8>",
+     "player_name": "Dan",
+     "scoop_rate": 66.7,
+     "second_place": 0,
+     "third_place": 1,
+     "times_killed": 1,
+     "times_scooped": 2,
+     "total_deaths": 3,
+     "total_kills": 0
+    }
+   ],
+   "placement_leaders": [
+    {
+     "archetype": "Berserker",
+     "avatar": null,
+     "average_placement": 2.0,
+     "first_place": 1,
+     "fourth_plus": 0,
+     "games_played": 3,
+     "games_with_placement": 3,
+     "kill_rate": 0.33,
+     "kills_in_losses": 0,
+     "max_kills_in_game": 1,
+     "player_id": "<id2>",
+     "player_name": "Alice",
+     "scoop_rate": 50.0,
+     "second_place": 1,
+     "third_place": 1,
+     "times_killed": 1,
+     "times_scooped": 1,
+     "total_deaths": 2,
+     "total_kills": 1
+    },
+    {
+     "archetype": "Warlord",
+     "avatar": null,
+     "average_placement": 2.0,
+     "first_place": 1,
+     "fourth_plus": 0,
+     "games_played": 2,
+     "games_with_placement": 2,
+     "kill_rate": 1.0,
+     "kills_in_losses": 0,
+     "max_kills_in_game": 2,
+     "player_id": "<id6>",
+     "player_name": "Cara",
+     "scoop_rate": 100.0,
+     "second_place": 0,
+     "third_place": 1,
+     "times_killed": 0,
+     "times_scooped": 1,
+     "total_deaths": 1,
+     "total_kills": 2
+    },
+    {
+     "archetype": "Survivor",
+     "avatar": null,
+     "average_placement": 2.0,
+     "first_place": 0,
+     "fourth_plus": 0,
+     "games_played": 1,
+     "games_with_placement": 1,
+     "kill_rate": 0.0,
+     "kills_in_losses": 0,
+     "max_kills_in_game": 0,
+     "player_id": "<id12>",
+     "player_name": "Eve",
+     "scoop_rate": 0.0,
+     "second_place": 1,
+     "third_place": 0,
+     "times_killed": 1,
+     "times_scooped": 0,
+     "total_deaths": 1,
+     "total_kills": 0
+    },
+    {
+     "archetype": "Assassin",
+     "avatar": null,
+     "average_placement": 2.33,
+     "first_place": 1,
+     "fourth_plus": 1,
+     "games_played": 3,
+     "games_with_placement": 3,
+     "kill_rate": 0.67,
+     "kills_in_losses": 0,
+     "max_kills_in_game": 2,
+     "player_id": "<id4>",
+     "player_name": "Bob",
+     "scoop_rate": 0.0,
+     "second_place": 1,
+     "third_place": 0,
+     "times_killed": 2,
+     "times_scooped": 0,
+     "total_deaths": 2,
+     "total_kills": 2
+    },
+    {
+     "archetype": "Target",
+     "avatar": null,
+     "average_placement": 4.0,
+     "first_place": 0,
+     "fourth_plus": 2,
+     "games_played": 3,
+     "games_with_placement": 3,
+     "kill_rate": 0.0,
+     "kills_in_losses": 0,
+     "max_kills_in_game": 0,
+     "player_id": "<id8>",
+     "player_name": "Dan",
+     "scoop_rate": 66.7,
+     "second_place": 0,
+     "third_place": 1,
+     "times_killed": 1,
+     "times_scooped": 2,
+     "total_deaths": 3,
+     "total_kills": 0
+    }
+   ],
+   "scoop_leaders": [
+    {
+     "archetype": "Warlord",
+     "avatar": null,
+     "average_placement": 2.0,
+     "first_place": 1,
+     "fourth_plus": 0,
+     "games_played": 2,
+     "games_with_placement": 2,
+     "kill_rate": 1.0,
+     "kills_in_losses": 0,
+     "max_kills_in_game": 2,
+     "player_id": "<id6>",
+     "player_name": "Cara",
+     "scoop_rate": 100.0,
+     "second_place": 0,
+     "third_place": 1,
+     "times_killed": 0,
+     "times_scooped": 1,
+     "total_deaths": 1,
+     "total_kills": 2
+    },
+    {
+     "archetype": "Target",
+     "avatar": null,
+     "average_placement": 4.0,
+     "first_place": 0,
+     "fourth_plus": 2,
+     "games_played": 3,
+     "games_with_placement": 3,
+     "kill_rate": 0.0,
+     "kills_in_losses": 0,
+     "max_kills_in_game": 0,
+     "player_id": "<id8>",
+     "player_name": "Dan",
+     "scoop_rate": 66.7,
+     "second_place": 0,
+     "third_place": 1,
+     "times_killed": 1,
+     "times_scooped": 2,
+     "total_deaths": 3,
+     "total_kills": 0
+    },
+    {
+     "archetype": "Berserker",
+     "avatar": null,
+     "average_placement": 2.0,
+     "first_place": 1,
+     "fourth_plus": 0,
+     "games_played": 3,
+     "games_with_placement": 3,
+     "kill_rate": 0.33,
+     "kills_in_losses": 0,
+     "max_kills_in_game": 1,
+     "player_id": "<id2>",
+     "player_name": "Alice",
+     "scoop_rate": 50.0,
+     "second_place": 1,
+     "third_place": 1,
+     "times_killed": 1,
+     "times_scooped": 1,
+     "total_deaths": 2,
+     "total_kills": 1
+    },
+    {
+     "archetype": "Survivor",
+     "avatar": null,
+     "average_placement": 2.0,
+     "first_place": 0,
+     "fourth_plus": 0,
+     "games_played": 1,
+     "games_with_placement": 1,
+     "kill_rate": 0.0,
+     "kills_in_losses": 0,
+     "max_kills_in_game": 0,
+     "player_id": "<id12>",
+     "player_name": "Eve",
+     "scoop_rate": 0.0,
+     "second_place": 1,
+     "third_place": 0,
+     "times_killed": 1,
+     "times_scooped": 0,
+     "total_deaths": 1,
+     "total_kills": 0
+    },
+    {
+     "archetype": "Assassin",
+     "avatar": null,
+     "average_placement": 2.33,
+     "first_place": 1,
+     "fourth_plus": 1,
+     "games_played": 3,
+     "games_with_placement": 3,
+     "kill_rate": 0.67,
+     "kills_in_losses": 0,
+     "max_kills_in_game": 2,
+     "player_id": "<id4>",
+     "player_name": "Bob",
+     "scoop_rate": 0.0,
+     "second_place": 1,
+     "third_place": 0,
+     "times_killed": 2,
+     "times_scooped": 0,
+     "total_deaths": 2,
+     "total_kills": 2
+    }
+   ],
+   "scoop_rate_pod": 44.4,
+   "total_games_with_elimination_data": 3,
+   "total_kills": 5,
+   "total_scoops": 4
+  },
+  "req": "GET /api/pod-dynamics/elimination-stats as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "avg_duration_minutes": 31.1,
+   "pod_balance_score": 77,
+   "total_games": 7,
+   "unique_winners": 5
+  },
+  "req": "GET /api/pod-dynamics/overview?season=0 as Alice",
+  "status": 200
+ },
+ {
+  "body": [
+   {
+    "created_at": "<datetime>",
+    "creator_id": "<id2>",
+    "custom_image": null,
+    "description": "weekly",
+    "id": "<id9>",
+    "is_admin": true,
+    "is_creator": true,
+    "member_count": 5,
+    "name": "Friday Night"
+   }
+  ],
+  "req": "GET /api/pods/ as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "admin_ids": [
+    "<id2>",
+    "<id4>"
+   ],
+   "created_at": "<datetime>",
+   "creator_id": "<id2>",
+   "description": "weekly",
+   "id": "<id9>",
+   "member_count": 5,
+   "member_ids": [
+    "<id2>",
+    "<id4>",
+    "<id6>",
+    "<id8>",
+    "<id12>"
+   ],
+   "name": "Friday Night"
+  },
+  "req": "GET /api/pods/<id9> as Alice",
+  "status": 200
+ },
+ {
+  "body": [
+   {
+    "avatar": "A",
+    "custom_avatar": null,
+    "is_admin": true,
+    "is_creator": true,
+    "is_superuser": false,
+    "picture": null,
+    "player_id": "<id2>",
+    "player_name": "Alice"
+   },
+   {
+    "avatar": "B",
+    "custom_avatar": null,
+    "is_admin": true,
+    "is_creator": false,
+    "is_superuser": false,
+    "picture": null,
+    "player_id": "<id4>",
+    "player_name": "Bobby"
+   },
+   {
+    "avatar": "C",
+    "custom_avatar": null,
+    "is_admin": false,
+    "is_creator": false,
+    "is_superuser": false,
+    "picture": null,
+    "player_id": "<id6>",
+    "player_name": "Cara"
+   },
+   {
+    "avatar": "D",
+    "custom_avatar": null,
+    "is_admin": false,
+    "is_creator": false,
+    "is_superuser": false,
+    "picture": null,
+    "player_id": "<id8>",
+    "player_name": "Dan"
+   },
+   {
+    "avatar": "E",
+    "custom_avatar": null,
+    "is_admin": false,
+    "is_creator": false,
+    "is_superuser": false,
+    "picture": null,
+    "player_id": "<id12>",
+    "player_name": "Eve"
+   }
+  ],
+  "req": "GET /api/pods/<id9>/members as Alice",
+  "status": 200
+ },
+ {
+  "body": [],
+  "req": "GET /api/pods/invites/ as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "busy_player_events": {
+    "<id2>": "Fall Brawl",
+    "<id4>": "Fall Brawl",
+    "<id6>": "Fall Brawl",
+    "<id8>": "Fall Brawl"
+   },
+   "busy_player_ids": [
+    "<id2>",
+    "<id4>",
+    "<id6>",
+    "<id8>"
+   ],
+   "organizer_active_event": null
+  },
+  "req": "GET /api/events/busy-players as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "completed_at": "<datetime>",
+   "created_at": "<datetime>",
+   "creator_id": "<id2>",
+   "current_round": 1,
+   "custom_image": null,
+   "draft_decks": [],
+   "event_date": "2026-08-15",
+   "event_type": "tournament",
+   "game_mode": null,
+   "id": "<id28>",
+   "name": "Summer Cup",
+   "player_count": 4,
+   "players": [
+    {
+     "avatar": "A",
+     "player_id": "<id2>",
+     "player_name": "Alice"
+    },
+    {
+     "avatar": "B",
+     "player_id": "<id4>",
+     "player_name": "Bob"
+    },
+    {
+     "avatar": "C",
+     "player_id": "<id6>",
+     "player_name": "Cara"
+    },
+    {
+     "avatar": "D",
+     "player_id": "<id8>",
+     "player_name": "Dan"
+    }
+   ],
+   "pod_id": "<id9>",
+   "round_count": 1,
+   "rounds": [
+    {
+     "pods": [
+      {
+       "live_game_state": null,
+       "match_id": null,
+       "match_status": "completed",
+       "player_decks": {
+        "<id2>": {
+         "colors": [
+          "W",
+          "U",
+          "B",
+          "G"
+         ],
+         "commander_image_url": "",
+         "deck_name": "Atraxa 1"
+        },
+        "<id4>": {
+         "colors": [
+          "R"
+         ],
+         "commander_image_url": "",
+         "deck_name": "Krenko 1"
+        },
+        "<id6>": {
+         "colors": [
+          "B",
+          "G"
+         ],
+         "commander_image_url": "",
+         "deck_name": "Meren of Clan Nel Toth 1"
+        },
+        "<id8>": {
+         "colors": [
+          "U"
+         ],
+         "commander_image_url": "",
+         "deck_name": "Talrand 1"
+        }
+       },
+       "player_ids": [
+        "<id2>",
+        "<id4>",
+        "<id6>",
+        "<id8>"
+       ],
+       "pod_index": 0
+      }
+     ],
+     "results": [
+      {
+       "alt_win_points": 0,
+       "kill_points": 0,
+       "placement_points": 4,
+       "player_id": "<id2>",
+       "scoop_penalty": 0,
+       "total": 4
+      },
+      {
+       "alt_win_points": 0,
+       "kill_points": 0,
+       "placement_points": 3,
+       "player_id": "<id4>",
+       "scoop_penalty": 0,
+       "total": 3
+      },
+      {
+       "alt_win_points": 0,
+       "kill_points": 0,
+       "placement_points": 2,
+       "player_id": "<id6>",
+       "scoop_penalty": 0,
+       "total": 2
+      },
+      {
+       "alt_win_points": 0,
+       "kill_points": 0,
+       "placement_points": 1,
+       "player_id": "<id8>",
+       "scoop_penalty": 0,
+       "total": 1
+      }
+     ],
+     "round_number": 1,
+     "status": "completed"
+    }
+   ],
+   "sets": [],
+   "standings": [
+    {
+     "kills": 0,
+     "player_id": "<id2>",
+     "player_name": "Alice",
+     "round_points": [
+      4
+     ],
+     "total_points": 4,
+     "wins": 1
+    },
+    {
+     "kills": 0,
+     "player_id": "<id4>",
+     "player_name": "Bob",
+     "round_points": [
+      3
+     ],
+     "total_points": 3,
+     "wins": 0
+    },
+    {
+     "kills": 0,
+     "player_id": "<id6>",
+     "player_name": "Cara",
+     "round_points": [
+      2
+     ],
+     "total_points": 2,
+     "wins": 0
+    },
+    {
+     "kills": 0,
+     "player_id": "<id8>",
+     "player_name": "Dan",
+     "round_points": [
+      1
+     ],
+     "total_points": 1,
+     "wins": 0
+    }
+   ],
+   "status": "completed"
+  },
+  "req": "GET /api/events/<id28> as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "completed_at": null,
+   "created_at": "<datetime>",
+   "creator_id": "<id4>",
+   "current_round": 1,
+   "custom_image": null,
+   "draft_decks": [],
+   "event_date": "2026-10-18",
+   "event_type": "tournament",
+   "game_mode": null,
+   "id": "<id29>",
+   "name": "Fall Brawl",
+   "player_count": 4,
+   "players": [
+    {
+     "avatar": "A",
+     "player_id": "<id2>",
+     "player_name": "Alice"
+    },
+    {
+     "avatar": "B",
+     "player_id": "<id4>",
+     "player_name": "Bob"
+    },
+    {
+     "avatar": "C",
+     "player_id": "<id6>",
+     "player_name": "Cara"
+    },
+    {
+     "avatar": "D",
+     "player_id": "<id8>",
+     "player_name": "Dan"
+    }
+   ],
+   "pod_id": "<id9>",
+   "round_count": 2,
+   "rounds": [
+    {
+     "pods": [
+      {
+       "live_game_state": null,
+       "match_id": null,
+       "match_status": "in_progress",
+       "player_decks": {
+        "<id2>": {
+         "colors": [
+          "W",
+          "U",
+          "B",
+          "G"
+         ],
+         "commander_image_url": "",
+         "deck_name": "Atraxa 1"
+        },
+        "<id4>": {
+         "colors": [
+          "R"
+         ],
+         "commander_image_url": "",
+         "deck_name": "Krenko 1"
+        },
+        "<id6>": {
+         "colors": [
+          "B",
+          "G"
+         ],
+         "commander_image_url": "",
+         "deck_name": "Meren of Clan Nel Toth 1"
+        },
+        "<id8>": {
+         "colors": [
+          "U"
+         ],
+         "commander_image_url": "",
+         "deck_name": "Talrand 1"
+        }
+       },
+       "player_ids": [
+        "<id2>",
+        "<id4>",
+        "<id6>",
+        "<id8>"
+       ],
+       "pod_index": 0
+      }
+     ],
+     "results": [],
+     "round_number": 1,
+     "status": "in_progress"
+    }
+   ],
+   "sets": [],
+   "standings": [
+    {
+     "kills": 0,
+     "player_id": "<id2>",
+     "player_name": "Alice",
+     "round_points": [],
+     "total_points": 0,
+     "wins": 0
+    },
+    {
+     "kills": 0,
+     "player_id": "<id4>",
+     "player_name": "Bob",
+     "round_points": [],
+     "total_points": 0,
+     "wins": 0
+    },
+    {
+     "kills": 0,
+     "player_id": "<id6>",
+     "player_name": "Cara",
+     "round_points": [],
+     "total_points": 0,
+     "wins": 0
+    },
+    {
+     "kills": 0,
+     "player_id": "<id8>",
+     "player_name": "Dan",
+     "round_points": [],
+     "total_points": 0,
+     "wins": 0
+    }
+   ],
+   "status": "active"
+  },
+  "req": "GET /api/events/<id29> as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "completed_at": "<datetime>",
+   "created_at": "<datetime>",
+   "creator_id": "<id2>",
+   "current_round": 1,
+   "custom_image": null,
+   "draft_decks": [],
+   "event_date": "2026-08-15",
+   "event_type": "tournament",
+   "game_mode": null,
+   "id": "<id28>",
+   "name": "Summer Cup",
+   "player_count": 4,
+   "players": [
+    {
+     "avatar": "A",
+     "player_id": "<id2>",
+     "player_name": "Alice"
+    },
+    {
+     "avatar": "B",
+     "player_id": "<id4>",
+     "player_name": "Bob"
+    },
+    {
+     "avatar": "C",
+     "player_id": "<id6>",
+     "player_name": "Cara"
+    },
+    {
+     "avatar": "D",
+     "player_id": "<id8>",
+     "player_name": "Dan"
+    }
+   ],
+   "pod_id": "<id9>",
+   "round_count": 1,
+   "rounds": [
+    {
+     "pods": [
+      {
+       "live_game_state": null,
+       "match_id": null,
+       "match_status": "completed",
+       "player_decks": {
+        "<id2>": {
+         "colors": [
+          "W",
+          "U",
+          "B",
+          "G"
+         ],
+         "commander_image_url": "",
+         "deck_name": "Atraxa 1"
+        },
+        "<id4>": {
+         "colors": [
+          "R"
+         ],
+         "commander_image_url": "",
+         "deck_name": "Krenko 1"
+        },
+        "<id6>": {
+         "colors": [
+          "B",
+          "G"
+         ],
+         "commander_image_url": "",
+         "deck_name": "Meren of Clan Nel Toth 1"
+        },
+        "<id8>": {
+         "colors": [
+          "U"
+         ],
+         "commander_image_url": "",
+         "deck_name": "Talrand 1"
+        }
+       },
+       "player_ids": [
+        "<id2>",
+        "<id4>",
+        "<id6>",
+        "<id8>"
+       ],
+       "pod_index": 0
+      }
+     ],
+     "results": [
+      {
+       "alt_win_points": 0,
+       "kill_points": 0,
+       "placement_points": 4,
+       "player_id": "<id2>",
+       "scoop_penalty": 0,
+       "total": 4
+      },
+      {
+       "alt_win_points": 0,
+       "kill_points": 0,
+       "placement_points": 3,
+       "player_id": "<id4>",
+       "scoop_penalty": 0,
+       "total": 3
+      },
+      {
+       "alt_win_points": 0,
+       "kill_points": 0,
+       "placement_points": 2,
+       "player_id": "<id6>",
+       "scoop_penalty": 0,
+       "total": 2
+      },
+      {
+       "alt_win_points": 0,
+       "kill_points": 0,
+       "placement_points": 1,
+       "player_id": "<id8>",
+       "scoop_penalty": 0,
+       "total": 1
+      }
+     ],
+     "round_number": 1,
+     "status": "completed"
+    }
+   ],
+   "sets": [],
+   "standings": [
+    {
+     "kills": 0,
+     "player_id": "<id2>",
+     "player_name": "Alice",
+     "round_points": [
+      4
+     ],
+     "total_points": 4,
+     "wins": 1
+    },
+    {
+     "kills": 0,
+     "player_id": "<id4>",
+     "player_name": "Bob",
+     "round_points": [
+      3
+     ],
+     "total_points": 3,
+     "wins": 0
+    },
+    {
+     "kills": 0,
+     "player_id": "<id6>",
+     "player_name": "Cara",
+     "round_points": [
+      2
+     ],
+     "total_points": 2,
+     "wins": 0
+    },
+    {
+     "kills": 0,
+     "player_id": "<id8>",
+     "player_name": "Dan",
+     "round_points": [
+      1
+     ],
+     "total_points": 1,
+     "wins": 0
+    }
+   ],
+   "status": "completed"
+  },
+  "req": "GET /api/events/<id28>/live as Alice",
+  "status": 200
+ },
+ {
+  "body": [
+   {
+    "completed_at": null,
+    "created_at": "<datetime>",
+    "creator_id": "<id4>",
+    "current_round": 1,
+    "custom_image": null,
+    "draft_decks": [],
+    "event_date": "2026-10-18",
+    "event_type": "tournament",
+    "game_mode": null,
+    "id": "<id29>",
+    "name": "Fall Brawl",
+    "player_count": 4,
+    "players": [
+     {
+      "avatar": "A",
+      "player_id": "<id2>",
+      "player_name": "Alice"
+     },
+     {
+      "avatar": "B",
+      "player_id": "<id4>",
+      "player_name": "Bob"
+     },
+     {
+      "avatar": "C",
+      "player_id": "<id6>",
+      "player_name": "Cara"
+     },
+     {
+      "avatar": "D",
+      "player_id": "<id8>",
+      "player_name": "Dan"
+     }
+    ],
+    "pod_id": "<id9>",
+    "round_count": 2,
+    "rounds": [
+     {
+      "pods": [
+       {
+        "live_game_state": null,
+        "match_id": null,
+        "match_status": "in_progress",
+        "player_decks": {
+         "<id2>": {
+          "colors": [
+           "W",
+           "U",
+           "B",
+           "G"
+          ],
+          "commander_image_url": "",
+          "deck_name": "Atraxa 1"
+         },
+         "<id4>": {
+          "colors": [
+           "R"
+          ],
+          "commander_image_url": "",
+          "deck_name": "Krenko 1"
+         },
+         "<id6>": {
+          "colors": [
+           "B",
+           "G"
+          ],
+          "commander_image_url": "",
+          "deck_name": "Meren of Clan Nel Toth 1"
+         },
+         "<id8>": {
+          "colors": [
+           "U"
+          ],
+          "commander_image_url": "",
+          "deck_name": "Talrand 1"
+         }
+        },
+        "player_ids": [
+         "<id2>",
+         "<id4>",
+         "<id6>",
+         "<id8>"
+        ],
+        "pod_index": 0
+       }
+      ],
+      "results": [],
+      "round_number": 1,
+      "status": "in_progress"
+     }
+    ],
+    "sets": [],
+    "standings": [
+     {
+      "kills": 0,
+      "player_id": "<id2>",
+      "player_name": "Alice",
+      "round_points": [],
+      "total_points": 0,
+      "wins": 0
+     },
+     {
+      "kills": 0,
+      "player_id": "<id4>",
+      "player_name": "Bob",
+      "round_points": [],
+      "total_points": 0,
+      "wins": 0
+     },
+     {
+      "kills": 0,
+      "player_id": "<id6>",
+      "player_name": "Cara",
+      "round_points": [],
+      "total_points": 0,
+      "wins": 0
+     },
+     {
+      "kills": 0,
+      "player_id": "<id8>",
+      "player_name": "Dan",
+      "round_points": [],
+      "total_points": 0,
+      "wins": 0
+     }
+    ],
+    "status": "active"
+   },
+   {
+    "completed_at": "<datetime>",
+    "created_at": "<datetime>",
+    "creator_id": "<id2>",
+    "current_round": 1,
+    "custom_image": null,
+    "draft_decks": [],
+    "event_date": "2026-08-15",
+    "event_type": "tournament",
+    "game_mode": null,
+    "id": "<id28>",
+    "name": "Summer Cup",
+    "player_count": 4,
+    "players": [
+     {
+      "avatar": "A",
+      "player_id": "<id2>",
+      "player_name": "Alice"
+     },
+     {
+      "avatar": "B",
+      "player_id": "<id4>",
+      "player_name": "Bob"
+     },
+     {
+      "avatar": "C",
+      "player_id": "<id6>",
+      "player_name": "Cara"
+     },
+     {
+      "avatar": "D",
+      "player_id": "<id8>",
+      "player_name": "Dan"
+     }
+    ],
+    "pod_id": "<id9>",
+    "round_count": 1,
+    "rounds": [
+     {
+      "pods": [
+       {
+        "live_game_state": null,
+        "match_id": null,
+        "match_status": "completed",
+        "player_decks": {
+         "<id2>": {
+          "colors": [
+           "W",
+           "U",
+           "B",
+           "G"
+          ],
+          "commander_image_url": "",
+          "deck_name": "Atraxa 1"
+         },
+         "<id4>": {
+          "colors": [
+           "R"
+          ],
+          "commander_image_url": "",
+          "deck_name": "Krenko 1"
+         },
+         "<id6>": {
+          "colors": [
+           "B",
+           "G"
+          ],
+          "commander_image_url": "",
+          "deck_name": "Meren of Clan Nel Toth 1"
+         },
+         "<id8>": {
+          "colors": [
+           "U"
+          ],
+          "commander_image_url": "",
+          "deck_name": "Talrand 1"
+         }
+        },
+        "player_ids": [
+         "<id2>",
+         "<id4>",
+         "<id6>",
+         "<id8>"
+        ],
+        "pod_index": 0
+       }
+      ],
+      "results": [
+       {
+        "alt_win_points": 0,
+        "kill_points": 0,
+        "placement_points": 4,
+        "player_id": "<id2>",
+        "scoop_penalty": 0,
+        "total": 4
+       },
+       {
+        "alt_win_points": 0,
+        "kill_points": 0,
+        "placement_points": 3,
+        "player_id": "<id4>",
+        "scoop_penalty": 0,
+        "total": 3
+       },
+       {
+        "alt_win_points": 0,
+        "kill_points": 0,
+        "placement_points": 2,
+        "player_id": "<id6>",
+        "scoop_penalty": 0,
+        "total": 2
+       },
+       {
+        "alt_win_points": 0,
+        "kill_points": 0,
+        "placement_points": 1,
+        "player_id": "<id8>",
+        "scoop_penalty": 0,
+        "total": 1
+       }
+      ],
+      "round_number": 1,
+      "status": "completed"
+     }
+    ],
+    "sets": [],
+    "standings": [
+     {
+      "kills": 0,
+      "player_id": "<id2>",
+      "player_name": "Alice",
+      "round_points": [
+       4
+      ],
+      "total_points": 4,
+      "wins": 1
+     },
+     {
+      "kills": 0,
+      "player_id": "<id4>",
+      "player_name": "Bob",
+      "round_points": [
+       3
+      ],
+      "total_points": 3,
+      "wins": 0
+     },
+     {
+      "kills": 0,
+      "player_id": "<id6>",
+      "player_name": "Cara",
+      "round_points": [
+       2
+      ],
+      "total_points": 2,
+      "wins": 0
+     },
+     {
+      "kills": 0,
+      "player_id": "<id8>",
+      "player_name": "Dan",
+      "round_points": [
+       1
+      ],
+      "total_points": 1,
+      "wins": 0
+     }
+    ],
+    "status": "completed"
+   }
+  ],
+  "req": "GET /api/events/pod/<id9> as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "current": {
+    "days_remaining": 73,
+    "end": "2026-12-31",
+    "finalized": false,
+    "is_complete": false,
+    "is_current": true,
+    "label": "Season 1",
+    "number": 1,
+    "quarter_label": "Q4 2026",
+    "start": "2026-10-01"
+   },
+   "seasons": [
+    {
+     "days_remaining": 73,
+     "end": "2026-12-31",
+     "finalized": false,
+     "is_complete": false,
+     "is_current": true,
+     "label": "Season 1",
+     "number": 1,
+     "quarter_label": "Q4 2026",
+     "start": "2026-10-01"
+    },
+    {
+     "days_remaining": 0,
+     "end": "2026-09-30",
+     "finalized": true,
+     "is_complete": true,
+     "is_current": false,
+     "label": "Founder's Season",
+     "number": 0,
+     "quarter_label": "Before Season 1",
+     "start": "2000-01-01"
+    }
+   ],
+   "today": "2026-10-20"
+  },
+  "req": "GET /api/seasons/ as Alice",
+  "status": 200
+ },
+ {
+  "body": [
+   {
+    "award_type": "deck_placement",
+    "awarded_at": "<datetime>",
+    "colors": [
+     "W",
+     "U",
+     "B",
+     "G"
+    ],
+    "commander": "Atraxa, Praetors' Voice",
+    "commander_image_url": "https://img.example/0.jpg",
+    "deck_id": "<id1>",
+    "deck_name": "Atraxa 1",
+    "id": "<id30>",
+    "placement": 1,
+    "player_custom_avatar": null,
+    "player_id": "<id2>",
+    "player_name": "Alice",
+    "player_picture": null,
+    "pod_id": "<id9>",
+    "pod_name": "Friday Night",
+    "season": 0,
+    "stats": {
+     "games_played": 4,
+     "losses": 2,
+     "win_rate": 50.0,
+     "wins": 2
+    }
+   },
+   {
+    "award_type": "peak_elo",
+    "awarded_at": "<datetime>",
+    "colors": [],
+    "commander": null,
+    "commander_image_url": null,
+    "deck_id": null,
+    "deck_name": null,
+    "id": "<id31>",
+    "placement": 1,
+    "player_custom_avatar": null,
+    "player_id": "<id2>",
+    "player_name": "Alice",
+    "player_picture": null,
+    "pod_id": "<id9>",
+    "pod_name": "Friday Night",
+    "season": 0,
+    "stats": {
+     "elo": 1026,
+     "games_played": 6,
+     "peak_elo": 1033,
+     "wins": 3
+    }
+   },
+   {
+    "award_type": "player_placement",
+    "awarded_at": "<datetime>",
+    "colors": [],
+    "commander": null,
+    "commander_image_url": null,
+    "deck_id": null,
+    "deck_name": null,
+    "id": "<id32>",
+    "placement": 1,
+    "player_custom_avatar": null,
+    "player_id": "<id2>",
+    "player_name": "Alice",
+    "player_picture": null,
+    "pod_id": "<id9>",
+    "pod_name": "Friday Night",
+    "season": 0,
+    "stats": {
+     "elo": 1026,
+     "games_played": 6,
+     "losses": 3,
+     "peak_elo": 1033,
+     "win_rate": 50.0,
+     "wins": 3
+    }
+   },
+   {
+    "award_type": "deck_placement",
+    "awarded_at": "<datetime>",
+    "colors": [
+     "U"
+    ],
+    "commander": "Talrand, Sky Summoner",
+    "commander_image_url": "https://img.example/3.jpg",
+    "deck_id": "<id7>",
+    "deck_name": "Talrand 1",
+    "id": "<id33>",
+    "placement": 2,
+    "player_custom_avatar": null,
+    "player_id": "<id8>",
+    "player_name": "Dan",
+    "player_picture": null,
+    "pod_id": "<id9>",
+    "pod_name": "Friday Night",
+    "season": 0,
+    "stats": {
+     "games_played": 4,
+     "losses": 3,
+     "win_rate": 25.0,
+     "wins": 1
+    }
+   },
+   {
+    "award_type": "player_placement",
+    "awarded_at": "<datetime>",
+    "colors": [],
+    "commander": null,
+    "commander_image_url": null,
+    "deck_id": null,
+    "deck_name": null,
+    "id": "<id34>",
+    "placement": 2,
+    "player_custom_avatar": null,
+    "player_id": "<id8>",
+    "player_name": "Dan",
+    "player_picture": null,
+    "pod_id": "<id9>",
+    "pod_name": "Friday Night",
+    "season": 0,
+    "stats": {
+     "elo": 998,
+     "games_played": 5,
+     "losses": 4,
+     "peak_elo": 1004,
+     "win_rate": 20.0,
+     "wins": 1
+    }
+   },
+   {
+    "award_type": "deck_placement",
+    "awarded_at": "<datetime>",
+    "colors": [
+     "R"
+    ],
+    "commander": "Krenko, Mob Boss",
+    "commander_image_url": "https://img.example/1.jpg",
+    "deck_id": "<id3>",
+    "deck_name": "Krenko 1",
+    "id": "<id35>",
+    "placement": 3,
+    "player_custom_avatar": null,
+    "player_id": "<id4>",
+    "player_name": "Bobby",
+    "player_picture": null,
+    "pod_id": "<id9>",
+    "pod_name": "Friday Night",
+    "season": 0,
+    "stats": {
+     "games_played": 4,
+     "losses": 3,
+     "win_rate": 25.0,
+     "wins": 1
+    }
+   },
+   {
+    "award_type": "player_placement",
+    "awarded_at": "<datetime>",
+    "colors": [],
+    "commander": null,
+    "commander_image_url": null,
+    "deck_id": null,
+    "deck_name": null,
+    "id": "<id36>",
+    "placement": 3,
+    "player_custom_avatar": null,
+    "player_id": "<id12>",
+    "player_name": "Eve",
+    "player_picture": null,
+    "pod_id": "<id9>",
+    "pod_name": "Friday Night",
+    "season": 0,
+    "stats": {
+     "elo": 997,
+     "games_played": 5,
+     "losses": 4,
+     "peak_elo": 1000,
+     "win_rate": 20.0,
+     "wins": 1
+    }
+   }
+  ],
+  "req": "GET /api/seasons/awards/?pod_id=<id9> as Alice",
+  "status": 200
+ },
+ {
+  "body": [
+   {
+    "award_type": "player_placement",
+    "awarded_at": "<datetime>",
+    "colors": [],
+    "commander": null,
+    "commander_image_url": null,
+    "deck_id": null,
+    "deck_name": null,
+    "id": "<id32>",
+    "placement": 1,
+    "player_custom_avatar": null,
+    "player_id": "<id2>",
+    "player_name": "Alice",
+    "player_picture": null,
+    "pod_id": "<id9>",
+    "pod_name": "Friday Night",
+    "season": 0,
+    "stats": {
+     "elo": 1026,
+     "games_played": 6,
+     "losses": 3,
+     "peak_elo": 1033,
+     "win_rate": 50.0,
+     "wins": 3
+    }
+   },
+   {
+    "award_type": "deck_placement",
+    "awarded_at": "<datetime>",
+    "colors": [
+     "W",
+     "U",
+     "B",
+     "G"
+    ],
+    "commander": "Atraxa, Praetors' Voice",
+    "commander_image_url": "https://img.example/0.jpg",
+    "deck_id": "<id1>",
+    "deck_name": "Atraxa 1",
+    "id": "<id30>",
+    "placement": 1,
+    "player_custom_avatar": null,
+    "player_id": "<id2>",
+    "player_name": "Alice",
+    "player_picture": null,
+    "pod_id": "<id9>",
+    "pod_name": "Friday Night",
+    "season": 0,
+    "stats": {
+     "games_played": 4,
+     "losses": 2,
+     "win_rate": 50.0,
+     "wins": 2
+    }
+   },
+   {
+    "award_type": "peak_elo",
+    "awarded_at": "<datetime>",
+    "colors": [],
+    "commander": null,
+    "commander_image_url": null,
+    "deck_id": null,
+    "deck_name": null,
+    "id": "<id31>",
+    "placement": 1,
+    "player_custom_avatar": null,
+    "player_id": "<id2>",
+    "player_name": "Alice",
+    "player_picture": null,
+    "pod_id": "<id9>",
+    "pod_name": "Friday Night",
+    "season": 0,
+    "stats": {
+     "elo": 1026,
+     "games_played": 6,
+     "peak_elo": 1033,
+     "wins": 3
+    }
+   }
+  ],
+  "req": "GET /api/seasons/awards/?player_id=<id2> as Alice",
+  "status": 200
+ },
+ {
+  "body": [
+   {
+    "awards": [
+     {
+      "award_type": "deck_placement",
+      "awarded_at": "<datetime>",
+      "colors": [
+       "W",
+       "U",
+       "B",
+       "G"
+      ],
+      "commander": "Atraxa, Praetors' Voice",
+      "commander_image_url": "https://img.example/0.jpg",
+      "deck_id": "<id1>",
+      "deck_name": "Atraxa 1",
+      "id": "<id30>",
+      "placement": 1,
+      "player_custom_avatar": null,
+      "player_id": "<id2>",
+      "player_name": "Alice",
+      "player_picture": null,
+      "pod_id": "<id9>",
+      "season": 0,
+      "stats": {
+       "games_played": 4,
+       "losses": 2,
+       "win_rate": 50.0,
+       "wins": 2
+      }
+     },
+     {
+      "award_type": "deck_placement",
+      "awarded_at": "<datetime>",
+      "colors": [
+       "U"
+      ],
+      "commander": "Talrand, Sky Summoner",
+      "commander_image_url": "https://img.example/3.jpg",
+      "deck_id": "<id7>",
+      "deck_name": "Talrand 1",
+      "id": "<id33>",
+      "placement": 2,
+      "player_custom_avatar": null,
+      "player_id": "<id8>",
+      "player_name": "Dan",
+      "player_picture": null,
+      "pod_id": "<id9>",
+      "season": 0,
+      "stats": {
+       "games_played": 4,
+       "losses": 3,
+       "win_rate": 25.0,
+       "wins": 1
+      }
+     },
+     {
+      "award_type": "deck_placement",
+      "awarded_at": "<datetime>",
+      "colors": [
+       "R"
+      ],
+      "commander": "Krenko, Mob Boss",
+      "commander_image_url": "https://img.example/1.jpg",
+      "deck_id": "<id3>",
+      "deck_name": "Krenko 1",
+      "id": "<id35>",
+      "placement": 3,
+      "player_custom_avatar": null,
+      "player_id": "<id4>",
+      "player_name": "Bobby",
+      "player_picture": null,
+      "pod_id": "<id9>",
+      "season": 0,
+      "stats": {
+       "games_played": 4,
+       "losses": 3,
+       "win_rate": 25.0,
+       "wins": 1
+      }
+     },
+     {
+      "award_type": "peak_elo",
+      "awarded_at": "<datetime>",
+      "colors": [],
+      "commander": null,
+      "commander_image_url": null,
+      "deck_id": null,
+      "deck_name": null,
+      "id": "<id31>",
+      "placement": 1,
+      "player_custom_avatar": null,
+      "player_id": "<id2>",
+      "player_name": "Alice",
+      "player_picture": null,
+      "pod_id": "<id9>",
+      "season": 0,
+      "stats": {
+       "elo": 1026,
+       "games_played": 6,
+       "peak_elo": 1033,
+       "wins": 3
+      }
+     },
+     {
+      "award_type": "player_placement",
+      "awarded_at": "<datetime>",
+      "colors": [],
+      "commander": null,
+      "commander_image_url": null,
+      "deck_id": null,
+      "deck_name": null,
+      "id": "<id32>",
+      "placement": 1,
+      "player_custom_avatar": null,
+      "player_id": "<id2>",
+      "player_name": "Alice",
+      "player_picture": null,
+      "pod_id": "<id9>",
+      "season": 0,
+      "stats": {
+       "elo": 1026,
+       "games_played": 6,
+       "losses": 3,
+       "peak_elo": 1033,
+       "win_rate": 50.0,
+       "wins": 3
+      }
+     },
+     {
+      "award_type": "player_placement",
+      "awarded_at": "<datetime>",
+      "colors": [],
+      "commander": null,
+      "commander_image_url": null,
+      "deck_id": null,
+      "deck_name": null,
+      "id": "<id34>",
+      "placement": 2,
+      "player_custom_avatar": null,
+      "player_id": "<id8>",
+      "player_name": "Dan",
+      "player_picture": null,
+      "pod_id": "<id9>",
+      "season": 0,
+      "stats": {
+       "elo": 998,
+       "games_played": 5,
+       "losses": 4,
+       "peak_elo": 1004,
+       "win_rate": 20.0,
+       "wins": 1
+      }
+     },
+     {
+      "award_type": "player_placement",
+      "awarded_at": "<datetime>",
+      "colors": [],
+      "commander": null,
+      "commander_image_url": null,
+      "deck_id": null,
+      "deck_name": null,
+      "id": "<id36>",
+      "placement": 3,
+      "player_custom_avatar": null,
+      "player_id": "<id12>",
+      "player_name": "Eve",
+      "player_picture": null,
+      "pod_id": "<id9>",
+      "season": 0,
+      "stats": {
+       "elo": 997,
+       "games_played": 5,
+       "losses": 4,
+       "peak_elo": 1000,
+       "win_rate": 20.0,
+       "wins": 1
+      }
+     }
+    ],
+    "season": {
+     "days_remaining": 0,
+     "end": "2026-09-30",
+     "is_complete": true,
+     "is_current": false,
+     "label": "Founder's Season",
+     "number": 0,
+     "quarter_label": "Before Season 1",
+     "start": "2000-01-01"
+    }
+   }
+  ],
+  "req": "GET /api/seasons/hall-of-fame/ as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "awards": [
+    {
+     "award_type": "deck_placement",
+     "awarded_at": "<datetime>",
+     "colors": [
+      "W",
+      "U",
+      "B",
+      "G"
+     ],
+     "commander": "Atraxa, Praetors' Voice",
+     "commander_image_url": "https://img.example/0.jpg",
+     "deck_id": "<id1>",
+     "deck_name": "Atraxa 1",
+     "id": "<id30>",
+     "placement": 1,
+     "player_custom_avatar": null,
+     "player_id": "<id2>",
+     "player_name": "Alice",
+     "player_picture": null,
+     "pod_id": "<id9>",
+     "season": 0,
+     "stats": {
+      "games_played": 4,
+      "losses": 2,
+      "win_rate": 50.0,
+      "wins": 2
+     }
+    },
+    {
+     "award_type": "peak_elo",
+     "awarded_at": "<datetime>",
+     "colors": [],
+     "commander": null,
+     "commander_image_url": null,
+     "deck_id": null,
+     "deck_name": null,
+     "id": "<id31>",
+     "placement": 1,
+     "player_custom_avatar": null,
+     "player_id": "<id2>",
+     "player_name": "Alice",
+     "player_picture": null,
+     "pod_id": "<id9>",
+     "season": 0,
+     "stats": {
+      "elo": 1026,
+      "games_played": 6,
+      "peak_elo": 1033,
+      "wins": 3
+     }
+    },
+    {
+     "award_type": "player_placement",
+     "awarded_at": "<datetime>",
+     "colors": [],
+     "commander": null,
+     "commander_image_url": null,
+     "deck_id": null,
+     "deck_name": null,
+     "id": "<id32>",
+     "placement": 1,
+     "player_custom_avatar": null,
+     "player_id": "<id2>",
+     "player_name": "Alice",
+     "player_picture": null,
+     "pod_id": "<id9>",
+     "season": 0,
+     "stats": {
+      "elo": 1026,
+      "games_played": 6,
+      "losses": 3,
+      "peak_elo": 1033,
+      "win_rate": 50.0,
+      "wins": 3
+     }
+    }
+   ],
+   "champion": {
+    "custom_avatar": null,
+    "elo": 1026,
+    "picture": null,
+    "player_id": "<id2>",
+    "player_name": "Alice"
+   },
+   "elo": 1026,
+   "games_needed": 0,
+   "games_played": 6,
+   "losses": 3,
+   "peak_elo": 1033,
+   "pod_id": "<id9>",
+   "pod_name": "Friday Night",
+   "rank": 1,
+   "ranked_count": 5,
+   "season": {
+    "days_remaining": 0,
+    "end": "2026-09-30",
+    "is_complete": true,
+    "is_current": false,
+    "label": "Founder's Season",
+    "number": 0,
+    "quarter_label": "Before Season 1",
+    "start": "2000-01-01"
+   },
+   "top_deck": {
+    "colors": [
+     "W",
+     "U",
+     "B",
+     "G"
+    ],
+    "commander": "Atraxa, Praetors' Voice",
+    "commander_image_url": "https://img.example/0.jpg",
+    "deck_id": "<id1>",
+    "deck_name": "Atraxa 1",
+    "games_played": 4,
+    "wins": 2
+   },
+   "total_games": 7,
+   "win_rate": 50.0,
+   "wins": 3
+  },
+  "req": "GET /api/seasons/recap/pending/ as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "awards": [
+    {
+     "award_type": "deck_placement",
+     "awarded_at": "<datetime>",
+     "colors": [
+      "W",
+      "U",
+      "B",
+      "G"
+     ],
+     "commander": "Atraxa, Praetors' Voice",
+     "commander_image_url": "https://img.example/0.jpg",
+     "deck_id": "<id1>",
+     "deck_name": "Atraxa 1",
+     "id": "<id30>",
+     "placement": 1,
+     "player_custom_avatar": null,
+     "player_id": "<id2>",
+     "player_name": "Alice",
+     "player_picture": null,
+     "pod_id": "<id9>",
+     "season": 0,
+     "stats": {
+      "games_played": 4,
+      "losses": 2,
+      "win_rate": 50.0,
+      "wins": 2
+     }
+    },
+    {
+     "award_type": "peak_elo",
+     "awarded_at": "<datetime>",
+     "colors": [],
+     "commander": null,
+     "commander_image_url": null,
+     "deck_id": null,
+     "deck_name": null,
+     "id": "<id31>",
+     "placement": 1,
+     "player_custom_avatar": null,
+     "player_id": "<id2>",
+     "player_name": "Alice",
+     "player_picture": null,
+     "pod_id": "<id9>",
+     "season": 0,
+     "stats": {
+      "elo": 1026,
+      "games_played": 6,
+      "peak_elo": 1033,
+      "wins": 3
+     }
+    },
+    {
+     "award_type": "player_placement",
+     "awarded_at": "<datetime>",
+     "colors": [],
+     "commander": null,
+     "commander_image_url": null,
+     "deck_id": null,
+     "deck_name": null,
+     "id": "<id32>",
+     "placement": 1,
+     "player_custom_avatar": null,
+     "player_id": "<id2>",
+     "player_name": "Alice",
+     "player_picture": null,
+     "pod_id": "<id9>",
+     "season": 0,
+     "stats": {
+      "elo": 1026,
+      "games_played": 6,
+      "losses": 3,
+      "peak_elo": 1033,
+      "win_rate": 50.0,
+      "wins": 3
+     }
+    }
+   ],
+   "champion": {
+    "custom_avatar": null,
+    "elo": 1026,
+    "picture": null,
+    "player_id": "<id2>",
+    "player_name": "Alice"
+   },
+   "elo": 1026,
+   "games_needed": 0,
+   "games_played": 6,
+   "losses": 3,
+   "peak_elo": 1033,
+   "pod_id": "<id9>",
+   "pod_name": "Friday Night",
+   "rank": 1,
+   "ranked_count": 5,
+   "season": {
+    "days_remaining": 0,
+    "end": "2026-09-30",
+    "is_complete": true,
+    "is_current": false,
+    "label": "Founder's Season",
+    "number": 0,
+    "quarter_label": "Before Season 1",
+    "start": "2000-01-01"
+   },
+   "top_deck": {
+    "colors": [
+     "W",
+     "U",
+     "B",
+     "G"
+    ],
+    "commander": "Atraxa, Praetors' Voice",
+    "commander_image_url": "https://img.example/0.jpg",
+    "deck_id": "<id1>",
+    "deck_name": "Atraxa 1",
+    "games_played": 4,
+    "wins": 2
+   },
+   "total_games": 7,
+   "win_rate": 50.0,
+   "wins": 3
+  },
+  "req": "GET /api/seasons/0/recap/ as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "decks": [
+    {
+     "colors": [
+      "W",
+      "U",
+      "B",
+      "G"
+     ],
+     "commander": "Atraxa, Praetors' Voice",
+     "commander_image_url": "https://img.example/0.jpg",
+     "deck_id": "<id1>",
+     "deck_name": "Atraxa 1",
+     "games_played": 4,
+     "losses": 2,
+     "player_custom_avatar": null,
+     "player_id": "<id2>",
+     "player_name": "Alice",
+     "player_picture": null,
+     "ranked": true,
+     "season_badges": [
+      {
+       "award_type": "deck_placement",
+       "placement": 1,
+       "season": 0
+      }
+     ],
+     "win_rate": 50.0,
+     "wins": 2
+    },
+    {
+     "colors": [
+      "U"
+     ],
+     "commander": "Talrand, Sky Summoner",
+     "commander_image_url": "https://img.example/3.jpg",
+     "deck_id": "<id7>",
+     "deck_name": "Talrand 1",
+     "games_played": 4,
+     "losses": 3,
+     "player_custom_avatar": null,
+     "player_id": "<id8>",
+     "player_name": "Dan",
+     "player_picture": null,
+     "ranked": true,
+     "season_badges": [
+      {
+       "award_type": "deck_placement",
+       "placement": 2,
+       "season": 0
+      }
+     ],
+     "win_rate": 25.0,
+     "wins": 1
+    },
+    {
+     "colors": [
+      "R"
+     ],
+     "commander": "Krenko, Mob Boss",
+     "commander_image_url": "https://img.example/1.jpg",
+     "deck_id": "<id3>",
+     "deck_name": "Krenko 1",
+     "games_played": 4,
+     "losses": 3,
+     "player_custom_avatar": null,
+     "player_id": "<id4>",
+     "player_name": "Bobby",
+     "player_picture": null,
+     "ranked": true,
+     "season_badges": [
+      {
+       "award_type": "deck_placement",
+       "placement": 3,
+       "season": 0
+      }
+     ],
+     "win_rate": 25.0,
+     "wins": 1
+    }
+   ],
+   "players": [
+    {
+     "avatar": "A",
+     "custom_avatar": null,
+     "deck_count": 2,
+     "elo": 1026,
+     "elo_change": -7.2,
+     "games_played": 6,
+     "losses": 3,
+     "picture": null,
+     "player_id": "<id2>",
+     "player_name": "Alice",
+     "ranked": true,
+     "season_badges": [
+      {
+       "award_type": "peak_elo",
+       "placement": 1,
+       "season": 0
+      },
+      {
+       "award_type": "player_placement",
+       "placement": 1,
+       "season": 0
+      }
+     ],
+     "win_rate": 50.0,
+     "wins": 3
+    },
+    {
+     "avatar": "D",
+     "custom_avatar": null,
+     "deck_count": 2,
+     "elo": 998,
+     "elo_change": -5.4,
+     "games_played": 5,
+     "losses": 4,
+     "picture": null,
+     "player_id": "<id8>",
+     "player_name": "Dan",
+     "ranked": true,
+     "season_badges": [
+      {
+       "award_type": "player_placement",
+       "placement": 2,
+       "season": 0
+      }
+     ],
+     "win_rate": 20.0,
+     "wins": 1
+    },
+    {
+     "avatar": "E",
+     "custom_avatar": null,
+     "deck_count": 2,
+     "elo": 997,
+     "elo_change": 17.4,
+     "games_played": 5,
+     "losses": 4,
+     "picture": null,
+     "player_id": "<id12>",
+     "player_name": "Eve",
+     "ranked": true,
+     "season_badges": [
+      {
+       "award_type": "player_placement",
+       "placement": 3,
+       "season": 0
+      }
+     ],
+     "win_rate": 20.0,
+     "wins": 1
+    }
+   ],
+   "season": {
+    "days_remaining": 0,
+    "end": "2026-09-30",
+    "is_complete": true,
+    "is_current": false,
+    "label": "Founder's Season",
+    "number": 0,
+    "quarter_label": "Before Season 1",
+    "start": "2000-01-01"
+   },
+   "total_games": 7
+  },
+  "req": "GET /api/seasons/0/standings/ as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "decks": [],
+   "players": [],
+   "season": {
+    "days_remaining": 73,
+    "end": "2026-12-31",
+    "is_complete": false,
+    "is_current": true,
+    "label": "Season 1",
+    "number": 1,
+    "quarter_label": "Q4 2026",
+    "start": "2026-10-01"
+   },
+   "total_games": 3
+  },
+  "req": "GET /api/seasons/1/standings/ as Alice",
+  "status": 200
+ },
+ {
+  "body": [],
+  "req": "GET /api/players/ as anon",
+  "status": 200
+ },
+ {
+  "body": [],
+  "req": "GET /api/leaderboard/players as anon",
+  "status": 200
+ },
+ {
+  "body": [],
+  "req": "GET /api/matches/recent as anon",
+  "status": 200
+ },
+ {
+  "body": {
+   "current": {
+    "days_remaining": 73,
+    "end": "2026-12-31",
+    "finalized": false,
+    "is_complete": false,
+    "is_current": true,
+    "label": "Season 1",
+    "number": 1,
+    "quarter_label": "Q4 2026",
+    "start": "2026-10-01"
+   },
+   "seasons": [
+    {
+     "days_remaining": 73,
+     "end": "2026-12-31",
+     "finalized": false,
+     "is_complete": false,
+     "is_current": true,
+     "label": "Season 1",
+     "number": 1,
+     "quarter_label": "Q4 2026",
+     "start": "2026-10-01"
+    },
+    {
+     "days_remaining": 0,
+     "end": "2026-09-30",
+     "finalized": false,
+     "is_complete": true,
+     "is_current": false,
+     "label": "Founder's Season",
+     "number": 0,
+     "quarter_label": "Before Season 1",
+     "start": "2000-01-01"
+    }
+   ],
+   "today": "2026-10-20"
+  },
+  "req": "GET /api/seasons/ as anon",
+  "status": 200
+ },
+ {
+  "body": [
+   {
+    "avatar": "A",
+    "created_at": "<datetime>",
+    "custom_avatar": null,
+    "deck_ids": [
+     "<id1>",
+     "<id16>"
+    ],
+    "id": "<id2>",
+    "kill_messages": [
+     "gg"
+    ],
+    "name": "Alice",
+    "picture": null
+   },
+   {
+    "avatar": "B",
+    "created_at": "<datetime>",
+    "custom_avatar": null,
+    "deck_ids": [
+     "<id3>",
+     "<id14>"
+    ],
+    "id": "<id4>",
+    "kill_messages": [
+     "boom",
+     "pow"
+    ],
+    "name": "Bobby",
+    "picture": null
+   },
+   {
+    "avatar": "C",
+    "created_at": "<datetime>",
+    "custom_avatar": null,
+    "deck_ids": [
+     "<id5>",
+     "<id19>"
+    ],
+    "id": "<id6>",
+    "kill_messages": [],
+    "name": "Cara",
+    "picture": null
+   },
+   {
+    "avatar": "D",
+    "created_at": "<datetime>",
+    "custom_avatar": null,
+    "deck_ids": [
+     "<id7>",
+     "<id17>"
+    ],
+    "id": "<id8>",
+    "kill_messages": [],
+    "name": "Dan",
+    "picture": null
+   },
+   {
+    "avatar": "E",
+    "created_at": "<datetime>",
+    "custom_avatar": null,
+    "deck_ids": [
+     "<id11>",
+     "<id27>"
+    ],
+    "id": "<id12>",
+    "kill_messages": [],
+    "name": "Eve",
+    "picture": null
+   },
+   {
+    "avatar": "R",
+    "created_at": "<datetime>",
+    "custom_avatar": null,
+    "deck_ids": [],
+    "id": "<id37>",
+    "kill_messages": [],
+    "name": "Root",
+    "picture": null
+   },
+   {
+    "avatar": "M",
+    "created_at": "<datetime>",
+    "custom_avatar": null,
+    "deck_ids": [],
+    "id": "<id26>",
+    "kill_messages": [],
+    "name": "Manual",
+    "picture": null
+   }
+  ],
+  "req": "GET /api/players/ as Root",
+  "status": 200
+ },
+ {
+  "body": {
+   "message": "Member promoted to admin successfully"
+  },
+  "req": "POST /api/pods/<id9>/members/<id6>/promote as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "message": "Admin demoted to member successfully"
+  },
+  "req": "POST /api/pods/<id9>/members/<id6>/demote as Alice",
+  "status": 200
+ },
+ {
+  "body": "",
+  "req": "DELETE /api/matches/<id24> as Alice",
+  "status": 204
+ },
+ {
+  "body": [
+   {
+    "avatar": "A",
+    "custom_avatar": null,
+    "deck_count": 2,
+    "elo": 1011,
+    "elo_change": 16.5,
+    "games_played": 2,
+    "losses": 1,
+    "picture": null,
+    "player_id": "<id2>",
+    "player_name": "Alice",
+    "ranked": false,
+    "season_badges": [
+     {
+      "award_type": "peak_elo",
+      "placement": 1,
+      "season": 0
+     },
+     {
+      "award_type": "player_placement",
+      "placement": 1,
+      "season": 0
+     }
+    ],
+    "win_rate": 50.0,
+    "wins": 1
+   },
+   {
+    "avatar": "B",
+    "custom_avatar": null,
+    "deck_count": 2,
+    "elo": 1007,
+    "elo_change": -9.0,
+    "games_played": 2,
+    "losses": 1,
+    "picture": null,
+    "player_id": "<id4>",
+    "player_name": "Bobby",
+    "ranked": false,
+    "season_badges": [],
+    "win_rate": 50.0,
+    "wins": 1
+   },
+   {
+    "avatar": "C",
+    "custom_avatar": null,
+    "deck_count": 2,
+    "elo": 995,
+    "elo_change": -5.3,
+    "games_played": 1,
+    "losses": 1,
+    "picture": null,
+    "player_id": "<id6>",
+    "player_name": "Cara",
+    "ranked": false,
+    "season_badges": [],
+    "win_rate": 0.0,
+    "wins": 0
+   },
+   {
+    "avatar": "D",
+    "custom_avatar": null,
+    "deck_count": 2,
+    "elo": 987,
+    "elo_change": -7.5,
+    "games_played": 2,
+    "losses": 2,
+    "picture": null,
+    "player_id": "<id8>",
+    "player_name": "Dan",
+    "ranked": false,
+    "season_badges": [
+     {
+      "award_type": "player_placement",
+      "placement": 2,
+      "season": 0
+     }
+    ],
+    "win_rate": 0.0,
+    "wins": 0
+   }
+  ],
+  "req": "GET /api/leaderboard/players as Alice",
+  "status": 200
+ }
+]

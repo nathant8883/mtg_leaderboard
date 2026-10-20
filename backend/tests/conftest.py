@@ -6,6 +6,11 @@ They're skipped when it isn't reachable.
 """
 import os
 
+# Keep test traffic out of the real Logfire project (backend/.env carries the token)
+os.environ["LOGFIRE_TOKEN"] = ""
+# Response models reject undeclared fields under test (see app/schemas/base.py)
+os.environ["STRICT_RESPONSE_MODELS"] = "1"
+
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
@@ -18,7 +23,7 @@ from app.models.player import Player
 from app.utils.jwt import create_access_token
 
 TEST_MONGODB_URL = os.environ.get("TEST_MONGODB_URL", "mongodb://127.0.0.1:27099")
-TEST_DATABASE = "mtg_leaderboard_test"
+TEST_DATABASE = os.environ.get("TEST_DATABASE", "mtg_leaderboard_test")
 
 
 @pytest_asyncio.fixture

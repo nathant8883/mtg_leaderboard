@@ -37,6 +37,11 @@ class Settings(BaseSettings):
     google_native_client_ids: list[str] = []
     apple_client_ids: list[str] = []
 
+    # Native app version gates (see app/middleware/client_version.py) and feature flags
+    min_app_version: str = "0.0.0"
+    latest_app_version: str = "0.0.0"
+    feature_flags: dict[str, bool] = {}
+
     # Frontend URL for redirects after OAuth
     frontend_url: str = "http://localhost:5173"
 

@@ -1,12 +1,14 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import APIRouter, FastAPI
+from fastapi.routing import APIRoute
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
 import logfire
 
 from app.config import settings
 from app.database import init_db, close_db
-from app.routers import players, decks, matches, leaderboard, scryfall, auth, pods, analytics, pod_dynamics, events, seasons
+from app.middleware.client_version import ClientVersionMiddleware
+from app.routers import players, decks, matches, leaderboard, scryfall, auth, pods, analytics, pod_dynamics, events, seasons, meta
 
 if settings.logfire_token:
     logfire.configure(token=settings.logfire_token)
@@ -22,11 +24,17 @@ async def lifespan(app: FastAPI):
     await close_db()
 
 
+def operation_id(route: APIRoute) -> str:
+    """Stable, readable OpenAPI operation IDs (e.g. "matches-create_match") for client codegen"""
+    return f"{route.tags[0]}-{route.name}" if route.tags else route.name
+
+
 app = FastAPI(
     title=settings.api_title,
     version=settings.api_version,
     description=settings.api_description,
     lifespan=lifespan,
+    generate_unique_id_function=operation_id,
 )
 
 if settings.logfire_token:
@@ -38,6 +46,8 @@ app.add_middleware(
     secret_key=settings.jwt_secret_key,  # Use same secret as JWT for simplicity
 )
 
+app.add_middleware(ClientVersionMiddleware)
+
 # Configure CORS
 app.add_middleware(
     CORSMiddleware,
@@ -47,18 +57,30 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# Include routers
-app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
-app.include_router(pods.router, prefix="/api/pods", tags=["pods"])
-app.include_router(players.router, prefix="/api/players", tags=["players"])
-app.include_router(decks.router, prefix="/api/decks", tags=["decks"])
-app.include_router(matches.router, prefix="/api/matches", tags=["matches"])
-app.include_router(leaderboard.router, prefix="/api/leaderboard", tags=["leaderboard"])
-app.include_router(scryfall.router, prefix="/api/scryfall", tags=["scryfall"])
-app.include_router(analytics.router, prefix="/api/analytics", tags=["analytics"])
-app.include_router(pod_dynamics.router, prefix="/api/pod-dynamics", tags=["pod-dynamics"])
-app.include_router(events.router, prefix="/api/events", tags=["events"])
-app.include_router(seasons.router, prefix="/api/seasons", tags=["seasons"])
+# Include routers. /api/v1 is canonical (and what the OpenAPI schema documents);
+# unversioned /api stays as an alias for existing web clients.
+ROUTERS = [
+    (auth.router, "/auth", "auth"),
+    (pods.router, "/pods", "pods"),
+    (players.router, "/players", "players"),
+    (decks.router, "/decks", "decks"),
+    (matches.router, "/matches", "matches"),
+    (leaderboard.router, "/leaderboard", "leaderboard"),
+    (scryfall.router, "/scryfall", "scryfall"),
+    (analytics.router, "/analytics", "analytics"),
+    (pod_dynamics.router, "/pod-dynamics", "pod-dynamics"),
+    (events.router, "/events", "events"),
+    (seasons.router, "/seasons", "seasons"),
+    (meta.router, "", "meta"),
+]
+
+api_v1 = APIRouter()
+api_legacy = APIRouter(include_in_schema=False)
+for router, prefix, tag in ROUTERS:
+    api_v1.include_router(router, prefix=prefix, tags=[tag])
+    api_legacy.include_router(router, prefix=prefix, tags=[tag])
+app.include_router(api_v1, prefix="/api/v1")
+app.include_router(api_legacy, prefix="/api")
 
 
 @app.get("/")

@@ -129,3 +129,26 @@ async def test_event_game_state_requires_pod_seat(client):
     assert saved.rounds[0].pods[0].live_game_state.player_states[str(seated.id)].life == 35
 
     assert (await client.put(url, json=body, headers=auth(creator))).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_v1_and_legacy_prefixes_serve_same_routes(client):
+    alice = await make_player("Alice")
+    assert (await client.get("/api/v1/auth/me", headers=auth(alice))).json()["id"] == str(alice.id)
+    assert (await client.get("/api/auth/me", headers=auth(alice))).json()["id"] == str(alice.id)
+
+
+@pytest.mark.asyncio
+async def test_outdated_native_app_gets_426_but_can_read_app_config(client, monkeypatch):
+    from app.config import settings
+    monkeypatch.setattr(settings, "min_app_version", "1.2.0")
+    alice = await make_player("Alice")
+    old = {**auth(alice), "X-Platform": "ios", "X-App-Version": "1.1.9"}
+    current = {**auth(alice), "X-Platform": "android", "X-App-Version": "1.2.0"}
+
+    assert (await client.get("/api/v1/auth/me", headers=old)).status_code == 426
+    assert (await client.get("/api/v1/auth/me", headers=current)).status_code == 200
+    assert (await client.get("/api/v1/auth/me", headers={**auth(alice), "X-Platform": "web"})).status_code == 200
+    config = await client.get("/api/v1/app-config", headers=old)
+    assert config.status_code == 200
+    assert config.json()["min_supported_version"] == "1.2.0"
