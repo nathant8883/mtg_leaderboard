@@ -13,7 +13,7 @@ import {
   type SeasonAward,
   type SeasonStandings,
 } from '../services/api';
-import { getSeasonBadgeStyle } from '../utils/seasonBadges';
+import { getSeasonBadgeStyle } from '@podpal/core';
 import SeasonRecapModal from '../components/SeasonRecapModal';
 
 const PODIUM_ORDER = [2, 1, 3]; // Visual order: 2nd, 1st, 3rd

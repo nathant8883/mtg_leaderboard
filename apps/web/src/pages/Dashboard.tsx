@@ -11,7 +11,7 @@ import { usePod } from '../contexts/PodContext';
 import { IconTrophy } from '@tabler/icons-react';
 import type { Match, Deck, EloHistoryPoint, TournamentEvent } from '../services/api';
 import { matchApi, deckApi, podDynamicsApi, eventApi } from '../services/api';
-import type { PendingMatch } from '../types/matchTypes';
+import type { PendingMatch } from '@podpal/core';
 import offlineQueue from '../services/offlineQueue';
 
 /**

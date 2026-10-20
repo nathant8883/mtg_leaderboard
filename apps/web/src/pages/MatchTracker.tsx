@@ -14,56 +14,17 @@ import offlineQueue from '../services/offlineQueue';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { useOrientationLock } from '../hooks/useOrientationLock';
-import { toLocalDateString } from '../utils/localDate';
+import {
+  buildMatchRequest,
+  createInitialGameState,
+  getTotalSlots,
+  isRegisteredWithDeck,
+  type ActiveGameState,
+  type MatchState,
+  type PlayerSlot,
+} from '@podpal/core';
 
-export type LayoutType = 'table';
-export type StepType = 'setup' | 'assignment' | 'game' | 'winner';
-
-export interface PlayerSlot {
-  position: number; // 1-6
-  playerId: string | null;
-  playerName: string;
-  deckId: string | null;
-  deckName: string;
-  commanderName: string;
-  commanderImageUrl: string;
-  isGuest: boolean;
-  killMessages?: string[];  // Custom messages displayed when this player eliminates someone
-  borrowedFromPlayerId?: string | null;
-  borrowedFromPlayerName?: string | null;
-}
-
-export interface PlayerGameState {
-  life: number;
-  eliminated: boolean;
-  eliminatedAt: number | null; // timestamp when eliminated (for placement order)
-  revived: boolean; // player has been revived after hitting 0 life
-  forceEliminated: boolean; // player was manually eliminated (cannot be revived)
-  eliminatedBy?: string; // player position who eliminated them (legacy, unused)
-  commanderDamage: Record<string, number>; // damage from each opponent position
-  // Kill/scoop tracking
-  eliminatedByPlayerId?: string; // player_id of who killed this player (null if scooped)
-  eliminationType?: 'kill' | 'scoop'; // Type of elimination
-  eliminationConfirmed: boolean; // Whether elimination has been confirmed with killer selection
-}
-
-export interface ActiveGameState {
-  startTime: Date;
-  elapsedSeconds: number;
-  firstPlayerPosition?: number; // Position of player who went first (for analytics)
-  playerStates: Record<number, PlayerGameState>; // keyed by position
-}
-
-export interface MatchState {
-  playerCount: number;
-  players: PlayerSlot[];
-  layout: LayoutType;
-  startingLife: number;
-  currentStep: StepType;
-  gameState?: ActiveGameState;
-  winnerPosition?: number;
-  isQuickPlay?: boolean; // Quick play mode - skip assignment, no save
-}
+export type { LayoutType, StepType, PlayerSlot, PlayerGameState, ActiveGameState, MatchState } from '@podpal/core';
 
 const STORAGE_KEY = 'mtg_active_match';
 
@@ -195,23 +156,7 @@ function MatchTracker() {
       }));
 
       // Initialize game state and jump directly to game
-      const gameState: ActiveGameState = {
-        startTime: new Date(),
-        elapsedSeconds: 0,
-        playerStates: {},
-      };
-
-      quickPlayers.forEach((player) => {
-        gameState.playerStates[player.position] = {
-          life: startingLife,
-          eliminated: false,
-          eliminatedAt: null,
-          revived: false,
-          forceEliminated: false,
-          commanderDamage: {},
-          eliminationConfirmed: false,
-        };
-      });
+      const gameState = createInitialGameState(quickPlayers.map(p => p.position), startingLife, new Date());
 
       setMatchState({
         ...matchState,
@@ -229,7 +174,7 @@ function MatchTracker() {
       // 2 players -> create 2 slots (1x2 grid)
       // 3 players -> create 4 slots (2x2 grid)
       // 5 players -> create 6 slots (3x2 grid)
-      const totalSlots = playerCount === 2 ? 2 : playerCount === 3 ? 4 : playerCount === 5 ? 6 : playerCount;
+      const totalSlots = getTotalSlots(playerCount);
 
       const emptyPlayers: PlayerSlot[] = Array.from({ length: totalSlots }, (_, i) => ({
         position: i + 1,
@@ -258,23 +203,7 @@ function MatchTracker() {
     const activePlayers = players.filter(p => p.playerId !== null);
 
     // Initialize game state
-    const gameState: ActiveGameState = {
-      startTime: new Date(),
-      elapsedSeconds: 0,
-      playerStates: {},
-    };
-
-    activePlayers.forEach((player) => {
-      gameState.playerStates[player.position] = {
-        life: matchState.startingLife,
-        eliminated: false,
-        eliminatedAt: null,
-        revived: false,
-        forceEliminated: false,
-        commanderDamage: {},
-        eliminationConfirmed: false,
-      };
-    });
+    const gameState = createInitialGameState(activePlayers.map(p => p.position), matchState.startingLife, new Date());
 
     setMatchState({
       ...matchState,
@@ -301,91 +230,18 @@ function MatchTracker() {
 
     try {
       const winner = matchState.players.find(p => p.position === matchState.winnerPosition);
-      if (!winner || !winner.playerId || !winner.deckId) {
+      if (!isRegisteredWithDeck(winner)) {
         toast.error('Winner must be a registered player with a deck (not a guest)');
         return;
       }
 
-      // Filter out guest players and prepare player-deck pairs
-      const playerDeckPairs = matchState.players
-        .filter(p => p.playerId && p.deckId) // Only registered players
-        .map(p => ({
-          player_id: p.playerId!,
-          deck_id: p.deckId!,
-          ...(p.borrowedFromPlayerId ? { borrowed_from_player_id: p.borrowedFromPlayerId } : {}),
-        }));
+      // Guests are filtered out of the request
+      const matchRequest = buildMatchRequest(matchState.players, matchState.gameState, winner);
 
-      if (playerDeckPairs.length < 2) {
+      if (matchRequest.player_deck_pairs.length < 2) {
         toast.error('At least 2 registered players required to save match (guests cannot be saved)');
         return;
       }
-
-      // Use the game start time as match date (format as YYYY-MM-DD)
-      const matchDate = toLocalDateString(matchState.gameState.startTime);
-
-      // Map first player position to index in playerDeckPairs array
-      let firstPlayerPosition: number | undefined;
-      if (matchState.gameState.firstPlayerPosition !== undefined) {
-        // Find the index of the first player in the filtered playerDeckPairs array
-        const firstPlayer = matchState.players.find(p => p.position === matchState.gameState!.firstPlayerPosition);
-        if (firstPlayer && firstPlayer.playerId) {
-          const idx = playerDeckPairs.findIndex(p => p.player_id === firstPlayer.playerId);
-          // findIndex returns -1 when the first player isn't in playerDeckPairs
-          // (e.g. borrowed deck / guest). Leave it undefined rather than sending
-          // -1, which the backend rejects.
-          firstPlayerPosition = idx >= 0 ? idx : undefined;
-        }
-      }
-
-      // Calculate elimination orders from timestamps
-      // Winner = 1, last eliminated = 2, second-last = 3, etc.
-      const eliminationOrders: Record<string, number> = {};
-      const playerStates = matchState.gameState.playerStates;
-
-      // Get eliminated players with timestamps, sorted by timestamp descending (most recent first = better placement)
-      const eliminatedWithTimestamps = matchState.players
-        .filter(p => p.playerId && playerStates[p.position]?.eliminated && playerStates[p.position]?.eliminatedAt)
-        .map(p => ({ playerId: p.playerId!, eliminatedAt: playerStates[p.position].eliminatedAt! }))
-        .sort((a, b) => b.eliminatedAt - a.eliminatedAt);
-
-      // Winner gets placement 1
-      if (winner.playerId) {
-        eliminationOrders[winner.playerId] = 1;
-      }
-
-      // Assign placements to eliminated players: most recently eliminated = 2nd, etc.
-      eliminatedWithTimestamps.forEach((player, idx) => {
-        if (player.playerId !== winner.playerId) {
-          eliminationOrders[player.playerId] = idx + 2; // 2nd, 3rd, 4th...
-        }
-      });
-
-      // Build elimination details (who killed whom / scoops)
-      const eliminationDetails: Record<string, { eliminated_by_player_id?: string; elimination_type: 'kill' | 'scoop' }> = {};
-      for (const player of matchState.players) {
-        if (!player.playerId) continue; // Skip guests
-
-        const state = playerStates[player.position];
-
-        // Only include if elimination was confirmed (killed or scooped)
-        if (state?.eliminationConfirmed && state.eliminationType) {
-          eliminationDetails[player.playerId] = {
-            eliminated_by_player_id: state.eliminatedByPlayerId || undefined,
-            elimination_type: state.eliminationType,
-          };
-        }
-      }
-
-      const matchRequest = {
-        player_deck_pairs: playerDeckPairs,
-        winner_player_id: winner.playerId,
-        winner_deck_id: winner.deckId,
-        match_date: matchDate,
-        duration_seconds: matchState.gameState.elapsedSeconds,
-        first_player_position: firstPlayerPosition,
-        elimination_orders: Object.keys(eliminationOrders).length > 0 ? eliminationOrders : undefined,
-        elimination_details: Object.keys(eliminationDetails).length > 0 ? eliminationDetails : undefined,
-      };
 
       // Add to IndexedDB queue (offline-first approach)
       const queuedMatch = await offlineQueue.addMatch(matchRequest, players, decks);
@@ -445,90 +301,18 @@ function MatchTracker() {
 
     try {
       const winner = matchState.players.find(p => p.position === matchState.winnerPosition);
-      if (!winner || !winner.playerId || !winner.deckId) {
+      if (!isRegisteredWithDeck(winner)) {
         toast.error('Winner must be a registered player with a deck (not a guest)');
         return;
       }
 
-      // Filter out guest players and prepare player-deck pairs
-      const playerDeckPairs = matchState.players
-        .filter(p => p.playerId && p.deckId) // Only registered players
-        .map(p => ({
-          player_id: p.playerId!,
-          deck_id: p.deckId!,
-          ...(p.borrowedFromPlayerId ? { borrowed_from_player_id: p.borrowedFromPlayerId } : {}),
-        }));
+      // Guests are filtered out of the request
+      const matchRequest = buildMatchRequest(matchState.players, matchState.gameState, winner);
 
-      if (playerDeckPairs.length < 2) {
+      if (matchRequest.player_deck_pairs.length < 2) {
         toast.error('At least 2 registered players required to save match (guests cannot be saved)');
         return;
       }
-
-      // Use the game start time as match date (format as YYYY-MM-DD)
-      const matchDate = toLocalDateString(matchState.gameState.startTime);
-
-      // Map first player position to index in playerDeckPairs array
-      let firstPlayerPosition: number | undefined;
-      if (matchState.gameState.firstPlayerPosition !== undefined) {
-        const firstPlayer = matchState.players.find(p => p.position === matchState.gameState!.firstPlayerPosition);
-        if (firstPlayer && firstPlayer.playerId) {
-          const idx = playerDeckPairs.findIndex(p => p.player_id === firstPlayer.playerId);
-          // findIndex returns -1 when the first player isn't in playerDeckPairs
-          // (e.g. borrowed deck / guest). Leave it undefined rather than sending
-          // -1, which the backend rejects.
-          firstPlayerPosition = idx >= 0 ? idx : undefined;
-        }
-      }
-
-      // Calculate elimination orders from timestamps
-      // Winner = 1, last eliminated = 2, second-last = 3, etc.
-      const eliminationOrders: Record<string, number> = {};
-      const playerStates = matchState.gameState.playerStates;
-
-      // Get eliminated players with timestamps, sorted by timestamp descending (most recent first = better placement)
-      const eliminatedWithTimestamps = matchState.players
-        .filter(p => p.playerId && playerStates[p.position]?.eliminated && playerStates[p.position]?.eliminatedAt)
-        .map(p => ({ playerId: p.playerId!, eliminatedAt: playerStates[p.position].eliminatedAt! }))
-        .sort((a, b) => b.eliminatedAt - a.eliminatedAt);
-
-      // Winner gets placement 1
-      if (winner.playerId) {
-        eliminationOrders[winner.playerId] = 1;
-      }
-
-      // Assign placements to eliminated players: most recently eliminated = 2nd, etc.
-      eliminatedWithTimestamps.forEach((player, idx) => {
-        if (player.playerId !== winner.playerId) {
-          eliminationOrders[player.playerId] = idx + 2; // 2nd, 3rd, 4th...
-        }
-      });
-
-      // Build elimination details (who killed whom / scoops)
-      const eliminationDetails: Record<string, { eliminated_by_player_id?: string; elimination_type: 'kill' | 'scoop' }> = {};
-      for (const player of matchState.players) {
-        if (!player.playerId) continue; // Skip guests
-
-        const state = playerStates[player.position];
-
-        // Only include if elimination was confirmed (killed or scooped)
-        if (state?.eliminationConfirmed && state.eliminationType) {
-          eliminationDetails[player.playerId] = {
-            eliminated_by_player_id: state.eliminatedByPlayerId || undefined,
-            elimination_type: state.eliminationType,
-          };
-        }
-      }
-
-      const matchRequest = {
-        player_deck_pairs: playerDeckPairs,
-        winner_player_id: winner.playerId,
-        winner_deck_id: winner.deckId,
-        match_date: matchDate,
-        duration_seconds: matchState.gameState.elapsedSeconds,
-        first_player_position: firstPlayerPosition,
-        elimination_orders: Object.keys(eliminationOrders).length > 0 ? eliminationOrders : undefined,
-        elimination_details: Object.keys(eliminationDetails).length > 0 ? eliminationDetails : undefined,
-      };
 
       // Add to IndexedDB queue (offline-first approach)
       const queuedMatch = await offlineQueue.addMatch(matchRequest, players, decks);

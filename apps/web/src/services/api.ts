@@ -1,6 +1,9 @@
 import axios from 'axios';
 import type { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { authService } from './auth';
+import type { CreateMatchRequest, Match, MatchPlayer, SeasonAwardType, SeasonBadgeRef } from '@podpal/core';
+
+export type { CreateMatchRequest, Match, MatchPlayer, SeasonAwardType, SeasonBadgeRef };
 
 const api = axios.create({
   baseURL: '/api',
@@ -173,34 +176,7 @@ export interface CommanderPrinting {
   image_art_crop?: string;
 }
 
-// Match Types
-export interface MatchPlayer {
-  player_id: string;
-  player_name: string;
-  deck_id: string;
-  deck_name: string;
-  deck_colors: string[];  // Deck color identity (W/U/B/R/G)
-  elimination_order?: number;  // Player placement (1=winner, 2=2nd, 3=3rd, 4=4th). Undefined if only winner is known
-  is_winner: boolean;
-  eliminated_by_player_id?: string;  // player_id of who eliminated this player (null if scooped)
-  elimination_type?: 'kill' | 'scoop';  // Type of elimination
-  borrowed_from_player_id?: string;
-  borrowed_from_player_name?: string;
-}
-
-export interface Match {
-  id?: string;
-  players: MatchPlayer[];
-  winner_player_id: string;
-  winner_deck_id: string;
-  match_date: string;  // ISO date string
-  duration_seconds?: number;  // Game duration in seconds
-  first_player_position?: number;  // Index of player who went first (0-based)
-  event_id?: string;  // Links match to a tournament event
-  event_round?: number;  // Which round of the event (1-based)
-  notes?: string;
-  created_at?: string;
-}
+// Match types (Match, MatchPlayer, CreateMatchRequest) live in @podpal/core
 
 // Event Types
 export interface EventPlayer {
@@ -321,24 +297,6 @@ export interface CreateEventRequest {
   set_codes?: string[];
 }
 
-export interface CreateMatchRequest {
-  player_deck_pairs: Array<{
-    player_id: string;
-    deck_id: string;
-    borrowed_from_player_id?: string;
-  }>;
-  winner_player_id: string;
-  winner_deck_id: string;
-  match_date: string;  // ISO date string (YYYY-MM-DD)
-  duration_seconds?: number;
-  first_player_position?: number;
-  elimination_orders?: Record<string, number>;  // Maps player_id to placement (1=winner, 2=2nd, etc.)
-  elimination_details?: Record<string, {
-    eliminated_by_player_id?: string;
-    elimination_type: 'kill' | 'scoop';
-  }>;
-}
-
 // Season Types
 /** `?season=` value: the current season, all time, or a season number */
 export type SeasonParam = 'current' | 'all' | number;
@@ -359,15 +317,6 @@ export interface SeasonsResponse {
   current: Season | null;
   seasons: Season[];  // newest first
   today: string;
-}
-
-export type SeasonAwardType = 'player_placement' | 'deck_placement' | 'peak_elo';
-
-/** Compact badge reference attached to leaderboard/deck rows */
-export interface SeasonBadgeRef {
-  season: number;
-  award_type: SeasonAwardType;
-  placement: number;
 }
 
 export interface SeasonAward extends SeasonBadgeRef {

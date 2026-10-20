@@ -1,6 +1,21 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useReducer } from 'react';
 import { Crown, Sword, Heart, Skull, X, Clock, Dices, Flag } from 'lucide-react';
-import type { PlayerSlot, LayoutType, ActiveGameState } from '../../pages/MatchTracker';
+import {
+  diceRollReducer,
+  gameReducer,
+  getCommanderDamage,
+  getKillDisplay,
+  getScoopPhrase,
+  getTotalSlots,
+  getWinnerPosition,
+  initialDiceRollState,
+  isLethalCommanderDamage,
+  rollDie,
+  type ActiveGameState,
+  type GameAction,
+  type LayoutType,
+  type PlayerSlot,
+} from '@podpal/core';
 import { getSeatColor } from './smash-select';
 import { usePressAndHold } from './usePressAndHold';
 
@@ -16,20 +31,6 @@ interface ActiveGameProps {
   gameMode?: 'commander' | 'limited';
 }
 
-// Fun phrases for when a player scoops (concedes)
-const SCOOP_PHRASES = [
-  "Couldn't take the heat",
-  "Folded under pressure",
-  "Left the table early",
-  "Threw in the towel",
-  "Waved the white flag",
-  "Called it quits",
-  "Tapped out",
-  "Rage quit? Never.",
-  "Strategic retreat",
-  "Lived to fight another day",
-];
-
 function ActiveGame({ players, layout, gameState, onGameComplete, onExit, onUpdateGameState, isQuickPlay, onReset, gameMode }: ActiveGameProps) {
   const [timer, setTimer] = useState(gameState.elapsedSeconds || 0);
   const [menuState, setMenuState] = useState<'closed' | 'spinning' | 'open' | 'closing'>('closed');
@@ -43,16 +44,9 @@ function ActiveGame({ players, layout, gameState, onGameComplete, onExit, onUpda
   const [firstPlayerPosition, setFirstPlayerPosition] = useState<number | null>(gameState.firstPlayerPosition ?? null);
 
   // Dice roll state for first player selection
-  type DiceRollPhase = 'idle' | 'rolling' | 'stopping' | 'revealing' | 'tiebreaker';
-  interface DieState {
-    currentValue: number;
-    finalValue: number | null;
-    isStopped: boolean;
-    isWinner: boolean;
-    isTied: boolean;
-  }
-  const [diceRollPhase, setDiceRollPhase] = useState<DiceRollPhase>('idle');
-  const [diceStates, setDiceStates] = useState<Record<number, DieState>>({});
+  const [diceRoll, dispatchDice] = useReducer(diceRollReducer, initialDiceRollState);
+  const diceRollPhase = diceRoll.phase;
+  const diceStates = diceRoll.dice;
   const rollIntervalRef = useRef<number | null>(null);
 
   // Press-and-hold input for the +/- buttons (multi-touch safe, un-stickable).
@@ -96,6 +90,26 @@ function ActiveGame({ players, layout, gameState, onGameComplete, onExit, onUpda
     gameStateRef.current = gameState;
   }, [gameState]);
 
+  // Apply a game action to the latest state and report it upward.
+  // No-op transitions (e.g. reviving a force-eliminated player) aren't reported.
+  const dispatchGame = (action: GameAction): ActiveGameState => {
+    const currentState = gameStateRef.current;
+    const updatedState = gameReducer(currentState, action);
+    if (updatedState !== currentState) {
+      onUpdateGameState(updatedState);
+    }
+    return updatedState;
+  };
+
+  // Random d20 faces for the given positions
+  const rollFaces = (positions: number[]): Record<number, number> => {
+    const values: Record<number, number> = {};
+    positions.forEach(pos => {
+      values[pos] = rollDie(Math.random());
+    });
+    return values;
+  };
+
   // Timer logic - just for display, don't update gameState on every tick
   useEffect(() => {
     const interval = setInterval(() => {
@@ -137,15 +151,10 @@ function ActiveGame({ players, layout, gameState, onGameComplete, onExit, onUpda
   const handleSelectFirstPlayer = (position: number) => {
     setFirstPlayerPosition(position);
     setSelectingFirstPlayer(false);
-    setDiceRollPhase('idle');
-    setDiceStates({});
+    dispatchDice({ type: 'reset' });
 
     // Update game state with first player position
-    const updatedState = {
-      ...gameState,
-      firstPlayerPosition: position,
-    };
-    onUpdateGameState(updatedState);
+    dispatchGame({ type: 'setFirstPlayer', position });
   };
 
   // Dice roll functions for first player selection
@@ -153,18 +162,7 @@ function ActiveGame({ players, layout, gameState, onGameComplete, onExit, onUpda
     const positions = positionsToRoll || players.map(p => p.position);
 
     rollIntervalRef.current = window.setInterval(() => {
-      setDiceStates(prev => {
-        const updated = { ...prev };
-        positions.forEach(pos => {
-          if (updated[pos] && !updated[pos].isStopped) {
-            updated[pos] = {
-              ...updated[pos],
-              currentValue: Math.floor(Math.random() * 20) + 1,
-            };
-          }
-        });
-        return updated;
-      });
+      dispatchDice({ type: 'tick', values: rollFaces(positions) });
     }, 50);
   };
 
@@ -172,19 +170,7 @@ function ActiveGame({ players, layout, gameState, onGameComplete, onExit, onUpda
     if (diceRollPhase !== 'idle') return;
 
     // Initialize dice states for all players
-    const initialDiceStates: Record<number, DieState> = {};
-    players.forEach(player => {
-      initialDiceStates[player.position] = {
-        currentValue: Math.floor(Math.random() * 20) + 1,
-        finalValue: null,
-        isStopped: false,
-        isWinner: false,
-        isTied: false,
-      };
-    });
-
-    setDiceStates(initialDiceStates);
-    setDiceRollPhase('rolling');
+    dispatchDice({ type: 'start', values: rollFaces(players.map(p => p.position)) });
 
     startRolling();
 
@@ -200,7 +186,7 @@ function ActiveGame({ players, layout, gameState, onGameComplete, onExit, onUpda
       rollIntervalRef.current = null;
     }
 
-    setDiceRollPhase('stopping');
+    dispatchDice({ type: 'beginStopping' });
 
     const positions = positionsToStop || players.map(p => p.position);
     // Shuffle for random stop order
@@ -208,102 +194,21 @@ function ActiveGame({ players, layout, gameState, onGameComplete, onExit, onUpda
 
     shuffledPositions.forEach((position, index) => {
       setTimeout(() => {
-        const finalValue = Math.floor(Math.random() * 20) + 1;
-
-        setDiceStates(prev => ({
-          ...prev,
-          [position]: {
-            ...prev[position],
-            currentValue: finalValue,
-            finalValue: finalValue,
-            isStopped: true,
-          },
-        }));
+        dispatchDice({ type: 'stopDie', position, value: rollDie(Math.random()) });
 
         // After last die stops, determine winner
         if (index === shuffledPositions.length - 1) {
           setTimeout(() => {
-            determineWinner(positions);
+            dispatchDice({ type: 'reveal', positions });
           }, 300);
         }
       }, index * 200);
     });
   };
 
-  const determineWinner = (positionsToCheck?: number[]) => {
-    setDiceRollPhase('revealing');
-
-    setDiceStates(prev => {
-      const positions = positionsToCheck || Object.keys(prev).map(Number);
-      const values = positions.map(pos => ({
-        position: pos,
-        value: prev[pos]?.finalValue || 0,
-      }));
-
-      const maxValue = Math.max(...values.map(v => v.value));
-      const winners = values.filter(v => v.value === maxValue);
-
-      const updated = { ...prev };
-
-      if (winners.length === 1) {
-        // Single winner
-        updated[winners[0].position] = {
-          ...updated[winners[0].position],
-          isWinner: true,
-        };
-
-        // Celebrate then select
-        setTimeout(() => {
-          handleSelectFirstPlayer(winners[0].position);
-        }, 1500);
-      } else {
-        // Tie - mark tied dice
-        winners.forEach(w => {
-          updated[w.position] = {
-            ...updated[w.position],
-            isTied: true,
-          };
-        });
-
-        // Auto re-roll after brief pause
-        setTimeout(() => {
-          handleTiebreakerRoll(winners.map(w => w.position));
-        }, 1000);
-      }
-
-      return updated;
-    });
-  };
-
   const handleTiebreakerRoll = (tiedPositions: number[]) => {
-    setDiceRollPhase('tiebreaker');
-
     // Reset only tied dice
-    setDiceStates(prev => {
-      const updated = { ...prev };
-      tiedPositions.forEach(pos => {
-        updated[pos] = {
-          currentValue: Math.floor(Math.random() * 20) + 1,
-          finalValue: null,
-          isStopped: false,
-          isWinner: false,
-          isTied: false,
-        };
-      });
-      // Mark non-tied dice as not in play (keep their final values visible)
-      Object.keys(updated).forEach(posKey => {
-        const pos = Number(posKey);
-        if (!tiedPositions.includes(pos)) {
-          updated[pos] = {
-            ...updated[pos],
-            isTied: false,
-          };
-        }
-      });
-      return updated;
-    });
-
-    setDiceRollPhase('rolling');
+    dispatchDice({ type: 'startTiebreaker', positions: tiedPositions, values: rollFaces(tiedPositions) });
     startRolling(tiedPositions);
 
     // Shorter roll time for tiebreaker
@@ -311,6 +216,23 @@ function ActiveGame({ players, layout, gameState, onGameComplete, onExit, onUpda
       stopDiceSequentially(tiedPositions);
     }, 1200);
   };
+
+  // Once the dice are revealed: celebrate then select the winner, or re-roll the ties
+  useEffect(() => {
+    const outcome = diceRoll.outcome;
+    if (!outcome) return;
+    if (outcome.type === 'winner') {
+      setTimeout(() => {
+        handleSelectFirstPlayer(outcome.position);
+      }, 1500);
+    } else {
+      setTimeout(() => {
+        handleTiebreakerRoll(outcome.positions);
+      }, 1000);
+    }
+    // Fires once per reveal; the handlers only read refs and stable props
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [diceRoll.outcome]);
 
   // Cleanup dice roll interval on unmount
   useEffect(() => {
@@ -326,15 +248,10 @@ function ActiveGame({ players, layout, gameState, onGameComplete, onExit, onUpda
     // Reset first player state and enter selection mode
     setFirstPlayerPosition(null);
     setSelectingFirstPlayer(true);
-    setDiceRollPhase('idle');
-    setDiceStates({});
+    dispatchDice({ type: 'reset' });
 
     // Clear from game state
-    const updatedState = {
-      ...gameState,
-      firstPlayerPosition: undefined,
-    };
-    onUpdateGameState(updatedState);
+    dispatchGame({ type: 'clearFirstPlayer' });
 
     // Start rolling immediately
     setTimeout(() => {
@@ -345,53 +262,21 @@ function ActiveGame({ players, layout, gameState, onGameComplete, onExit, onUpda
   // Helper function to check if match should complete
   // Match ends when only 1 player remains AND all eliminations have been confirmed (killer selected)
   const checkMatchCompletion = (state: ActiveGameState) => {
-    const remainingPlayers = Object.values(state.playerStates).filter((p) => !p.eliminated);
-    const eliminatedPlayers = Object.values(state.playerStates).filter((p) => p.eliminated);
-    const allEliminationsConfirmed = eliminatedPlayers.every((p) => p.eliminationConfirmed);
+    const winnerPosition = getWinnerPosition(state);
+    if (winnerPosition !== null) {
+      const winner = players.find(p => p.position === winnerPosition);
 
-    if (remainingPlayers.length === 1 && allEliminationsConfirmed) {
-      const winnerPosition = Object.keys(state.playerStates).find(
-        (pos) => !state.playerStates[parseInt(pos)].eliminated
-      );
-      if (winnerPosition) {
-        const winner = players.find(p => p.position === parseInt(winnerPosition));
-
-        if (isQuickPlay && winner) {
-          setQuickPlayWinner(winner);
-        } else {
-          const finalState = { ...state, elapsedSeconds: timer };
-          onGameComplete(parseInt(winnerPosition), finalState);
-        }
+      if (isQuickPlay && winner) {
+        setQuickPlayWinner(winner);
+      } else {
+        const finalState = gameReducer(state, { type: 'setElapsedSeconds', seconds: timer });
+        onGameComplete(winnerPosition, finalState);
       }
     }
   };
 
   const handleLifeChange = (position: number, delta: number) => {
-    // Read from ref to get the latest state
-    const currentState = gameStateRef.current;
-    const currentLife = currentState.playerStates[position].life;
-    const playerState = currentState.playerStates[position];
-
-    // Allow negative life if player is revived, otherwise minimum is 0
-    const newLife = playerState.revived ? currentLife + delta : Math.max(0, currentLife + delta);
-
-    // Only auto-eliminate if not revived and life reaches 0
-    const shouldEliminate = !playerState.revived && newLife <= 0;
-
-    const updatedState = {
-      ...currentState,
-      playerStates: {
-        ...currentState.playerStates,
-        [position]: {
-          ...currentState.playerStates[position],
-          life: newLife,
-          eliminated: shouldEliminate,
-          eliminatedAt: shouldEliminate ? Date.now() : currentState.playerStates[position].eliminatedAt,
-        },
-      },
-    };
-
-    onUpdateGameState(updatedState);
+    const updatedState = dispatchGame({ type: 'lifeChange', position, delta, now: Date.now() });
 
     // Update delta tracking for visual feedback
     setLifeChangeDeltaMap((prev) => ({
@@ -448,44 +333,15 @@ function ActiveGame({ players, layout, gameState, onGameComplete, onExit, onUpda
     setTimeout(() => setIsShaking(false), 300); // Match animation duration
 
     // Read from ref to get the latest state
-    const currentState = gameStateRef.current;
-    const currentDamage = currentState.playerStates[trackingPlayerPosition].commanderDamage?.[fromOpponentPosition] || 0;
-    const newDamage = Math.max(0, currentDamage + delta);
-
-    // Commander damage also affects life total (commander damage is still damage!)
-    // Only adjust life based on the actual damage change (handles edge case where damage is at 0)
-    const actualDamageDelta = newDamage - currentDamage;
-    const currentLife = currentState.playerStates[trackingPlayerPosition].life;
-    const playerState = currentState.playerStates[trackingPlayerPosition];
-
-    // Allow negative life if player is revived, otherwise minimum is 0
-    const newLife = playerState.revived
-      ? currentLife - actualDamageDelta
-      : Math.max(0, currentLife - actualDamageDelta);
-
-    // Check if this player should be eliminated:
-    // - Commander damage >= 21 always eliminates (even if revived)
-    // - Life <= 0 only eliminates if not revived
-    const shouldEliminate = newDamage >= 21 || (!playerState.revived && newLife <= 0);
-
-    const updatedState = {
-      ...currentState,
-      playerStates: {
-        ...currentState.playerStates,
-        [trackingPlayerPosition]: {
-          ...currentState.playerStates[trackingPlayerPosition],
-          life: newLife,
-          commanderDamage: {
-            ...(currentState.playerStates[trackingPlayerPosition].commanderDamage || {}),
-            [fromOpponentPosition]: newDamage,
-          },
-          eliminated: shouldEliminate,
-          eliminatedAt: shouldEliminate ? Date.now() : currentState.playerStates[trackingPlayerPosition].eliminatedAt,
-        },
-      },
-    };
-
-    onUpdateGameState(updatedState);
+    const currentDamage = getCommanderDamage(gameStateRef.current, trackingPlayerPosition, fromOpponentPosition);
+    const updatedState = dispatchGame({
+      type: 'commanderDamageChange',
+      position: trackingPlayerPosition,
+      fromPosition: fromOpponentPosition,
+      delta,
+      now: Date.now(),
+    });
+    const newDamage = getCommanderDamage(updatedState, trackingPlayerPosition, fromOpponentPosition);
 
     // Update delta tracking for visual feedback (track delta from opponent's perspective)
     // Only accumulate the delta if the damage actually changed
@@ -523,50 +379,14 @@ function ActiveGame({ players, layout, gameState, onGameComplete, onExit, onUpda
   };
 
   // Revive a player
+  // (no-op if force eliminated)
   const handleRevive = (position: number) => {
-    const currentState = gameStateRef.current;
-    const playerState = currentState.playerStates[position];
-
-    // Can't revive if force eliminated
-    if (playerState.forceEliminated) return;
-
-    const updatedState = {
-      ...currentState,
-      playerStates: {
-        ...currentState.playerStates,
-        [position]: {
-          ...currentState.playerStates[position],
-          eliminated: false,
-          eliminatedAt: null, // Clear timestamp on revive
-          revived: true,
-          // Keep current life value (0 or whatever it was)
-          // Clear elimination tracking
-          eliminatedByPlayerId: undefined,
-          eliminationType: undefined,
-          eliminationConfirmed: false,
-        },
-      },
-    };
-
-    onUpdateGameState(updatedState);
+    dispatchGame({ type: 'revive', position });
   };
 
   // Handle selecting who killed an eliminated player
   const handleSelectKiller = (eliminatedPosition: number, killerPlayerId: string) => {
-    const currentState = gameStateRef.current;
-    const updatedState = {
-      ...currentState,
-      playerStates: {
-        ...currentState.playerStates,
-        [eliminatedPosition]: {
-          ...currentState.playerStates[eliminatedPosition],
-          eliminatedByPlayerId: killerPlayerId,
-          eliminationType: 'kill' as const,
-          eliminationConfirmed: true,
-        },
-      },
-    };
-    onUpdateGameState(updatedState);
+    const updatedState = dispatchGame({ type: 'selectKiller', position: eliminatedPosition, killerPlayerId });
 
     // Check if match should complete (this may be the final elimination being confirmed)
     checkMatchCompletion(updatedState);
@@ -574,63 +394,17 @@ function ActiveGame({ players, layout, gameState, onGameComplete, onExit, onUpda
 
   // Handle when a player scoops (concedes)
   const handleSelectScoop = (position: number) => {
-    const currentState = gameStateRef.current;
-    const updatedState = {
-      ...currentState,
-      playerStates: {
-        ...currentState.playerStates,
-        [position]: {
-          ...currentState.playerStates[position],
-          eliminatedByPlayerId: undefined,
-          eliminationType: 'scoop' as const,
-          eliminationConfirmed: true,
-        },
-      },
-    };
-    onUpdateGameState(updatedState);
+    const updatedState = dispatchGame({ type: 'selectScoop', position });
 
     // Check if match should complete (this may be the final elimination being confirmed)
     checkMatchCompletion(updatedState);
-  };
-
-  // Helper to get a kill message from the killer (or fall back to "by {name}")
-  const getKillDisplay = (killerId: string | undefined, victimPosition?: number): string => {
-    if (!killerId) return '';
-    const killer = players.find(p => p.playerId === killerId);
-    if (!killer) return '';
-
-    // If killer has custom kill messages, return one based on victim position for variety
-    if (killer.killMessages && killer.killMessages.length > 0) {
-      // Use a combination of killer ID and victim position for variety across different kills
-      const seed = killerId.split('').reduce((acc, char) => acc + char.charCodeAt(0), 0) + (victimPosition || 0);
-      const index = seed % killer.killMessages.length;
-      return killer.killMessages[index];
-    }
-
-    // Fall back to showing killer name
-    return `by ${killer.playerName}`;
   };
 
   // Force eliminate a player (with confirmation)
   const [confirmEliminatePosition, setConfirmEliminatePosition] = useState<number | null>(null);
 
   const handleForceEliminate = (position: number) => {
-    const currentState = gameStateRef.current;
-
-    const updatedState = {
-      ...currentState,
-      playerStates: {
-        ...currentState.playerStates,
-        [position]: {
-          ...currentState.playerStates[position],
-          eliminated: true,
-          eliminatedAt: Date.now(),
-          forceEliminated: true,
-        },
-      },
-    };
-
-    onUpdateGameState(updatedState);
+    const updatedState = dispatchGame({ type: 'forceEliminate', position, now: Date.now() });
     setConfirmEliminatePosition(null); // Close confirmation modal
 
     // Check if match should complete (only 1 remaining AND all eliminations confirmed)
@@ -765,7 +539,7 @@ function ActiveGame({ players, layout, gameState, onGameComplete, onExit, onUpda
 
   // Determine total grid slots based on player count (to match PlayerAssignment layout)
   // 2 players use 2 slots (1x2), 3 players use 4 slots (2x2), 5 players use 6 slots (3x2), others use exact count
-  const totalSlots = playerCount === 2 ? 2 : playerCount === 3 ? 4 : playerCount === 5 ? 6 : playerCount;
+  const totalSlots = getTotalSlots(playerCount);
   const allSlots = Array.from({ length: totalSlots }, (_, i) => i + 1);
 
   return (
@@ -861,9 +635,9 @@ function ActiveGame({ players, layout, gameState, onGameComplete, onExit, onUpda
           const playerState = gameState.playerStates[player.position];
           const isTrackingPlayer = commanderDamageMode && player.position === trackingPlayerPosition;
           const commanderDamage = commanderDamageMode && trackingPlayerPosition !== null
-            ? gameState.playerStates[trackingPlayerPosition].commanderDamage?.[player.position] || 0
+            ? getCommanderDamage(gameState, trackingPlayerPosition, player.position)
             : 0;
-          const isLethalDamage = commanderDamage >= 21;
+          const isLethalDamage = isLethalCommanderDamage(commanderDamage);
 
           return (
             <div
@@ -939,14 +713,14 @@ function ActiveGame({ players, layout, gameState, onGameComplete, onExit, onUpda
                       </div>
                       <div className="scoop-title">SCOOPED</div>
                       <div className="scoop-phrase">
-                        {SCOOP_PHRASES[player.position % SCOOP_PHRASES.length]}
+                        {getScoopPhrase(player.position)}
                       </div>
                     </div>
                   ) : (
                     // Phase 2A: Killed confirmation (no revive button - selection is final)
                     <div className="elimination-confirmed-card">
                       <div className="elimination-title">ELIMINATED</div>
-                      <div className="elimination-info">{getKillDisplay(playerState.eliminatedByPlayerId, player.position)}</div>
+                      <div className="elimination-info">{getKillDisplay(players, playerState.eliminatedByPlayerId, player.position)}</div>
                     </div>
                   )}
                 </div>
@@ -1151,7 +925,7 @@ function ActiveGame({ players, layout, gameState, onGameComplete, onExit, onUpda
                         setQuickPlayWinner(player);
                       } else {
                         // Normal mode: save match and go to winner screen
-                        const finalState = { ...gameState, elapsedSeconds: timer };
+                        const finalState = gameReducer(gameState, { type: 'setElapsedSeconds', seconds: timer });
                         onGameComplete(player.position, finalState);
                       }
                     }}

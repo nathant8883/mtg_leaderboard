@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import type { Player, Deck, CreateMatchRequest } from '../services/api';
-import { toLocalDateString } from '../utils/localDate';
+import { toLocalDateString } from '@podpal/core';
 
 interface MatchFormProps {
   onSubmit: (match: CreateMatchRequest) => Promise<void>;
