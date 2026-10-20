@@ -275,3 +275,55 @@ async def test_delete_pod_clears_current_pod(client):
     assert (await client.delete(f"/api/pods/{pod.id}", headers=auth(admin))).status_code == 204
     reloaded = await Player.get(admin.id)
     assert reloaded.current_pod_id is None and reloaded.pod_ids == []
+
+
+@pytest.mark.asyncio
+async def test_draft_deck_registration_is_own_deck_or_organizer(client):
+    creator, alice, bob = await make_player("Org"), await make_player("Alice"), await make_player("Bob")
+    from app.models.event import EventPlayer
+    event = Event(
+        name="Draft", event_type="draft", game_mode="limited", pod_id="pod", creator_id=str(creator.id),
+        player_count=4, round_count=1, status="setup",
+        players=[EventPlayer(player_id=str(p.id), player_name=p.name) for p in (alice, bob)],
+    )
+    await event.insert()
+    url = f"/api/events/{event.id}/draft-decks"
+    body = {"player_id": str(alice.id), "name": "Elves", "colors": ["G"]}
+
+    assert (await client.post(url, json=body, headers=auth(bob))).status_code == 403
+    assert (await client.post(url, json=body, headers=auth(alice))).status_code == 200
+    assert (await client.post(url, json=body, headers=auth(creator))).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_game_state_rejected_after_completion(client):
+    creator, seated = await make_player("Alice"), await make_player("Bob")
+    event = await make_active_event(creator, [seated])
+    event.rounds[0].pods[0].match_status = "completed"
+    await event.save()
+    url = f"/api/events/{event.id}/rounds/1/pods/0/game-state"
+    resp = await client.put(url, json={"player_states": {str(seated.id): {"life": 1}}}, headers=auth(seated))
+    assert resp.status_code == 409
+
+
+@pytest.mark.asyncio
+async def test_busy_players_hides_other_pods_event_names(client):
+    viewer, busy = await make_player("Alice"), await make_player("Bob")
+    from app.models.event import EventPlayer
+    await Event(
+        name="Secret Cup", pod_id="other-pod", creator_id=str(busy.id), player_count=4, round_count=1,
+        status="active", players=[EventPlayer(player_id=str(busy.id), player_name="Bob")],
+    ).insert()
+    data = (await client.get("/api/events/busy-players", headers=auth(viewer))).json()
+    assert data["busy_player_ids"] == [str(busy.id)]
+    assert "Secret Cup" not in data["busy_player_events"].values()
+
+
+@pytest.mark.asyncio
+async def test_event_creator_can_start_a_table(client):
+    creator, seated = await make_player("Alice"), await make_player("Bob")
+    event = await make_active_event(creator, [seated])
+    event.rounds[0].pods[0].match_status = "pending"
+    await event.save()
+    resp = await client.post(f"/api/events/{event.id}/rounds/1/pods/0/start-match", headers=auth(creator))
+    assert resp.status_code == 200

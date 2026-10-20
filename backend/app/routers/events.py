@@ -303,9 +303,11 @@ async def get_busy_players(current_player: Player = Depends(get_current_player))
     for ev in active_events:
         if ev.creator_id == player_id_str and organizer_event is None:
             organizer_event = {"event_id": str(ev.id), "event_name": ev.name, "status": ev.status}
+        # Players stay busy across pods, but only the caller's pods reveal event names
+        visible = ev.pod_id in current_player.pod_ids or current_player.is_superuser
         for ep in ev.players:
             if ep.player_id not in busy_map:
-                busy_map[ep.player_id] = ev.name
+                busy_map[ep.player_id] = ev.name if visible else "Another pod's event"
 
     return {
         "busy_player_ids": list(busy_map.keys()),
@@ -613,11 +615,25 @@ async def register_draft_deck(
             detail="Draft decks can only be registered for draft events",
         )
 
+    if event.status not in ("setup", "active"):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"Event is {event.status}")
+
     player_in_event = any(ep.player_id == request.player_id for ep in event.players)
     if not player_in_event:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Player is not in this event",
+        )
+
+    player_id_str = str(current_player.id)
+    if (
+        request.player_id != player_id_str
+        and event.creator_id != player_id_str
+        and not current_player.is_superuser
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="You can only register your own draft deck",
         )
 
     colors = request.colors
@@ -685,13 +701,7 @@ async def start_pod_match(
     if target_pod is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pod not found in this round")
 
-    # Validate current player is in this pod
-    player_id_str = str(current_player.id)
-    if player_id_str not in target_pod.player_ids and not current_player.is_superuser:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="You must be in this pod to start the match",
-        )
+    require_pod_participant(event, target_pod, current_player, "start the match")
 
     if target_pod.match_status != "pending":
         raise HTTPException(
@@ -794,6 +804,10 @@ async def set_pod_deck(
     # Also guards the Mongo field path below: only seated player IDs are used as keys
     if request.player_id not in target_pod.player_ids:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Player is not in this pod")
+    if round_num != event.current_round:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Not the current round")
+    if not PydanticObjectId.is_valid(request.deck_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Deck not found")
 
     deck = await Deck.get(PydanticObjectId(request.deck_id))
     if not deck:
@@ -1146,6 +1160,10 @@ async def update_game_state(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You must be in this pod to update its game state",
         )
+
+    if target_pod.match_status == "completed":
+        # A late debounced push must not resurrect live state on a finished table
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Pod match is already completed")
 
     unknown = set(request.player_states) - set(target_pod.player_ids)
     if unknown:

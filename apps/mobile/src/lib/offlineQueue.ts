@@ -84,13 +84,24 @@ export async function refreshQueueStatus(): Promise<void> {
 }
 
 let syncInFlight: Promise<void> | null = null;
+let syncLock: Promise<unknown> = Promise.resolve();
+
+/**
+ * Run uploads one at a time. A full sync and a single-match sync running
+ * together could both POST the same queued match and create a duplicate.
+ */
+function exclusive<T>(fn: () => Promise<T>): Promise<T> {
+  const run = syncLock.then(fn, fn);
+  syncLock = run.catch(() => undefined);
+  return run;
+}
 
 /** Sync every queued match, one run at a time */
 export function syncQueue(): Promise<void> {
   syncInFlight ??= (async () => {
     publish({ syncing: true });
     try {
-      await offlineQueue.syncAll();
+      await exclusive(() => offlineQueue.syncAll());
     } finally {
       syncInFlight = null;
       publish({ syncing: false });
@@ -129,7 +140,11 @@ export async function saveMatch(
   if (!queued) return 'duplicate';
   await refreshQueueStatus();
   if (!(await isOnlineNow())) return 'queued';
-  const synced = await offlineQueue.syncMatch(queued.id);
+  const synced = await exclusive(async () => {
+    // A sync that held the lock may already have uploaded it
+    const stillQueued = (await offlineQueue.getAllMatches()).some((m) => m.id === queued.id);
+    return stillQueued ? offlineQueue.syncMatch(queued.id) : true;
+  });
   await refreshQueueStatus();
   return synced ? 'synced' : 'queued';
 }
