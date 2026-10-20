@@ -10,6 +10,7 @@ from app.models.player import Player, Deck
 from app.models.pod import Pod
 from app.models.analytics import PlayerEloRating
 from app.middleware.auth import get_optional_player
+from app.schemas.leaderboard import DashboardStatsResponse, DeckLeaderboardEntry, PlayerLeaderboardEntry
 from app.utils.color_identity import get_color_identity_name
 from app.services.elo_service import get_rising_star
 from app.services.pod_data import (
@@ -112,7 +113,7 @@ async def build_deck_leaderboard(data: PodStatsData) -> list[Dict[str, Any]]:
     return leaderboard
 
 
-@router.get("/players")
+@router.get("/players", response_model=list[PlayerLeaderboardEntry])
 async def get_player_leaderboard(
     current_player: Optional[Player] = Depends(get_optional_player),
     scope: SeasonScope = Depends(season_scope_dep),
@@ -122,7 +123,7 @@ async def get_player_leaderboard(
     return await build_player_leaderboard(data)
 
 
-@router.get("/decks")
+@router.get("/decks", response_model=list[DeckLeaderboardEntry])
 async def get_deck_leaderboard(
     current_player: Optional[Player] = Depends(get_optional_player),
     scope: SeasonScope = Depends(season_scope_dep),
@@ -139,7 +140,7 @@ async def _player_card(player_id: str) -> Optional[Player]:
         return None
 
 
-@router.get("/stats")
+@router.get("/stats", response_model=DashboardStatsResponse)
 async def get_dashboard_stats(
     current_player: Optional[Player] = Depends(get_optional_player),
     scope: SeasonScope = Depends(season_scope_dep),
