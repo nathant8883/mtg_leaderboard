@@ -62,6 +62,43 @@ async function existsUnless404(call: Promise<ClientResult<unknown>>): Promise<bo
   }
 }
 
+/**
+ * Event draft matches use "draft-<playerId>" deck ids, which the API accepts
+ * on match create but which have no deck document, so never look them up.
+ */
+export function isDraftDeckId(id: string): boolean {
+  return id.startsWith('draft-');
+}
+
+/** A match the queue just created on the server, with its server id */
+export interface CreatedMatch {
+  match: CreateMatchRequest;
+  id: string;
+}
+
+type CreatedListener = (created: CreatedMatch) => void;
+
+const createdListeners = new Set<CreatedListener>();
+/** Recent creations, replayed to late subscribers (a sync can finish before they load) */
+const recentCreated: CreatedMatch[] = [];
+const RECENT_CREATED_LIMIT = 20;
+
+/**
+ * Be told whenever a queued match reaches the server, whichever code path
+ * synced it. Recent creations from before subscribing are replayed first.
+ */
+export function onMatchCreated(listener: CreatedListener): () => void {
+  recentCreated.forEach(listener);
+  createdListeners.add(listener);
+  return () => createdListeners.delete(listener);
+}
+
+function emitCreated(created: CreatedMatch) {
+  recentCreated.push(created);
+  if (recentCreated.length > RECENT_CREATED_LIMIT) recentCreated.shift();
+  createdListeners.forEach((listener) => listener(created));
+}
+
 export interface QueueApi {
   createMatch(body: CreateMatchRequest): Promise<ClientResult<{ id?: string | null }>>;
   getPlayer(id: string): Promise<ClientResult<unknown>>;
@@ -72,9 +109,11 @@ export function createQueueHttp(api: QueueApi): QueueHttp {
   return {
     async createMatch(match) {
       const created = await unwrap(api.createMatch(match));
-      return { id: created?.id ?? undefined };
+      const id = created?.id ?? undefined;
+      if (id) emitCreated({ match, id });
+      return { id };
     },
     playerExists: (id) => existsUnless404(api.getPlayer(id)),
-    deckExists: (id) => existsUnless404(api.getDeck(id)),
+    deckExists: (id) => (isDraftDeckId(id) ? Promise.resolve(true) : existsUnless404(api.getDeck(id))),
   };
 }

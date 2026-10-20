@@ -78,10 +78,13 @@ export function ActiveGame({
   onGameComplete,
   onExit,
   onPlayAgain,
+  commanderDamage = true,
 }: {
   players: PlayerSlot[];
   gameState: ActiveGameState;
   isQuickPlay: boolean;
+  /** Limited (event drafts) has no commander damage, so the swipe into it is off */
+  commanderDamage?: boolean;
   onUpdateGameState: (state: ActiveGameState) => void;
   onGameComplete: (winnerPosition: number, finalState: ActiveGameState) => void;
   /** Confirmed exit: discard the game */
@@ -180,7 +183,7 @@ export function ActiveGame({
   };
 
   const enterCommander = (position: number) => {
-    if (stateRef.current.playerStates[position].eliminated) return;
+    if (!commanderDamage || stateRef.current.playerStates[position].eliminated) return;
     selectionHaptic();
     lifeDeltas.clear();
     damageDeltas.clear();

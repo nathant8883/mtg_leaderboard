@@ -28,7 +28,8 @@ import { saveMatch as queueMatch } from '@/lib/offlineQueue';
 
 export type TrackerMode = 'new' | 'quick' | 'resume';
 
-function useLandscape() {
+/** Landscape while mounted, portrait again on the way out (event matches use it too) */
+export function useLandscape() {
   useEffect(() => {
     ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
     return () => {

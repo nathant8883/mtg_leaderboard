@@ -50,7 +50,8 @@ export function PlayerPicker({
   onRetry: () => void;
   assigned: PlayerSlot[];
   onSelect: (player: Player) => void;
-  onGuest: () => void;
+  /** Omitted when guests can't play (event matches) */
+  onGuest?: () => void;
   onBack: () => void;
 }) {
   const seatOf = useMemo(() => {
@@ -60,7 +61,7 @@ export function PlayerPicker({
   }, [assigned]);
 
   return (
-    <PickerScreen seat={seat} rotated={rotated} title={`Player ${seat}`} onBack={onBack} action={{ label: '+ Guest', onPress: onGuest }}>
+    <PickerScreen seat={seat} rotated={rotated} title={`Player ${seat}`} onBack={onBack} action={onGuest ? { label: '+ Guest', onPress: onGuest } : undefined}>
       {loading ? (
         <PickerLoading />
       ) : failed && players.length === 0 ? (

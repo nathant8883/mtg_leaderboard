@@ -2,16 +2,18 @@
  * Table layout for the shared phone: seats in a grid, the top row rotated 180°
  * so it reads upright for the players across the table.
  *
- * 3 players: 2x2 with one empty slot. 4: 2x2. 5 and 6: 3x2.
+ * 2 players (event 1v1 draft matches): one seat per row. 3 players: 2x2 with
+ * one empty slot. 4: 2x2. 5 and 6: 3x2.
  */
 import { getTotalSlots } from '@podpal/core';
 
-/** Seats per row: 2 for 3-4 players, 3 for 5-6 */
+/** Seats per row: 1 for 2 players, 2 for 3-4, 3 for 5-6 */
 export function seatsPerRow(playerCount: number): number {
+  if (playerCount === 2) return 1;
   return playerCount <= 4 ? 2 : 3;
 }
 
-/** Positions 1-2 are the top row for 3-4 players, positions 1-3 for 5-6 */
+/** Position 1 is the top row for 2 players, positions 1-2 for 3-4, positions 1-3 for 5-6 */
 export function isTopRow(position: number, playerCount: number): boolean {
   return position <= seatsPerRow(playerCount);
 }

@@ -2,8 +2,8 @@
 import type { ActiveGameState, PlayerSlot } from '@podpal/core';
 import { colors, fontSizes, radii, spacing } from '@podpal/tokens';
 import { Image } from 'expo-image';
-import { Clock, RotateCcw, Save, Trophy, UsersRound, X } from 'lucide-react-native';
-import { StyleSheet, Text, View } from 'react-native';
+import { Check, Clock, RotateCcw, Save, Trophy, UsersRound, X } from 'lucide-react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -19,6 +19,8 @@ export function WinnerStep({
   onSave,
   onPlayAgain,
   onDiscard,
+  saveLabel = 'Save Match',
+  altWin,
 }: {
   players: PlayerSlot[];
   gameState?: ActiveGameState;
@@ -26,8 +28,12 @@ export function WinnerStep({
   saving: boolean;
   error: string | null;
   onSave: () => void;
-  onPlayAgain: () => void;
+  /** Omitted for event matches, which end at save */
+  onPlayAgain?: () => void;
   onDiscard: () => void;
+  saveLabel?: string;
+  /** Event tournaments score an alternate-win-condition bonus */
+  altWin?: { value: boolean; onChange: (value: boolean) => void };
 }) {
   const winner = winnerPosition
     ? players.find((p) => p.position === winnerPosition)
@@ -62,17 +68,33 @@ export function WinnerStep({
           <Text style={[styles.statValue, styles.statPlayers]}>{players.length}</Text>
         </View>
 
-        <PillButton
-          label="Play Again"
-          tone="gold"
-          icon={<RotateCcw color={colors.background} size={18} />}
-          onPress={onPlayAgain}
-          disabled={saving}
-        />
+        {onPlayAgain && (
+          <PillButton
+            label="Play Again"
+            tone="gold"
+            icon={<RotateCcw color={colors.background} size={18} />}
+            onPress={onPlayAgain}
+            disabled={saving}
+          />
+        )}
+        {altWin && (
+          <Pressable
+            onPress={() => altWin.onChange(!altWin.value)}
+            disabled={saving}
+            accessibilityRole="switch"
+            accessibilityState={{ checked: altWin.value }}
+            style={[styles.stat, altWin.value && styles.altWinOn]}
+          >
+            <Text style={styles.altWinLabel}>Alt Win</Text>
+            <View style={[styles.check, altWin.value && styles.checkOn]}>
+              {altWin.value && <Check color={colors.text} size={14} />}
+            </View>
+          </Pressable>
+        )}
         <View style={styles.row}>
           <PillButton label="Discard" icon={<X color={colors.text} size={16} />} onPress={onDiscard} disabled={saving} style={styles.grow} />
           <PillButton
-            label={saving ? 'Saving…' : 'Save Match'}
+            label={saving ? 'Saving…' : saveLabel}
             tone="primary"
             icon={<Save color={colors.text} size={16} />}
             onPress={onSave}
@@ -119,4 +141,16 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.sm },
   grow: { flex: 1 },
   error: { color: colors.danger, fontSize: fontSizes.sm, textAlign: 'center' },
+  altWinOn: { borderColor: trackerColors.gold },
+  altWinLabel: { color: colors.text, fontSize: fontSizes.md, fontWeight: '600' },
+  check: {
+    width: 22,
+    height: 22,
+    borderRadius: radii.sm,
+    borderWidth: 2,
+    borderColor: colors.border,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkOn: { backgroundColor: trackerColors.gold, borderColor: trackerColors.gold },
 });

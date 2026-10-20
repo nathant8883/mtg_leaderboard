@@ -2,7 +2,7 @@
 import { getSeatColor, type PlayerSlot } from '@podpal/core';
 import { colors, fontSizes, spacing } from '@podpal/tokens';
 import { ArrowLeft, Plus } from 'lucide-react-native';
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { usePodData, type Deck, type Player } from '@/features/tracker/assign/podData';
@@ -12,6 +12,20 @@ import { FILL, ROTATED, trackerColors } from '@/features/tracker/components/prim
 import { SeatBackground } from '@/features/tracker/components/SeatBackground';
 import { TableGrid } from '@/features/tracker/components/TableGrid';
 import { isTopRow } from '@/features/tracker/layout';
+
+/** A deck that comes with the player instead of being picked (event draft decks) */
+export type FixedDeck = Pick<PlayerSlot, 'deckId' | 'deckName' | 'commanderName' | 'commanderImageUrl'>;
+
+/**
+ * Event matches (all optional; casual games pass none): only the table's
+ * players, no guests, deck choices reported as they're made, and draft decks
+ * assigned with the player instead of picked.
+ */
+export interface AssignmentEventOptions {
+  allowedPlayerIds: string[];
+  onDeckSelected?: (playerId: string, deckId: string) => void;
+  fixedDeck?: (player: Player) => FixedDeck;
+}
 
 type Phase =
   | { type: 'grid' }
@@ -24,15 +38,22 @@ export function AssignmentStep({
   initialPlayers,
   onComplete,
   onBack,
+  event,
 }: {
   playerCount: number;
   initialPlayers: PlayerSlot[];
   onComplete: (players: PlayerSlot[]) => void;
   onBack: () => void;
+  event?: AssignmentEventOptions;
 }) {
   const [slots, setSlots] = useState(initialPlayers);
   const [phase, setPhase] = useState<Phase>({ type: 'grid' });
   const pod = usePodData(true);
+  const allowedPlayerIds = event?.allowedPlayerIds;
+  const players = useMemo(
+    () => (allowedPlayerIds ? pod.players.filter((p) => allowedPlayerIds.includes(p.id)) : pod.players),
+    [pod.players, allowedPlayerIds],
+  );
 
   const filled = slots.filter((s) => s.playerId !== null).length;
   const ready = filled >= playerCount;
@@ -49,8 +70,10 @@ export function AssignmentStep({
     setPhase({ type: 'player', position });
   };
 
+  const onDeckSelected = event?.onDeckSelected;
   const selectDeck = useCallback(
-    (position: number, player: Player, deck: Deck, owner?: Player) =>
+    (position: number, player: Player, deck: Deck, owner?: Player) => {
+      onDeckSelected?.(player.id, deck.id);
       setSlot({
         position,
         playerId: player.id,
@@ -63,12 +86,29 @@ export function AssignmentStep({
         killMessages: player.kill_messages,
         borrowedFromPlayerId: owner?.id ?? null,
         borrowedFromPlayerName: owner?.name ?? null,
-      }),
-    [setSlot],
+      });
+    },
+    [setSlot, onDeckSelected],
   );
 
+  const fixedDeck = event?.fixedDeck;
+  const selectPlayer = (position: number, player: Player) => {
+    if (!fixedDeck) {
+      setPhase({ type: 'deck', position, player });
+      return;
+    }
+    setSlot({
+      position,
+      playerId: player.id,
+      playerName: player.name,
+      isGuest: false,
+      killMessages: player.kill_messages,
+      ...fixedDeck(player),
+    });
+  };
+
   const deckPhase = phase.type === 'deck' ? phase : null;
-  const onDeckSelected = useCallback(
+  const onPickDeck = useCallback(
     (deck: Deck) => deckPhase && selectDeck(deckPhase.position, deckPhase.player, deck),
     [deckPhase, selectDeck],
   );
@@ -128,13 +168,13 @@ export function AssignmentStep({
         <PlayerPicker
           seat={phase.position}
           rotated={isTopRow(phase.position, playerCount)}
-          players={pod.players}
+          players={players}
           loading={pod.loading}
           failed={pod.failed}
           onRetry={pod.refetch}
           assigned={slots}
-          onSelect={(player) => setPhase({ type: 'deck', position: phase.position, player })}
-          onGuest={() => setPhase({ type: 'guest', position: phase.position })}
+          onSelect={(player) => selectPlayer(phase.position, player)}
+          onGuest={event ? undefined : () => setPhase({ type: 'guest', position: phase.position })}
           onBack={() => setPhase({ type: 'grid' })}
         />
       )}
@@ -167,7 +207,7 @@ export function AssignmentStep({
           players={pod.players}
           loading={pod.loading}
           assignedDeckIds={assignedDeckIds}
-          onSelect={onDeckSelected}
+          onSelect={onPickDeck}
           onBorrow={(deck, owner) => selectDeck(phase.position, phase.player, deck, owner)}
           onDeckCreated={pod.addDeck}
           onBack={() => setPhase({ type: 'player', position: phase.position })}
