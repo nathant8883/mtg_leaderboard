@@ -23,3 +23,16 @@ npx tsc --noEmit && npx expo lint   # from apps/mobile
   - Apple Services ID for Sign in with Apple on Android.
   - Android adaptive icon artwork.
   - Sentry DSN.
+
+## Testing
+
+```bash
+npm test                   # from apps/mobile (or: npm test -w @podpal/mobile)
+```
+
+Vitest runs the pure TypeScript pieces under `test/` in Node, with no React
+Native runtime: the SQLite queue storage (against Node's built-in `node:sqlite`,
+plus a full `@podpal/core` queue round trip on it), the expo-crypto hasher
+(checked against core's pinned hash vector through expo-crypto's own digest
+code), the API-client adapter for the queue, and the tracker's match-state
+transitions. Gestures, rotation, haptics and orientation need a device.
