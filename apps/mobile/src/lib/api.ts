@@ -1,5 +1,7 @@
 import { configureApiClient } from '@podpal/api-client';
+import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import { QueryClient } from '@tanstack/react-query';
+import Storage from 'expo-sqlite/kv-store';
 
 import { getAccessToken, refreshAccessToken } from '@/lib/auth/session';
 import { API_URL, APP_VERSION, PLATFORM } from '@/lib/config';
@@ -23,11 +25,22 @@ configureApiClient({
   onUpgradeRequired: () => upgradeRequiredListener?.(),
 });
 
+/** How long cached API data survives on disk, so screens (and seat assignment) work offline */
+export const CACHE_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
+
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 30_000,
+      // Must be at least CACHE_MAX_AGE or queries are dropped before they're persisted
+      gcTime: CACHE_MAX_AGE,
       retry: 2,
     },
   },
+});
+
+export const queryPersister = createAsyncStoragePersister({
+  storage: Storage,
+  key: 'query-cache',
+  throttleTime: 2000,
 });

@@ -1,5 +1,5 @@
 import { colors } from '@podpal/tokens';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -7,10 +7,14 @@ import { useEffect } from 'react';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { VersionGate } from '@/components/VersionGate';
-import { queryClient } from '@/lib/api';
+import { CACHE_MAX_AGE, queryClient, queryPersister } from '@/lib/api';
 import { AuthProvider, useAuth } from '@/lib/auth/AuthProvider';
+import { APP_VERSION } from '@/lib/config';
+import { startQueueAutoSync } from '@/lib/offlineQueue';
 
 SplashScreen.preventAutoHideAsync();
+// Sync matches recorded offline on every launch, not just when the Track tab opens
+startQueueAutoSync();
 
 const theme = {
   ...DarkTheme,
@@ -49,7 +53,10 @@ function RootNavigator() {
 export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <QueryClientProvider client={queryClient}>
+      <PersistQueryClientProvider
+        client={queryClient}
+        persistOptions={{ persister: queryPersister, maxAge: CACHE_MAX_AGE, buster: APP_VERSION }}
+      >
         <ThemeProvider value={theme}>
           <StatusBar style="light" />
           <VersionGate>
@@ -58,7 +65,7 @@ export default function RootLayout() {
             </AuthProvider>
           </VersionGate>
         </ThemeProvider>
-      </QueryClientProvider>
+      </PersistQueryClientProvider>
     </GestureHandlerRootView>
   );
 }

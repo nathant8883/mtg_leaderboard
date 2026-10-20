@@ -1,6 +1,7 @@
 import { colors, radii, spacing } from '@podpal/tokens';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { Image } from 'expo-image';
+import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -53,6 +54,11 @@ export default function LoginScreen() {
           />
         )}
         {DEV_LOGIN_ENABLED && <Button label="Dev Login" variant="secondary" loading={busy} onPress={() => run(signInDev)} />}
+        <Button
+          label="Quick Play"
+          variant="ghost"
+          onPress={() => router.push({ pathname: '/tracker', params: { mode: 'quick' } })}
+        />
         {error && <AppText style={styles.error}>{error}</AppText>}
       </View>
 

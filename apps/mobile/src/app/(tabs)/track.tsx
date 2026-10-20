@@ -2,7 +2,7 @@ import type { QueuedMatch } from '@podpal/core';
 import { colors, fontSizes, spacing } from '@podpal/tokens';
 import { router, useFocusEffect } from 'expo-router';
 import { CloudOff, RefreshCw, Trash2 } from 'lucide-react-native';
-import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { useCallback, useState, useSyncExternalStore } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Button, Card, EmptyState, Screen } from '@/components/ui';
@@ -12,7 +12,6 @@ import {
   getQueueStatus,
   offlineQueue,
   refreshQueueStatus,
-  startQueueAutoSync,
   subscribeQueueStatus,
   syncQueue,
 } from '@/lib/offlineQueue';
@@ -62,10 +61,6 @@ export default function TrackScreen() {
   const { player } = useAuth();
   const [hasSaved, setHasSaved] = useState(false);
   const queue = useSyncExternalStore(subscribeQueueStatus, getQueueStatus);
-
-  useEffect(() => {
-    startQueueAutoSync();
-  }, []);
 
   useFocusEffect(
     useCallback(() => {
