@@ -68,19 +68,67 @@ interface Section {
   cards: DecklistCard[];
 }
 
-function buildSections(cards: DecklistCard[]): Section[] {
+type GroupBy = 'type' | 'mana' | 'color' | 'none';
+type SortBy = 'name' | 'mana';
+
+const GROUP_OPTIONS: { value: GroupBy; label: string }[] = [
+  { value: 'type', label: 'Type' },
+  { value: 'mana', label: 'Mana value' },
+  { value: 'color', label: 'Color' },
+  { value: 'none', label: 'None' },
+];
+const SORT_OPTIONS: { value: SortBy; label: string }[] = [
+  { value: 'name', label: 'Name' },
+  { value: 'mana', label: 'Mana value' },
+];
+const COLOR_GROUPS: [string, string][] = [
+  ['W', 'White'], ['U', 'Blue'], ['B', 'Black'], ['R', 'Red'], ['G', 'Green'], ['M', 'Multicolor'], ['C', 'Colorless'],
+];
+
+function isLand(card: DecklistCard): boolean {
+  return (card.type_line || '').split('//')[0].includes('Land');
+}
+
+// One key and title per card for the chosen grouping, and the order the groups come in
+function groupOf(card: DecklistCard, group: GroupBy): string {
+  if (group === 'type') return typeGroup(card);
+  if (group === 'none') return 'Deck';
+  if (isLand(card)) return 'Lands';
+  if (group === 'mana') {
+    const mv = Math.floor(card.mana_value ?? 0);
+    return mv >= 7 ? '7+' : String(mv);
+  }
+  const colors = card.colors || [];
+  const key = colors.length > 1 ? 'M' : colors[0] || 'C';
+  return COLOR_GROUPS.find(([k]) => k === key)?.[1] || 'Colorless';
+}
+
+function groupOrder(group: GroupBy): string[] {
+  if (group === 'type') return [...TYPE_GROUPS.map(([, title]) => title), 'Other'];
+  if (group === 'mana') return ['0', '1', '2', '3', '4', '5', '6', '7+', 'Lands'];
+  if (group === 'color') return [...COLOR_GROUPS.map(([, title]) => title), 'Lands'];
+  return ['Deck'];
+}
+
+function groupTitle(group: GroupBy, key: string): string {
+  return group === 'mana' && key !== 'Lands' ? `Mana value ${key}` : key;
+}
+
+function buildSections(cards: DecklistCard[], group: GroupBy = 'type', sort: SortBy = 'name'): Section[] {
   const byName = (a: DecklistCard, b: DecklistCard) => a.name.localeCompare(b.name);
+  const compare = sort === 'mana'
+    ? (a: DecklistCard, b: DecklistCard) => (a.mana_value ?? 0) - (b.mana_value ?? 0) || byName(a, b)
+    : byName;
   const sections: Section[] = [];
   const boards = [...new Set(cards.map(c => c.board))].sort(
     (a, b) => (BOARD_ORDER.indexOf(a) + 1 || 99) - (BOARD_ORDER.indexOf(b) + 1 || 99)
   );
   for (const board of boards) {
-    const boardCards = cards.filter(c => c.board === board).sort(byName);
+    const boardCards = cards.filter(c => c.board === board).sort(compare);
     if (board === 'mainboard') {
-      const groups = [...TYPE_GROUPS.map(([, title]) => title), 'Other'];
-      for (const title of groups) {
-        const groupCards = boardCards.filter(c => typeGroup(c) === title);
-        if (groupCards.length) sections.push({ key: `main-${title}`, title, cards: groupCards });
+      for (const key of groupOrder(group)) {
+        const groupCards = boardCards.filter(c => groupOf(c, group) === key);
+        if (groupCards.length) sections.push({ key: `main-${key}`, title: groupTitle(group, key), cards: groupCards });
       }
     } else {
       const title = BOARD_TITLES[board] || board.replace(/_/g, ' ').replace(/^\w/, ch => ch.toUpperCase());
@@ -88,6 +136,38 @@ function buildSections(cards: DecklistCard[]): Section[] {
     }
   }
   return sections;
+}
+
+function ListSelect<T extends string>({ id, label, value, options, onChange }: {
+  id: string; label: string; value: T; options: { value: T; label: string }[]; onChange: (v: T) => void;
+}) {
+  return (
+    <label htmlFor={id} className="flex items-center gap-1.5 text-[12px] text-[#909296] font-semibold">
+      {label}
+      <select
+        id={id}
+        value={value}
+        onChange={(e) => onChange(e.target.value as T)}
+        className="py-1.5 pl-2 pr-1 rounded-[6px] bg-[#25262B] border border-[#2C2E33] text-[#C1C2C5] text-[13px] focus:outline-none focus:border-[#667eea]"
+      >
+        {options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
+    </label>
+  );
+}
+
+const LIST_VIEW_KEY = 'podpal_decklist_view';
+
+function savedView(): { group: GroupBy; sort: SortBy } {
+  try {
+    const v = JSON.parse(localStorage.getItem(LIST_VIEW_KEY) || '{}');
+    return {
+      group: GROUP_OPTIONS.some(o => o.value === v.group) ? v.group : 'type',
+      sort: SORT_OPTIONS.some(o => o.value === v.sort) ? v.sort : 'name',
+    };
+  } catch {
+    return { group: 'type', sort: 'name' };
+  }
 }
 
 const MANA_SYMBOL = /\{([^}]+)\}/g;
@@ -195,9 +275,15 @@ function DecklistModal({ deckId, deckName, isOwner, onClose, onChanged }: Deckli
     return () => { cancelled = true; };
   }, [tab, deckId, hasList, stamp]);
 
+  const [view, setView] = useState(savedView);
+  const updateView = (next: Partial<typeof view>) => {
+    const merged = { ...view, ...next };
+    setView(merged);
+    try { localStorage.setItem(LIST_VIEW_KEY, JSON.stringify(merged)); } catch { /* private mode */ }
+  };
   const sections = useMemo(
-    () => buildSections((decklist?.cards || []).filter(c => !LEFT_OFF_LIST.has(c.board))),
-    [decklist]
+    () => buildSections((decklist?.cards || []).filter(c => !LEFT_OFF_LIST.has(c.board)), view.group, view.sort),
+    [decklist, view]
   );
 
   const run = async (label: string, action: () => Promise<Decklist | null>) => {
@@ -381,6 +467,11 @@ function DecklistModal({ deckId, deckName, isOwner, onClose, onChanged }: Deckli
               ) : tab === 'bracket' ? (
                 <DeckBracketTab key={`b-${decklist.version}`} deckId={deckId} />
               ) : tab === 'list' ? (
+                <>
+                <div className="flex items-center gap-3 mb-3 flex-wrap">
+                  <ListSelect id="decklist-group" label="Group" value={view.group} options={GROUP_OPTIONS} onChange={group => updateView({ group })} />
+                  <ListSelect id="decklist-sort" label="Sort" value={view.sort} options={SORT_OPTIONS} onChange={sort => updateView({ sort })} />
+                </div>
                 <div className="md:columns-2 md:gap-8">
                   {sections.map(section => (
                     <div key={section.key} className="break-inside-avoid mb-4">
@@ -410,6 +501,7 @@ function DecklistModal({ deckId, deckName, isOwner, onClose, onChanged }: Deckli
                     </div>
                   ))}
                 </div>
+                </>
               ) : versions === null ? (
                 <div className="text-[#909296] text-sm py-8 text-center">Loading…</div>
               ) : (
