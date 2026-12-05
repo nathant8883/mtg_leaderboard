@@ -22,6 +22,11 @@ HEADERS = {"User-Agent": "PodPal/1.0", "Accept": "application/json"}
 _TUTOR = re.compile(r"search(?:es)? (?:your|their) library for (?:a|an|up to \w+|any number of|\w+) (?P<what>[^.]*?)card", re.I)
 _LAND_SEARCH = re.compile(r"\bland\b|\bForest\b|\bIsland\b|\bSwamp\b|\bMountain\b|\bPlains\b", re.I)
 _EXTRA_TURN = re.compile(r"extra turn", re.I)
+# "Gift an extra turn (...)": the extra turn goes to an opponent.
+_GIFTED_TURN = re.compile(r"gift an extra turn(?: \([^)]*\))?", re.I)
+
+# Bumped when the rules change, so saved estimates are worked out again.
+RULES_VERSION = 2
 _MLD = re.compile(
     r"(destroy|exile) all (?:nonbasic )?lands|(destroy|exile) all (?:permanents|nonland|artifacts, creatures, and lands)"
     r"|sacrifices? (?:all|half|\w+) lands|lands? (?:don't|doesn't) untap", re.I)
@@ -32,6 +37,13 @@ def is_tutor(card: DeckCard) -> bool:
         if not _LAND_SEARCH.search(found.group("what")):
             return True
     return False
+
+
+def gives_extra_turn(card: DeckCard, spellbook_says: bool) -> bool:
+    """An extra turn for you; one gifted to an opponent doesn't count."""
+    if card.oracle_text is None:
+        return spellbook_says
+    return bool(_EXTRA_TURN.search(_GIFTED_TURN.sub("", card.oracle_text)))
 
 
 def _names(cards: list[DeckCard]) -> list[str]:
@@ -64,7 +76,7 @@ def estimate(cards: list[DeckCard], spellbook: Optional[dict] = None) -> dict[st
         return bool(entry and entry.get(key))
 
     game_changers = [c for c in deck if c.game_changer or flagged(c, "gameChanger")]
-    extra_turns = [c for c in deck if flagged(c, "extraTurn") or _EXTRA_TURN.search(c.oracle_text or "")]
+    extra_turns = [c for c in deck if gives_extra_turn(c, flagged(c, "extraTurn"))]
     mass_land_denial = [c for c in deck if flagged(c, "massLandDenial") or _MLD.search(c.oracle_text or "")]
     tutors = [c for c in deck if is_tutor(c)]
     two_card = [c for c in combos if c["two_card"]]
@@ -98,6 +110,7 @@ def estimate(cards: list[DeckCard], spellbook: Optional[dict] = None) -> dict[st
         "tutors": _names(tutors),
         "combos": combos,
         "spellbook": spellbook is not None,
+        "rules": RULES_VERSION,
     }
 
 

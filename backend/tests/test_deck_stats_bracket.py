@@ -129,3 +129,15 @@ def test_moxfield_bracket_is_kept():
     data.pop("autoBracket")
     parsed = parse_moxfield_deck(data, "id", "https://moxfield.com/decks/id")
     assert (parsed.bracket, parsed.auto_bracket) == (None, None)
+
+
+def test_an_extra_turn_gifted_to_an_opponent_is_not_an_extra_turn():
+    perch = card("Perch Protection", oracle_text=(
+        "Gift an extra turn (You may promise an opponent a gift as you cast this spell. If you do, they take an "
+        "extra turn after this one.)\nCreate four 2/2 blue Bird creature tokens with flying."))
+    warp = card("Time Warp", oracle_text="Target player takes an extra turn after this one.")
+    unknown = card("Some Turn Spell")
+    spellbook = {"cards": [{"card": {"name": n}, "extraTurn": True}
+                           for n in ("Perch Protection", "Time Warp", "Some Turn Spell")], "combos": []}
+    result = estimate([perch, warp, unknown], spellbook)
+    assert result["extra_turns"] == ["Some Turn Spell", "Time Warp"]

@@ -10,7 +10,7 @@ from app.middleware.auth import get_current_player, get_optional_player
 from app.models.decklist import DeckList, DeckListVersion
 from app.models.player import Deck, Player
 from app.services.decklists.access import can_view, is_owner
-from app.services.decklists.bracket import estimate, fetch_spellbook
+from app.services.decklists.bracket import RULES_VERSION, estimate, fetch_spellbook
 from app.services.decklists.common import DecklistError
 from app.services.decklists.stats import deck_stats
 from app.services.decklists.sync import delete_for_deck, link_deck, refresh_list
@@ -160,7 +160,8 @@ async def get_stats(deck_id: PydanticObjectId):
 
 
 async def bracket_for(deck_list: DeckList, client: Optional[httpx.AsyncClient] = None) -> dict[str, Any]:
-    if deck_list.bracket and deck_list.bracket_version == deck_list.version:
+    if (deck_list.bracket and deck_list.bracket_version == deck_list.version
+            and deck_list.bracket.get("rules") == RULES_VERSION):
         return deck_list.bracket
     own = client is None
     client = client or httpx.AsyncClient(timeout=30.0)
