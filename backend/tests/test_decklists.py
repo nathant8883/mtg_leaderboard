@@ -320,3 +320,41 @@ def test_deleting_a_deck_removes_its_list(monkeypatch):
         assert await DeckListVersion.find_all().count() == 0
 
     run(check, monkeypatch)
+
+
+def test_hidden_list_still_shows_stats_and_bracket_without_card_names(monkeypatch):
+    async def fake_spellbook(cards, client):
+        return {"cards": [{"card": {"name": SECRET_CARD}, "gameChanger": True}], "combos": []}
+
+    monkeypatch.setattr(routes, "fetch_spellbook", fake_spellbook)
+
+    async def check(source):
+        owner, friend, _, deck = await setup_world()
+        scope = SeasonScope(kind="all")
+        await routes.put_decklist(deck.id, routes.LinkRequest(url=URL), owner)
+        await routes.patch_decklist(deck.id, routes.VisibilityRequest(visibility="hidden"), owner)
+
+        detail = await get_player_detail(owner.id, friend, scope)
+        assert detail["decks"][0]["has_decklist"] is False
+        assert detail["decks"][0]["has_deck_stats"] is True
+
+        stats = await routes.get_stats(deck.id)
+        assert stats["card_count"] == 33  # the maybeboard stays out
+        assert SECRET_CARD not in str(stats)
+
+        theirs = await routes.get_bracket(deck.id, friend)
+        assert theirs["bracket"] == 3 and theirs["cards_hidden"] is True
+        assert theirs["counts"]["game_changers"] == 1 and theirs["game_changers"] == []
+        assert SECRET_CARD not in str(theirs)
+
+        mine = await routes.get_bracket(deck.id, owner)
+        assert mine["game_changers"] == [SECRET_CARD] and mine["cards_hidden"] is False
+
+        monkeypatch.setattr(routes, "HIDDEN_LIST_SHOWS_BRACKET_CARDS", True)
+        assert (await routes.get_bracket(deck.id, friend))["game_changers"] == [SECRET_CARD]
+
+        await routes.delete_decklist(deck.id, owner)
+        with pytest.raises(HTTPException):
+            await routes.get_stats(deck.id)
+
+    run(check, monkeypatch)

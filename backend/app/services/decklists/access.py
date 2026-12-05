@@ -19,3 +19,11 @@ async def viewable_deck_ids(deck_ids: list[str], viewer: Optional[Player]) -> se
         return set()
     lists = await DeckList.find({"deck_id": {"$in": deck_ids}}).to_list()
     return {dl.deck_id for dl in lists if can_view(dl, viewer)}
+
+
+async def linked_deck_ids(deck_ids: list[str]) -> set[str]:
+    """Of these decks, the ones with a linked list (its stats and bracket show to everyone)."""
+    if not deck_ids:
+        return set()
+    lists = await DeckList.find({"deck_id": {"$in": deck_ids}}).to_list()
+    return {dl.deck_id for dl in lists}

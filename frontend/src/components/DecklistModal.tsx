@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { isAxiosError } from 'axios';
+import { DeckBracketTab, DeckStatsTab } from './DeckStatsPanels';
 import { decklistApi, type Decklist, type DecklistCard, type DecklistChange, type DecklistVersion } from '../services/api';
 
 interface DecklistModalProps {
@@ -98,6 +99,30 @@ function ChangeLine({ change, sign }: { change: DecklistChange; sign: '+' | '−
   );
 }
 
+type Tab = 'list' | 'stats' | 'bracket' | 'history';
+
+const TAB_TITLES: Record<Tab, string> = { list: 'List', stats: 'Stats', bracket: 'Bracket', history: 'History' };
+
+function TabBar({ tabs, tab, setTab, version }: { tabs: Tab[]; tab: Tab; setTab: (t: Tab) => void; version?: number }) {
+  return (
+    <div className="flex gap-1 mb-4 border-b border-[#2C2E33] overflow-x-auto">
+      {tabs.map(t => (
+        <button
+          key={t}
+          type="button"
+          onClick={() => setTab(t)}
+          className={`py-2 px-3 text-sm font-semibold bg-transparent border-0 cursor-pointer -mb-px whitespace-nowrap ${
+            tab === t ? 'text-white' : 'text-[#909296] hover:text-white'
+          }`}
+          style={{ borderBottom: `2px solid ${tab === t ? '#667eea' : 'transparent'}` }}
+        >
+          {t === 'history' && version ? `History (${version})` : TAB_TITLES[t]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function DecklistModal({ deckId, deckName, isOwner, onClose, onChanged }: DecklistModalProps) {
   const [decklist, setDecklist] = useState<Decklist | null>(null);
   const [versions, setVersions] = useState<DecklistVersion[] | null>(null);
@@ -106,7 +131,7 @@ function DecklistModal({ deckId, deckName, isOwner, onClose, onChanged }: Deckli
   const [error, setError] = useState('');
   const [url, setUrl] = useState('');
   const [editingLink, setEditingLink] = useState(false);
-  const [tab, setTab] = useState<'list' | 'history'>('list');
+  const [tab, setTab] = useState<Tab>('list');
   const [openVersion, setOpenVersion] = useState<number | null>(null);
   const backdropPressed = useRef(false);
 
@@ -305,26 +330,20 @@ function DecklistModal({ deckId, deckName, isOwner, onClose, onChanged }: Deckli
           {loading ? (
             <div className="text-[#909296] text-sm py-8 text-center">Loading…</div>
           ) : !decklist ? (
-            !isOwner && <div className="text-[#909296] text-sm py-8 text-center">No decklist</div>
+            !isOwner && (
+              <>
+                <TabBar tabs={['stats', 'bracket']} tab={tab === 'list' || tab === 'history' ? 'stats' : tab} setTab={setTab} />
+                {tab === 'bracket' ? <DeckBracketTab deckId={deckId} /> : <DeckStatsTab deckId={deckId} />}
+              </>
+            )
           ) : (
             <>
-              <div className="flex gap-1 mb-4 border-b border-[#2C2E33]">
-                {(['list', 'history'] as const).map(t => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => setTab(t)}
-                    className={`py-2 px-3 text-sm font-semibold bg-transparent border-0 cursor-pointer -mb-px ${
-                      tab === t ? 'text-white' : 'text-[#909296] hover:text-white'
-                    }`}
-                    style={{ borderBottom: `2px solid ${tab === t ? '#667eea' : 'transparent'}` }}
-                  >
-                    {t === 'list' ? 'List' : `History (${decklist.version})`}
-                  </button>
-                ))}
-              </div>
-
-              {tab === 'list' ? (
+              <TabBar tabs={['list', 'stats', 'bracket', 'history']} tab={tab} setTab={setTab} version={decklist.version} />
+              {tab === 'stats' ? (
+                <DeckStatsTab key={`s-${decklist.version}`} deckId={deckId} />
+              ) : tab === 'bracket' ? (
+                <DeckBracketTab key={`b-${decklist.version}`} deckId={deckId} />
+              ) : tab === 'list' ? (
                 <div className="md:columns-2 md:gap-8">
                   {sections.map(section => (
                     <div key={section.key} className="break-inside-avoid mb-4">

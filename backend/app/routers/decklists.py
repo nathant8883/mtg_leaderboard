@@ -19,6 +19,11 @@ router = APIRouter()
 
 NO_DECKLIST = "No decklist"
 
+# Whether players who can't open a hidden list still see the cards behind its bracket
+# (Game Changers, combos, tutors...). Off: they see the counts only.
+HIDDEN_LIST_SHOWS_BRACKET_CARDS = False
+BRACKET_CARD_KEYS = ("game_changers", "extra_turns", "mass_land_denial", "tutors", "combos")
+
 
 class LinkRequest(BaseModel):
     url: str
@@ -174,11 +179,14 @@ async def bracket_for(deck_list: DeckList, client: Optional[httpx.AsyncClient] =
 async def get_bracket(deck_id: PydanticObjectId, viewer: Optional[Player] = Depends(get_optional_player)):
     deck_list = await _any_list(deck_id)
     result = dict(await bracket_for(deck_list))
-    if not can_view(deck_list, viewer):
-        # A hidden list: the bracket and its counts show, the card names don't.
-        for key in ("game_changers", "extra_turns", "mass_land_denial", "tutors"):
-            result[key] = len(result[key])
-        result["combos"] = len(result["combos"])
+    result["cards_hidden"] = False
+    if not can_view(deck_list, viewer) and not HIDDEN_LIST_SHOWS_BRACKET_CARDS:
+        result["counts"] = {key: len(result[key]) for key in BRACKET_CARD_KEYS}
+        for key in BRACKET_CARD_KEYS:
+            result[key] = []
+        result["cards_hidden"] = True
+    else:
+        result["counts"] = {key: len(result[key]) for key in BRACKET_CARD_KEYS}
     result["source_bracket"] = deck_list.source_bracket
     result["source_auto_bracket"] = deck_list.source_auto_bracket
     result["source"] = deck_list.source

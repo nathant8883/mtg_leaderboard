@@ -522,6 +522,7 @@ export interface PlayerDeckStats {
   losses: number;
   win_rate: number;
   has_decklist?: boolean;
+  has_deck_stats?: boolean;
 }
 
 export interface PlayerDetail {
@@ -642,6 +643,51 @@ export interface DecklistCard {
   type_line?: string | null;
   mana_value?: number | null;
   color_identity: string[];
+  mana_cost?: string | null;
+  colors?: string[];
+  produced_mana?: string[];
+  game_changer?: boolean;
+  keywords?: string[];
+  oracle_text?: string | null;
+  layout?: string | null;
+}
+
+export type ManaKey = 'W' | 'U' | 'B' | 'R' | 'G' | 'M' | 'C';
+
+export interface DeckStats {
+  card_count: number;
+  curve: ({ mana_value: number } & Record<ManaKey, number>)[];
+  average_mana_value: number;
+  total_mana_value: number;
+  nonland_count: number;
+  pips: Record<'W' | 'U' | 'B' | 'R' | 'G' | 'C' | 'generic', number>;
+  production: Record<'W' | 'U' | 'B' | 'R' | 'G' | 'C', number>;
+  producer_count: number;
+  types: Record<string, number>;
+}
+
+export interface DeckCombo {
+  cards: string[];
+  two_card: boolean;
+  results: string[];
+}
+
+export type BracketCardKey = 'game_changers' | 'extra_turns' | 'mass_land_denial' | 'tutors' | 'combos';
+
+export interface DeckBracket {
+  bracket: number;
+  reasons: string[];
+  game_changers: string[];
+  extra_turns: string[];
+  mass_land_denial: string[];
+  tutors: string[];
+  combos: DeckCombo[];
+  counts: Record<BracketCardKey, number>;
+  cards_hidden: boolean;
+  spellbook: boolean;
+  source: 'moxfield' | 'manabox';
+  source_bracket?: number | null;
+  source_auto_bracket?: number | null;
 }
 
 export interface DecklistChange {
@@ -706,6 +752,21 @@ export const decklistApi = {
 
   unlink: async (deckId: string): Promise<void> => {
     await api.delete(`/decks/${deckId}/decklist`);
+  },
+
+  stats: async (deckId: string): Promise<DeckStats | null> => {
+    try {
+      const response = await api.get(`/decks/${deckId}/decklist/stats`);
+      return response.data;
+    } catch (err) {
+      if (axios.isAxiosError(err) && err.response?.status === 404) return null;
+      throw err;
+    }
+  },
+
+  bracket: async (deckId: string): Promise<DeckBracket> => {
+    const response = await api.get(`/decks/${deckId}/decklist/bracket`);
+    return response.data;
   },
 
   versions: async (deckId: string): Promise<DecklistVersion[]> => {
