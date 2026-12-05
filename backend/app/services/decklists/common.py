@@ -23,6 +23,8 @@ class ParsedDeck:
     url: str
     name: Optional[str]
     cards: list[DeckCard] = field(default_factory=list)
+    bracket: Optional[int] = None
+    auto_bracket: Optional[int] = None
 
 
 _SPACES = re.compile(r"\s+")

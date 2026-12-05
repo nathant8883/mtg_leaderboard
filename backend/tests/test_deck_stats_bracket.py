@@ -1,0 +1,131 @@
+"""Deck stats, bracket estimate, the new Scryfall card fields and Moxfield's own bracket."""
+import json
+from pathlib import Path
+
+from app.models.decklist import DeckCard
+from app.services.decklists.bracket import estimate, is_tutor
+from app.services.decklists.common import make_card
+from app.services.decklists.moxfield import parse_moxfield_deck
+from app.services.decklists.scryfall_cards import _apply
+from app.services.decklists.stats import deck_stats, pips
+
+FIXTURES = Path(__file__).parent / "fixtures" / "decklists"
+
+
+def card(name, board="mainboard", qty=1, **kw) -> DeckCard:
+    c = make_card(name, qty, board)
+    for k, v in kw.items():
+        setattr(c, k, v)
+    return c
+
+
+def test_pips_count_hybrid_phyrexian_and_generic():
+    found = pips("{2}{W}{W}{U/B}{G/P}{C}")
+    assert found["generic"] == 2 and found["W"] == 2 and found["U"] == 0.5 and found["B"] == 0.5
+    assert found["G"] == 1 and found["C"] == 1
+    assert pips("{1}{G} // {3}{U}")["U"] == 0  # front face only
+
+
+def test_stats_skip_maybe_and_sideboards_and_lands_from_curve():
+    cards = [
+        card("Kibo", "commander", type_line="Legendary Creature", mana_value=4, colors=["G"], mana_cost="{2}{G}{G}"),
+        card("Sol Ring", type_line="Artifact", mana_value=1, mana_cost="{1}", produced_mana=["C"]),
+        card("Forest", qty=30, type_line="Basic Land — Forest", mana_value=0, produced_mana=["G"]),
+        card("Llanowar Elves", type_line="Creature — Elf", mana_value=1, colors=["G"], mana_cost="{G}", produced_mana=["G"]),
+        card("Fire // Ice", type_line="Instant // Instant", mana_value=4, colors=["U", "R"], mana_cost="{1}{R} // {1}{U}"),
+        card("Big Thing", type_line="Creature", mana_value=9, colors=["G"], mana_cost="{7}{G}{G}"),
+        card("Monkey Cage", "maybeboard", type_line="Artifact", mana_value=5, mana_cost="{5}"),
+        card("Pithing Needle", "sideboard", type_line="Artifact", mana_value=1, mana_cost="{1}"),
+    ]
+    s = deck_stats(cards)
+    assert s["card_count"] == 35
+    assert s["nonland_count"] == 4  # commander and lands stay off the curve
+    one = s["curve"][1]
+    assert one["C"] == 1 and one["G"] == 1
+    assert s["curve"][4]["M"] == 1
+    assert s["curve"][7]["G"] == 1  # 7+
+    assert s["average_mana_value"] == round((1 + 1 + 4 + 9) / 4, 2)
+    assert s["total_mana_value"] == 15
+    assert s["production"]["G"] == 31 and s["production"]["C"] == 1
+    assert s["types"]["Land"] == 30 and s["types"]["Creature"] == 3 and s["types"]["Artifact"] == 1
+    assert s["pips"]["G"] == 5 and s["pips"]["R"] == 1 and s["pips"]["U"] == 0
+
+
+def test_tutor_reads_oracle_text_and_skips_land_searches():
+    assert is_tutor(card("Demonic Tutor", oracle_text="Search your library for a card, put that card into your hand, then shuffle."))
+    assert is_tutor(card("Worldly Tutor", oracle_text="Search your library for a creature card, reveal it, then shuffle and put the card on top."))
+    assert not is_tutor(card("Cultivate", oracle_text="Search your library for up to two basic land cards, reveal those cards, put one onto the battlefield tapped"))
+    assert not is_tutor(card("Farseek", oracle_text="Search your library for a Plains, Island, Swamp, or Mountain card and put it onto the battlefield tapped"))
+
+
+def test_bracket_core_with_nothing_flagged():
+    result = estimate([card("Kibo", "commander"), card("Forest", qty=99)], {"cards": [], "combos": []})
+    assert result["bracket"] == 2 and result["reasons"] == []
+
+
+def test_bracket_names_the_cards_and_ignores_the_maybeboard():
+    spellbook = {
+        "cards": [{"card": {"name": "Armageddon"}, "massLandDenial": True},
+                  {"card": {"name": "Time Warp"}, "extraTurn": True}],
+        "combos": [{"relevant": True, "definitelyTwoCard": True,
+                    "combo": {"uses": [{"card": {"name": "Kiki-Jiki, Mirror Breaker"}}, {"card": {"name": "Zealous Conscripts"}}],
+                              "produces": [{"feature": {"name": "Infinite creature tokens with haste"}}]}}],
+    }
+    cards = [
+        card("Kiki-Jiki, Mirror Breaker", "commander"),
+        card("Zealous Conscripts"),
+        card("Demonic Tutor", game_changer=True),
+        card("Time Warp", oracle_text="Target player takes an extra turn after this one."),
+        card("Armageddon", "maybeboard", oracle_text="Destroy all lands."),
+    ]
+    result = estimate(cards, spellbook)
+    assert result["bracket"] == 3
+    assert result["game_changers"] == ["Demonic Tutor"]
+    assert result["mass_land_denial"] == []
+    assert result["combos"][0]["two_card"] is True
+    assert set(result["reasons"]) == {"game_changers", "two_card_combos"}
+
+    cards[-1].board = "mainboard"
+    assert estimate(cards, spellbook)["bracket"] == 4
+
+
+def test_bracket_four_game_changers_is_bracket_four_without_spellbook():
+    cards = [card(f"GC {i}", game_changer=True) for i in range(4)]
+    result = estimate(cards, None)
+    assert result["bracket"] == 4 and result["spellbook"] is False
+
+
+def test_scryfall_apply_keeps_both_faces_of_an_mdfc():
+    c = make_card("Valki, God of Lies", 1, "mainboard")
+    _apply(c, {
+        "id": "x", "oracle_id": "o", "name": "Valki, God of Lies // Tibalt, Cosmic Impostor", "layout": "modal_dfc",
+        "cmc": 2, "type_line": "Legendary Creature — God // Legendary Planeswalker — Tibalt",
+        "color_identity": ["B", "R"], "keywords": [], "game_changer": False,
+        "card_faces": [
+            {"mana_cost": "{1}{B}", "colors": ["B"], "oracle_text": "Valki text"},
+            {"mana_cost": "{5}{B}{R}", "colors": ["B", "R"], "oracle_text": "Tibalt text"},
+        ],
+    }, keep_printing=False)
+    assert c.mana_cost == "{1}{B} // {5}{B}{R}"
+    assert c.colors == ["B", "R"]
+    assert c.oracle_text == "Valki text\n//\nTibalt text"
+    assert c.layout == "modal_dfc"
+
+
+def test_scryfall_apply_single_face_fields():
+    c = make_card("Sol Ring", 1, "mainboard")
+    _apply(c, {"id": "s", "oracle_id": "o", "name": "Sol Ring", "cmc": 1, "mana_cost": "{1}", "colors": [],
+               "produced_mana": ["C"], "game_changer": True, "keywords": [], "oracle_text": "{T}: Add {C}{C}.",
+               "type_line": "Artifact", "color_identity": []}, keep_printing=False)
+    assert c.mana_cost == "{1}" and c.produced_mana == ["C"] and c.game_changer is True
+
+
+def test_moxfield_bracket_is_kept():
+    data = json.loads((FIXTURES / "moxfield_real_trimmed.json").read_text())
+    data["bracket"], data["autoBracket"] = 3, 2
+    parsed = parse_moxfield_deck(data, "id", "https://moxfield.com/decks/id")
+    assert (parsed.bracket, parsed.auto_bracket) == (3, 2)
+    data["bracket"] = None
+    data.pop("autoBracket")
+    parsed = parse_moxfield_deck(data, "id", "https://moxfield.com/decks/id")
+    assert (parsed.bracket, parsed.auto_bracket) == (None, None)
