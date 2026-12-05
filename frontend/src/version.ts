@@ -3,4 +3,4 @@
 // - Service worker cache naming
 // - UI version display
 // - Build identification
-export const APP_VERSION = '2.4.0';
+export const APP_VERSION = '2.4.1';
