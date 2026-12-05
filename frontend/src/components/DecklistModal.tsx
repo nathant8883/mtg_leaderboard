@@ -90,6 +90,27 @@ function buildSections(cards: DecklistCard[]): Section[] {
   return sections;
 }
 
+const MANA_SYMBOL = /\{([^}]+)\}/g;
+
+function ManaCost({ card }: { card: DecklistCard }) {
+  if (!card.mana_cost) return null;
+  // Split cards show both halves; double-faced cards show the face you cast
+  const faces = card.layout === 'split' ? card.mana_cost.split(' // ') : [card.mana_cost.split(' // ')[0]];
+  if (!faces.some(Boolean)) return null;
+  return (
+    <span className="ml-auto pl-2 flex-shrink-0 self-center flex items-center gap-[2px] text-[12px] leading-none" aria-label={card.mana_cost}>
+      {faces.map((face, i) => (
+        <span key={i} className="flex items-center gap-[2px]">
+          {i > 0 && <span className="text-[#666] px-0.5">//</span>}
+          {[...face.matchAll(MANA_SYMBOL)].map((m, j) => (
+            <i key={j} className={`ms ms-cost ms-${m[1].toLowerCase().replace('/', '')}`} title={`{${m[1]}}`} />
+          ))}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 function GameChangerIcon() {
   return (
     <span className="flex-shrink-0 self-center text-[#f59e0b]" title="Game Changer" role="img" aria-label="Game Changer">
@@ -375,14 +396,15 @@ function DecklistModal({ deckId, deckName, isOwner, onClose, onChanged }: Deckli
                               href={`https://scryfall.com/card/${card.set_code}/${card.collector_number}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-[#C1C2C5] no-underline hover:text-white truncate"
+                              className="text-[#C1C2C5] no-underline hover:text-white truncate min-w-0"
                             >
                               {card.name}
                             </a>
                           ) : (
-                            <span className="text-[#C1C2C5] truncate">{card.name}</span>
+                            <span className="text-[#C1C2C5] truncate min-w-0">{card.name}</span>
                           )}
                           {card.game_changer && <GameChangerIcon />}
+                          <ManaCost card={card} />
                         </div>
                       ))}
                     </div>
