@@ -41,7 +41,7 @@ def _out(deck_list: DeckList, owner: bool) -> dict[str, Any]:
         "source_name": deck_list.source_name,
         "visibility": deck_list.visibility,
         "version": deck_list.version,
-        "card_count": sum(c.quantity for c in deck_list.cards if c.board != "maybeboard"),
+        "card_count": sum(c.quantity for c in deck_list.cards if c.board not in ("maybeboard", "sideboard")),
         "cards": [c.model_dump() for c in deck_list.cards],
         "linked_at": deck_list.linked_at,
         "last_checked_at": deck_list.last_checked_at,

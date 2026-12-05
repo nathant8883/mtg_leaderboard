@@ -22,6 +22,9 @@ const BOARD_TITLES: Record<string, string> = {
   sideboard: 'Sideboard',
   maybeboard: 'Maybeboard',
 };
+// Not part of the deck that's played
+const LEFT_OFF_LIST = new Set(['maybeboard', 'sideboard']);
+
 const BOARD_ORDER = ['commander', 'oathbreaker', 'signature_spell', 'companion', 'mainboard', 'sideboard', 'maybeboard'];
 
 // Mainboard groups, most specific first ("Artifact Creature" is a creature, "Artifact Land" a land)
@@ -85,6 +88,16 @@ function buildSections(cards: DecklistCard[]): Section[] {
     }
   }
   return sections;
+}
+
+function GameChangerIcon() {
+  return (
+    <span className="flex-shrink-0 self-center text-[#f59e0b]" title="Game Changer" role="img" aria-label="Game Changer">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z" />
+      </svg>
+    </span>
+  );
 }
 
 function ChangeLine({ change, sign }: { change: DecklistChange; sign: '+' | '−' }) {
@@ -161,7 +174,10 @@ function DecklistModal({ deckId, deckName, isOwner, onClose, onChanged }: Deckli
     return () => { cancelled = true; };
   }, [tab, deckId, hasList, stamp]);
 
-  const sections = useMemo(() => buildSections(decklist?.cards || []), [decklist]);
+  const sections = useMemo(
+    () => buildSections((decklist?.cards || []).filter(c => !LEFT_OFF_LIST.has(c.board))),
+    [decklist]
+  );
 
   const run = async (label: string, action: () => Promise<Decklist | null>) => {
     setBusy(label);
@@ -366,6 +382,7 @@ function DecklistModal({ deckId, deckName, isOwner, onClose, onChanged }: Deckli
                           ) : (
                             <span className="text-[#C1C2C5] truncate">{card.name}</span>
                           )}
+                          {card.game_changer && <GameChangerIcon />}
                         </div>
                       ))}
                     </div>
