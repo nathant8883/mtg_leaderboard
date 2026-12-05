@@ -8,6 +8,7 @@ from app.models.pod import Pod, PodInvite
 from app.models.analytics import PlayerEloRating, EloHistoryEntry
 from app.models.event import Event
 from app.models.season import SeasonAward, SeasonFinalization
+from app.models.decklist import DeckList, DeckListVersion
 
 
 async def init_db():
@@ -19,7 +20,7 @@ async def init_db():
     await init_beanie(
         database=database,
         document_models=[Player, Deck, Match, Pod, PodInvite, PlayerEloRating, EloHistoryEntry, Event,
-                         SeasonAward, SeasonFinalization]
+                         SeasonAward, SeasonFinalization, DeckList, DeckListVersion]
     )
 
     print(f"Connected to MongoDB: {settings.database_name}")

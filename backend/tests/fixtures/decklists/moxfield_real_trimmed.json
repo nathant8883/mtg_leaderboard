@@ -1,0 +1,523 @@
+{
+ "_note": "Trimmed from a real response of https://api2.moxfield.com/v3/decks/all/oEWXWHM5eEGMmopExLWRCA (a public deck), fetched 2026-12-05: first 12 mainboard cards plus the two Secret Lair reversible cards, all maybeboard cards, card objects cut to a few fields.",
+ "id": "GoaeQ",
+ "name": "Commander Tier List - [cEDH]",
+ "format": "none",
+ "visibility": "public",
+ "publicUrl": "https://moxfield.com/decks/oEWXWHM5eEGMmopExLWRCA",
+ "publicId": "oEWXWHM5eEGMmopExLWRCA",
+ "version": 10,
+ "lastUpdatedAtUtc": "2026-11-26T23:26:50.45Z",
+ "boards": {
+  "mainboard": {
+   "count": 14,
+   "cards": {
+    "EgDRZ": {
+     "quantity": 1,
+     "boardType": "mainboard",
+     "finish": "foil",
+     "isFoil": true,
+     "isAlter": false,
+     "isProxy": false,
+     "card": {
+      "id": "LGNXZ",
+      "name": "Kroxa, Titan of Death's Hunger",
+      "scryfall_id": "cee0459b-9aac-4d2f-abe4-4d5fedde7eb8",
+      "set": "thb",
+      "cn": "221",
+      "layout": "normal",
+      "type_line": "Legendary Creature — Elder Giant",
+      "cmc": 2.0
+     },
+     "useCmcOverride": true,
+     "useManaCostOverride": true,
+     "useColorIdentityOverride": true,
+     "usePrimaryTypeOverride": true,
+     "excludedFromColor": false
+    },
+    "EJ5d8": {
+     "quantity": 1,
+     "boardType": "mainboard",
+     "finish": "foil",
+     "isFoil": true,
+     "isAlter": false,
+     "isProxy": false,
+     "card": {
+      "id": "Ebvvn",
+      "name": "Heliod, Sun-Crowned",
+      "scryfall_id": "1aae46bb-15d3-4049-9eae-86c6c5b5dcff",
+      "set": "sld",
+      "cn": "214",
+      "layout": "normal",
+      "type_line": "Legendary Enchantment Creature — God",
+      "cmc": 3.0
+     },
+     "useCmcOverride": true,
+     "useManaCostOverride": true,
+     "useColorIdentityOverride": true,
+     "usePrimaryTypeOverride": true,
+     "excludedFromColor": false
+    },
+    "Y8PPa": {
+     "quantity": 1,
+     "boardType": "mainboard",
+     "finish": "foil",
+     "isFoil": true,
+     "isAlter": false,
+     "isProxy": false,
+     "card": {
+      "id": "YlVqj",
+      "name": "Anje Falkenrath",
+      "scryfall_id": "913dd06f-ed2f-4128-9c9d-9cd0d8a55425",
+      "set": "c19",
+      "cn": "37",
+      "layout": "normal",
+      "type_line": "Legendary Creature — Vampire",
+      "cmc": 3.0
+     },
+     "useCmcOverride": true,
+     "useManaCostOverride": true,
+     "useColorIdentityOverride": true,
+     "usePrimaryTypeOverride": true,
+     "excludedFromColor": false
+    },
+    "E6Q47": {
+     "quantity": 1,
+     "boardType": "mainboard",
+     "finish": "foil",
+     "isFoil": true,
+     "isAlter": false,
+     "isProxy": false,
+     "card": {
+      "id": "YM67j",
+      "name": "Chulane, Teller of Tales",
+      "scryfall_id": "83f43730-1c1f-4150-8771-d901c54bedc4",
+      "set": "eld",
+      "cn": "326",
+      "layout": "normal",
+      "type_line": "Legendary Creature — Human Druid",
+      "cmc": 5.0
+     },
+     "useCmcOverride": true,
+     "useManaCostOverride": true,
+     "useColorIdentityOverride": true,
+     "usePrimaryTypeOverride": true,
+     "excludedFromColor": false
+    },
+    "YnW0N": {
+     "quantity": 1,
+     "boardType": "mainboard",
+     "finish": "foil",
+     "isFoil": true,
+     "isAlter": false,
+     "isProxy": false,
+     "card": {
+      "id": "E1djv",
+      "name": "Emry, Lurker of the Loch",
+      "scryfall_id": "157f343d-8583-4827-a77d-d916e6a5caa1",
+      "set": "eld",
+      "cn": "342",
+      "layout": "normal",
+      "type_line": "Legendary Creature — Merfolk Wizard",
+      "cmc": 3.0
+     },
+     "useCmcOverride": true,
+     "useManaCostOverride": true,
+     "useColorIdentityOverride": true,
+     "usePrimaryTypeOverride": true,
+     "excludedFromColor": false
+    },
+    "kpxoB": {
+     "quantity": 1,
+     "boardType": "mainboard",
+     "finish": "foil",
+     "isFoil": true,
+     "isAlter": false,
+     "isProxy": false,
+     "card": {
+      "id": "YoDwW",
+      "name": "Kenrith, the Returned King",
+      "scryfall_id": "56c1227e-bea7-47cb-bbec-389a3d585af5",
+      "set": "eld",
+      "cn": "303",
+      "layout": "normal",
+      "type_line": "Legendary Creature — Human Noble",
+      "cmc": 5.0
+     },
+     "useCmcOverride": true,
+     "useManaCostOverride": true,
+     "useColorIdentityOverride": true,
+     "usePrimaryTypeOverride": true,
+     "excludedFromColor": false
+    },
+    "kqANe": {
+     "quantity": 1,
+     "boardType": "mainboard",
+     "finish": "foil",
+     "isFoil": true,
+     "isAlter": false,
+     "isProxy": false,
+     "card": {
+      "id": "L3M16",
+      "name": "Korvold, Fae-Cursed King",
+      "scryfall_id": "92ea1575-eb64-43b5-b604-c6e23054f228",
+      "set": "eld",
+      "cn": "329",
+      "layout": "normal",
+      "type_line": "Legendary Creature — Dragon Noble",
+      "cmc": 5.0
+     },
+     "useCmcOverride": true,
+     "useManaCostOverride": true,
+     "useColorIdentityOverride": true,
+     "usePrimaryTypeOverride": true,
+     "excludedFromColor": false
+    },
+    "LGprZ": {
+     "quantity": 1,
+     "boardType": "mainboard",
+     "finish": "foil",
+     "isFoil": true,
+     "isAlter": false,
+     "isProxy": false,
+     "card": {
+      "id": "EreZZ",
+      "name": "Animar, Soul of Elements",
+      "scryfall_id": "1df98d4a-0f11-4064-a113-54ab14b9b3eb",
+      "set": "a25",
+      "cn": "196",
+      "layout": "normal",
+      "type_line": "Legendary Creature — Elemental",
+      "cmc": 3.0
+     },
+     "useCmcOverride": true,
+     "useManaCostOverride": true,
+     "useColorIdentityOverride": true,
+     "usePrimaryTypeOverride": true,
+     "excludedFromColor": false
+    },
+    "EP6Gp": {
+     "quantity": 1,
+     "boardType": "mainboard",
+     "finish": "foil",
+     "isFoil": true,
+     "isAlter": false,
+     "isProxy": false,
+     "card": {
+      "id": "YxPwg",
+      "name": "Krenko, Mob Boss",
+      "scryfall_id": "aa078518-0ce2-4c6f-9061-aa7e22ed7493",
+      "set": "m13",
+      "cn": "138",
+      "layout": "normal",
+      "type_line": "Legendary Creature — Goblin Warrior",
+      "cmc": 4.0
+     },
+     "useCmcOverride": true,
+     "useManaCostOverride": true,
+     "useColorIdentityOverride": true,
+     "usePrimaryTypeOverride": true,
+     "excludedFromColor": false
+    },
+    "YjjJz": {
+     "quantity": 1,
+     "boardType": "mainboard",
+     "finish": "foil",
+     "isFoil": true,
+     "isAlter": false,
+     "isProxy": false,
+     "card": {
+      "id": "EJZZ5",
+      "name": "Selvala, Heart of the Wilds",
+      "scryfall_id": "99a3e619-fbdb-406c-9f21-eb582cb878c0",
+      "set": "cn2",
+      "cn": "70",
+      "layout": "normal",
+      "type_line": "Legendary Creature — Elf Scout",
+      "cmc": 3.0
+     },
+     "useCmcOverride": true,
+     "useManaCostOverride": true,
+     "useColorIdentityOverride": true,
+     "usePrimaryTypeOverride": true,
+     "excludedFromColor": false
+    },
+    "kObQW": {
+     "quantity": 1,
+     "boardType": "mainboard",
+     "finish": "foil",
+     "isFoil": true,
+     "isAlter": false,
+     "isProxy": false,
+     "card": {
+      "id": "YjvZy",
+      "name": "Tatyova, Benthic Druid",
+      "scryfall_id": "93657aaa-7a0f-49ad-b026-6f79b3bd6768",
+      "set": "dom",
+      "cn": "206",
+      "layout": "normal",
+      "type_line": "Legendary Creature — Merfolk Druid",
+      "cmc": 5.0
+     },
+     "useCmcOverride": true,
+     "useManaCostOverride": true,
+     "useColorIdentityOverride": true,
+     "usePrimaryTypeOverride": true,
+     "excludedFromColor": false
+    },
+    "EQy64": {
+     "quantity": 1,
+     "boardType": "mainboard",
+     "finish": "foil",
+     "isFoil": true,
+     "isAlter": false,
+     "isProxy": false,
+     "card": {
+      "id": "YB9NQ",
+      "name": "Teferi, Temporal Archmage",
+      "scryfall_id": "e9e80ea3-46db-4bb2-96f7-7a0aa113972f",
+      "set": "pz1",
+      "cn": "34",
+      "layout": "normal",
+      "type_line": "Legendary Planeswalker — Teferi",
+      "cmc": 6.0
+     },
+     "useCmcOverride": true,
+     "useManaCostOverride": true,
+     "useColorIdentityOverride": true,
+     "usePrimaryTypeOverride": true,
+     "excludedFromColor": false
+    },
+    "Yx35Q": {
+     "quantity": 1,
+     "boardType": "mainboard",
+     "finish": "foil",
+     "isFoil": true,
+     "isAlter": false,
+     "isProxy": false,
+     "card": {
+      "id": "jqVap",
+      "name": "Krark, the Thumbless",
+      "scryfall_id": "fd6994d7-e47f-4634-b8fe-4de02e2c9cba",
+      "set": "sld",
+      "cn": "1543★",
+      "layout": "reversible_card",
+      "type_line": null,
+      "cmc": 2.0
+     },
+     "useCmcOverride": true,
+     "useManaCostOverride": true,
+     "useColorIdentityOverride": true,
+     "usePrimaryTypeOverride": true,
+     "excludedFromColor": false
+    },
+    "E6xrQ": {
+     "quantity": 1,
+     "boardType": "mainboard",
+     "finish": "foil",
+     "isFoil": true,
+     "isAlter": false,
+     "isProxy": false,
+     "card": {
+      "id": "R9zOJ",
+      "name": "Sakashima of a Thousand Faces",
+      "scryfall_id": "9fd31cfd-725c-4900-bc43-1971f2d01e58",
+      "set": "sld",
+      "cn": "1541★",
+      "layout": "reversible_card",
+      "type_line": null,
+      "cmc": 4.0
+     },
+     "useCmcOverride": true,
+     "useManaCostOverride": true,
+     "useColorIdentityOverride": true,
+     "usePrimaryTypeOverride": true,
+     "excludedFromColor": false
+    }
+   }
+  },
+  "sideboard": {
+   "count": 0,
+   "cards": {}
+  },
+  "maybeboard": {
+   "count": 6,
+   "cards": {
+    "Eb9v0": {
+     "quantity": 1,
+     "boardType": "maybeboard",
+     "finish": "foil",
+     "isFoil": true,
+     "isAlter": false,
+     "isProxy": false,
+     "card": {
+      "id": "kO8M0",
+      "name": "Wilhelt, the Rotcleaver",
+      "scryfall_id": "2501a911-d072-436d-ae3b-a5164e3b30aa",
+      "set": "mic",
+      "cn": "2",
+      "layout": "normal",
+      "type_line": "Legendary Creature — Zombie Warrior",
+      "cmc": 4.0
+     },
+     "useCmcOverride": true,
+     "useManaCostOverride": true,
+     "useColorIdentityOverride": true,
+     "usePrimaryTypeOverride": true,
+     "excludedFromColor": false
+    },
+    "YlX2N": {
+     "quantity": 1,
+     "boardType": "maybeboard",
+     "finish": "foil",
+     "isFoil": true,
+     "isAlter": false,
+     "isProxy": false,
+     "card": {
+      "id": "o8ZmJ",
+      "name": "Eladamri, Korvecdal",
+      "scryfall_id": "89e17861-e0e6-4660-8705-6c71f10d1f19",
+      "set": "mh3",
+      "cn": "423",
+      "layout": "normal",
+      "type_line": "Legendary Creature — Elf Warrior",
+      "cmc": 3.0
+     },
+     "useCmcOverride": true,
+     "useManaCostOverride": true,
+     "useColorIdentityOverride": true,
+     "usePrimaryTypeOverride": true,
+     "excludedFromColor": false
+    },
+    "ky9ab": {
+     "quantity": 1,
+     "boardType": "maybeboard",
+     "finish": "foil",
+     "isFoil": true,
+     "isAlter": false,
+     "isProxy": false,
+     "card": {
+      "id": "mPMB0",
+      "name": "Valgavoth, Harrower of Souls",
+      "scryfall_id": "8d7c1f6c-af45-4449-8cf8-e13830b3df8a",
+      "set": "dsc",
+      "cn": "6",
+      "layout": "normal",
+      "type_line": "Legendary Creature — Elder Demon",
+      "cmc": 4.0
+     },
+     "useCmcOverride": true,
+     "useManaCostOverride": true,
+     "useColorIdentityOverride": true,
+     "usePrimaryTypeOverride": true,
+     "excludedFromColor": false
+    },
+    "LGoKx": {
+     "quantity": 1,
+     "boardType": "maybeboard",
+     "finish": "foil",
+     "isFoil": true,
+     "isAlter": false,
+     "isProxy": false,
+     "card": {
+      "id": "AWagx",
+      "name": "Kona, Rescue Beastie",
+      "scryfall_id": "bf256f95-d184-4ea9-9039-fc64f461d9b3",
+      "set": "dsk",
+      "cn": "358",
+      "layout": "normal",
+      "type_line": "Legendary Creature — Beast Survivor",
+      "cmc": 4.0
+     },
+     "useCmcOverride": true,
+     "useManaCostOverride": true,
+     "useColorIdentityOverride": true,
+     "usePrimaryTypeOverride": true,
+     "excludedFromColor": false
+    },
+    "YM4ZX": {
+     "quantity": 1,
+     "boardType": "maybeboard",
+     "finish": "foil",
+     "isFoil": true,
+     "isAlter": false,
+     "isProxy": false,
+     "card": {
+      "id": "9mg7A",
+      "name": "Tinybones, Bauble Burglar",
+      "scryfall_id": "daf8d5d4-b52d-42c7-aa56-c104a539133c",
+      "set": "fdn",
+      "cn": "324",
+      "layout": "normal",
+      "type_line": "Legendary Creature — Skeleton Rogue",
+      "cmc": 2.0
+     },
+     "useCmcOverride": true,
+     "useManaCostOverride": true,
+     "useColorIdentityOverride": true,
+     "usePrimaryTypeOverride": true,
+     "excludedFromColor": false
+    },
+    "kapVa": {
+     "quantity": 1,
+     "boardType": "maybeboard",
+     "finish": "foil",
+     "isFoil": true,
+     "isAlter": false,
+     "isProxy": false,
+     "card": {
+      "id": "n4PmA",
+      "name": "Sanar, Unfinished Genius // Wild Idea",
+      "scryfall_id": "173157aa-712d-44f2-89ba-dd2511a07f26",
+      "set": "sos",
+      "cn": "223",
+      "layout": "prepare",
+      "type_line": "Legendary Creature — Goblin Sorcerer // Sorcery",
+      "cmc": 2.0
+     },
+     "useCmcOverride": true,
+     "useManaCostOverride": true,
+     "useColorIdentityOverride": true,
+     "usePrimaryTypeOverride": true,
+     "excludedFromColor": false
+    }
+   }
+  },
+  "commanders": {
+   "count": 0,
+   "cards": {}
+  },
+  "companions": {
+   "count": 0,
+   "cards": {}
+  },
+  "signatureSpells": {
+   "count": 0,
+   "cards": {}
+  },
+  "attractions": {
+   "count": 0,
+   "cards": {}
+  },
+  "stickers": {
+   "count": 0,
+   "cards": {}
+  },
+  "contraptions": {
+   "count": 0,
+   "cards": {}
+  },
+  "planes": {
+   "count": 0,
+   "cards": {}
+  },
+  "schemes": {
+   "count": 0,
+   "cards": {}
+  },
+  "tokens": {
+   "count": 0,
+   "cards": {}
+  }
+ }
+}

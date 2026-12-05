@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     # Development settings
     environment: str = "development"  # development or production
 
+    # Moxfield: a User-Agent Moxfield has approved for PodPal (empty until there is one)
+    moxfield_user_agent: str = ""
+
     # Logfire observability
     logfire_token: str = ""
 

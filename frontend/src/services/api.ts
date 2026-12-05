@@ -521,6 +521,7 @@ export interface PlayerDeckStats {
   wins: number;
   losses: number;
   win_rate: number;
+  has_decklist?: boolean;
 }
 
 export interface PlayerDetail {
@@ -624,6 +625,92 @@ export const deckApi = {
 
   delete: async (id: string): Promise<void> => {
     await api.delete(`/decks/${id}`);
+  },
+};
+
+// Linked decklists (Moxfield / ManaBox)
+export interface DecklistCard {
+  name: string;
+  name_key: string;
+  quantity: number;
+  board: string;
+  scryfall_id?: string | null;
+  oracle_id?: string | null;
+  set_code?: string | null;
+  collector_number?: string | null;
+  foil: boolean;
+  type_line?: string | null;
+  mana_value?: number | null;
+  color_identity: string[];
+}
+
+export interface DecklistChange {
+  name: string;
+  board: string;
+  quantity: number;
+}
+
+export interface Decklist {
+  deck_id: string;
+  source: 'moxfield' | 'manabox';
+  url: string;
+  source_name?: string | null;
+  visibility: 'shown' | 'hidden';
+  version: number;
+  card_count: number;
+  cards: DecklistCard[];
+  linked_at: string;
+  last_checked_at: string;
+  last_changed_at: string;
+  is_owner: boolean;
+  next_check_at?: string;
+  last_error?: string | null;
+  last_error_at?: string | null;
+}
+
+export interface DecklistVersion {
+  number: number;
+  created_at: string;
+  source: 'moxfield' | 'manabox';
+  url: string;
+  card_count: number;
+  added: DecklistChange[];
+  removed: DecklistChange[];
+}
+
+export const decklistApi = {
+  get: async (deckId: string): Promise<Decklist | null> => {
+    try {
+      const response = await api.get(`/decks/${deckId}/decklist`);
+      return response.data;
+    } catch (err) {
+      if (axios.isAxiosError(err) && err.response?.status === 404) return null;
+      throw err;
+    }
+  },
+
+  link: async (deckId: string, url: string): Promise<Decklist> => {
+    const response = await api.put(`/decks/${deckId}/decklist`, { url });
+    return response.data;
+  },
+
+  setVisibility: async (deckId: string, visibility: 'shown' | 'hidden'): Promise<Decklist> => {
+    const response = await api.patch(`/decks/${deckId}/decklist`, { visibility });
+    return response.data;
+  },
+
+  refresh: async (deckId: string): Promise<Decklist> => {
+    const response = await api.post(`/decks/${deckId}/decklist/refresh`);
+    return response.data;
+  },
+
+  unlink: async (deckId: string): Promise<void> => {
+    await api.delete(`/decks/${deckId}/decklist`);
+  },
+
+  versions: async (deckId: string): Promise<DecklistVersion[]> => {
+    const response = await api.get(`/decks/${deckId}/decklist/versions`);
+    return response.data;
   },
 };
 

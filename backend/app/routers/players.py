@@ -11,6 +11,7 @@ from app.middleware.auth import get_current_player, get_optional_player
 from app.routers.leaderboard import build_player_leaderboard, load_pod_stats_data
 from app.services.pod_data import season_scope_dep
 from app.services.season_awards import badges_by_deck
+from app.services.decklists.access import viewable_deck_ids
 from app.services.seasons import SeasonScope, season_to_dict, season_today
 
 logger = logging.getLogger(__name__)
@@ -210,8 +211,10 @@ async def get_player_detail(
     deck_stats.sort(key=lambda x: (x["win_rate"], x["wins"]), reverse=True)
 
     deck_badges = await badges_by_deck([d["deck_id"] for d in deck_stats])
+    with_lists = await viewable_deck_ids([d["deck_id"] for d in deck_stats], current_player)
     for d in deck_stats:
         d["season_badges"] = deck_badges.get(d["deck_id"], [])
+        d["has_decklist"] = d["deck_id"] in with_lists
 
     # Calculate favorite colors (only from enabled decks)
     from collections import Counter

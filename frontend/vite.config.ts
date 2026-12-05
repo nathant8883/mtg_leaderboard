@@ -55,6 +55,14 @@ export default defineConfig({
               cacheName: 'auth-bypass', // Not actually used since NetworkOnly
             }
           },
+          // Decklists: always fresh, and never kept on the device (hidden lists are owner-only)
+          {
+            urlPattern: ({ url }) => /^\/api\/decks\/[^/]+\/decklist/.test(url.pathname),
+            handler: 'NetworkOnly',
+            options: {
+              cacheName: 'decklist-bypass',
+            }
+          },
           {
             urlPattern: ({ url }) => url.pathname.startsWith('/api/players'),
             handler: 'StaleWhileRevalidate',

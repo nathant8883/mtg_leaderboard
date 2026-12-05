@@ -1,4 +1,5 @@
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.sessions import SessionMiddleware
@@ -6,7 +7,8 @@ import logfire
 
 from app.config import settings
 from app.database import init_db, close_db
-from app.routers import players, decks, matches, leaderboard, scryfall, auth, pods, analytics, pod_dynamics, events, seasons
+from app.services.decklists import scheduler as decklist_scheduler
+from app.routers import players, decks, decklists, matches, leaderboard, scryfall, auth, pods, analytics, pod_dynamics, events, seasons
 
 if settings.logfire_token:
     logfire.configure(token=settings.logfire_token)
@@ -17,8 +19,12 @@ async def lifespan(app: FastAPI):
     """Startup and shutdown events"""
     # Startup
     await init_db()
+    decklist_refresh = asyncio.create_task(decklist_scheduler.run_forever())
     yield
     # Shutdown
+    decklist_refresh.cancel()
+    with suppress(asyncio.CancelledError):
+        await decklist_refresh
     await close_db()
 
 
@@ -51,6 +57,7 @@ app.add_middleware(
 app.include_router(auth.router, prefix="/api/auth", tags=["auth"])
 app.include_router(pods.router, prefix="/api/pods", tags=["pods"])
 app.include_router(players.router, prefix="/api/players", tags=["players"])
+app.include_router(decklists.router, prefix="/api/decks", tags=["decklists"])
 app.include_router(decks.router, prefix="/api/decks", tags=["decks"])
 app.include_router(matches.router, prefix="/api/matches", tags=["matches"])
 app.include_router(leaderboard.router, prefix="/api/leaderboard", tags=["leaderboard"])

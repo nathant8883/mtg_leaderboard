@@ -1,0 +1,61 @@
+{
+ "object": "list",
+ "not_found": [
+  {
+   "name": "Not A Real Card"
+  }
+ ],
+ "data": [
+  {
+   "object": "card",
+   "id": "dcf7a304-4a45-42ed-9b1e-d36ae1963b66",
+   "oracle_id": "0b9be4fa-5238-4afd-a9f6-f9022e67e5ab",
+   "name": "Kibo, Uktabi Prince",
+   "set": "sld",
+   "collector_number": "2401",
+   "type_line": "Legendary Creature \u2014 Monkey Noble",
+   "cmc": 3.0,
+   "color_identity": [
+    "G",
+    "R"
+   ],
+   "layout": "normal"
+  },
+  {
+   "object": "card",
+   "id": "004524bf-b249-4dac-9c10-44d57143feb9",
+   "oracle_id": "ea9c459a-6047-43aa-968f-a582be4000e8",
+   "name": "Growing Rites of Itlimoc // Itlimoc, Cradle of the Sun",
+   "set": "lci",
+   "collector_number": "188",
+   "type_line": "Legendary Enchantment // Legendary Land",
+   "cmc": 3.0,
+   "color_identity": [
+    "G"
+   ],
+   "layout": "transform",
+   "card_faces": [
+    {
+     "name": "Growing Rites of Itlimoc",
+     "type_line": "Legendary Enchantment"
+    },
+    {
+     "name": "Itlimoc, Cradle of the Sun",
+     "type_line": "Legendary Land"
+    }
+   ]
+  },
+  {
+   "object": "card",
+   "id": "fc817e07-c1f3-469f-9cf7-0945dea7400f",
+   "oracle_id": "6ad8011d-3471-4369-9d68-b264cc027487",
+   "name": "Sol Ring",
+   "set": "trc",
+   "collector_number": "499",
+   "type_line": "Artifact",
+   "cmc": 1.0,
+   "color_identity": [],
+   "layout": "normal"
+  }
+ ]
+}
