@@ -50,6 +50,8 @@ async def _save_pull(deck_list: DeckList, parsed: ParsedDeck, now: datetime) -> 
     deck_list.url = parsed.url
     deck_list.source_deck_id = parsed.source_deck_id
     deck_list.source_name = parsed.name
+    deck_list.source_bracket = parsed.bracket
+    deck_list.source_auto_bracket = parsed.auto_bracket
     deck_list.cards = parsed.cards
     deck_list.last_checked_at = now
     deck_list.next_check_at = now + REFRESH_EVERY
@@ -92,6 +94,8 @@ async def link_deck(deck: Deck, url: str, client: Optional[httpx.AsyncClient] = 
         url=parsed.url,
         source_deck_id=parsed.source_deck_id,
         source_name=parsed.name,
+        source_bracket=parsed.bracket,
+        source_auto_bracket=parsed.auto_bracket,
         cards=parsed.cards,
         version=1,
         linked_at=now,

@@ -59,7 +59,17 @@ def parse_moxfield_deck(data: dict, deck_id: str, url: str) -> ParsedDeck:
         url=url,
         name=data.get("name"),
         cards=merge_duplicates(cards),
+        bracket=_bracket(data.get("bracket")),
+        auto_bracket=_bracket(data.get("autoBracket")),
     )
+
+
+def _bracket(value) -> int | None:
+    try:
+        number = int(value)
+    except (TypeError, ValueError):
+        return None
+    return number if 1 <= number <= 5 else None
 
 
 async def fetch_moxfield(deck_id: str, url: str, client: httpx.AsyncClient) -> ParsedDeck:

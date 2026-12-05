@@ -28,6 +28,13 @@ class DeckCard(BaseModel):
     type_line: Optional[str] = None
     mana_value: Optional[float] = None
     color_identity: list[str] = Field(default_factory=list)
+    mana_cost: Optional[str] = None  # "{2}{U}{U}"; both faces for MDFCs: "{1}{G} // {3}{G}{G}"
+    colors: list[str] = Field(default_factory=list)
+    produced_mana: list[str] = Field(default_factory=list)  # W U B R G C
+    game_changer: bool = False
+    keywords: list[str] = Field(default_factory=list)
+    oracle_text: Optional[str] = None  # both faces joined with "\n//\n"
+    layout: Optional[str] = None
 
 
 class CardChange(BaseModel):
@@ -44,6 +51,10 @@ class DeckList(Document):
     source_deck_id: str
     source_name: Optional[str] = None
     visibility: Visibility = "shown"
+    source_bracket: Optional[int] = None  # the bracket the owner set on the source (Moxfield)
+    source_auto_bracket: Optional[int] = None  # the source's own computed bracket (Moxfield)
+    bracket: Optional[dict[str, Any]] = None  # our estimate, for `bracket_version`
+    bracket_version: Optional[int] = None
     cards: list[DeckCard] = Field(default_factory=list)
     version: int = 1
     linked_at: datetime = Field(default_factory=datetime.utcnow)

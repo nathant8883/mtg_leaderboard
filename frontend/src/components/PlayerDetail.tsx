@@ -545,7 +545,7 @@ function PlayerDetail() {
                   <div
                     key={deck.deck_id}
                     onClick={() => {
-                      if (isOwnProfile || deck.has_decklist) setDecklistDeck({ id: deck.deck_id, name: deck.deck_name });
+                      if (isOwnProfile || deck.has_decklist || deck.has_deck_stats) setDecklistDeck({ id: deck.deck_id, name: deck.deck_name });
                     }}
                     className={`bg-[#25262B] border border-[#2C2E33] rounded-[12px] overflow-hidden transition-all duration-300 cursor-pointer relative flex-col md:flex-col flex md:block ${
                       deck.disabled
@@ -621,8 +621,8 @@ function PlayerDetail() {
                           <div className="text-xs text-[#909296] leading-tight opacity-70">{deck.commander}</div>
                           <div className="flex items-center gap-1 mt-0.5">
                             <ColorPips colors={deck.colors} />
-                            {deck.has_decklist && (
-                              <span className="ml-2 text-[10px] font-semibold uppercase tracking-[0.5px] text-[#667eea] border border-[#667eea]/40 rounded-[10px] px-2 py-0.5">Decklist</span>
+                            {(deck.has_decklist || deck.has_deck_stats) && (
+                              <span className="ml-2 text-[10px] font-semibold uppercase tracking-[0.5px] text-[#667eea] border border-[#667eea]/40 rounded-[10px] px-2 py-0.5">{deck.has_decklist ? 'Decklist' : 'Stats'}</span>
                             )}
                           </div>
                         </div>
@@ -707,8 +707,8 @@ function PlayerDetail() {
                           <h3 className="text-lg font-semibold mb-1 text-white">{deck.deck_name}</h3>
                           <SeasonBadgeChips badges={deck.season_badges} className="mb-1" />
                           <div className="text-[13px] text-[#909296] mb-3">{deck.commander}</div>
-                          {deck.has_decklist && (
-                            <span className="inline-block -mt-2 mb-3 text-[10px] font-semibold uppercase tracking-[0.5px] text-[#667eea] border border-[#667eea]/40 rounded-[10px] px-2 py-0.5">Decklist</span>
+                          {(deck.has_decklist || deck.has_deck_stats) && (
+                            <span className="inline-block -mt-2 mb-3 text-[10px] font-semibold uppercase tracking-[0.5px] text-[#667eea] border border-[#667eea]/40 rounded-[10px] px-2 py-0.5">{deck.has_decklist ? 'Decklist' : 'Stats'}</span>
                           )}
                         </div>
                         <div className="flex gap-1">
