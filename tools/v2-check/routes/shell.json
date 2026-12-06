@@ -26,6 +26,43 @@
     ]
   },
   {
+    "name": "pod-invites",
+    "path": "/pod",
+    "mock": {
+      "**/api/pods/invites/": {
+        "json": [
+          {
+            "id": "invite-1",
+            "pod_id": "pod-x",
+            "pod_name": "Sunday Brawlers",
+            "inviter_id": "{player:Jess}",
+            "inviter_name": "Jess",
+            "status": "pending"
+          }
+        ]
+      },
+      "**/api/decks/pending": {
+        "json": [
+          {
+            "id": "deck-x",
+            "name": "Quick Deck",
+            "player_id": "{me}",
+            "commander": "Atraxa, Praetors' Voice",
+            "colors": [
+              "W",
+              "U",
+              "B",
+              "G"
+            ],
+            "is_quick_deck": true,
+            "created_by_player_id": "{player:Jess}",
+            "created_by_player_name": "Jess"
+          }
+        ]
+      }
+    }
+  },
+  {
     "name": "admin",
     "path": "/admin"
   },
@@ -59,5 +96,27 @@
   {
     "name": "moved-own-player",
     "path": "/players/{me}"
+  },
+  {
+    "name": "commander-search",
+    "path": "/me",
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Add Deck",
+          "exact": false
+        }
+      },
+      {
+        "type": "Nars",
+        "into": {
+          "selector": "input[aria-label='Commander']"
+        }
+      },
+      {
+        "wait": "Narset, Enlightened Master"
+      }
+    ]
   }
 ]
