@@ -543,7 +543,7 @@ function ActiveGame({ players, layout, gameState, onGameComplete, onExit, onUpda
   const allSlots = Array.from({ length: totalSlots }, (_, i) => i + 1);
 
   return (
-    <div className="min-h-screen flex flex-col">
+    <div className="live-game min-h-screen flex flex-col">
       {/* Menu Backdrop */}
       {(menuState === 'open' || menuState === 'closing') && (
         <div

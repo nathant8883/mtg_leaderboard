@@ -898,6 +898,41 @@
     }
   }
 
+  /* ==================== LIVE GAME FENCE ====================
+     The life tracking screen (the root of ActiveGame.tsx) keeps its v1 look whatever
+     the theme, the body font and the tokens become: every inherited property it relied
+     on is pinned here to the value it had before v2. Nothing under it is restyled. */
+  .live-game {
+    color: #fff;
+    color-scheme: normal;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 1rem;
+    font-style: normal;
+    font-weight: 400;
+    font-stretch: normal;
+    font-variant: normal;
+    font-feature-settings: normal;
+    font-variation-settings: normal;
+    font-kerning: auto;
+    font-optical-sizing: auto;
+    line-height: 1.5;
+    letter-spacing: normal;
+    word-spacing: normal;
+    text-align: start;
+    text-indent: 0;
+    text-transform: none;
+    text-shadow: none;
+    text-rendering: auto;
+    white-space: normal;
+    direction: ltr;
+    tab-size: 4;
+    -webkit-font-smoothing: auto;
+    -moz-osx-font-smoothing: auto;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+  }
+
   /* ==================== MATCH TRACKER - FLOATING HEXAGON BUTTON ==================== */
 
   /* Floating Hamburger Menu Button Wrapper - Outer Border Ring */
