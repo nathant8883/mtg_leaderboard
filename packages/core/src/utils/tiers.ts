@@ -1,3 +1,5 @@
+import type { Rarity } from './rarity';
+
 export type TierLetter = 'S' | 'A' | 'B' | 'C' | 'D';
 
 /** Platform-neutral tier data; web adds Tailwind class strings on top */
@@ -6,14 +8,16 @@ export interface TierInfo {
   icon: string;
   color: string;
   colorLight: string;
+  /** v2: the tier's rarity colour (S mythic, A rare, B uncommon, C and D common), in place of icon and color */
+  rarity: Rarity;
 }
 
 export const TIERS: Record<TierLetter, TierInfo> = {
-  S: { letter: 'S', icon: '🏆', color: '#FFD700', colorLight: '#FFA500' },
-  A: { letter: 'A', icon: '⭐', color: '#33D9B2', colorLight: '#00C9A7' },
-  B: { letter: 'B', icon: '💎', color: '#4FACFE', colorLight: '#00F2FE' },
-  C: { letter: 'C', icon: '🔵', color: '#FFA500', colorLight: '#FF8C00' },
-  D: { letter: 'D', icon: '📉', color: '#FF6B6B', colorLight: '#FF5252' },
+  S: { letter: 'S', icon: '🏆', color: '#FFD700', colorLight: '#FFA500', rarity: 'mythic' },
+  A: { letter: 'A', icon: '⭐', color: '#33D9B2', colorLight: '#00C9A7', rarity: 'rare' },
+  B: { letter: 'B', icon: '💎', color: '#4FACFE', colorLight: '#00F2FE', rarity: 'uncommon' },
+  C: { letter: 'C', icon: '🔵', color: '#FFA500', colorLight: '#FF8C00', rarity: 'common' },
+  D: { letter: 'D', icon: '📉', color: '#FF6B6B', colorLight: '#FF5252', rarity: 'common' },
 };
 
 /**

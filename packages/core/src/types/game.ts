@@ -1,4 +1,13 @@
 export type LayoutType = 'table';
+
+/**
+ * Which way the seats face around the phone in the middle of the table.
+ * - across: two rows facing each other
+ * - outward: the two end seats turn to face the short sides
+ * - oneway: everyone reads from the near side
+ */
+export type Facing = 'across' | 'outward' | 'oneway';
+
 export type StepType = 'setup' | 'assignment' | 'game' | 'winner';
 
 export interface PlayerSlot {
@@ -42,6 +51,8 @@ export interface MatchState {
   playerCount: number;
   players: PlayerSlot[];
   layout: LayoutType;
+  /** Optional so games saved before Facing still load; read it with getFacing() */
+  facing?: Facing;
   startingLife: number;
   currentStep: StepType;
   gameState?: ActiveGameState;

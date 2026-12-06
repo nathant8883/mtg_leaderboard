@@ -1,4 +1,5 @@
 import type { SeasonBadgeRef } from '../types/season';
+import { ordinal, rarityForPlace, type Rarity } from './rarity';
 
 export interface SeasonBadgeStyle {
   label: string;       // "Season Champion"
@@ -56,4 +57,32 @@ export function shortBadgeLabel(badge: SeasonBadgeRef): string {
 export function sortBadges<T extends SeasonBadgeRef>(badges: T[]): T[] {
   const rank = (b: SeasonBadgeRef) => (b.award_type === 'peak_elo' ? 4 : b.placement);
   return [...badges].sort((a, b) => rank(a) - rank(b) || b.season - a.season);
+}
+
+// ---------------------------------------------------------------------------
+// v2: badges without emoji. Ring colour comes from the placing's rarity.
+// ---------------------------------------------------------------------------
+
+/** The short tag on a badge coin: "S3", or "F" for the Founder's Season */
+export function seasonTag(season: number): string {
+  return season === 0 ? 'F' : `S${season}`;
+}
+
+/** The season as the line under a badge: "Season 3", or "Founder's" */
+export function seasonShelfName(season: number): string {
+  return season === 0 ? "Founder's" : `Season ${season}`;
+}
+
+/** Badge wording: "Champion", "2nd place", "Top deck", "2nd deck", "Peak Elo" */
+export function seasonBadgeTitle(badge: Pick<SeasonBadgeRef, 'award_type' | 'placement'>): string {
+  if (badge.award_type === 'peak_elo') return 'Peak Elo';
+  if (badge.award_type === 'deck_placement') {
+    return badge.placement === 1 ? 'Top deck' : `${ordinal(badge.placement)} deck`;
+  }
+  return badge.placement === 1 ? 'Champion' : `${ordinal(badge.placement)} place`;
+}
+
+/** Ring colour: 1st mythic, 2nd rare, 3rd uncommon. Peak Elo is not a placing and has none. */
+export function seasonBadgeRarity(badge: Pick<SeasonBadgeRef, 'award_type' | 'placement'>): Rarity | null {
+  return badge.award_type === 'peak_elo' ? null : rarityForPlace(badge.placement);
 }

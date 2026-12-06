@@ -3,24 +3,48 @@ export type * from './types/game';
 export type * from './types/match';
 export type * from './types/queue';
 export type * from './types/season';
+export type * from './types/decklist';
 
 // Game state
 export * from './game/gameReducer';
 export * from './game/selectors';
 export * from './game/diceRoll';
+export * from './game/facing';
+export * from './game/seatGeometry';
 
 // Match request
 export * from './match/buildMatchRequest';
+
+// Match record
+export * from './match/story';
+export * from './match/lastTable';
 
 // Offline queue
 export * from './queue/matchHash';
 export * from './queue/errors';
 export * from './queue/offlineQueue';
 
+// Motion timelines
+export * from './motion/easing';
+export * from './motion/pulseTimeline';
+export * from './motion/loadingKnot';
+
+// Profile
+export * from './profile/badges';
+
+// Decklists
+export * from './decklist/playedCards';
+export * from './decklist/sections';
+export * from './decklist/dates';
+
 // Utils
 export * from './utils/localDate';
 export * from './utils/seasonBadges';
+export * from './utils/seasonCalendar';
 export * from './utils/seatColors';
 export * from './utils/tiers';
+export * from './utils/rarity';
 export * from './utils/manaColors';
+export * from './utils/identity';
+export * from './utils/initial';
 export * from './utils/setColors';
