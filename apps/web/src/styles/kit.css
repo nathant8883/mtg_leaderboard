@@ -1783,7 +1783,8 @@
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 0 var(--gutter) max(var(--space-6), calc(var(--pp-safe-bottom) + var(--space-2)));
+    /* 6 above the home indicator, as the mocks have it; never less than space-6 */
+    padding: 0 var(--gutter) max(var(--space-6), calc(var(--pp-safe-bottom) + 6px));
   }
   .pp-sheet--closing {
     animation: pp-sheet-out var(--motion-quick) var(--ease-exit) both;
