@@ -32,21 +32,28 @@ describe('loadingKnotTimeline', () => {
   });
 
   it('is the mock\'s setT, frame for frame', () => {
+    // Two full loops and a little more; the worst difference over all of it must be nothing
+    let frames = 0, off = 0;
+    const differ = (a: number, b: number) => { off = Math.max(off, Math.abs(a - b)); };
     for (let t = 0; t <= LOADING_CYCLE_MS * 2 + 200; t += 11) {
       const mock = mockSetT(t);
       const frame = loadingKnotTimeline(t);
+      frames++;
+      expect(frame.petals).toHaveLength(4);
       frame.petals.forEach((petal, i) => {
-        expect(petal.opacity, `petal ${i} opacity at ${t}`).toBeCloseTo(mock.petals[i].opacity, 10);
-        expect(petal.scale, `petal ${i} scale at ${t}`).toBeCloseTo(mock.petals[i].scale, 10);
+        differ(petal.opacity, mock.petals[i].opacity);
+        differ(petal.scale, mock.petals[i].scale);
       });
-      expect(frame.glow.opacity, `glow opacity at ${t}`).toBeCloseTo(mock.glow.opacity, 10);
-      expect(frame.glow.scale, `glow scale at ${t}`).toBeCloseTo(mock.glow.scale, 10);
-      expect(frame.wordmark.opacity, `wordmark opacity at ${t}`).toBeCloseTo(mock.wordmark.opacity, 10);
-      expect(frame.wordmark.translateY, `wordmark y at ${t}`).toBeCloseTo(mock.wordmark.translateY, 10);
-      expect(frame.bar.opacity, `bar opacity at ${t}`).toBeCloseTo(mock.bar.opacity, 10);
-      expect(frame.bar.fill, `bar fill at ${t}`).toBeCloseTo(mock.bar.fill, 10);
-      expect(frame.opacity, `screen opacity at ${t}`).toBeCloseTo(mock.opacity, 10);
+      differ(frame.glow.opacity, mock.glow.opacity);
+      differ(frame.glow.scale, mock.glow.scale);
+      differ(frame.wordmark.opacity, mock.wordmark.opacity);
+      differ(frame.wordmark.translateY, mock.wordmark.translateY);
+      differ(frame.bar.opacity, mock.bar.opacity);
+      differ(frame.bar.fill, mock.bar.fill);
+      differ(frame.opacity, mock.opacity);
     }
+    expect(frames).toBeGreaterThan(600);
+    expect(off).toBe(0);
   });
 
   it('starts empty: four closed petals, no glow, no wordmark, no bar', () => {

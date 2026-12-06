@@ -64,16 +64,21 @@ describe('pulseTimeline', () => {
   it('is the mock\'s setT, frame for frame', () => {
     for (const cardCount of [3, 4, 7, 10]) {
       const cycle = (cardCount - 1) * PULSE_STEP_MS;
+      // Two full loops and a little more; the worst difference over all of it must be nothing
+      let frames = 0, indexOff = 0, barOff = 0, dotsOff = 0, countsOff = 0;
       for (let t = 0; t <= cycle * 2 + 400; t += 37) {
         const mock = mockSetT(t, cardCount, 4321, 5);
         const frame = pulseTimeline(t, cardCount);
-        expect(frame.index, `index, ${cardCount} cards at ${t}`).toBeCloseTo(mock.shown, 10);
-        expect(frame.activeDot, `dot, ${cardCount} cards at ${t}`).toBe(mock.dot);
-        expect(frame.cards.map((c) => countUp(4321, c.progress)), `counts, ${cardCount} cards at ${t}`).toEqual(mock.cards.map((c) => c.count));
+        frames++;
+        indexOff = Math.max(indexOff, Math.abs(frame.index - mock.shown));
+        if (frame.activeDot !== mock.dot) dotsOff++;
         frame.cards.forEach((card, i) => {
-          mock.cards[i].bars.forEach((scale, j) => expect(pulseBar(card.elapsed, j)).toBeCloseTo(scale, 10));
+          if (countUp(4321, card.progress) !== mock.cards[i].count) countsOff++;
+          mock.cards[i].bars.forEach((scale, j) => { barOff = Math.max(barOff, Math.abs(pulseBar(card.elapsed, j) - scale)); });
         });
       }
+      expect(frames).toBeGreaterThan(280);
+      expect({ cardCount, indexOff, barOff, dotsOff, countsOff }).toEqual({ cardCount, indexOff: 0, barOff: 0, dotsOff: 0, countsOff: 0 });
     }
   });
 
