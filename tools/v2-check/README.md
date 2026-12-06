@@ -224,8 +224,8 @@ Both build the app with `EXPO_PUBLIC_API_URL` set to the slot's backend and `EXP
 so the sign-in screen has a Dev Login button, which lands on Nathan. `stack.sh up` stops the native
 app along with everything else in the slot; run `native` again after it. `down` and `status` cover it.
 
-Shoot against the export, not the dev server: in development the app draws its error and warning
-toasts over the page.
+Shoot against the export, not the dev server: in development the app draws a toast over the page
+for anything logged as an error.
 
 ### What `--native` changes in `shots.mjs`
 
@@ -259,3 +259,6 @@ A path is the route file's path under `apps/mobile/src/app` without the `(group)
 - Names for `click` steps: a `Pressable` with `accessibilityRole="button"` and an
   `accessibilityLabel` is `{ "role": "button", "name": "<label>" }`. A `testID` becomes
   `data-testid`, for `element` and `selector`. Class names are hashes and change between builds.
+- Two runs give the same pixels, with one exception: a control that pulses for ever is drawn from
+  JavaScript and lands a few milliseconds apart each run. Today that is the ring around GO on
+  `seats`. `pixeldiff.mjs` on that shot always finds the ring.
