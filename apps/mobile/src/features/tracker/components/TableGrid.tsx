@@ -1,9 +1,9 @@
-import { spacing } from '@podpal/tokens';
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { slotRows } from '@/features/tracker/layout';
+import { spacing } from '@/features/tracker/liveGameTheme';
 
 /**
  * The table: two rows of seats filling the screen. 3-4 players get 2x2 (3

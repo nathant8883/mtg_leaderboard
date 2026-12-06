@@ -7,7 +7,6 @@
  * damage their commander has dealt.
  */
 import { getSeatColor, type DieState, type PlayerGameState, type PlayerSlot } from '@podpal/core';
-import { colors, fontSizes, radii, spacing } from '@podpal/tokens';
 import { Crown, Flag, Heart, Skull } from 'lucide-react-native';
 import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -28,6 +27,7 @@ import Animated, {
 import { FILL, ROTATED, trackerColors } from '@/features/tracker/components/primitives';
 import { SeatBackground } from '@/features/tracker/components/SeatBackground';
 import { HoldButton } from '@/features/tracker/game/HoldButton';
+import { colors, fontSizes, radii, spacing } from '@/features/tracker/liveGameTheme';
 
 /** Swipe distance (pt) and speed (pt/s) that enter commander damage, as on web */
 const SWIPE_DISTANCE = 60;

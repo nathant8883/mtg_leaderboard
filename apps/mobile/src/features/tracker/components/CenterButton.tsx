@@ -1,5 +1,4 @@
 /** The round button in the middle of the table (menu, roll, GO, exit commander damage) */
-import { colors } from '@podpal/tokens';
 import { useEffect, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
@@ -12,6 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { trackerColors } from '@/features/tracker/components/primitives';
+import { colors } from '@/features/tracker/liveGameTheme';
 
 const SIZE = 76;
 

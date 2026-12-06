@@ -17,7 +17,6 @@ import {
   type GameAction,
   type PlayerSlot,
 } from '@podpal/core';
-import { colors, fontSizes, radii, spacing } from '@podpal/tokens';
 import { Clock, Crown, Dices, Menu, Sword, X } from 'lucide-react-native';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
@@ -28,6 +27,7 @@ import { TableGrid } from '@/features/tracker/components/TableGrid';
 import { SeatCard, type SeatMode } from '@/features/tracker/game/SeatCard';
 import { hapticForTransition, selectionHaptic } from '@/features/tracker/haptics';
 import { formatDuration, isTopRow } from '@/features/tracker/layout';
+import { colors, fontSizes, radii, spacing } from '@/features/tracker/liveGameTheme';
 
 /** Change badges on the +/- buttons clear this long after the last step */
 const DELTA_CLEAR_MS = 1000;
