@@ -8,6 +8,8 @@ export type * from './types/season';
 export * from './game/gameReducer';
 export * from './game/selectors';
 export * from './game/diceRoll';
+export * from './game/facing';
+export * from './game/seatGeometry';
 
 // Match request
 export * from './match/buildMatchRequest';
