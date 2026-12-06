@@ -67,9 +67,10 @@ function GameSetup({ initialPlayerCount, initialStartingLife, initialFacing = DE
         </h1>
       </div>
 
-      {/* Player Count and Facing, side by side: the screen has no height to spare */}
-      <div className="mb-4 flex gap-4">
-        <div className="flex-1 min-w-0">
+      {/* Player Count and Facing, side by side: the screen has no height to spare.
+          Where the two do not fit on one line (a phone held upright) Facing goes underneath. */}
+      <div className="mb-4 flex flex-wrap gap-4">
+        <div className="flex-1">
           <h3 className={headingClass}>Number of Players</h3>
           <div className="flex gap-2">
             {playerCountOptions.map((count) => (
@@ -83,7 +84,7 @@ function GameSetup({ initialPlayerCount, initialStartingLife, initialFacing = DE
             ))}
           </div>
         </div>
-        <div className="flex-1 min-w-0">
+        <div className="flex-1">
           <h3 className={headingClass}>Facing</h3>
           <div className="flex gap-2">
             {FACINGS.map((way) => (
