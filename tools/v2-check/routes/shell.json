@@ -1,0 +1,63 @@
+[
+  {
+    "name": "settings",
+    "path": "/me/settings"
+  },
+  {
+    "name": "settings-guest",
+    "path": "/me/settings",
+    "as": "guest"
+  },
+  {
+    "name": "home-guest",
+    "path": "/",
+    "as": "guest"
+  },
+  {
+    "name": "season-sheet",
+    "path": "/leaderboard",
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Season 1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "admin",
+    "path": "/admin"
+  },
+  {
+    "name": "event-create",
+    "path": "/event/create"
+  },
+  {
+    "name": "event-live",
+    "path": "/event/{event:Fall Brawl}/live",
+    "as": "nobody"
+  },
+  {
+    "name": "privacy",
+    "path": "/privacy",
+    "as": "nobody"
+  },
+  {
+    "name": "terms",
+    "path": "/terms",
+    "as": "nobody"
+  },
+  {
+    "name": "not-found",
+    "path": "/nowhere"
+  },
+  {
+    "name": "moved-pod-dynamics",
+    "path": "/pod-dynamics"
+  },
+  {
+    "name": "moved-own-player",
+    "path": "/players/{me}"
+  }
+]

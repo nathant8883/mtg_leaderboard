@@ -1,13 +1,11 @@
 [
   {
     "name": "leaderboard",
-    "path": "/leaderboard",
-    "via": "/"
+    "path": "/leaderboard"
   },
   {
     "name": "leaderboard-decks",
-    "path": "/leaderboard",
-    "via": "/",
+    "path": "/leaderboard?tab=decks",
     "steps": [
       {
         "click": {
@@ -20,18 +18,15 @@
   },
   {
     "name": "player",
-    "path": "/players/{player:Jess}",
-    "via": "/"
+    "path": "/players/{player:Jess}"
   },
   {
     "name": "profile",
-    "path": "/players/{me}",
-    "via": "/"
+    "path": "/me"
   },
   {
     "name": "profile-decks",
-    "path": "/players/{me}",
-    "via": "/",
+    "path": "/me",
     "steps": [
       {
         "scroll": "Decks"
@@ -40,8 +35,7 @@
   },
   {
     "name": "profile-badge",
-    "path": "/players/{me}",
-    "via": "/",
+    "path": "/me",
     "steps": [
       {
         "click": {
@@ -52,21 +46,16 @@
   },
   {
     "name": "add-deck",
-    "path": "/decks/new",
-    "pending": true,
-    "today": {
-      "path": "/players/{me}",
-      "via": "/",
-      "steps": [
-        {
-          "click": {
-            "role": "button",
-            "name": "Add Deck",
-            "exact": false
-          }
+    "path": "/me",
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Add Deck",
+          "exact": false
         }
-      ]
-    }
+      }
+    ]
   },
   {
     "name": "seasons",
@@ -74,11 +63,8 @@
   },
   {
     "name": "recap",
-    "path": "/seasons",
+    "path": "/seasons/0/recap",
     "steps": [
-      {
-        "click": "Your recap"
-      },
       {
         "wait": 4000
       }

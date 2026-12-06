@@ -1,11 +1,11 @@
 [
   {
     "name": "stats",
-    "path": "/pod-dynamics"
+    "path": "/stats"
   },
   {
     "name": "stats-decks",
-    "path": "/pod-dynamics",
+    "path": "/stats?tab=decks",
     "steps": [
       {
         "click": {
@@ -16,7 +16,7 @@
   },
   {
     "name": "stats-combat",
-    "path": "/pod-dynamics",
+    "path": "/stats?tab=combat",
     "steps": [
       {
         "click": {
@@ -27,7 +27,7 @@
   },
   {
     "name": "stats-rivals",
-    "path": "/pod-dynamics",
+    "path": "/stats?tab=rivals",
     "steps": [
       {
         "click": {
@@ -38,99 +38,28 @@
   },
   {
     "name": "deck",
-    "path": "/decks/{deck:Extra Turns, Sorry}",
+    "path": "/decks/{deck:Extra Turns, Sorry}?tab=stats",
     "steps": [
       {
-        "click": "Stats"
-      }
-    ],
-    "pending": true,
-    "today": {
-      "path": "/players/{me}",
-      "via": "/",
-      "steps": [
-        {
-          "click": {
-            "role": "button",
-            "name": "Deck options"
-          }
-        },
-        {
-          "click": {
-            "role": "button",
-            "name": "Decklist",
-            "exact": false
-          }
-        },
-        {
-          "click": {
-            "selector": ".fixed.inset-0 button:text-is('Stats')"
-          }
+        "click": {
+          "selector": ".fixed.inset-0 button:text-is('Stats')"
         }
-      ]
-    }
+      }
+    ]
   },
   {
     "name": "deck-list",
-    "path": "/decks/{deck:Extra Turns, Sorry}",
-    "steps": [
-      {
-        "click": "List"
-      }
-    ],
-    "pending": true,
-    "today": {
-      "path": "/players/{me}",
-      "via": "/",
-      "steps": [
-        {
-          "click": {
-            "role": "button",
-            "name": "Deck options"
-          }
-        },
-        {
-          "click": {
-            "role": "button",
-            "name": "Decklist",
-            "exact": false
-          }
-        }
-      ]
-    }
+    "path": "/decks/{deck:Extra Turns, Sorry}"
   },
   {
     "name": "deck-bracket",
-    "path": "/decks/{deck:Extra Turns, Sorry}",
+    "path": "/decks/{deck:Extra Turns, Sorry}?tab=bracket",
     "steps": [
       {
-        "click": "Bracket"
-      }
-    ],
-    "pending": true,
-    "today": {
-      "path": "/players/{me}",
-      "via": "/",
-      "steps": [
-        {
-          "click": {
-            "role": "button",
-            "name": "Deck options"
-          }
-        },
-        {
-          "click": {
-            "role": "button",
-            "name": "Decklist",
-            "exact": false
-          }
-        },
-        {
-          "click": {
-            "selector": ".fixed.inset-0 button:text-is('Bracket')"
-          }
+        "click": {
+          "selector": ".fixed.inset-0 button:text-is('Bracket')"
         }
-      ]
-    }
+      }
+    ]
   }
 ]
