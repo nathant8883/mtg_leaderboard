@@ -1,4 +1,4 @@
-import { colors, radii, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 /** Same-on-both-platforms segmented control */

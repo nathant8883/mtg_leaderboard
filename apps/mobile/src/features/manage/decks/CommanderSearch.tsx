@@ -1,7 +1,7 @@
 /** Commander name input with Scryfall autocomplete (port of web's CommanderAutocomplete) */
 import type { CommanderCard } from '@podpal/api-client';
 import { scryfallSearchCommandersOptions } from '@podpal/api-client/query';
-import { colors, fontSizes, radii, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyFontSizes as fontSizes, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { useState } from 'react';

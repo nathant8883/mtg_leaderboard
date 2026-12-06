@@ -84,7 +84,7 @@ export const Login: React.FC = () => {
         {/* Mana Energy Logo */}
         <div className="logo-container">
           <div className="mana-circle">
-            <img src="/logo.png" alt="Pod Pal Logo" className="mana-icon" style={{ width: '100%', height: '100%', objectFit: 'contain', transform: 'scale(1.15)' }} />
+            <img src="/logo.png" alt="PodPal Logo" className="mana-icon" style={{ width: '100%', height: '100%', objectFit: 'contain', transform: 'scale(1.15)' }} />
           </div>
           <div className="mana-symbols">
             {manaColors.map((color) => (
@@ -99,7 +99,7 @@ export const Login: React.FC = () => {
 
         {/* Login Content - Title, Subtitle, and Buttons */}
         <div className="login-content">
-          <h1 className="login-title">Pod Pal</h1>
+          <h1 className="login-title">PodPal</h1>
           <p className="login-subtitle">Track your Commander games and compete with friends</p>
 
           {/* Show online login options when online */}

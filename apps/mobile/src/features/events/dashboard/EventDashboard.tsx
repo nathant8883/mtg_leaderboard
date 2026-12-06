@@ -6,7 +6,7 @@
  */
 import type { EventPodAssignment, EventResponse } from '@podpal/api-client';
 import { eventsCancelPodMatch } from '@podpal/api-client';
-import { colors, fontSizes, radii, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyFontSizes as fontSizes, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { Share2, Trophy } from 'lucide-react-native';
 import { useCallback, useState } from 'react';

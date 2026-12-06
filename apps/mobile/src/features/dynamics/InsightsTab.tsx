@@ -1,6 +1,6 @@
 import type { Insight, PodHealth } from '@podpal/api-client';
 import { podDynamicsGetAutoInsightsOptions, podDynamicsGetPlayFrequencyCalendarOptions } from '@podpal/api-client/query';
-import { colors, gradients, radii, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyGradients as gradients, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
 import {
   Clock,

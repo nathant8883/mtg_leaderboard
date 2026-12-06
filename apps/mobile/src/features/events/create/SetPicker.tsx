@@ -1,7 +1,7 @@
 /** Draft set search: up to four sets, picked from the API's Scryfall search (port of web's SetPicker) */
 import type { EventDraftSet } from '@podpal/api-client';
 import { eventsSearchSetsOptions } from '@podpal/api-client/query';
-import { colors, fontSizes, radii, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyFontSizes as fontSizes, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
 import { X } from 'lucide-react-native';
 import { useState } from 'react';

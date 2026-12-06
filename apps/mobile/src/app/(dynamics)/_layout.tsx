@@ -1,4 +1,4 @@
-import { colors } from '@podpal/tokens';
+import { legacyColors as colors } from '@podpal/tokens';
 import { Stack } from 'expo-router';
 
 /** Pod Dynamics analytics, pushed from Home */

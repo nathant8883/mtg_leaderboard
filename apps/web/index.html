@@ -7,11 +7,29 @@
 
     <!-- PWA Meta Tags -->
     <meta name="description" content="Track your Magic: The Gathering Commander games and compete with friends" />
-    <meta name="theme-color" content="#667eea" />
+    <meta name="theme-color" content="#121315" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Pod Pal" />
+    <meta name="apple-mobile-web-app-title" content="PodPal" />
+
+    <!-- Theme: night or day on <html> before first paint. src/theme keeps it in step afterwards. -->
+    <script>
+      (function () {
+        var stored = null;
+        try {
+          stored = localStorage.getItem('podpal.theme');
+        } catch (e) {}
+        var theme =
+          stored === 'night' || stored === 'day'
+            ? stored
+            : window.matchMedia('(prefers-color-scheme: light)').matches
+              ? 'day'
+              : 'night';
+        document.documentElement.setAttribute('data-theme', theme);
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'day' ? '#ececea' : '#121315');
+      })();
+    </script>
 
     <!-- PWA Manifest -->
     <link rel="manifest" href="/manifest.json" />
@@ -19,11 +37,15 @@
     <!-- Apple Touch Icons -->
     <link rel="apple-touch-icon" href="/icon.png" />
 
+    <!-- Eczar and Archivo, self-hosted (src/theme/fonts.css) -->
+    <link rel="preload" href="/fonts/Archivo-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/Eczar-latin.woff2" as="font" type="font/woff2" crossorigin />
+
     <link href="https://cdn.jsdelivr.net/npm/mana-font@latest/css/mana.min.css" rel="stylesheet" type="text/css" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <title>Pod Pal</title>
+    <title>PodPal</title>
   </head>
   <body>
     <div id="root"></div>

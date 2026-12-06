@@ -1069,7 +1069,7 @@ function TVSplashScreen({ event }: { event: TournamentEvent }) {
         {event.event_type === 'draft' ? 'Waiting for draft to start...' : 'Waiting for tournament to start...'}
       </p>
 
-      {/* Pod Pal branding — small, bottom */}
+      {/* PodPal branding — small, bottom */}
       <div className="absolute bottom-8 flex items-center gap-2">
         <div
           className="w-8 h-8 rounded-full flex items-center justify-center"
@@ -1085,7 +1085,7 @@ function TVSplashScreen({ event }: { event: TournamentEvent }) {
             WebkitTextFillColor: 'transparent',
           }}
         >
-          Pod Pal
+          PodPal
         </span>
       </div>
     </div>

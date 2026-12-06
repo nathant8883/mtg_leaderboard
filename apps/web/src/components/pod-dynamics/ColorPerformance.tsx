@@ -194,7 +194,7 @@ export function ColorPerformance({ data }: ColorPerformanceProps) {
                 {metaData.slice(0, 5).map((item) => (
                   <div key={item.identity} className="flex items-center gap-1.5 text-sm">
                     <div
-                      className="w-3 h-3 rounded-sm"
+                      className="w-3 h-3 rounded-[4px]"
                       style={{ background: getColorGradientCSS(item.identity) }}
                     />
                     <span className="text-white font-medium">{getColorIdentityName(item.identity)}</span>

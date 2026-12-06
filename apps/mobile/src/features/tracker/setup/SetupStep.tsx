@@ -1,5 +1,5 @@
 /** Player count and starting life (port of web's GameSetup) */
-import { colors, fontSizes, radii, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyFontSizes as fontSizes, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { Minus, Plus, Zap } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';

@@ -1,4 +1,4 @@
-import { spacing } from '@podpal/tokens';
+import { legacySpacing as spacing } from '@podpal/tokens';
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet, type RefreshControl } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

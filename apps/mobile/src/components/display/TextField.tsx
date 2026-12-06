@@ -1,4 +1,4 @@
-import { colors, fontSizes, radii, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyFontSizes as fontSizes, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { StyleSheet, Text, TextInput, View, type TextInputProps } from 'react-native';
 
 /** Text input with an optional label above and error below */

@@ -1,5 +1,5 @@
 import { authUpdateProfileMutation } from '@podpal/api-client/query';
-import { colors, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacySpacing as spacing } from '@podpal/tokens';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
 import { X } from 'lucide-react-native';

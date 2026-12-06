@@ -5,7 +5,7 @@
  */
 import type { EventResponse } from '@podpal/api-client';
 import { MANA_COLORS, WUBRG_ORDER, type ManaColor } from '@podpal/core';
-import { colors, fontSizes, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyFontSizes as fontSizes, legacySpacing as spacing } from '@podpal/tokens';
 import { Pencil } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';

@@ -3,7 +3,7 @@
  * an SkFont: the system font via matchFont, identical setup on iOS and Android.
  */
 import { matchFont } from '@shopify/react-native-skia';
-import { colors } from '@podpal/tokens';
+import { legacyColors as colors } from '@podpal/tokens';
 import { useMemo } from 'react';
 import { StyleSheet } from 'react-native';
 

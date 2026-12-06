@@ -1,7 +1,7 @@
 import type { DeckLeaderboardEntry, PlayerLeaderboardEntry } from '@podpal/api-client';
 import { leaderboardGetDeckLeaderboardOptions, leaderboardGetPlayerLeaderboardOptions } from '@podpal/api-client/query';
 import { getEloTier } from '@podpal/core';
-import { colors, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacySpacing as spacing } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';

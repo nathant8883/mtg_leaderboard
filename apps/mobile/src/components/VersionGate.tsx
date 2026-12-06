@@ -1,5 +1,5 @@
 import { metaGetAppConfigOptions } from '@podpal/api-client/query';
-import { colors, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacySpacing as spacing } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState, type ReactNode } from 'react';
@@ -42,7 +42,7 @@ export function VersionGate({ children }: { children: ReactNode }) {
     return (
       <View style={styles.container}>
         <AppText variant="title">Update required</AppText>
-        <AppText variant="muted">Install the latest Pod Pal from the store to keep playing.</AppText>
+        <AppText variant="muted">Install the latest PodPal from the store to keep playing.</AppText>
       </View>
     );
   }

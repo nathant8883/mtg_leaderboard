@@ -1,12 +1,12 @@
 {
   "expo": {
-    "name": "Pod Pal",
+    "name": "PodPal",
     "slug": "podpal",
     "version": "0.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "podpal",
-    "userInterfaceStyle": "dark",
+    "userInterfaceStyle": "automatic",
     "ios": {
       "bundleIdentifier": "app.podpal",
       "supportsTablet": true,
@@ -29,7 +29,7 @@
     "android": {
       "package": "app.podpal",
       "adaptiveIcon": {
-        "backgroundColor": "#141517",
+        "backgroundColor": "#121315",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -45,9 +45,24 @@
       "expo-secure-store",
       "expo-sqlite",
       [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/Eczar-SemiBold.ttf",
+            "./assets/fonts/Eczar-Bold.ttf",
+            "./assets/fonts/Eczar-ExtraBold.ttf",
+            "./assets/fonts/Archivo-Regular.ttf",
+            "./assets/fonts/Archivo-Medium.ttf",
+            "./assets/fonts/Archivo-SemiBold.ttf",
+            "./assets/fonts/ArchivoCondensed-SemiBold.ttf",
+            "./assets/fonts/ArchivoCondensed-Bold.ttf"
+          ]
+        }
+      ],
+      [
         "expo-splash-screen",
         {
-          "backgroundColor": "#141517",
+          "backgroundColor": "#121315",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 160
         }
@@ -63,7 +78,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Pod Pal uses your photos for your profile picture and pod images.",
+          "photosPermission": "PodPal uses your photos for your profile picture and pod images.",
           "cameraPermission": false,
           "microphonePermission": false
         }
@@ -73,7 +88,7 @@
       "typedRoutes": true,
       "reactCompiler": true
     },
-    "backgroundColor": "#141517",
+    "backgroundColor": "#121315",
     "runtimeVersion": {
       "policy": "appVersion"
     }

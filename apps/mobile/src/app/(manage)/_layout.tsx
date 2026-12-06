@@ -1,4 +1,4 @@
-import { colors } from '@podpal/tokens';
+import { legacyColors as colors } from '@podpal/tokens';
 import { Stack } from 'expo-router';
 
 /** Management screens pushed from Me and Pods (decks, profile, pods, invites) */

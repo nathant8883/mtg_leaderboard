@@ -186,7 +186,7 @@ function EventBadge({ event }: { event: TournamentEvent }) {
   let icon: React.ReactNode;
   if (event.custom_image) {
     icon = (
-      <img src={event.custom_image} alt="" className="w-3.5 h-3.5 rounded-sm object-cover flex-shrink-0" />
+      <img src={event.custom_image} alt="" className="w-3.5 h-3.5 rounded-[4px] object-cover flex-shrink-0" />
     );
   } else if (isDraft && event.sets?.length > 0 && event.sets[0]?.icon_svg_uri) {
     icon = (

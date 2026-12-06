@@ -1,7 +1,7 @@
 import type { HallOfFameSeason, SeasonAwardResponse, SeasonStandingsResponse } from '@podpal/api-client';
 import { seasonsGetHallOfFameOptions, seasonsGetSeasonStandingsOptions } from '@podpal/api-client/query';
 import { getSeasonBadgeStyle } from '@podpal/core';
-import { colors, radii, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
 import { ChevronRight } from 'lucide-react-native';

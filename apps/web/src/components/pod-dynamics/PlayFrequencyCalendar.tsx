@@ -99,7 +99,7 @@ export function PlayFrequencyCalendar({ data }: PlayFrequencyCalendarProps) {
                 {week.map((day, dayIndex) => (
                   <div
                     key={`${weekIndex}-${dayIndex}`}
-                    className={`w-3 h-3 rounded-sm ${getIntensityColor(day.count, maxCount)} hover:ring-1 hover:ring-white/50 transition-all cursor-default`}
+                    className={`w-3 h-3 rounded-[4px] ${getIntensityColor(day.count, maxCount)} hover:ring-1 hover:ring-white/50 transition-all cursor-default`}
                     title={`${day.date}: ${day.count} game${day.count !== 1 ? 's' : ''}`}
                   />
                 ))}
@@ -111,11 +111,11 @@ export function PlayFrequencyCalendar({ data }: PlayFrequencyCalendarProps) {
           <div className="flex items-center gap-2 mt-3 text-xs text-[#909296]">
             <span>Less</span>
             <div className="flex gap-0.5">
-              <div className="w-3 h-3 rounded-sm bg-[#1A1B1E]" />
-              <div className="w-3 h-3 rounded-sm bg-[#33D9B2]/20" />
-              <div className="w-3 h-3 rounded-sm bg-[#33D9B2]/40" />
-              <div className="w-3 h-3 rounded-sm bg-[#33D9B2]/60" />
-              <div className="w-3 h-3 rounded-sm bg-[#33D9B2]/90" />
+              <div className="w-3 h-3 rounded-[4px] bg-[#1A1B1E]" />
+              <div className="w-3 h-3 rounded-[4px] bg-[#33D9B2]/20" />
+              <div className="w-3 h-3 rounded-[4px] bg-[#33D9B2]/40" />
+              <div className="w-3 h-3 rounded-[4px] bg-[#33D9B2]/60" />
+              <div className="w-3 h-3 rounded-[4px] bg-[#33D9B2]/90" />
             </div>
             <span>More</span>
           </div>

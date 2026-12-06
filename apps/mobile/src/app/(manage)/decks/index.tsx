@@ -1,6 +1,6 @@
 import type { PlayerDeckStats } from '@podpal/api-client';
 import { decksGetPendingDecksOptions, playersGetPlayerDetailOptions } from '@podpal/api-client/query';
-import { colors } from '@podpal/tokens';
+import { legacyColors as colors } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
 import { Plus } from 'lucide-react-native';

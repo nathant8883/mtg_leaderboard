@@ -1,6 +1,6 @@
 /** Small building blocks shared by the event screens */
 import type { EventDraftSet, EventPodAssignment, EventResponse } from '@podpal/api-client';
-import { colors, fontSizes, gradients, radii, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyFontSizes as fontSizes, legacyGradients as gradients, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { Image } from 'expo-image';
 import { Trophy } from 'lucide-react-native';
 import { StyleSheet, Text, View } from 'react-native';

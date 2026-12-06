@@ -1,4 +1,4 @@
-import { colors } from '@podpal/tokens';
+import { legacyColors as colors } from '@podpal/tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
 /** Small cyan "LIVE" tag for the current season */

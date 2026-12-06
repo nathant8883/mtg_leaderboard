@@ -1,5 +1,5 @@
 import { COLORLESS_MANA, MANA_COLORS, sortManaColors } from '@podpal/core';
-import { colors as tokens } from '@podpal/tokens';
+import { legacyColors as tokens } from '@podpal/tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
 // Dark text on the light mana colors, light text on the rest

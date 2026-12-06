@@ -1,5 +1,5 @@
 import type { MatchPlayerResponse, MatchResponse } from '@podpal/api-client';
-import { colors, radii, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { Clock, Trophy } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 

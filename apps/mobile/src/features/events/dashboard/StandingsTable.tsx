@@ -1,6 +1,6 @@
 /** Event standings: points, wins and kills for tournaments, W-L for drafts */
 import type { EventResponse } from '@podpal/api-client';
-import { colors, fontSizes, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyFontSizes as fontSizes, legacySpacing as spacing } from '@podpal/tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { PlayerAvatar } from '@/components/display/PlayerAvatar';

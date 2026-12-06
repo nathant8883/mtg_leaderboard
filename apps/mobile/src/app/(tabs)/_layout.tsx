@@ -1,4 +1,4 @@
-import { colors } from '@podpal/tokens';
+import { legacyColors as colors } from '@podpal/tokens';
 import { NativeTabs } from 'expo-router/native-tabs';
 import { Gamepad2, House, Trophy, UserRound, UsersRound, type LucideIcon } from 'lucide-react-native';
 

@@ -1,6 +1,6 @@
 /** One table of the current round: who's playing, live life totals, the result, and Play */
 import type { EventPodAssignment, EventResponse, EventRound } from '@podpal/api-client';
-import { colors, fontSizes, radii, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyFontSizes as fontSizes, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { Crown, Heart } from 'lucide-react-native';
 import { StyleSheet, Text, View } from 'react-native';
 

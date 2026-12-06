@@ -1,0 +1,149 @@
+/* PodPal v2 design tokens as CSS custom properties.
+   Generated from packages/tokens/src by `npm run generate -w @podpal/tokens`: do not edit.
+   Names map 1:1 to the native theme: --color-bg-canvas -> colors.bgCanvas */
+
+:root,
+[data-theme="night"] {
+  --color-bg-canvas: #121315;
+  --color-bg-sunken: #0c0d0f;
+  --color-bg-surface: #1b1d20;
+  --color-bg-raised: #25282c;
+  --color-bg-overlay: rgba(8, 9, 10, 0.72);
+  --color-line-subtle: #2f3237;
+  --color-line-strong: #484c53;
+  --color-text-primary: #eeeeee;
+  --color-text-secondary: #b5b9c0;
+  --color-text-tertiary: #888d95;
+  --color-text-inverse: #121315;
+  --color-action-primary-bg: #eeeeee;
+  --color-action-primary-fg: #121315;
+  --color-action-primary-pressed: #d4d4d4;
+  --color-action-secondary-bg: #25282c;
+  --color-action-secondary-fg: #eeeeee;
+  --color-action-danger-fg: #ef8a73;
+  --color-focus: #ff9a66;
+  --color-accent: #ff7a3d;
+  --color-accent-soft: rgba(255, 122, 61, 0.14);
+  --color-signal-gain: #93c48b;
+  --color-signal-loss: #ec8069;
+  --color-signal-warn: #e8b85a;
+  --color-mana-w: #efe3b6;
+  --color-mana-u: #4d97d8;
+  --color-mana-b: #7c6c63;
+  --color-mana-r: #dc5a3e;
+  --color-mana-g: #4aa36a;
+  --color-mana-c: #b8b0a6;
+  --color-rarity-mythic: #e4462c;
+  --color-rarity-rare: #d8aa4f;
+  --color-rarity-uncommon: #a9b9c6;
+  --color-rarity-common: #7d8188;
+
+  --elevation-0: none;
+  --elevation-1: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --elevation-2: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 1px 2px rgba(0, 0, 0, 0.35);
+  --elevation-3: 0 -1px 0 rgba(255, 255, 255, 0.06), 0 -16px 48px rgba(0, 0, 0, 0.55);
+
+  --scrim-art: linear-gradient(180deg, rgba(12, 13, 15, 0) 30%, rgba(12, 13, 15, 0.92) 100%);
+}
+
+[data-theme="day"] {
+  --color-bg-canvas: #ececea;
+  --color-bg-sunken: #e1e1de;
+  --color-bg-surface: #f7f7f5;
+  --color-bg-raised: #ffffff;
+  --color-bg-overlay: rgba(20, 21, 23, 0.42);
+  --color-line-subtle: #d6d6d2;
+  --color-line-strong: #b3b3ae;
+  --color-text-primary: #141517;
+  --color-text-secondary: #4a4d53;
+  --color-text-tertiary: #5f636a;
+  --color-text-inverse: #f7f7f5;
+  --color-action-primary-bg: #141517;
+  --color-action-primary-fg: #f7f7f5;
+  --color-action-primary-pressed: #2e3035;
+  --color-action-secondary-bg: #dfdfdb;
+  --color-action-secondary-fg: #141517;
+  --color-action-danger-fg: #b4401f;
+  --color-focus: #ad4512;
+  --color-accent: #ad4512;
+  --color-accent-soft: rgba(173, 69, 18, 0.12);
+  --color-signal-gain: #346c30;
+  --color-signal-loss: #a63c25;
+  --color-signal-warn: #93690f;
+  --color-mana-w: #d9c98a;
+  --color-mana-u: #2f7cc2;
+  --color-mana-b: #3a3b3f;
+  --color-mana-r: #c9442a;
+  --color-mana-g: #2f8a52;
+  --color-mana-c: #9c958b;
+  --color-rarity-mythic: #b8262f;
+  --color-rarity-rare: #a9811f;
+  --color-rarity-uncommon: #6f8496;
+  --color-rarity-common: #3a3b3f;
+
+  --elevation-0: none;
+  --elevation-1: inset 0 1px 0 rgba(255, 255, 255, 0.6);
+  --elevation-2: 0 1px 0 rgba(255, 255, 255, 0.7) inset, 0 1px 2px rgba(30, 32, 36, 0.14);
+  --elevation-3: 0 -12px 40px rgba(30, 32, 36, 0.22);
+
+  --scrim-art: linear-gradient(180deg, rgba(12, 13, 15, 0) 30%, rgba(12, 13, 15, 0.88) 100%);
+}
+
+:root {
+  --font-display: "Eczar", "Iowan Old Style", "Georgia", serif;
+  --font-ui: "Archivo", "Helvetica Neue", "Arial", sans-serif;
+  --font-stretch-condensed: 78%;
+
+  --type-display-xl: 700 44px/44px var(--font-display);
+  --type-display-l: 700 32px/36px var(--font-display);
+  --type-display-m: 700 24px/28px var(--font-display);
+  --type-display-s: 600 19px/24px var(--font-display);
+  --type-title: 600 17px/22px var(--font-ui);
+  --type-body: 400 16px/23px var(--font-ui);
+  --type-body-s: 400 14px/20px var(--font-ui);
+  --type-label: 500 13px/16px var(--font-ui);
+  --type-caption: 400 12px/16px var(--font-ui);
+  --type-stat-l: 700 26px/26px var(--font-ui);
+  --type-stat-m: 700 22px/22px var(--font-ui);
+  --type-stat-s: 600 15px/18px var(--font-ui);
+  --type-life: 800 128px/104px var(--font-display);
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --gutter: 20px;
+
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-sheet: 24px;
+  --radius-full: 999px;
+  --radius-card: 4.7%;
+
+  --size-touch: 44px;
+  --size-icon-s: 18px;
+  --size-icon-m: 24px;
+  --size-avatar-s: 28px;
+  --size-avatar-m: 40px;
+  --size-avatar-l: 72px;
+  --size-tab-bar: 88px;
+
+  --motion-tap: 90ms;
+  --motion-quick: 160ms;
+  --motion-base: 240ms;
+  --motion-slow: 420ms;
+  --motion-winner-reveal: 600ms;
+  --motion-delta-hold: 1200ms;
+  --ease-standard: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --motion-quick: 0ms; --motion-base: 0ms; --motion-slow: 0ms; }
+}

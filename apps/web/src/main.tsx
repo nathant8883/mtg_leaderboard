@@ -26,6 +26,7 @@ import { AuthProvider, useAuth } from './contexts/AuthContext.tsx'
 import { PodProvider } from './contexts/PodContext.tsx'
 import { SeasonProvider } from './contexts/SeasonContext.tsx'
 import { PendingDecksProvider } from './contexts/PendingDecksContext.tsx'
+import { ThemeProvider } from './theme'
 import { Toaster } from 'react-hot-toast'
 
 // Detect iOS and add class for iOS-specific styling (safe areas)
@@ -52,6 +53,7 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
+    <ThemeProvider>
     <BrowserRouter>
       <AuthProvider>
         <PodProvider>
@@ -113,6 +115,7 @@ createRoot(document.getElementById('root')!).render(
         </PodProvider>
       </AuthProvider>
     </BrowserRouter>
+    </ThemeProvider>
   </StrictMode>,
 )
 

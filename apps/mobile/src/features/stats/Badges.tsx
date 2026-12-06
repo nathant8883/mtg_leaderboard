@@ -1,6 +1,6 @@
 import type { EventPlacement, SeasonAwardWithPod } from '@podpal/api-client';
 import { getSeasonBadgeStyle, seasonName, seasonShortName, sortBadges } from '@podpal/core';
-import { colors, radii, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { Image } from 'expo-image';
 import { Trophy } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';

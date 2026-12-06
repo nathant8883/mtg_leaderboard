@@ -1,4 +1,4 @@
-import { colors, radii, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -39,7 +39,7 @@ export default function LoginScreen() {
     <Screen scroll={false}>
       <View style={styles.hero}>
         <Image source={require('@/assets/images/icon.png')} style={styles.logo} contentFit="contain" />
-        <AppText variant="title">Pod Pal</AppText>
+        <AppText variant="title">PodPal</AppText>
         <AppText variant="muted">Track your Commander games and compete with friends</AppText>
       </View>
 

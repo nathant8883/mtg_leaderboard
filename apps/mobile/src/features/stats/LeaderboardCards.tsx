@@ -1,6 +1,6 @@
 import type { DeckLeaderboardEntry, PlayerLeaderboardEntry } from '@podpal/api-client';
 import { getEloTier, getWinRateTier, TIERS, type TierLetter } from '@podpal/core';
-import { colors, radii, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ColorPips } from '@/components/display/ColorPips';

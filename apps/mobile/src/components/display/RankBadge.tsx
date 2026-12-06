@@ -1,4 +1,4 @@
-import { colors, gradients } from '@podpal/tokens';
+import { legacyColors as colors, legacyGradients as gradients } from '@podpal/tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
 const MEDALS = {

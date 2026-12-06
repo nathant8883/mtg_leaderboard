@@ -3,11 +3,12 @@
  * (not RN Modal) so they follow the locked landscape orientation, and they can
  * be turned 180° to face a top-row seat.
  */
-import { colors, fontSizes, radii, spacing } from '@podpal/tokens';
 import { X } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+
+import { colors, fontSizes, radii, spacing } from '@/features/tracker/liveGameTheme';
 
 export const trackerColors = {
   backdrop: 'rgba(0, 0, 0, 0.8)',

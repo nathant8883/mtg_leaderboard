@@ -2,7 +2,7 @@
  * Shared UI primitives styled from @podpal/tokens. Screens compose these
  * instead of styling raw RN views, so both platforms render identically.
  */
-import { colors, fontSizes, radii, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyFontSizes as fontSizes, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import type { ReactNode } from 'react';
 import {
   ActivityIndicator,

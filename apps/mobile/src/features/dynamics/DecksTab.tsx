@@ -1,7 +1,7 @@
 import type { ColorStatsResponse, CommanderStats, DeckStatsResponse, PodPlayerDeckStats } from '@podpal/api-client';
 import { podDynamicsGetColorStatsOptions, podDynamicsGetDeckStatsOptions } from '@podpal/api-client/query';
 import { getColorIdentityName, MANA_COLORS } from '@podpal/core';
-import { colors, radii, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronDown, ChevronUp, Trophy } from 'lucide-react-native';
 import { useState } from 'react';

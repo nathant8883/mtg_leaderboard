@@ -1,4 +1,4 @@
-import { colors, gradients, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyGradients as gradients, legacySpacing as spacing } from '@podpal/tokens';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 

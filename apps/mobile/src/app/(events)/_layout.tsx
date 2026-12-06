@@ -1,4 +1,4 @@
-import { colors } from '@podpal/tokens';
+import { legacyColors as colors } from '@podpal/tokens';
 import { Stack } from 'expo-router';
 
 /** Events: list, create and dashboard as stack screens; the table's match full-screen like the tracker */

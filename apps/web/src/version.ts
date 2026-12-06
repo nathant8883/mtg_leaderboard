@@ -1,4 +1,4 @@
-// Single source of truth for Pod Pal version
+// Single source of truth for PodPal version
 // This version is used for:
 // - Service worker cache naming
 // - UI version display

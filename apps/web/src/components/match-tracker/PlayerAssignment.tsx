@@ -427,7 +427,7 @@ function PlayerAssignment({ playerCount, players: initialPlayers, layout, onComp
                             Borrowed from {slot.borrowedFromPlayerName}
                           </div>
                         )}
-                        {slot.isGuest && <div className="inline-block py-1 px-2 bg-black/30 rounded-md text-[11px] mt-1">Guest</div>}
+                        {slot.isGuest && <div className="inline-block py-1 px-2 bg-black/30 rounded-[6px] text-[11px] mt-1">Guest</div>}
                       </>
                     )}
                   </>

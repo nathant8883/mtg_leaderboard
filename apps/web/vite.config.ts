@@ -11,13 +11,13 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'prompt', // Changed from 'autoUpdate' to require user consent
-      includeAssets: ['favicon.ico', 'robots.txt', 'icons/*.png'],
+      includeAssets: ['favicon.ico', 'robots.txt', 'icons/*.png', 'fonts/*.woff2'],
       manifest: {
-        name: 'Pod Pal - MTG Commander Tracker',
-        short_name: 'Pod Pal',
+        name: 'PodPal - MTG Commander Tracker',
+        short_name: 'PodPal',
         description: 'Track Magic: The Gathering Commander games, decks, and leaderboards with your playgroup',
-        theme_color: '#667eea',
-        background_color: '#141517',
+        theme_color: '#121315',
+        background_color: '#121315',
         display: 'standalone',
         start_url: '/',
         orientation: 'any',

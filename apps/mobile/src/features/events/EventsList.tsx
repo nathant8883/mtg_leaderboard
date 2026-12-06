@@ -1,6 +1,6 @@
 /** Active, upcoming and past events of the current pod (port of web's EventsList) */
 import type { EventResponse } from '@podpal/api-client';
-import { spacing } from '@podpal/tokens';
+import { legacySpacing as spacing } from '@podpal/tokens';
 import { router, Stack } from 'expo-router';
 import { Plus } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';

@@ -1,5 +1,5 @@
 import type { CalendarResponse } from '@podpal/api-client';
-import { colors, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacySpacing as spacing } from '@podpal/tokens';
 import { Calendar, Clock, Gamepad2, Pause, TrendingUp, Trophy } from 'lucide-react-native';
 import { useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';

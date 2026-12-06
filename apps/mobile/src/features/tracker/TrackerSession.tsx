@@ -4,7 +4,7 @@
  * lifetime; portrait is restored on the way out.
  */
 import { buildMatchRequest, isRegisteredWithDeck, type ActiveGameState, type MatchState, type PlayerSlot } from '@podpal/core';
-import { colors } from '@podpal/tokens';
+import { legacyColors as colors } from '@podpal/tokens';
 import { useKeepAwake } from 'expo-keep-awake';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { StatusBar } from 'expo-status-bar';

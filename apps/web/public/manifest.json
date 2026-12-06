@@ -1,11 +1,11 @@
 {
-  "name": "Pod Pal",
-  "short_name": "Pod Pal",
+  "name": "PodPal",
+  "short_name": "PodPal",
   "description": "Track your Magic: The Gathering Commander games and compete with friends",
   "start_url": "/",
   "display": "fullscreen",
-  "background_color": "#141517",
-  "theme_color": "#667eea",
+  "background_color": "#121315",
+  "theme_color": "#121315",
   "orientation": "any",
   "icons": [
     {

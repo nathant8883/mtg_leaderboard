@@ -1,6 +1,6 @@
 import type { PodSummary } from '@podpal/api-client';
 import { podsGetPendingInvitesOptions, podsGetUserPodsOptions } from '@podpal/api-client/query';
-import { colors, fontSizes, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyFontSizes as fontSizes, legacySpacing as spacing } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { ChevronRight, Mail, Plus } from 'lucide-react-native';
