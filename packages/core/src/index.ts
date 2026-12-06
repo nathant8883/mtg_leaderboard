@@ -17,6 +17,7 @@ export * from './match/buildMatchRequest';
 
 // Match record
 export * from './match/story';
+export * from './match/lastTable';
 
 // Offline queue
 export * from './queue/matchHash';
