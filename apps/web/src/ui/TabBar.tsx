@@ -25,8 +25,12 @@ export interface TabBarProps extends Omit<HTMLAttributes<HTMLElement>, 'onSelect
   onSelect?: (key: TabBarKey, event: MouseEvent<HTMLElement>) => void;
   /** A count on a tab's icon, such as invites waiting on Me. Nothing is drawn for 0. */
   counts?: Partial<Record<TabKey, number>>;
+  /** Tabs that are not there for this person. Each keeps its place empty, so the disc stays in the middle. */
+  hide?: readonly TabKey[];
   /** The disc's name for screen readers. Default "New game". */
   playLabel?: string;
+  /** The disc is there but cannot be pressed. */
+  playDisabled?: boolean;
   /** Pinned to the bottom of the screen. Set false to place it inside a positioned parent. Default true. */
   fixed?: boolean;
   /**
@@ -37,11 +41,25 @@ export interface TabBarProps extends Omit<HTMLAttributes<HTMLElement>, 'onSelect
 }
 
 /** The bottom bar: Pod, Stats, the raised disc that starts a game, Events, Me. */
-export function TabBar({ active, to, onSelect, counts, playLabel = 'New game', fixed = true, safeAreaBottom, className, style, ...rest }: TabBarProps) {
+export function TabBar({
+  active,
+  to,
+  onSelect,
+  counts,
+  hide,
+  playLabel = 'New game',
+  playDisabled,
+  fixed = true,
+  safeAreaBottom,
+  className,
+  style,
+  ...rest
+}: TabBarProps) {
   const sized: CSSProperties | undefined =
     safeAreaBottom != null ? { ...style, ['--pp-safe-bottom' as string]: `${safeAreaBottom}px` } : style;
 
   const tab = ({ key, label, icon }: (typeof TABS)[number]) => {
+    if (hide?.includes(key)) return <span key={key} className="pp-tabbar__tab" aria-hidden="true" />;
     const on = active === key;
     const count = counts?.[key] ?? 0;
     return (
@@ -71,6 +89,7 @@ export function TabBar({ active, to, onSelect, counts, playLabel = 'New game', f
           as="button"
           to={to?.play}
           onClick={onSelect ? (event) => onSelect('play', event) : undefined}
+          disabled={playDisabled}
           aria-label={playLabel}
           aria-current={active === 'play' ? 'page' : undefined}
           className="pp-tabbar__disc"

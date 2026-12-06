@@ -73,7 +73,9 @@ export {
   type SparklineProps,
   type WinLossBarProps,
 } from './Bars';
+export { Banner, type BannerProps } from './Banner';
 export { Toast, type ToastProps } from './Toast';
+export { Toasts } from './Toasts';
 export { dismissToast, showToast, type ShowToastOptions } from './showToast';
 export { avatarSrc, manaColorNames, type ManaColors } from './helpers';
 export { badgeCoinProps, storyItemProps } from './fromCore';

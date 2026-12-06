@@ -283,8 +283,10 @@
     height: 230px;
     background: var(--color-bg-raised);
   }
+  /* To the screen's edges: past the page gutter, and up under the status bar the page keeps clear. */
   .pp-hero--bleed {
     margin-inline: calc(var(--gutter) * -1);
+    margin-top: calc(var(--pp-safe-top) * -1);
   }
   .pp-hero__art {
     position: absolute;
@@ -308,7 +310,7 @@
   }
   .pp-hero__nav {
     position: absolute;
-    top: calc(env(safe-area-inset-top, 0px) + var(--space-2));
+    top: calc(var(--pp-safe-top) + var(--space-2));
     left: var(--space-3);
     right: var(--space-3);
     z-index: 5;
@@ -1640,7 +1642,10 @@
   /* The token is the bar on a phone with a home indicator (34px); without one it is that much shorter.
      --pp-tabbar-height is there for pages to pad their scroll with. */
   :root {
+    --pp-safe-top: env(safe-area-inset-top, 0px);
     --pp-safe-bottom: env(safe-area-inset-bottom, 0px);
+    /* The app is one phone-wide column at any screen width; sheets and the bar keep to it. */
+    --pp-column: 560px;
   }
   :root,
   .pp-tabbar {
@@ -1655,12 +1660,18 @@
     display: flex;
     align-items: flex-start;
     height: var(--pp-tabbar-height);
+    max-width: var(--pp-column);
+    margin-inline: auto;
     padding: 8px calc(8px + env(safe-area-inset-right, 0px)) 0 calc(8px + env(safe-area-inset-left, 0px));
     background: var(--color-bg-canvas);
     box-shadow: inset 0 1px 0 var(--color-line-subtle);
   }
   .pp-tabbar--inline {
     position: absolute;
+  }
+  /* The place of a tab this person does not have */
+  span.pp-tabbar__tab {
+    cursor: default;
   }
   .pp-tabbar__tab {
     position: relative;
@@ -1732,6 +1743,91 @@
   .pp-tabbar__disc:active {
     transform: scale(0.96);
   }
+  .pp-tabbar__disc:disabled {
+    background: var(--color-bg-raised);
+    box-shadow: 0 0 0 6px var(--color-bg-canvas);
+    color: var(--color-text-tertiary);
+    cursor: default;
+    transform: none;
+  }
+
+  /* ---------- Shell: the column every page sits in ---------- */
+
+  .pp-shell {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: var(--pp-column);
+    min-height: 100%;
+    margin-inline: auto;
+  }
+  /* A page: clear of the status bar, the gutter each side, room under it for the bar. */
+  .pp-page {
+    flex: 1;
+    min-width: 0;
+    padding: var(--pp-safe-top) calc(var(--gutter) + env(safe-area-inset-right, 0px))
+      max(var(--space-8), calc(var(--pp-safe-bottom) + var(--space-4))) calc(var(--gutter) + env(safe-area-inset-left, 0px));
+  }
+  .pp-page--bar {
+    padding-bottom: calc(var(--pp-tabbar-height) + var(--space-8));
+  }
+  /* Banners stay in view and take the status bar's room, so the page under them starts flush. */
+  .pp-shell__banners {
+    position: sticky;
+    top: 0;
+    z-index: 80;
+    padding-top: var(--pp-safe-top);
+    background: var(--color-bg-raised);
+  }
+  .pp-shell__banners:empty {
+    display: none;
+  }
+  .pp-shell__banners:not(:empty) + .pp-page {
+    --pp-safe-top: 0px;
+  }
+
+  /* A page arriving */
+  .pp-page-enter {
+    animation: pp-page-in var(--motion-base) var(--ease-standard) backwards;
+  }
+  @keyframes pp-page-in {
+    from {
+      opacity: 0;
+      transform: translateY(var(--space-2));
+    }
+  }
+
+  /* ---------- Banner ---------- */
+
+  .pp-banner {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--size-touch);
+    padding: var(--space-1) var(--space-2) var(--space-1) var(--gutter);
+    box-shadow: inset 0 -1px 0 var(--color-line-subtle);
+    color: var(--color-text-primary);
+    font: var(--type-label);
+  }
+  .pp-banner__light {
+    flex: none;
+    width: var(--space-2);
+    height: var(--space-2);
+    border-radius: var(--radius-full);
+    background: var(--color-text-tertiary);
+  }
+  .pp-banner--warn > .pp-banner__light {
+    background: var(--color-signal-warn);
+  }
+  .pp-banner--accent > .pp-banner__light {
+    background: var(--color-accent);
+  }
+  .pp-banner__text {
+    flex: 1;
+    min-width: 0;
+    padding-right: var(--space-3);
+    font-variant-numeric: tabular-nums lining-nums;
+  }
 
   /* ---------- Sheet ---------- */
 
@@ -1751,7 +1847,7 @@
     display: flex;
     flex-direction: column;
     max-height: calc(100% - env(safe-area-inset-top, 0px) - var(--space-6));
-    max-width: 560px;
+    max-width: var(--pp-column);
     margin-inline: auto;
     padding: 10px 0 0;
     background: var(--color-bg-surface);
@@ -1831,6 +1927,9 @@
   /* ---------- Reduced motion: nothing scales under a press ---------- */
 
   @media (prefers-reduced-motion: reduce) {
+    .pp-page-enter {
+      animation: none;
+    }
     .pp-btn,
     .pp-tile,
     .pp-tabbar__disc {
