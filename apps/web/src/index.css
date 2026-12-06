@@ -1673,6 +1673,26 @@
     margin-top: var(--space-2);
   }
 
+  /* Five or more answers to "who took them out" take a second row. The card
+     closes up so the title and both rows stay inside the panel. (:where keeps
+     this below the rules above, which hold an edge clear of the centre menu.) */
+  .players-grid.facing-grid :where(.elimination-selection-card:has(.killer-selection-grid > :nth-child(5))) {
+    padding: var(--space-2);
+    gap: var(--space-1);
+  }
+
+  .players-grid.facing-grid :where(.elimination-selection-card:has(.killer-selection-grid > :nth-child(5))) .elimination-title {
+    line-height: 1;
+  }
+
+  .players-grid.facing-grid :where(.elimination-selection-card:has(.killer-selection-grid > :nth-child(5))) .elimination-prompt {
+    margin-bottom: 0;
+  }
+
+  .players-grid.facing-grid :where(.elimination-selection-card:has(.killer-selection-grid > :nth-child(5))) .killer-btn-with-color {
+    padding: var(--space-1) var(--space-3);
+  }
+
   /* Where the centre menu sits on a far corner of the panel, the first-player
      marker takes the other far corner and the corner button moves to the near
      edge, clear of both */
