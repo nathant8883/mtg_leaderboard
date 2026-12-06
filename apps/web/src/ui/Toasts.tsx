@@ -28,7 +28,8 @@ export function Toasts() {
       position="bottom-center"
       containerStyle={{
         top: 'calc(env(safe-area-inset-top, 0px) + var(--space-4))',
-        bottom: 'calc(var(--pp-tabbar-height) + var(--space-3))',
+        // Clear of the tab bar and of the disc that rises out of it
+        bottom: 'calc(var(--pp-tabbar-height) + var(--space-8))',
       }}
       toastOptions={{
         style: LOOK,
