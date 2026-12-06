@@ -3850,6 +3850,43 @@
         "title": "InsightsResponse",
         "type": "object"
       },
+      "JoinPodRequest": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code"
+        ],
+        "title": "JoinPodRequest",
+        "type": "object"
+      },
+      "JoinPodResponse": {
+        "additionalProperties": true,
+        "properties": {
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "pod_id": {
+            "title": "Pod Id",
+            "type": "string"
+          },
+          "pod_name": {
+            "title": "Pod Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message",
+          "pod_id",
+          "pod_name"
+        ],
+        "title": "JoinPodResponse",
+        "type": "object"
+      },
       "KingmakerEntry": {
         "additionalProperties": true,
         "properties": {
@@ -6007,6 +6044,20 @@
           }
         },
         "title": "PodHealth",
+        "type": "object"
+      },
+      "PodInviteCode": {
+        "additionalProperties": true,
+        "properties": {
+          "invite_code": {
+            "title": "Invite Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "invite_code"
+        ],
+        "title": "PodInviteCode",
         "type": "object"
       },
       "PodInviteResponse": {
@@ -12113,6 +12164,53 @@
         ]
       }
     },
+    "/api/v1/pods/join": {
+      "post": {
+        "description": "Join a pod with its invite code",
+        "operationId": "pods-join_pod",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinPodRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinPodResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Join Pod",
+        "tags": [
+          "pods"
+        ]
+      }
+    },
     "/api/v1/pods/{pod_id}": {
       "delete": {
         "description": "Delete a pod (creator only, requires empty pod)",
@@ -12347,6 +12445,53 @@
           }
         ],
         "summary": "Invite To Pod",
+        "tags": [
+          "pods"
+        ]
+      }
+    },
+    "/api/v1/pods/{pod_id}/invite-code": {
+      "get": {
+        "description": "Get the pod's invite code (admins only, like sending invites)",
+        "operationId": "pods-get_invite_code",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pod_id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PydanticObjectId"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PodInviteCode"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Invite Code",
         "tags": [
           "pods"
         ]

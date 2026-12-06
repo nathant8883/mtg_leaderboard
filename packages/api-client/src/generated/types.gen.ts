@@ -2180,6 +2180,35 @@ export type InsightsResponse = {
 };
 
 /**
+ * JoinPodRequest
+ */
+export type JoinPodRequest = {
+    /**
+     * Code
+     */
+    code: string;
+};
+
+/**
+ * JoinPodResponse
+ */
+export type JoinPodResponse = {
+    /**
+     * Message
+     */
+    message: string;
+    /**
+     * Pod Id
+     */
+    pod_id: string;
+    /**
+     * Pod Name
+     */
+    pod_name: string;
+    [key: string]: unknown;
+};
+
+/**
  * KingmakerEntry
  */
 export type KingmakerEntry = {
@@ -3349,6 +3378,17 @@ export type PodHealth = {
      * Variety Score
      */
     variety_score?: number | null;
+    [key: string]: unknown;
+};
+
+/**
+ * PodInviteCode
+ */
+export type PodInviteCode = {
+    /**
+     * Invite Code
+     */
+    invite_code: string;
     [key: string]: unknown;
 };
 
@@ -6841,6 +6881,31 @@ export type PodsDeclineInviteResponses = {
 
 export type PodsDeclineInviteResponse = PodsDeclineInviteResponses[keyof PodsDeclineInviteResponses];
 
+export type PodsJoinPodData = {
+    body: JoinPodRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/pods/join';
+};
+
+export type PodsJoinPodErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PodsJoinPodError = PodsJoinPodErrors[keyof PodsJoinPodErrors];
+
+export type PodsJoinPodResponses = {
+    /**
+     * Successful Response
+     */
+    200: JoinPodResponse;
+};
+
+export type PodsJoinPodResponse = PodsJoinPodResponses[keyof PodsJoinPodResponses];
+
 export type PodsDeletePodData = {
     body?: never;
     path: {
@@ -6973,6 +7038,33 @@ export type PodsInviteToPodResponses = {
 };
 
 export type PodsInviteToPodResponse = PodsInviteToPodResponses[keyof PodsInviteToPodResponses];
+
+export type PodsGetInviteCodeData = {
+    body?: never;
+    path: {
+        pod_id: PydanticObjectId;
+    };
+    query?: never;
+    url: '/api/v1/pods/{pod_id}/invite-code';
+};
+
+export type PodsGetInviteCodeErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PodsGetInviteCodeError = PodsGetInviteCodeErrors[keyof PodsGetInviteCodeErrors];
+
+export type PodsGetInviteCodeResponses = {
+    /**
+     * Successful Response
+     */
+    200: PodInviteCode;
+};
+
+export type PodsGetInviteCodeResponse = PodsGetInviteCodeResponses[keyof PodsGetInviteCodeResponses];
 
 export type PodsLeavePodData = {
     body?: never;

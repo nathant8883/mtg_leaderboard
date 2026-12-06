@@ -29,7 +29,7 @@ PodPal, one word, knot logo. Graphite with one orange accent; 1st mythic, 2nd ra
 | Bracket on tiles | `/decks/{id}/decklist/bracket` for decks with `has_deck_stats`, cached | No backend change |
 | Decklist types | Hand-written types in `packages/core`, shared by web and native | Decklist routes declare no response models |
 | Badge sheet | Season and deck badges from `award.stats`; event badges from the event's standings | Already fetched or one cached request |
-| Invite code | **Backend change.** `Pod.invite_code`, read it as a member, join with it. Tests in `backend/tests` | Welcome and pod mocks are built around a code; the API only invites by email or player |
+| Invite code | **Backend change.** `Pod.invite_code` (KTR-492 form). Pod admins read it (`GET /pods/{id}/invite-code`, the same rule as sending invites today); anyone signed in joins with it (`POST /pods/join`). Non-admin members see no code row or Invite tile. Tests in `backend/tests/test_invite_codes.py` | Welcome and pod mocks are built around a code; the API only invited by email or player |
 | 2 players | Native setup offers 2 (web and backend already allow it) | Settled list says 2–6 |
 | Sign-in | v2 look on the providers each platform has today (Google on web; Apple and dev login on native) | Native Google sign-in needs OAuth credentials |
 | Navigation | Five destinations on both platforms. Leaderboard, seasons, games, player and pod pages hang off Pod. Record a game, admin, sign out, theme, unsynced games and legal links live in Me → settings | The header menu and Track tab go away |
