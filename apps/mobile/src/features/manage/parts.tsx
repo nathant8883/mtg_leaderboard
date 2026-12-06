@@ -1,5 +1,5 @@
 /** Layout bits shared by the management screens */
-import { colors, fontSizes, radii, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyFontSizes as fontSizes, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import type { LucideIcon } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';

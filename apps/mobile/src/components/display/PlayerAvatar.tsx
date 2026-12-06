@@ -1,4 +1,4 @@
-import { colors, gradients } from '@podpal/tokens';
+import { legacyColors as colors, legacyGradients as gradients } from '@podpal/tokens';
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';

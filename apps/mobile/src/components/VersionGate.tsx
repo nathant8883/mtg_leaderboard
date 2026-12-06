@@ -1,5 +1,5 @@
 import { metaGetAppConfigOptions } from '@podpal/api-client/query';
-import { colors, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacySpacing as spacing } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useState, type ReactNode } from 'react';

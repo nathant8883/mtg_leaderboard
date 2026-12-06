@@ -1,4 +1,4 @@
-import { colors, radii, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { Info, type LucideIcon } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';

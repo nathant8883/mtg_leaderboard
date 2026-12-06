@@ -1,5 +1,5 @@
 import type { QueuedMatch } from '@podpal/core';
-import { colors, fontSizes, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyFontSizes as fontSizes, legacySpacing as spacing } from '@podpal/tokens';
 import { router, useFocusEffect } from 'expo-router';
 import { CloudOff, RefreshCw, Trash2 } from 'lucide-react-native';
 import { useCallback, useState, useSyncExternalStore } from 'react';

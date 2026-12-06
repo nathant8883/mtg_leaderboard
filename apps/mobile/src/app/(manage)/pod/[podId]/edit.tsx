@@ -1,6 +1,6 @@
 import type { PodSummary } from '@podpal/api-client';
 import { podsGetUserPodsOptions } from '@podpal/api-client/query';
-import { spacing } from '@podpal/tokens';
+import { legacySpacing as spacing } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';

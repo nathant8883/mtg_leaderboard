@@ -1,7 +1,7 @@
 /** New tournament or draft for the current pod (port of web's EventCreate) */
 import type { EventDraftSet, PodMember } from '@podpal/api-client';
 import { eventsGetBusyPlayersOptions, podsGetPodMembersOptions } from '@podpal/api-client/query';
-import { colors, fontSizes, radii, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyFontSizes as fontSizes, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';

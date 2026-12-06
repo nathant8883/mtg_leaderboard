@@ -1,6 +1,6 @@
 import type { SeasonBadge } from '@podpal/api-client';
 import { getSeasonBadgeStyle, shortBadgeLabel, sortBadges } from '@podpal/core';
-import { colors } from '@podpal/tokens';
+import { legacyColors as colors } from '@podpal/tokens';
 import { StyleSheet, Text, View } from 'react-native';
 
 /** Compact inline season badges ("👑 S1 #1"), collapsing extras into "+N" */

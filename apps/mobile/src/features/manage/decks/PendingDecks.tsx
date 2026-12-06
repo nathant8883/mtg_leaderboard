@@ -1,6 +1,6 @@
 /** Quick decks other players created for me: keep or reject (port of web's PendingDeckReview) */
 import type { PendingDeckResponse } from '@podpal/api-client';
-import { colors } from '@podpal/tokens';
+import { legacyColors as colors } from '@podpal/tokens';
 import { Alert, Text, View } from 'react-native';
 
 import { ColorPips } from '@/components/display/ColorPips';

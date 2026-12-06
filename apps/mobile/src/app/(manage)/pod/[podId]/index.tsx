@@ -1,6 +1,6 @@
 import type { PodMember } from '@podpal/api-client';
 import { podsGetPodMembersOptions, podsGetUserPodsOptions } from '@podpal/api-client/query';
-import { colors, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacySpacing as spacing } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Pencil } from 'lucide-react-native';

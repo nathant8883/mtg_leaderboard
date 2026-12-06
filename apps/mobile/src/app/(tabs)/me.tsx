@@ -1,4 +1,4 @@
-import { spacing } from '@podpal/tokens';
+import { legacySpacing as spacing } from '@podpal/tokens';
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';

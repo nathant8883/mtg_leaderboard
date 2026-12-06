@@ -1,4 +1,4 @@
-import { colors } from '@podpal/tokens';
+import { legacyColors as colors } from '@podpal/tokens';
 import { Stack } from 'expo-router';
 
 /** Full-screen tracker stack, outside the tabs. No swipe-back: a stray edge swipe mid-game shouldn't leave. */

@@ -5,7 +5,7 @@ import {
   podsGetUserPodsOptions,
   seasonsGetAwardsOptions,
 } from '@podpal/api-client/query';
-import { colors, fontSizes, radii, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyFontSizes as fontSizes, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';

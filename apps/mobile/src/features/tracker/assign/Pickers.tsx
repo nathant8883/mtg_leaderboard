@@ -1,7 +1,7 @@
 /** Player, guest, deck, borrow and quick-deck pickers for one seat */
 import type { CommanderCard } from '@podpal/api-client';
 import type { PlayerSlot } from '@podpal/core';
-import { colors, fontSizes, radii, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyFontSizes as fontSizes, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { Image } from 'expo-image';
 import { ArrowLeftRight, Plus } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';

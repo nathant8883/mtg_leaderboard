@@ -1,6 +1,6 @@
 import type { MatchPlayerResponse, MatchResponse } from '@podpal/api-client';
 import { matchesGetMatchOptions } from '@podpal/api-client/query';
-import { colors, radii, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { Calendar, Clock, Crown, Flag, Medal, Skull, Swords, Trophy, Users } from 'lucide-react-native';

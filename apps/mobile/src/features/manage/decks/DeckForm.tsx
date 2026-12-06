@@ -1,6 +1,6 @@
 /** Create / edit a deck (port of web's DeckForm) */
 import type { CreateDeckRequest, DeckResponse } from '@podpal/api-client';
-import { colors, fontSizes, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyFontSizes as fontSizes, legacySpacing as spacing } from '@podpal/tokens';
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 

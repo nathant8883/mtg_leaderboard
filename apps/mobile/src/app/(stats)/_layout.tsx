@@ -1,4 +1,4 @@
-import { colors } from '@podpal/tokens';
+import { legacyColors as colors } from '@podpal/tokens';
 import { Stack } from 'expo-router';
 
 /** Detail screens pushed from Home and Leaderboard (player, matches, seasons) */

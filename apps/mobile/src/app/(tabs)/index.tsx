@@ -4,7 +4,7 @@ import {
   leaderboardGetPlayerLeaderboardOptions,
   matchesGetRecentMatchesOptions,
 } from '@podpal/api-client/query';
-import { colors, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacySpacing as spacing } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { ActivityIndicator, RefreshControl, StyleSheet, View } from 'react-native';

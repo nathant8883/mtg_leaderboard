@@ -1,6 +1,6 @@
 import type { EloHistoryResponse, FirstPlayerSplit, PlayerTrendsResponse } from '@podpal/api-client';
 import { podDynamicsGetEloHistoryOptions, podDynamicsGetPlayerTrendsOptions } from '@podpal/api-client/query';
-import { colors, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacySpacing as spacing } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
 import { Minus, Target, TrendingDown, TrendingUp, Users, Zap } from 'lucide-react-native';
 import { useState } from 'react';

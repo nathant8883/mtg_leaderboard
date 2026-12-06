@@ -1,0 +1,144 @@
+/* Maps tokens.css into the Tailwind v4 theme, so utilities are named after the tokens:
+   bg-bg-surface, text-text-primary, border-line-subtle, font-display, rounded-sheet, px-gutter, size-avatar-m.
+   Import after "tailwindcss" and tokens.css.
+   Generated from packages/tokens/src by `npm run generate -w @podpal/tokens`: do not edit. */
+
+@theme inline {
+  --color-bg-canvas: var(--color-bg-canvas);
+  --color-bg-sunken: var(--color-bg-sunken);
+  --color-bg-surface: var(--color-bg-surface);
+  --color-bg-raised: var(--color-bg-raised);
+  --color-bg-overlay: var(--color-bg-overlay);
+  --color-line-subtle: var(--color-line-subtle);
+  --color-line-strong: var(--color-line-strong);
+  --color-text-primary: var(--color-text-primary);
+  --color-text-secondary: var(--color-text-secondary);
+  --color-text-tertiary: var(--color-text-tertiary);
+  --color-text-inverse: var(--color-text-inverse);
+  --color-action-primary-bg: var(--color-action-primary-bg);
+  --color-action-primary-fg: var(--color-action-primary-fg);
+  --color-action-primary-pressed: var(--color-action-primary-pressed);
+  --color-action-secondary-bg: var(--color-action-secondary-bg);
+  --color-action-secondary-fg: var(--color-action-secondary-fg);
+  --color-action-danger-fg: var(--color-action-danger-fg);
+  --color-focus: var(--color-focus);
+  --color-accent: var(--color-accent);
+  --color-accent-soft: var(--color-accent-soft);
+  --color-signal-gain: var(--color-signal-gain);
+  --color-signal-loss: var(--color-signal-loss);
+  --color-signal-warn: var(--color-signal-warn);
+  --color-mana-w: var(--color-mana-w);
+  --color-mana-u: var(--color-mana-u);
+  --color-mana-b: var(--color-mana-b);
+  --color-mana-r: var(--color-mana-r);
+  --color-mana-g: var(--color-mana-g);
+  --color-mana-c: var(--color-mana-c);
+  --color-rarity-mythic: var(--color-rarity-mythic);
+  --color-rarity-rare: var(--color-rarity-rare);
+  --color-rarity-uncommon: var(--color-rarity-uncommon);
+  --color-rarity-common: var(--color-rarity-common);
+
+  --font-display: var(--font-display);
+  --font-ui: var(--font-ui);
+
+  --radius-xs: var(--radius-xs);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-sheet: var(--radius-sheet);
+
+  --spacing-gutter: var(--gutter);
+  --spacing-touch: var(--size-touch);
+  --spacing-icon-s: var(--size-icon-s);
+  --spacing-icon-m: var(--size-icon-m);
+  --spacing-avatar-s: var(--size-avatar-s);
+  --spacing-avatar-m: var(--size-avatar-m);
+  --spacing-avatar-l: var(--size-avatar-l);
+  --spacing-tab-bar: var(--size-tab-bar);
+
+  --ease-standard: var(--ease-standard);
+  --ease-exit: var(--ease-exit);
+}
+
+/* One class per text style. */
+
+@utility type-display-xl {
+  font: var(--type-display-xl);
+}
+
+@utility type-display-l {
+  font: var(--type-display-l);
+  letter-spacing: -0.3px;
+}
+
+@utility type-display-m {
+  font: var(--type-display-m);
+}
+
+@utility type-display-s {
+  font: var(--type-display-s);
+}
+
+@utility type-title {
+  font: var(--type-title);
+}
+
+@utility type-body {
+  font: var(--type-body);
+}
+
+@utility type-body-s {
+  font: var(--type-body-s);
+}
+
+@utility type-label {
+  font: var(--type-label);
+}
+
+@utility type-caption {
+  font: var(--type-caption);
+}
+
+@utility type-stat-l {
+  font: var(--type-stat-l);
+  font-stretch: var(--font-stretch-condensed);
+  font-variant-numeric: tabular-nums;
+}
+
+@utility type-stat-m {
+  font: var(--type-stat-m);
+  font-stretch: var(--font-stretch-condensed);
+  font-variant-numeric: tabular-nums;
+}
+
+@utility type-stat-s {
+  font: var(--type-stat-s);
+  font-stretch: var(--font-stretch-condensed);
+  font-variant-numeric: tabular-nums;
+}
+
+@utility type-life {
+  font: var(--type-life);
+  letter-spacing: -2px;
+}
+
+/* Elevation and the scrim over art. */
+
+@utility elevation-0 {
+  box-shadow: var(--elevation-0);
+}
+
+@utility elevation-1 {
+  box-shadow: var(--elevation-1);
+}
+
+@utility elevation-2 {
+  box-shadow: var(--elevation-2);
+}
+
+@utility elevation-3 {
+  box-shadow: var(--elevation-3);
+}
+
+@utility scrim-art {
+  background-image: var(--scrim-art);
+}

@@ -1,7 +1,7 @@
 /** Pick a commander's artwork from its printings (port of web's ArtSelectorModal) */
 import type { CommanderPrinting } from '@podpal/api-client';
 import { scryfallGetCommanderPrintingsOptions } from '@podpal/api-client/query';
-import { colors, fontSizes, radii, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyFontSizes as fontSizes, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { Check } from 'lucide-react-native';

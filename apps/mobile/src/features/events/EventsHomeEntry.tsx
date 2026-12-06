@@ -5,7 +5,7 @@
  * still syncing. Also starts the pending-completion retries.
  */
 import type { EventResponse } from '@podpal/api-client';
-import { colors, fontSizes, radii, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyFontSizes as fontSizes, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { router, useFocusEffect } from 'expo-router';
 import { ChevronRight, Play, Trophy } from 'lucide-react-native';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';

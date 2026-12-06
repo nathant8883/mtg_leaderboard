@@ -1,6 +1,6 @@
 /** Seat assignment on the table grid (port of web's PlayerAssignment) */
 import { getSeatColor, type PlayerSlot } from '@podpal/core';
-import { colors, fontSizes, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyFontSizes as fontSizes, legacySpacing as spacing } from '@podpal/tokens';
 import { ArrowLeft, Plus } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';

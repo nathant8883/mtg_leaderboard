@@ -1,6 +1,6 @@
 import type { EliminationPlayerStats, EliminationStatsResponse, HuntingPair } from '@podpal/api-client';
 import { podDynamicsGetEliminationStatsOptions } from '@podpal/api-client/query';
-import { colors, gradients, radii, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyGradients as gradients, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
 import { Crown, Flag, Skull, Snowflake, Swords } from 'lucide-react-native';
 import { useState } from 'react';

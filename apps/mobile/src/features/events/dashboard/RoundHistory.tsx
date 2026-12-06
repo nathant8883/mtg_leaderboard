@@ -1,6 +1,6 @@
 /** Finished rounds, collapsed: each table's winner and everyone's points */
 import type { EventResponse, EventRound } from '@podpal/api-client';
-import { colors, fontSizes, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyFontSizes as fontSizes, legacySpacing as spacing } from '@podpal/tokens';
 import { ChevronDown, ChevronUp, Crown } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';

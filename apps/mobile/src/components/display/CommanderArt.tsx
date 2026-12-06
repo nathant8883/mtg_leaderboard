@@ -1,5 +1,5 @@
 import { getColorGradientStops } from '@podpal/core';
-import { colors } from '@podpal/tokens';
+import { legacyColors as colors } from '@podpal/tokens';
 import { Image } from 'expo-image';
 import { StyleSheet, Text, View } from 'react-native';
 

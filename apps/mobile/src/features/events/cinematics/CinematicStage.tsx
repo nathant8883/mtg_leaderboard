@@ -2,7 +2,7 @@
  * Full-screen stage for a cinematic: steps through timed phases, then calls
  * onDone. A tap anywhere (or Android back) skips the rest.
  */
-import { colors, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacySpacing as spacing } from '@podpal/tokens';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';

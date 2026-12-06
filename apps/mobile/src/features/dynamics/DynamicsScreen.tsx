@@ -1,6 +1,6 @@
 import type { PodDynamicsOverview } from '@podpal/api-client';
 import { podDynamicsGetPodDynamicsOverviewOptions, seasonsListAllSeasonsOptions } from '@podpal/api-client/query';
-import { colors, radii, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { useQuery, useQueryClient, type Query } from '@tanstack/react-query';
 import { AlertTriangle, BarChart3, CheckCircle, GitBranch, Lightbulb, Swords, TrendingUp, XCircle, type LucideIcon } from 'lucide-react-native';
 import { useState } from 'react';

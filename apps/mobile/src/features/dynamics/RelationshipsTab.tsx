@@ -1,7 +1,7 @@
 import type { GamesTogetherPartner, GamesTogetherResponse } from '@podpal/api-client';
 import { podDynamicsGetGamesTogetherStatsOptions, podDynamicsGetHeadToHeadMatchupsOptions } from '@podpal/api-client/query';
 import { getWinRateTier, TIERS } from '@podpal/core';
-import { colors, radii, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
 import { Heart, Skull, type LucideIcon } from 'lucide-react-native';
 import { StyleSheet, Text, View } from 'react-native';

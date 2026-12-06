@@ -1,6 +1,6 @@
 /** Full-screen seat picker chrome and tiles (port of web's smash-select) */
 import { getSeatColor, MANA_COLORS, sortManaColors } from '@podpal/core';
-import { colors, fontSizes, radii, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyFontSizes as fontSizes, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { Image } from 'expo-image';
 import { ArrowLeft } from 'lucide-react-native';
 import type { ReactNode } from 'react';

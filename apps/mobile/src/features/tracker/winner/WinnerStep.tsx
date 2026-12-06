@@ -1,6 +1,6 @@
 /** Winner and save (port of web's WinnerScreen) */
 import type { ActiveGameState, PlayerSlot } from '@podpal/core';
-import { colors, fontSizes, radii, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyFontSizes as fontSizes, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { Image } from 'expo-image';
 import { Check, Clock, RotateCcw, Save, Trophy, UsersRound, X } from 'lucide-react-native';
 import { Pressable, StyleSheet, Text, View } from 'react-native';

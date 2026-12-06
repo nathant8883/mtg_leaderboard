@@ -11,7 +11,7 @@
  * staggered entrances, which stay smooth on low-end Android.
  */
 import type { EventResponse, EventStandingsEntry } from '@podpal/api-client';
-import { colors, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacySpacing as spacing } from '@podpal/tokens';
 import { Check, Crown, Trophy } from 'lucide-react-native';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';

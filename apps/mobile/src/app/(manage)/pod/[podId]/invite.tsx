@@ -1,5 +1,5 @@
 import { playersSearchPlayersOptions, podsGetPodMembersOptions } from '@podpal/api-client/query';
-import { colors } from '@podpal/tokens';
+import { legacyColors as colors } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';

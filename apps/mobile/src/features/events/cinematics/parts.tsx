@@ -4,7 +4,7 @@
  * the UI thread: entering/layout animations and shared-value loops only.
  */
 import type { EventPlayerEntry, EventPodAssignment, EventResponse, EventStandingsEntry } from '@podpal/api-client';
-import { colors, fontSizes, gradients, radii, spacing } from '@podpal/tokens';
+import { legacyColors as colors, legacyFontSizes as fontSizes, legacyGradients as gradients, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import Animated, {
