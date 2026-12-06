@@ -25,6 +25,11 @@ stops the native app with it, so run `native` again afterwards. `stack.sh down 1
 Use a phone-sized window: device mode in the browser's developer tools at 390x844, and 844x390 for
 the tracker (nothing rotates the window for you).
 
+Use Chrome: it is the only browser this was checked in. The page has to be cross-origin isolated
+with `Cross-Origin-Embedder-Policy: credentialless`, on `127.0.0.1`, `localhost` or https. In a
+browser that does not know that value, or over plain http from another machine, the page stays
+blank with "SharedArrayBuffer is not defined" in the console.
+
 By hand, without the script (the backend has to allow the page's origin in `CORS_ORIGINS`;
 `stack.sh up` allows `127.0.0.1` and `localhost` on the slot's native port):
 
