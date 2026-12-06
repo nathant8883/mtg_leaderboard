@@ -63,7 +63,7 @@ export interface EloProps {
   value: number | string;
   /** The change under it. */
   delta?: number | null;
-  /** `l` 22 (standings), `m` 19 (a game's seats), `s` 17 (under the podium). */
+  /** `l` 22 (standings), `m` 19 (a game's seats), `s` 17 (under the podium). Any other size: `className="[--pp-elo-size:20px]"`. */
   size?: 'l' | 'm' | 's';
   className?: string;
 }

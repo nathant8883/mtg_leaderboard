@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
+import { useId, useRef, type InputHTMLAttributes, type MouseEvent, type ReactNode, type Ref } from 'react';
 
 import { Icon, type IconName } from './Icon';
 import { cx } from './internal/cx';
@@ -44,12 +44,26 @@ export interface InputProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 
 
 /** A text input in its box. `className` styles the box; everything else an `<input>` takes goes straight to it. */
 export function Input({ icon, trailing, invalid, className, disabled, ref, ...rest }: InputProps) {
+  const input = useRef<HTMLInputElement | null>(null);
+
+  const setRef = (node: HTMLInputElement | null) => {
+    input.current = node;
+    if (typeof ref === 'function') ref(node);
+    else if (ref) ref.current = node;
+  };
+
+  // A press anywhere on the box goes to the input, except on a control placed inside it
+  const onBoxClick = (event: MouseEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement;
+    if (target !== input.current && !target.closest('button, a, input, select, textarea')) input.current?.focus();
+  };
+
   return (
-    <label className={cx('pp-input', invalid && 'pp-input--error', disabled && 'pp-input--disabled', className)}>
+    <div className={cx('pp-input', invalid && 'pp-input--error', disabled && 'pp-input--disabled', className)} onClick={onBoxClick}>
       {icon ? <Icon name={icon} size={18} className="pp-input__icon" /> : null}
-      <input ref={ref} className="pp-input__control" disabled={disabled} aria-invalid={invalid || undefined} {...rest} />
+      <input ref={setRef} className="pp-input__control" disabled={disabled} aria-invalid={invalid || undefined} {...rest} />
       {trailing}
-    </label>
+    </div>
   );
 }
 

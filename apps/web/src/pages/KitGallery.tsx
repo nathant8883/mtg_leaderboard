@@ -9,8 +9,10 @@ import {
   Avatar,
   AvatarStack,
   Award,
+  AwardCoin,
   BadgeShelf,
   Button,
+  CardFace,
   Chip,
   DeckGrid,
   DeckRail,
@@ -81,6 +83,15 @@ const PODIUM = [
   { name: 'Nathan', value: 998 },
 ] as const;
 
+/* The leaderboard mock's five rows. */
+const STANDINGS = [
+  { name: 'Jess', value: 1032, delta: 15, wins: 13, losses: 22, me: false, elo: [988, 992, 990, 998, 996, 1002, 1000, 1006, 1008, 1012] },
+  { name: 'Priya', value: 1007, delta: -5, wins: 9, losses: 26, me: false, elo: [1012, 1010, 1016, 1012, 1008, 1010, 1014, 1012, 1008, 1006] },
+  { name: 'Nathan', value: 998, delta: -8, wins: 9, losses: 25, me: true, elo: [1016, 1020, 1022, 1016, 1010, 1012, 1008, 1010, 1006, 1004] },
+  { name: 'Theo', value: 982, delta: -8, wins: 6, losses: 29, me: false, elo: [1010, 1008, 1004, 1006, 1010, 1004, 1002, 1004, 1000, 1002] },
+  { name: 'Owen', value: 980, delta: -7, wins: 6, losses: 30, me: false, elo: [1004, 1002, 1006, 1000, 1004, 1002, 1006, 1002, 1000, 1000] },
+];
+
 const THEMES: { value: ThemePreference; label: string }[] = [
   { value: 'system', label: 'System' },
   { value: 'night', label: 'Night' },
@@ -148,6 +159,7 @@ export function KitGallery() {
   const [life, setLife] = useState(40);
   const [filter, setFilter] = useState('All');
   const [tab, setTab] = useState('Trends');
+  const [board, setBoard] = useState('Players');
   const [sheet, setSheet] = useState(false);
   const [name, setName] = useState('');
 
@@ -425,6 +437,99 @@ export function KitGallery() {
         </Section>
       </Phone>
 
+      <H3>Leaderboard</H3>
+      <Phone name="leaderboard" className="h-[797px]">
+        <TopBar
+          title="Leaderboard"
+          actions={
+            <Chip iconAfter="chevron" onClick={() => {}}>
+              S1
+            </Chip>
+          }
+        />
+        <Segmented options={['Players', 'Decks']} value={board} onChange={setBoard} kind="tabs" label="Leaderboard" className="mt-2" />
+        <Group className="mt-4">
+          {STANDINGS.map((player, index) => (
+            <Row
+              key={player.name}
+              className="min-h-[68px]"
+              rank={index + 1}
+              leading={<Avatar name={player.name} me={player.me} decorative />}
+              trailing={
+                <>
+                  <Sparkline values={player.elo} />
+                  <Elo value={player.value} delta={player.delta} className="w-14" />
+                </>
+              }
+              onClick={() => {}}
+            >
+              <span className="type-title block">{player.name}</span>
+              <WinLossBar wins={player.wins} losses={player.losses} className="mt-2 w-[120px]" />
+            </Row>
+          ))}
+        </Group>
+        <TabBar fixed={false} safeAreaBottom={34} active="pod" />
+      </Phone>
+
+      <H3>Stats and a player</H3>
+      <Phone name="stats">
+        <TopBar
+          title="Stats"
+          actions={
+            <Chip iconAfter="chevron" onClick={() => {}}>
+              S1
+            </Chip>
+          }
+        />
+        <Tabs tabs={['Trends', 'Decks', 'Combat', 'Rivals', 'Insights']} value={tab} onChange={setTab} label="Stats" className="mt-3.5" />
+        <Figures
+          className="mt-5"
+          items={[
+            { value: 43, label: 'Games' },
+            { value: 5, label: 'Different winners' },
+            { value: '70m', label: 'Average game' },
+          ]}
+        />
+        <div className="mt-8">
+          <Avatar name="Jess" size="l" ring="mythic" className="shadow-[0_0_0_4px_var(--color-bg-canvas)]" />
+          <h1 className="type-display-l mt-2.5">Jess</h1>
+          <IconFigures
+            className="mt-3"
+            items={[
+              { value: 1032, word: 'Elo' },
+              { value: 13, word: 'wins' },
+              { value: 35, word: 'games' },
+            ]}
+          />
+        </div>
+        <SectionHead title="You vs Jess" className="mt-[22px]" />
+        <HeadToHead left={{ name: 'Nathan', me: true, wins: 4 }} right={{ name: 'Jess', wins: 7 }} />
+      </Phone>
+
+      <H3>Badge sheet</H3>
+      <Phone name="badge" className="h-[844px]">
+        <Sheet inline open onClose={() => {}} label="2nd place" style={HOME_INDICATOR}>
+          <div className="grid justify-items-center text-center">
+            <AwardCoin place={2} tag="S1" size="l">
+              2
+            </AwardCoin>
+            <h2 className="type-display-l mt-[22px]">2nd place</h2>
+            <div className="type-body-s text-text-secondary mt-0.5">Season 1 · Thursday Night Magic</div>
+          </div>
+          <Figures
+            className="mt-[26px]"
+            items={[
+              { value: '14–9', label: 'Record' },
+              { value: '61%', label: 'Win rate' },
+              { value: 1021, label: 'Elo at the end' },
+            ]}
+          />
+          <Group className="mt-6">
+            <Row className="min-h-[52px]" title="Season 1 standings" chevron onClick={() => {}} />
+          </Group>
+        </Sheet>
+      </Phone>
+
       <H2>Small pieces</H2>
       <H3>Top bar and tabs</H3>
       <div className="w-[350px]">
@@ -531,6 +636,8 @@ export function KitGallery() {
           <ArtThumb src={ART.xenagos} />
           <ArtThumb src={ART.narset} width={64} height={46} />
           <ArtThumb />
+          <CardFace src="https://cards.scryfall.io/normal/front/f/2/f210adb7-b389-4672-a3eb-0ced9bfe190c.jpg" name="Narset, Enlightened Master" className="w-[104px]" />
+          <CardFace name="Time Warp" className="w-[104px]" />
         </Line>
         <Input icon="search" placeholder="Commander" aria-label="Commander" />
       </div>

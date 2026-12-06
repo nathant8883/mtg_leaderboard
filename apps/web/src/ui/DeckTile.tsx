@@ -111,6 +111,23 @@ export function AddDeckTile({ className, children = 'Add deck', ...rest }: AddDe
   );
 }
 
+export interface CardFaceProps extends PressTarget, Omit<HTMLAttributes<HTMLElement>, 'onClick' | 'children'> {
+  /** The card's picture. */
+  src?: string | null;
+  /** The card's name: read by screen readers, and written on the tile when there is no picture. */
+  name: string;
+}
+
+/** A card's own face in card proportions and corners, for lists of cards. */
+export function CardFace({ src, name, className, ...rest }: CardFaceProps) {
+  const image = useImage(src);
+  return (
+    <Pressable className={cx('pp-card', className)} {...rest}>
+      {image.shown && src ? <FillImage src={src} alt={name} onError={image.onError} /> : <span className="pp-card__name">{name}</span>}
+    </Pressable>
+  );
+}
+
 export type DeckGridProps = HTMLAttributes<HTMLDivElement>;
 
 /** Deck tiles two to a row. */

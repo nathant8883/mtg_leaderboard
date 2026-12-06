@@ -28,7 +28,7 @@ import { ManaPips } from './Mana';
 export type PulseFoot = string | { before?: string; strong: string | number; after?: string };
 
 interface PulseCardBase extends Pick<PressTarget, 'to' | 'href' | 'onClick'> {
-  /** List key. Default: the title. */
+  /** List key. Default: the title and position. */
   key?: string;
   /** What the card is about: "Games", "Most games". Every figure on the card reads under it. */
   title: string;
@@ -257,7 +257,8 @@ export function PulseStrip({ cards, bleed = true, elapsed, label, className, ...
   const [visible, setVisible] = useState(2);
   const stops = pulseReducedMotion(cards.length, { visible }).dots;
 
-  const shape = cards.map((card) => `${card.key ?? card.title}:${card.kind}`).join('|');
+  const keys = cards.map((card, index) => card.key ?? `${card.title}-${index}`);
+  const shape = cards.map((card, index) => `${keys[index]}:${card.kind}`).join('|');
 
   useLayoutEffect(() => {
     const railNode = rail.current;
@@ -375,8 +376,8 @@ export function PulseStrip({ cards, bleed = true, elapsed, label, className, ...
   const strip = (
     <div ref={root} className={cx('pp-pulse', bleed && 'pp-pulse--bleed', still && 'pp-pulse--still', className)} role="group" aria-label={label} {...rest}>
       <ul ref={rail} className="pp-pulse__rail">
-        {cards.map((card) => (
-          <li key={card.key ?? card.title}>
+        {cards.map((card, index) => (
+          <li key={keys[index]}>
             <PulseCard card={card} />
           </li>
         ))}

@@ -98,7 +98,7 @@ import { Button, Row, Group, Avatar, Elo } from '../ui';
 
 **`Rank`**: the number at the head of a row, alone. `place`; `variant` `rank` (rarity colour for 1 to 3) | `place` (larger numeral, first in the accent: a game's finishing order).
 
-**`Elo`**: a rating in condensed numerals with its change under it, for `trailing`. `value` (number or text, such as event points), `delta?`, `size` `l` 22 (default) | `m` 19 | `s` 17.
+**`Elo`**: a rating in condensed numerals with its change under it, for `trailing`. `value` (number or text, such as event points), `delta?`, `size` `l` 22 (default) | `m` 19 | `s` 17; any other size with `className="[--pp-elo-size:20px]"`.
 
 **`EloDelta`**: the signed change alone, in the gain or loss colour. `value` (null draws nothing).
 
@@ -125,6 +125,12 @@ import { Button, Row, Group, Avatar, Elo } from '../ui';
 ```
 
 **`AddDeckTile`**: the outlined "Add deck" tile. `children` (other words); `PressTarget`.
+
+**`CardFace`**: a card's own picture in the same card shape, for lists of cards. `src`, `name` (its alt text; written on the tile when there is no picture); `PressTarget`. Lay them out with your own grid.
+
+```tsx
+<div className="grid grid-cols-3 gap-2">{cards.map((c) => <CardFace key={c.name} src={c.image_url} name={c.name} />)}</div>
+```
 
 **`DeckGrid`**: tiles two to a row. **`DeckRail`**: tiles in a row that scrolls sideways, each 148 wide; `bleed` (default true) runs it past the page gutter to the screen edge.
 

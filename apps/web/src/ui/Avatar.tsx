@@ -72,8 +72,8 @@ export function AvatarStack({ people, max, more = 0, size = 's', on = 'surface',
 
   return (
     <span className={cx('pp-stack', on !== 'surface' && `pp-stack--${on}`, className)} role="img" aria-label={rest > 0 ? `${names} +${rest}` : names}>
-      {shown.map((person) => (
-        <Avatar key={person.key ?? person.name} name={person.name} src={person.src} me={person.me} size={size} decorative />
+      {shown.map((person, index) => (
+        <Avatar key={person.key ?? `${person.name}-${index}`} name={person.name} src={person.src} me={person.me} size={size} decorative />
       ))}
       {rest > 0 ? <span className="pp-stack__more">+{rest}</span> : null}
     </span>

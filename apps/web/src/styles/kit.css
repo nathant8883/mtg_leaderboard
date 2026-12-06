@@ -19,6 +19,7 @@
       .pp-seg__opt,
       .pp-tabs__tab,
       .pp-tile,
+      .pp-card,
       .pp-award,
       .pp-pt,
       .pp-podium__step,
@@ -32,7 +33,7 @@
     outline-offset: 2px;
   }
 
-  :where(a, button):where(.pp-chip, .pp-row, .pp-tile, .pp-award, .pp-pt, .pp-podium__step, .pp-h2h, .pp-seg__opt, .pp-tabs__tab) {
+  :where(a, button):where(.pp-chip, .pp-row, .pp-tile, .pp-card, .pp-award, .pp-pt, .pp-podium__step, .pp-h2h, .pp-seg__opt, .pp-tabs__tab) {
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
   }
@@ -655,15 +656,16 @@
   .pp-elo {
     display: block;
     font: 700 22px/1 var(--font-ui);
+    font-size: var(--pp-elo-size, 22px);
     font-stretch: 80%;
     font-variant-numeric: tabular-nums lining-nums;
     letter-spacing: -0.01em;
   }
   .pp-elo--s {
-    font-size: 17px;
+    font-size: var(--pp-elo-size, 17px);
   }
   .pp-elo--m {
-    font-size: 19px;
+    font-size: var(--pp-elo-size, 19px);
   }
   .pp-delta {
     font: 600 13px/1 var(--font-ui);
@@ -814,6 +816,35 @@
     color: var(--color-text-secondary);
     font: 600 14px/1 var(--font-ui);
     text-align: center;
+  }
+
+  /* A card's own face, in the same shape as a deck tile. */
+  .pp-card {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 63 / 88;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-card) / calc(var(--radius-card) * 63 / 88);
+    overflow: hidden;
+    background: var(--color-bg-raised);
+    box-shadow: var(--elevation-2);
+    color: var(--color-text-secondary);
+    font: var(--type-caption);
+    text-decoration: none;
+  }
+  .pp-card > .pp-art-img {
+    object-position: center;
+  }
+  .pp-card__name {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: var(--space-2);
+    text-align: center;
+    overflow-wrap: anywhere;
   }
 
   .pp-tiles {
@@ -1429,7 +1460,7 @@
     text-overflow: ellipsis;
   }
   .pp-podium__plinth .pp-elo {
-    font-size: 24px;
+    font-size: var(--pp-elo-size, 24px);
   }
 
   /* ---------- Pulse: the pod at a glance ---------- */
@@ -1793,6 +1824,22 @@
   @keyframes pp-sheet-out {
     to {
       transform: translateY(100%);
+    }
+  }
+
+  /* ---------- Reduced motion: nothing scales under a press ---------- */
+
+  @media (prefers-reduced-motion: reduce) {
+    .pp-btn,
+    .pp-tile,
+    .pp-tabbar__disc {
+      transition: none;
+    }
+    .pp-btn:active,
+    .pp-btn.pp-is-pressed,
+    :where(a, button).pp-tile:active,
+    .pp-tabbar__disc:active {
+      transform: none;
     }
   }
 

@@ -25,7 +25,18 @@ export {
   type SectionLink,
   type SectionProps,
 } from './Rows';
-export { AddDeckTile, DeckGrid, DeckRail, DeckTile, type AddDeckTileProps, type DeckGridProps, type DeckTileProps, type RailProps } from './DeckTile';
+export {
+  AddDeckTile,
+  CardFace,
+  DeckGrid,
+  DeckRail,
+  DeckTile,
+  type AddDeckTileProps,
+  type CardFaceProps,
+  type DeckGridProps,
+  type DeckTileProps,
+  type RailProps,
+} from './DeckTile';
 export { Avatar, AvatarStack, type AvatarProps, type AvatarSize, type AvatarStackPerson, type AvatarStackProps } from './Avatar';
 export { Figures, IconFigures, type Figure, type FiguresProps, type IconFigure, type IconFiguresProps } from './Figures';
 export { Award, AwardCoin, BadgeShelf, type AwardCoinProps, type AwardProps, type BadgeShelfProps, type CoinTone } from './Award';
