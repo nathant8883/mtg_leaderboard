@@ -4,8 +4,8 @@ Tools for looking at the app beside the v2 mocks: a seeded local stack, screensh
 screen in night and day, side-by-sides against the mock renders, a pixel diff, and a fixed live game
 for proving the tracker hasn't changed.
 
-Needs the throwaway MongoDB on `127.0.0.1:27099`, `uv`, Node, and Chrome at `/usr/bin/google-chrome`
-(set `CHROME` for another). Mock renders come from `docs/design/v2/after/` in this repo if it is
+Needs the throwaway MongoDB on `127.0.0.1:27099`, `uv`, Node, the worktree's dependencies installed
+(`npm ci` at its root), and Chrome at `/usr/bin/google-chrome` (set `CHROME` for another). Mock renders come from `docs/design/v2/after/` in this repo if it is
 there, otherwise `~/mtg_leaderboard-design/docs/design/v2/after/` (set `V2_DESIGN_DIR` for another).
 
 ## The usual run

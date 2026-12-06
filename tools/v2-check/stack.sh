@@ -165,7 +165,7 @@ const withProxy = (config) => ({
 export default typeof base === 'function' ? async (env) => withProxy(await base(env)) : withProxy(await base)
 EOF
   launch "$DIR" web "$worktree/apps/web" env VITE_ENVIRONMENT=development \
-    npx vite --config "$DIR/vite.stack.config.mjs" --host 127.0.0.1 --port "$WEB_PORT" --strictPort
+    npx --no-install vite --config "$DIR/vite.stack.config.mjs" --host 127.0.0.1 --port "$WEB_PORT" --strictPort
   wait_for "$DIR" web "http://127.0.0.1:$WEB_PORT/" || { cmd_down "$SLOT" >/dev/null; die "web did not start"; }
 
   local who
@@ -192,7 +192,7 @@ cmd_native() {
   echo "exporting $worktree/apps/mobile for the browser"
   rm -rf "$DIR/native-dist"
   ( cd "$worktree/apps/mobile" && EXPO_PUBLIC_API_URL="http://127.0.0.1:$backend_port" EXPO_PUBLIC_DEV_LOGIN=1 \
-      EXPO_NO_TELEMETRY=1 CI=1 npx expo export -p web --output-dir "$DIR/native-dist" > "$DIR/native-export.log" 2>&1 ) \
+      EXPO_NO_TELEMETRY=1 CI=1 npx --no-install expo export -p web --output-dir "$DIR/native-dist" > "$DIR/native-export.log" 2>&1 ) \
     || { tail -n 40 "$DIR/native-export.log" >&2; die "expo export failed ($DIR/native-export.log)"; }
 
   launch "$DIR" native "$DIR" node "$HERE/serve-static.mjs" "$DIR/native-dist" "$NATIVE_PORT"
