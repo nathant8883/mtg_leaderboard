@@ -1,0 +1,17 @@
+[
+  {"name": "leaderboard", "path": "/leaderboard"},
+  {"name": "leaderboard-decks", "path": "/leaderboard", "steps": [{"tap": "Decks"}]},
+  {"name": "player", "path": "/players/{player:Jess}"},
+  {"name": "profile", "path": "/me"},
+  {"name": "profile-decks", "path": ["/decks", "/me/decks"]},
+  {
+    "name": "add-deck",
+    "path": ["/decks/new", "/me/decks/new"],
+    "settle": 2500,
+    "steps": [{"type": "Yuri", "into": "Search commanders"}, {"wait": "Yuriko, the Tiger's Shadow"}]
+  },
+  {"name": "deck-edit", "path": ["/decks/{deck:Ninja Tax}", "/deck/{deck:Ninja Tax}/edit"], "mock": null},
+  {"name": "profile-edit", "path": ["/profile", "/me/profile"], "mock": null},
+  {"name": "seasons", "path": "/seasons"},
+  {"name": "settings", "path": "/me/settings", "mock": null, "pending": true}
+]
