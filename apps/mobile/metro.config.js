@@ -1,5 +1,6 @@
 // Metro for PodPal. Android and iOS get Expo's defaults untouched; everything here is for the
 // browser preview of the app (docs/plans/2026-12-06-design-v2-app-notes/native-preview.md).
+const http = require('http');
 const path = require('path');
 const { getDefaultConfig } = require('expo/metro-config');
 
@@ -26,11 +27,14 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
 
 // expo-sqlite's synchronous calls need SharedArrayBuffer, which a browser only gives to a
 // cross-origin isolated page. `credentialless` keeps images from other origins (Scryfall art,
-// Google photos) loading. A static server for an export has to send the same two headers.
-config.server.enhanceMiddleware = (middleware) => (req, res, next) => {
-  res.setHeader('Cross-Origin-Embedder-Policy', 'credentialless');
-  res.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
-  return middleware(req, res, next);
-};
+// Google photos) loading. Expo's dev server answers the page itself, ahead of Metro's middleware
+// (so config.server.enhanceMiddleware never sees it), which is why the two headers go on at the
+// HTTP server it creates. A static server for an export has to send the same two.
+const createServer = http.createServer;
+http.createServer = (...args) =>
+  createServer(...args).prependListener('request', (_request, response) => {
+    response.setHeader('Cross-Origin-Embedder-Policy', 'credentialless');
+    response.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
+  });
 
 module.exports = config;
