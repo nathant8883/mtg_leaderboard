@@ -1,0 +1,74 @@
+[
+  { "name": "setup", "path": "/tracker", "landscape": true },
+  { "name": "quick-play", "path": "/tracker?mode=quick", "landscape": true, "as": "nobody" },
+  {
+    "name": "seats",
+    "path": "/tracker",
+    "landscape": true,
+    "steps": [
+      { "click": "Next" },
+      { "click": { "role": "button", "name": "Seat 1" } },
+      { "click": "Theo" },
+      { "click": "Hasty Fatties" },
+      { "click": { "role": "button", "name": "Seat 2" } },
+      { "click": "Nathan" },
+      { "click": "Ninja Tax" },
+      { "click": { "role": "button", "name": "Seat 3" } },
+      { "click": "Jess" },
+      { "click": "Death Taxes Twice" },
+      { "click": { "role": "button", "name": "Seat 4" } },
+      { "click": "Priya" },
+      { "click": "Zur Thing" }
+    ]
+  },
+  {
+    "name": "live-game",
+    "path": "/tracker?mode=quick",
+    "landscape": true,
+    "as": "nobody",
+    "steps": [
+      { "click": "Start Game" },
+      { "click": { "role": "button", "name": "Go first" } },
+      { "click": { "role": "button", "name": "Life down", "nth": 0 } },
+      { "click": { "role": "button", "name": "Life down", "nth": 0 } },
+      { "click": { "role": "button", "name": "Life up", "nth": 1 } },
+      { "click": { "role": "button", "name": "Life up", "nth": 1 } },
+      { "click": { "role": "button", "name": "Life down", "nth": 2 } },
+      { "click": { "role": "button", "name": "Life down", "nth": 2 } },
+      { "click": { "role": "button", "name": "Life down", "nth": 2 } },
+      { "click": { "role": "button", "name": "Life down", "nth": 2 } },
+      { "click": { "role": "button", "name": "Life down", "nth": 2 } },
+      { "click": { "role": "button", "name": "Life down", "nth": 2 } },
+      { "click": { "role": "button", "name": "Life down", "nth": 2 } },
+      { "click": { "role": "button", "name": "Life down", "nth": 3 } },
+      { "wait": 3000 }
+    ]
+  },
+  {
+    "name": "winner",
+    "path": "/tracker",
+    "landscape": true,
+    "steps": [
+      { "click": "Next" },
+      { "click": { "role": "button", "name": "Seat 1" } },
+      { "click": "Theo" },
+      { "click": "Hasty Fatties" },
+      { "click": { "role": "button", "name": "Seat 2" } },
+      { "click": "Nathan" },
+      { "click": "Ninja Tax" },
+      { "click": { "role": "button", "name": "Seat 3" } },
+      { "click": "Jess" },
+      { "click": "Death Taxes Twice" },
+      { "click": { "role": "button", "name": "Seat 4" } },
+      { "click": "Priya" },
+      { "click": "Zur Thing" },
+      { "click": { "role": "button", "name": "Start game" } },
+      { "click": { "role": "button", "name": "Go first" } },
+      { "click": { "role": "button", "name": "Menu" } },
+      { "click": "End Game" },
+      { "click": { "selector": "[role='button']:has-text('Hasty Fatties')" } }
+    ]
+  },
+  { "name": "loading", "path": "/", "mock": { "**/api/v1/auth/me": "hold" }, "pending": true },
+  { "name": "login", "path": "/login", "as": "nobody" }
+]

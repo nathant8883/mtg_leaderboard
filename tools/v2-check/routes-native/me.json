@@ -1,0 +1,15 @@
+[
+  { "name": "leaderboard", "path": "/leaderboard" },
+  { "name": "leaderboard-decks", "path": "/leaderboard", "steps": [{ "click": { "role": "tab", "name": "Decks" } }] },
+  { "name": "player", "path": "/players/{player:Jess}" },
+  { "name": "profile", "path": "/me" },
+  { "name": "profile-decks", "path": "/decks" },
+  {
+    "name": "profile-badge",
+    "path": "/players/{me}",
+    "steps": [{ "click": { "role": "button", "name": "Season Champion", "exact": false } }]
+  },
+  { "name": "add-deck", "path": "/decks/new" },
+  { "name": "seasons", "path": "/seasons" },
+  { "name": "recap", "path": "/seasons", "steps": [{ "click": "Recap" }], "pending": true }
+]
