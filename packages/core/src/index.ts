@@ -29,6 +29,7 @@ export * from './utils/localDate';
 export * from './utils/seasonBadges';
 export * from './utils/seatColors';
 export * from './utils/tiers';
+export * from './utils/rarity';
 export * from './utils/manaColors';
 export * from './utils/initial';
 export * from './utils/setColors';
