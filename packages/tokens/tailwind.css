@@ -3,7 +3,7 @@
    Import after "tailwindcss" and tokens.css.
    Generated from packages/tokens/src by `npm run generate -w @podpal/tokens`: do not edit. */
 
-@theme inline {
+@theme inline reference {
   --color-bg-canvas: var(--color-bg-canvas);
   --color-bg-sunken: var(--color-bg-sunken);
   --color-bg-surface: var(--color-bg-surface);

@@ -132,7 +132,7 @@ export function tailwindCss(): string {
 
   return [
     `/* Maps tokens.css into the Tailwind v4 theme, so utilities are named after the tokens:\n   bg-bg-surface, text-text-primary, border-line-subtle, font-display, rounded-sheet, px-gutter, size-avatar-m.\n   Import after "tailwindcss" and tokens.css.\n   ${BANNER} */`,
-    `@theme inline {\n${theme.join('\n')}\n}`,
+    `@theme inline reference {\n${theme.join('\n')}\n}`,
     '/* One class per text style. */',
     ...utilities,
     '/* Elevation and the scrim over art. */',
