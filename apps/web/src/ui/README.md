@@ -12,7 +12,8 @@ import { Button, Row, Group, Avatar, Elo } from '../ui';
 - **Pressing.** Anything that can be pressed takes `to` (a route: it renders a router link), `href` (a plain link, with `target` and `rel`), or `onClick` (a button), plus `disabled`. With none of them it is plain content. This is `PressTarget` below.
 - **Art and photos** take an address or `null`. A missing or broken picture falls back by itself (initials, the deck's colours, a plain block).
 - **Colours** are `["W","U"]` or `"WU"`, in any order; they are drawn W U B R G. No colours draws colourless.
-- **Night and day** follow `data-theme` on `<html>`. Text on commander art stays light in both.
+- **Night and day** follow `data-theme` on `<html>`. Text on commander art stays light in both; for text of your own on art, put `data-theme="night"` on its container so the tokens resolve to their night values there.
+- **Stills.** `pp-is-pressed` and `pp-is-focus` in `className` hold a button or input in that state.
 - **Numbers.** Give every figure its word (`label`, `word`, a section title).
 - No component fetches anything.
 
