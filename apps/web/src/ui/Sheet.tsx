@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { useInRouterContext, useLocation } from 'react-router-dom';
 
 import { cx } from './internal/cx';
 
@@ -62,6 +63,16 @@ function focusable(root: HTMLElement): HTMLElement[] {
   return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((node) => node.getClientRects().length > 0);
 }
 
+/** A sheet does not outlive its page: following a link inside it closes it. */
+function CloseOnNavigate({ onClose }: { onClose: () => void }) {
+  const { key } = useLocation();
+  const openedAt = useRef(key);
+  useEffect(() => {
+    if (key !== openedAt.current) onClose();
+  }, [key, onClose]);
+  return null;
+}
+
 export interface SheetProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'> {
   open: boolean;
   /** Called on a tap outside, on Escape, on back, and on the grabber. Set `open` to false in it. */
@@ -81,11 +92,13 @@ export interface SheetProps extends Omit<HTMLAttributes<HTMLDivElement>, 'title'
 }
 
 /**
- * A bottom sheet over a dimmed page. Closes on a tap outside, on Escape and on back; keeps
- * focus inside while it is open and gives it back afterwards; holds the page still behind it.
+ * A bottom sheet over a dimmed page. Closes on a tap outside, on Escape, on back and when a
+ * link inside it is followed; keeps focus inside while it is open and gives it back afterwards;
+ * holds the page still behind it.
  */
 export function Sheet({ open, onClose, title, label, closeOnBack = true, inline, className, children, ...rest }: SheetProps) {
   const id = useId();
+  const inRouter = useInRouterContext();
   const titleId = `${id}-title`;
   const panel = useRef<HTMLDivElement>(null);
   const onCloseRef = useRef(onClose);
@@ -167,6 +180,7 @@ export function Sheet({ open, onClose, title, label, closeOnBack = true, inline,
 
   const sheet = (
     <>
+      {open && !inline && inRouter ? <CloseOnNavigate onClose={onClose} /> : null}
       <div
         className={cx('pp-sheet-overlay', closing && 'pp-sheet-overlay--closing', inline && 'pp-sheet-overlay--inline')}
         onClick={inline ? undefined : onClose}

@@ -309,6 +309,7 @@ export function KitGallery() {
       <Sheet open={sheet} onClose={() => setSheet(false)} title="Pods">
         <Row className="pl-0" leading={<Avatar name="Table Two" decorative />} title="Table Two" sub="6 players" onClick={() => setSheet(false)} />
         <Row className="pl-0" leading={<Avatar name="Cousins" decorative />} title="Cousins" sub="4 players" onClick={() => setSheet(false)} />
+        <Row className="pl-0" title="Terms" plain chevron to="/terms" />
         <TextField label="Pod name" fieldClassName="mt-4" placeholder="Table Two" />
         <Button block className="mt-4" onClick={() => setSheet(false)}>
           Done
