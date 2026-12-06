@@ -91,6 +91,12 @@
     "backgroundColor": "#121315",
     "runtimeVersion": {
       "policy": "appVersion"
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "765e0743-722a-433a-88db-e495e7cf8f15"
+      }
+    },
+    "owner": "turner-labs"
   }
 }
