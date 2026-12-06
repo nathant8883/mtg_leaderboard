@@ -28,12 +28,7 @@ export function showToast(message: ReactNode, { actionLabel, onAction, duration,
               }
             : undefined
         }
-        style={{
-          opacity: shown.visible ? 1 : 0,
-          transition: 'opacity var(--motion-quick)',
-          // Clear of the tab bar
-          marginBottom: 'var(--pp-tabbar-height)',
-        }}
+        style={{ opacity: shown.visible ? 1 : 0, transition: 'opacity var(--motion-quick)' }}
       />
     ),
     { duration, id, position: 'bottom-center' },

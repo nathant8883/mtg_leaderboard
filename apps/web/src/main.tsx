@@ -1,6 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useLocation, useParams } from 'react-router-dom'
 import './index.css'
 import { Login } from './pages/Login.tsx'
 import { Dashboard } from './pages/Dashboard.tsx'
@@ -11,7 +11,6 @@ import { NotFound } from './pages/NotFound.tsx'
 import { PrivacyPolicy, TermsOfService } from './pages/Legal.tsx'
 import { MainLayout } from './components/MainLayout.tsx'
 import { RequireAuth } from './components/RequireAuth.tsx'
-import { LoadingScreen } from './components/LoadingScreen.tsx'
 import PlayerDetail from './components/PlayerDetail.tsx'
 import MatchDetail from './components/MatchDetail.tsx'
 import Leaderboard from './components/Leaderboard.tsx'
@@ -22,13 +21,19 @@ import { EventCreate } from './pages/EventCreate.tsx'
 import { EventDashboard } from './pages/EventDashboard.tsx'
 import EventMatchTracker from './pages/EventMatchTracker.tsx'
 import { EventLiveView } from './pages/EventLiveView.tsx'
+import { Settings } from './pages/Settings.tsx'
+import { PodPage } from './pages/PodPage.tsx'
+import { MePage } from './pages/MePage.tsx'
+import { DeckPage } from './pages/DeckPage.tsx'
+import { SeasonRecap } from './pages/SeasonRecap.tsx'
 import { AuthProvider, useAuth } from './contexts/AuthContext.tsx'
 import { PodProvider } from './contexts/PodContext.tsx'
 import { SeasonProvider } from './contexts/SeasonContext.tsx'
 import { PendingDecksProvider } from './contexts/PendingDecksContext.tsx'
 import { ThemeProvider } from './theme'
 import { KitGallery } from './pages/KitGallery.tsx'
-import { Toaster } from 'react-hot-toast'
+import { paths, routes } from './routes.ts'
+import { Toasts } from './ui'
 
 // Detect iOS and add class for iOS-specific styling (safe areas)
 const isIOSDevice = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
@@ -36,22 +41,22 @@ if (isIOSDevice) {
   document.documentElement.classList.add('ios-device');
 }
 
-// Protected route wrapper - allows both authenticated users and guest mode
-const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
-  const { currentPlayer, loading, isGuest } = useAuth();
-
-  if (loading) {
-    return <LoadingScreen />;
-  }
-
-  // Allow access if user is logged in OR in guest mode
-  if (!currentPlayer && !isGuest) {
-    return <Navigate to="/login" replace />;
-  }
-
-  return <>{children}</>;
+/** An address that has moved: goes to the new one, keeping what follows the path. */
+const Moved = ({ to }: { to: string }) => {
+  const { search, hash } = useLocation();
+  return <Navigate to={{ pathname: to, search, hash }} replace />;
 };
 
+/** A player's page. Your own is /me. */
+const PlayerRoute = () => {
+  const { playerId } = useParams<{ playerId: string }>();
+  const { currentPlayer, isGuest } = useAuth();
+  if (!isGuest && currentPlayer && currentPlayer.id === playerId) return <Navigate to={routes.me()} replace />;
+  return <PlayerDetail />;
+};
+
+// The route table. docs/plans/2026-12-06-design-v2-app-notes/web-shell.md describes it;
+// src/routes.ts holds the paths and says which tab each lights.
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>
@@ -60,16 +65,16 @@ createRoot(document.getElementById('root')!).render(
         <PodProvider>
           <SeasonProvider>
           <PendingDecksProvider>
-            <Toaster />
+            <Toasts />
             <Routes>
-            <Route path="/login" element={<Login />} />
-            <Route path="/privacy" element={<PrivacyPolicy />} />
-            <Route path="/terms" element={<TermsOfService />} />
-            {import.meta.env.DEV && <Route path="/kit" element={<KitGallery />} />}
+            <Route path={paths.login} element={<Login />} />
+            <Route path={paths.privacy} element={<PrivacyPolicy />} />
+            <Route path={paths.terms} element={<TermsOfService />} />
+            {import.meta.env.DEV && <Route path={paths.kit} element={<KitGallery />} />}
 
-            {/* Match Tracker - Standalone full-screen route (no MainLayout) */}
+            {/* The tracker: full screen, no shell, guests welcome */}
             <Route
-              path="/match-tracker"
+              path={paths.matchTracker}
               element={
                 <RequireAuth allowGuest={true}>
                   <MatchTracker />
@@ -77,9 +82,9 @@ createRoot(document.getElementById('root')!).render(
               }
             />
 
-            {/* Event Match Tracker - Standalone full-screen (no MainLayout) */}
+            {/* An event game in the tracker: full screen, no shell */}
             <Route
-              path="/event/:eventId/match/:podIndex"
+              path={paths.eventMatch}
               element={
                 <RequireAuth allowGuest={false}>
                   <EventMatchTracker />
@@ -87,28 +92,35 @@ createRoot(document.getElementById('root')!).render(
               }
             />
 
-            {/* Event Live View - Public, no auth, full-screen */}
-            <Route path="/event/:eventId/live" element={<EventLiveView />} />
+            {/* An event's live view: public, full screen */}
+            <Route path={paths.eventLive} element={<EventLiveView />} />
 
-            {/* Main app routes with shared layout */}
-            <Route element={<ProtectedRoute><MainLayout /></ProtectedRoute>}>
+            {/* Everything else sits in the shell */}
+            <Route element={<RequireAuth><MainLayout /></RequireAuth>}>
               <Route index element={<Dashboard />} />
-              <Route path="matches" element={<MatchHistory />} />
-              <Route path="leaderboard" element={<Leaderboard />} />
-              <Route path="seasons" element={<Seasons />} />
-              <Route path="pod-dynamics" element={<PodDynamics />} />
-              <Route path="events" element={<EventsList />} />
-              <Route path="players/:playerId" element={<PlayerDetail />} />
-              <Route path="matches/:matchId" element={<MatchDetail />} />
+              <Route path={paths.leaderboard} element={<Leaderboard />} />
+              <Route path={paths.player} element={<PlayerRoute />} />
+              <Route path={paths.matches} element={<MatchHistory />} />
+              <Route path={paths.match} element={<MatchDetail />} />
+              <Route path={paths.seasons} element={<Seasons />} />
+              <Route path={paths.stats} element={<PodDynamics />} />
+              <Route path={paths.events} element={<EventsList />} />
+              <Route path={`${paths.me}/*`} element={<MePage />} />
+              <Route path={paths.settings} element={<Settings />} />
 
-              {/* Protected routes - require auth, no guest mode */}
+              {/* Moved in v2 */}
+              <Route path="/pod-dynamics" element={<Moved to={paths.stats} />} />
+
+              {/* Signed in only */}
               <Route element={<RequireAuth allowGuest={false}><Outlet /></RequireAuth>}>
-                <Route path="admin" element={<AdminPanel />} />
-                <Route path="event/create" element={<EventCreate />} />
-                <Route path="event/:eventId" element={<EventDashboard />} />
+                <Route path={paths.pod} element={<PodPage />} />
+                <Route path={paths.seasonRecap} element={<SeasonRecap />} />
+                <Route path={paths.deck} element={<DeckPage />} />
+                <Route path={paths.admin} element={<AdminPanel />} />
+                <Route path={paths.eventCreate} element={<EventCreate />} />
+                <Route path={paths.event} element={<EventDashboard />} />
               </Route>
 
-              {/* 404 catch-all */}
               <Route path="*" element={<NotFound />} />
             </Route>
             </Routes>
