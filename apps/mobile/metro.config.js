@@ -27,12 +27,17 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
 
 // expo-sqlite's synchronous calls need SharedArrayBuffer, which a browser only gives to a
 // cross-origin isolated page. `credentialless` keeps images from other origins (Scryfall art,
-// Google photos) loading. Expo's dev server answers the page itself, ahead of Metro's middleware
-// (so config.server.enhanceMiddleware never sees it), which is why the two headers go on at the
-// HTTP server it creates. A static server for an export has to send the same two.
+// Google photos) loading. The expo-sqlite docs add the two headers in config.server.enhanceMiddleware,
+// but Expo's dev server answers "/" itself, ahead of Metro's middleware, so the app's first page
+// would go without them. They go on at the HTTP server it creates instead. A static server for an
+// export has to send the same two.
+// The debugger and dev tools pages Expo serves for a phone are left as they were. A phone itself
+// ignores both headers.
+const DEVICE_TOOLS = /^\/(debugger-frontend|_expo)\//;
 const createServer = http.createServer;
 http.createServer = (...args) =>
-  createServer(...args).prependListener('request', (_request, response) => {
+  createServer(...args).prependListener('request', (request, response) => {
+    if (DEVICE_TOOLS.test(request.url)) return;
     response.setHeader('Cross-Origin-Embedder-Policy', 'credentialless');
     response.setHeader('Cross-Origin-Opener-Policy', 'same-origin');
   });
