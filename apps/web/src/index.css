@@ -1575,6 +1575,123 @@
     flex-direction: column-reverse !important;
   }
 
+  /* ==================== FACING: OUTWARD AND ONE WAY ====================
+     Facing across is everything above and below, untouched: its grid is
+     .layout-table.players-N and none of those rules match this one.
+
+     For the other two facings the table comes from seatGeometry (@podpal/core).
+     Each seat is a direct child placed by inline grid-column / grid-row, in
+     position order so the :nth-child colours stay with the seat, and the whole
+     panel is turned as one piece by --seat-turn. Nothing inside it is rotated,
+     so the panel is laid out exactly as a near-side seat is and reads upright
+     from where its player sits. (match-tracker/seatLayout.ts sets the inline
+     values.) */
+  .players-grid.facing-grid {
+    --seat-gap: var(--space-3);
+    gap: var(--seat-gap);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    /* Seats size themselves from the table: 100cqw by 100cqh inside the padding */
+    container-type: size;
+  }
+
+  .players-grid.facing-grid > .seat {
+    rotate: var(--seat-turn, 0deg);
+    /* What a panel draws can follow the panel's own width (cqw, below) */
+    container-type: inline-size;
+  }
+
+  /* The life total and the plus and minus beside it keep to the share of the
+     panel they have on the narrowest panel facing across gives an 844px phone
+     (six players: 270.67px wide, 230.67px inside its padding, where they are
+     96px and 48px). Only these facings have narrower panels; there they scale
+     down with the panel, so the three never run into each other. Everywhere
+     else they are the size they have always been. */
+  .players-grid.facing-grid .life-total {
+    font-size: min(96px, 41.62cqw);
+  }
+
+  .players-grid.facing-grid .life-btn-side {
+    font-size: min(48px, 20.81cqw);
+  }
+
+  /* A seat facing a short side is a panel as wide as the table is tall, stood
+     on its end: sized the other way round inline, centred on its slot, turned */
+  .players-grid.facing-grid > .seat-sideways {
+    place-self: center;
+  }
+
+  /* Its player's left and right run up and down the screen, so the browser
+     keeps the other axis for itself and leaves that one to the swipe */
+  .players-grid.facing-grid > .player-card.seat-sideways {
+    touch-action: pan-x;
+  }
+
+  /* A position nobody sits at holds its place in the child order only */
+  .players-grid.facing-grid > .player-card.invisible {
+    display: none;
+  }
+
+  /* Name and deck along the far edge, clear of its corners (the first-player
+     marker, the centre menu). In a panel shorter than the one a 390px-tall
+     phone gives a seat on a long side (185px, which puts this 12px from the
+     edge) it moves up by the difference, so it stays as far above the life
+     total as it has always been. */
+  .players-grid.facing-grid .seat-name {
+    --seat-name-rise: 80.5px;
+    top: clamp(var(--space-1), calc(50% - var(--seat-name-rise)), var(--space-3));
+    left: var(--space-10);
+    right: var(--space-10);
+    text-align: center;
+  }
+
+  /* The centre menu on the middle of the far edge: the name goes to the player's right */
+  .players-grid.facing-grid .seat-name.seat-name-side {
+    left: auto;
+    right: var(--space-4);
+    text-align: right;
+  }
+
+  /* The centre menu on the middle of an edge: whatever fills the panel starts clear of it */
+  .players-grid.facing-grid > .seat-hub-top-center :is(.elimination-selection-card, .elimination-confirmed-card, .scoop-card, .commander-damage-indicator) {
+    padding-top: var(--space-10);
+  }
+
+  .players-grid.facing-grid > .seat-hub-bottom-center :is(.elimination-selection-card, .elimination-confirmed-card, .scoop-card, .commander-damage-indicator) {
+    padding-bottom: var(--space-10);
+  }
+
+  .players-grid.facing-grid > :is(.seat-hub-top-center, .seat-hub-bottom-center) .elimination-selection-card {
+    gap: var(--space-2);
+  }
+
+  /* On a far corner it reaches the first line of the commander damage panel in a narrow seat */
+  .players-grid.facing-grid > :is(.seat-hub-top-left, .seat-hub-top-right) .commander-damage-indicator {
+    padding-top: var(--space-8);
+  }
+
+  .players-grid.facing-grid > :is(.seat-hub-top-left, .seat-hub-top-center, .seat-hub-top-right, .seat-hub-bottom-center) .commander-indicator-return {
+    margin-top: var(--space-2);
+  }
+
+  /* Where the centre menu sits on a far corner of the panel, the first-player
+     marker takes the other far corner and the corner button moves to the near
+     edge, clear of both */
+  .players-grid.facing-grid > .seat-hub-top-left .revive-btn-corner,
+  .players-grid.facing-grid > .seat-hub-top-right .revive-btn-corner,
+  .players-grid.facing-grid > .seat-hub-top-left .revive-btn,
+  .players-grid.facing-grid > .seat-hub-top-right .revive-btn {
+    top: auto;
+    bottom: var(--space-3);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .players-grid.facing-grid > .seat,
+    .players-grid.facing-grid .commander-damage-indicator,
+    .players-grid.facing-grid .commander-indicator-content.shake {
+      animation: none;
+    }
+  }
+
   /* ==================== PLAYER SLOTS (Assignment & Game) ==================== */
 
   /* Position-based gradient colors with midpoints and animation delays */
@@ -3062,6 +3179,29 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
+}
+
+/* ==================== A FULL-SCREEN STEP FOR A SHORT-SIDE SEAT ==================== */
+/* Facing outward, an end seat reads from a short side of the phone: its pickers are the
+   same screens stood on their end. The host is the fixed full-screen element; the content
+   is as wide as the host is tall, centred and turned (match-tracker/seatLayout.ts). */
+.seat-screen-host {
+  container-type: size;
+}
+
+.seat-screen-sideways {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 100cqh;
+  height: 100cqw;
+  translate: -50% -50%;
+  rotate: var(--seat-turn, 0deg);
+}
+
+/* Stood on its end the screen is half as wide: half the columns */
+.seat-screen-sideways .smash-player-grid {
+  grid-template-columns: repeat(3, 1fr);
 }
 
 /* ==================== SMASH HEADER ==================== */

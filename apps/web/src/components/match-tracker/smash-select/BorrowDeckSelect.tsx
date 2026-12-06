@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import { deckApi, playerApi, type Deck, type Player } from '../../../services/api';
+import { isSideways, type SeatRotation } from '@podpal/core';
+import { seatScreen } from '../seatLayout';
 import SmashHeader from './SmashHeader';
 import DeckTile from './DeckTile';
 import PlayerTile from './PlayerTile';
@@ -7,7 +9,7 @@ import { getGridLayout } from './SmashDeckSelect';
 
 interface BorrowDeckSelectProps {
   seatNumber: number;
-  playerCount: number;
+  rotation: SeatRotation;
   currentPlayerId: string;
   assignedDeckIds: string[];
   onSelect: (deck: Deck, ownerId: string, ownerName: string) => void;
@@ -21,7 +23,7 @@ interface DeckOwner {
 
 function BorrowDeckSelect({
   seatNumber,
-  playerCount,
+  rotation,
   currentPlayerId,
   assignedDeckIds,
   onSelect,
@@ -31,12 +33,8 @@ function BorrowDeckSelect({
   const [loading, setLoading] = useState(true);
   const [selectedOwner, setSelectedOwner] = useState<DeckOwner | null>(null);
 
-  const shouldRotate = (() => {
-    if (playerCount === 2) return seatNumber === 1;
-    if (playerCount === 3 || playerCount === 4) return seatNumber <= 2;
-    if (playerCount === 5 || playerCount === 6) return seatNumber <= 3;
-    return false;
-  })();
+  const screen = seatScreen(rotation);
+  const upright = isSideways(rotation);
 
   useEffect(() => {
     loadDecks();
@@ -116,7 +114,7 @@ function BorrowDeckSelect({
   );
 
   const renderDeckStep = (owner: DeckOwner) => {
-    const gridLayout = getGridLayout(owner.decks.length);
+    const gridLayout = getGridLayout(owner.decks.length, upright);
     return (
       <>
         <SmashHeader
@@ -157,10 +155,10 @@ function BorrowDeckSelect({
   };
 
   return (
-    <div className="smash-screen smash-slide-in">
+    <div className={`smash-screen smash-slide-in ${screen.host}`}>
       <div
-        className="smash-screen-content"
-        style={shouldRotate ? { transform: 'rotate(180deg)' } : undefined}
+        className={`smash-screen-content ${screen.content.className}`}
+        style={screen.content.style}
       >
         {/* Slide-in lives on an inner wrapper: its transform keyframes would
             otherwise override the rotation above */}

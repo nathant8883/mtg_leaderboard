@@ -2,13 +2,17 @@ import { useState, useEffect } from 'react';
 import { X, ArrowLeft } from 'lucide-react';
 import { playerApi, deckApi, eventApi, type Player, type Deck, type DraftDeck } from '../../services/api';
 import type { PlayerSlot, LayoutType } from '../../pages/MatchTracker';
+import { isSideways, seatGeometry, seatRotation, type Facing } from '@podpal/core';
 import { SmashPlayerSelect, SmashDeckSelect } from './smash-select';
+import { seatPanel, seatScreen, seatTable } from './seatLayout';
 import { getCachedPodMemberIds } from '../../contexts/PodContext';
 
 interface PlayerAssignmentProps {
   playerCount: number;
   players: PlayerSlot[];
   layout: LayoutType;
+  /** Which way the seats face. Across (the default) is the layout this step has always had */
+  facing?: Facing;
   onComplete: (players: PlayerSlot[]) => void;
   onBack: () => void;
   allowedPlayerIds?: string[];
@@ -28,7 +32,7 @@ type SelectionPhase =
   | { type: 'guest-name'; position: number }
   | { type: 'deck-select'; position: number; playerId: string; playerName: string; killMessages?: string[] };
 
-function PlayerAssignment({ playerCount, players: initialPlayers, layout, onComplete, onBack, allowedPlayerIds, hideGuestOption, onDeckSelected, isDraft, eventId, draftDecks, onDraftDeckRegistered }: PlayerAssignmentProps) {
+function PlayerAssignment({ playerCount, players: initialPlayers, layout, facing = 'across', onComplete, onBack, allowedPlayerIds, hideGuestOption, onDeckSelected, isDraft, eventId, draftDecks, onDraftDeckRegistered }: PlayerAssignmentProps) {
   const [players, setPlayers] = useState<PlayerSlot[]>(initialPlayers);
   const [selectionPhase, setSelectionPhase] = useState<SelectionPhase>({ type: 'grid' });
   const [availablePlayers, setAvailablePlayers] = useState<Player[]>([]);
@@ -71,20 +75,14 @@ function PlayerAssignment({ playerCount, players: initialPlayers, layout, onComp
     setTimeout(() => setMenuState('closed'), 250);
   };
 
-  // Helper function to get rotation for a position based on player count
-  const getRotationForPosition = (position: number): number => {
-    if (playerCount === 2) {
-      // 2 players: position 1 is rotated 180° (top), position 2 is normal (bottom)
-      return position === 1 ? 180 : 0;
-    } else if (playerCount === 3 || playerCount === 4) {
-      // 3-4 players: positions 1-2 are rotated 180°
-      return position <= 2 ? 180 : 0;
-    } else if (playerCount === 5 || playerCount === 6) {
-      // 5-6 players: positions 1-3 are rotated 180°
-      return position <= 3 ? 180 : 0;
-    }
-    return 0;
-  };
+  // Which way each seat is turned. Facing across that is the top row at 180°:
+  // 2 players: position 1; 3-4 players: positions 1-2; 5-6 players: positions 1-3
+  const geometry = seatGeometry(playerCount, facing);
+  const getRotationForPosition = (position: number) => seatRotation(geometry, position);
+
+  // Outward and one way: the table laid out from seatGeometry, each slot turned as one piece.
+  // Null when facing across, which keeps its own grid and rotation rules (index.css).
+  const table = seatTable(playerCount, facing, initialPlayers.map(p => p.position));
 
   useEffect(() => {
     loadPlayers();
@@ -351,7 +349,10 @@ function PlayerAssignment({ playerCount, players: initialPlayers, layout, onComp
       </div>
 
       {/* Player Slots in Game Layout */}
-      <div className={`players-grid layout-${layout} players-${playerCount}`}>
+      <div
+        className={table ? table.className : `players-grid layout-${layout} players-${playerCount}`}
+        style={table?.style}
+      >
         {players.map((slot) => {
           const filledCount = players.filter(p => p.playerId !== null).length;
           const isDisabled = !slot.playerId && filledCount >= playerCount;
@@ -363,16 +364,20 @@ function PlayerAssignment({ playerCount, players: initialPlayers, layout, onComp
           const slotsPerRow = playerCount === 2 ? 1 : playerCount <= 4 ? 2 : 3;
           const isTopRow = slot.position <= slotsPerRow;
 
+          // Outward and one way: the slot is placed and turned as one piece, nothing inside it is rotated
+          const seat = table?.seatOf(slot.position);
+          const panel = table && seat ? seatPanel(table, seat) : null;
+
           return (
             <div
               key={slot.position}
-              className={`player-slot ${slot.playerId ? '' : 'empty'} ${isDisabled ? 'disabled' : ''}`}
-              style={isTopRow ? { transform: 'rotate(180deg)' } : undefined}
+              className={`player-slot ${slot.playerId ? '' : 'empty'} ${isDisabled ? 'disabled' : ''}${panel ? ` ${panel.className}` : ''}`}
+              style={panel ? panel.style : isTopRow ? { transform: 'rotate(180deg)' } : undefined}
               onClick={() => handleSlotClick(slot.position)}
             >
               <div
                 className="relative z-[2] text-center w-full"
-                style={isTopRow && !isDraft ? { transform: 'rotate(180deg)' } : undefined}
+                style={!panel && isTopRow && !isDraft ? { transform: 'rotate(180deg)' } : undefined}
               >
                 {slot.playerId ? (
                   <>
@@ -447,7 +452,7 @@ function PlayerAssignment({ playerCount, players: initialPlayers, layout, onComp
       {selectionPhase.type === 'player-select' && (
         <SmashPlayerSelect
           seatNumber={selectionPhase.position}
-          playerCount={playerCount}
+          rotation={getRotationForPosition(selectionPhase.position)}
           availablePlayers={availablePlayers}
           assignedPlayers={players}
           onSelect={handlePlayerSelect}
@@ -461,7 +466,7 @@ function PlayerAssignment({ playerCount, players: initialPlayers, layout, onComp
       {selectionPhase.type === 'deck-select' && (
         <SmashDeckSelect
           seatNumber={selectionPhase.position}
-          playerCount={playerCount}
+          rotation={getRotationForPosition(selectionPhase.position)}
           playerId={selectionPhase.playerId}
           playerName={selectionPhase.playerName}
           assignedDeckIds={assignedDeckIds}
@@ -472,11 +477,9 @@ function PlayerAssignment({ playerCount, players: initialPlayers, layout, onComp
       )}
 
       {/* Guest Name Modal (kept as modal for simple text input) */}
-      {selectionPhase.type === 'guest-name' && (
-        <div
-          className="fixed inset-0 bg-black/80 flex items-center justify-center z-[1000] p-4"
-          style={{ transform: `rotate(${getRotationForPosition(selectionPhase.position)}deg)` }}
-        >
+      {selectionPhase.type === 'guest-name' && (() => {
+        const turn = getRotationForPosition(selectionPhase.position);
+        const card = (
           <div className="bg-[#1a1b1e] border border-[#2c2e33] rounded-xl p-6 max-w-[400px] w-full">
             <h2 className="text-xl font-semibold my-0 mb-4">Add Guest Player</h2>
             <p className="text-[#9ca3af] my-0 mb-4 text-sm">Enter the guest player's name</p>
@@ -509,8 +512,30 @@ function PlayerAssignment({ playerCount, players: initialPlayers, layout, onComp
               </button>
             </div>
           </div>
-        </div>
-      )}
+        );
+        if (isSideways(turn)) {
+          // A short-side seat: the same modal on a screen stood on its end
+          const screen = seatScreen(turn);
+          return (
+            <div className={`fixed inset-0 bg-black/80 z-[1000] ${screen.host}`}>
+              <div
+                className={`${screen.content.className} flex items-center justify-center p-4`}
+                style={screen.content.style}
+              >
+                {card}
+              </div>
+            </div>
+          );
+        }
+        return (
+          <div
+            className="fixed inset-0 bg-black/80 flex items-center justify-center z-[1000] p-4"
+            style={{ transform: `rotate(${turn}deg)` }}
+          >
+            {card}
+          </div>
+        );
+      })()}
     </div>
   );
 }

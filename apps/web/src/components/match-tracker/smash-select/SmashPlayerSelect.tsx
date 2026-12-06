@@ -1,11 +1,13 @@
 import type { Player } from '../../../services/api';
 import type { PlayerSlot } from '../../../pages/MatchTracker';
+import type { SeatRotation } from '@podpal/core';
+import { seatScreen } from '../seatLayout';
 import SmashHeader from './SmashHeader';
 import PlayerTile from './PlayerTile';
 
 interface SmashPlayerSelectProps {
   seatNumber: number;
-  playerCount: number; // Total players in game (for rotation calculation)
+  rotation: SeatRotation; // Which way the seat faces: the screen turns to match
   availablePlayers: Player[];
   assignedPlayers: PlayerSlot[]; // Current seat assignments
   onSelect: (player: Player) => void;
@@ -16,7 +18,7 @@ interface SmashPlayerSelectProps {
 
 function SmashPlayerSelect({
   seatNumber,
-  playerCount,
+  rotation,
   availablePlayers,
   assignedPlayers,
   onSelect,
@@ -24,17 +26,8 @@ function SmashPlayerSelect({
   onBack,
   hideGuestOption,
 }: SmashPlayerSelectProps) {
-  // Determine if this seat should be rotated (top row faces opposite direction)
-  const shouldRotate = (() => {
-    if (playerCount === 2) {
-      return seatNumber === 1; // Position 1 is top (rotated)
-    } else if (playerCount === 3 || playerCount === 4) {
-      return seatNumber <= 2; // Positions 1-2 are top row
-    } else if (playerCount === 5 || playerCount === 6) {
-      return seatNumber <= 3; // Positions 1-3 are top row
-    }
-    return false;
-  })();
+  // The screen faces the seat it is for: upside down for the far side, on its end for a short side
+  const screen = seatScreen(rotation);
 
   // Build a map of player ID -> assigned seat number
   const playerToSeat = new Map<string, number>();
@@ -45,10 +38,10 @@ function SmashPlayerSelect({
   });
 
   return (
-    <div className="smash-screen smash-slide-in">
+    <div className={`smash-screen smash-slide-in ${screen.host}`}>
       <div
-        className="smash-screen-content"
-        style={shouldRotate ? { transform: 'rotate(180deg)' } : undefined}
+        className={`smash-screen-content ${screen.content.className}`}
+        style={screen.content.style}
       >
         <SmashHeader
           seatNumber={seatNumber}

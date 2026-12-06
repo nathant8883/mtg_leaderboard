@@ -1,5 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { deckApi, type Deck } from '../../../services/api';
+import { isSideways, type SeatRotation } from '@podpal/core';
+import { seatScreen } from '../seatLayout';
 import SmashHeader from './SmashHeader';
 import DeckTile from './DeckTile';
 import QuickDeckForm from '../../QuickDeckForm';
@@ -7,7 +9,7 @@ import BorrowDeckSelect from './BorrowDeckSelect';
 
 interface SmashDeckSelectProps {
   seatNumber: number;
-  playerCount: number; // Total players in game (for rotation calculation)
+  rotation: SeatRotation; // Which way the seat faces: the screen turns to match
   playerId: string;
   playerName: string;
   assignedDeckIds: string[];
@@ -18,20 +20,24 @@ interface SmashDeckSelectProps {
 
 // Calculate optimal grid layout based on deck count
 // Goal: Fill screen with no scrolling, Smash Bros style
-export function getGridLayout(deckCount: number): { cols: number; rows: number } {
-  if (deckCount <= 2) return { cols: 2, rows: 1 };
-  if (deckCount <= 4) return { cols: 2, rows: 2 };
-  if (deckCount <= 6) return { cols: 3, rows: 2 };
-  if (deckCount <= 8) return { cols: 4, rows: 2 };
-  if (deckCount <= 9) return { cols: 3, rows: 3 };
-  if (deckCount <= 12) return { cols: 4, rows: 3 };
-  // For larger counts, allow some scrolling but keep reasonable tile sizes
-  return { cols: 4, rows: Math.ceil(deckCount / 4) };
+// `upright` is a screen stood on its end (a short-side seat): the same grid the other way round
+export function getGridLayout(deckCount: number, upright = false): { cols: number; rows: number } {
+  const wide = (() => {
+    if (deckCount <= 2) return { cols: 2, rows: 1 };
+    if (deckCount <= 4) return { cols: 2, rows: 2 };
+    if (deckCount <= 6) return { cols: 3, rows: 2 };
+    if (deckCount <= 8) return { cols: 4, rows: 2 };
+    if (deckCount <= 9) return { cols: 3, rows: 3 };
+    if (deckCount <= 12) return { cols: 4, rows: 3 };
+    // For larger counts, allow some scrolling but keep reasonable tile sizes
+    return { cols: 4, rows: Math.ceil(deckCount / 4) };
+  })();
+  return upright ? { cols: wide.rows, rows: wide.cols } : wide;
 }
 
 function SmashDeckSelect({
   seatNumber,
-  playerCount,
+  rotation,
   playerId,
   playerName,
   assignedDeckIds,
@@ -44,17 +50,9 @@ function SmashDeckSelect({
   const [showQuickDeckForm, setShowQuickDeckForm] = useState(false);
   const [showBorrowSelect, setShowBorrowSelect] = useState(false);
 
-  // Determine if this seat should be rotated (top row faces opposite direction)
-  const shouldRotate = (() => {
-    if (playerCount === 2) {
-      return seatNumber === 1; // Position 1 is top (rotated)
-    } else if (playerCount === 3 || playerCount === 4) {
-      return seatNumber <= 2; // Positions 1-2 are top row
-    } else if (playerCount === 5 || playerCount === 6) {
-      return seatNumber <= 3; // Positions 1-3 are top row
-    }
-    return false;
-  })();
+  // The screen faces the seat it is for: upside down for the far side, on its end for a short side
+  const screen = seatScreen(rotation);
+  const upright = isSideways(rotation);
 
   useEffect(() => {
     loadDecks();
@@ -79,7 +77,7 @@ function SmashDeckSelect({
   };
 
   // Account for the "+" quick add tile in layout
-  const gridLayout = useMemo(() => getGridLayout(decks.length + 2), [decks.length]);
+  const gridLayout = useMemo(() => getGridLayout(decks.length + 2, upright), [decks.length, upright]);
 
   const handleQuickDeckCreated = (newDeck: Deck) => {
     // Add to local state and auto-select
@@ -90,10 +88,10 @@ function SmashDeckSelect({
   };
 
   return (
-    <div className="smash-screen smash-slide-in">
+    <div className={`smash-screen smash-slide-in ${screen.host}`}>
       <div
-        className="smash-screen-content"
-        style={shouldRotate ? { transform: 'rotate(180deg)' } : undefined}
+        className={`smash-screen-content ${screen.content.className}`}
+        style={screen.content.style}
       >
         <SmashHeader
           seatNumber={seatNumber}
@@ -193,7 +191,7 @@ function SmashDeckSelect({
       {showBorrowSelect && (
         <BorrowDeckSelect
           seatNumber={seatNumber}
-          playerCount={playerCount}
+          rotation={rotation}
           currentPlayerId={playerId}
           assignedDeckIds={assignedDeckIds}
           onSelect={(deck, ownerId, ownerName) => {

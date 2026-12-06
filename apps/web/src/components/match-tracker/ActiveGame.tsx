@@ -11,17 +11,22 @@ import {
   initialDiceRollState,
   isLethalCommanderDamage,
   rollDie,
+  seatFrameDelta,
   type ActiveGameState,
+  type Facing,
   type GameAction,
   type LayoutType,
   type PlayerSlot,
 } from '@podpal/core';
 import { getSeatColor } from './smash-select';
+import { hubOf, seatPanel, seatTable } from './seatLayout';
 import { usePressAndHold } from './usePressAndHold';
 
 interface ActiveGameProps {
   players: PlayerSlot[];
   layout: LayoutType;
+  /** Which way the seats face. Across (the default) is the layout the live game has always had */
+  facing?: Facing;
   gameState: ActiveGameState;
   onGameComplete: (winnerPosition: number, finalGameState?: ActiveGameState) => void;
   onExit: () => void;
@@ -31,7 +36,11 @@ interface ActiveGameProps {
   gameMode?: 'commander' | 'limited';
 }
 
-function ActiveGame({ players, layout, gameState, onGameComplete, onExit, onUpdateGameState, isQuickPlay, onReset, gameMode }: ActiveGameProps) {
+function ActiveGame({ players, layout, facing = 'across', gameState, onGameComplete, onExit, onUpdateGameState, isQuickPlay, onReset, gameMode }: ActiveGameProps) {
+  // Outward and one way: the table laid out from seatGeometry, each panel turned as one piece.
+  // Null when facing across, which keeps its own grid and rotation rules (index.css).
+  const table = seatTable(players.length, facing, players.map(p => p.position));
+
   const [timer, setTimer] = useState(gameState.elapsedSeconds || 0);
   const [menuState, setMenuState] = useState<'closed' | 'spinning' | 'open' | 'closing'>('closed');
   const [commanderDamageMode, setCommanderDamageMode] = useState(false);
@@ -440,8 +449,13 @@ function ActiveGame({ players, layout, gameState, onGameComplete, onExit, onUpda
     gesture.currentX = touch.clientX;
     gesture.currentY = touch.clientY;
 
-    const deltaX = gesture.currentX - gesture.startX;
-    const deltaY = gesture.currentY - gesture.startY;
+    // The swipe is the player's own left and right: a seat facing a short side swipes up and down the screen
+    const turn = table?.seatOf(gesture.playerPosition)?.rotation ?? 0;
+    const { x: deltaX, y: deltaY } = seatFrameDelta(
+      gesture.currentX - gesture.startX,
+      gesture.currentY - gesture.startY,
+      turn,
+    );
     const totalMovement = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
 
     // Direction locking: Determine intent early at 5-10px of movement
@@ -540,7 +554,7 @@ function ActiveGame({ players, layout, gameState, onGameComplete, onExit, onUpda
   // Determine total grid slots based on player count (to match PlayerAssignment layout)
   // 2 players use 2 slots (1x2), 3 players use 4 slots (2x2), 5 players use 6 slots (3x2), others use exact count
   const totalSlots = getTotalSlots(playerCount);
-  const allSlots = Array.from({ length: totalSlots }, (_, i) => i + 1);
+  const allSlots = table ? table.positions : Array.from({ length: totalSlots }, (_, i) => i + 1);
 
   return (
     <div className="live-game min-h-screen flex flex-col">
@@ -622,7 +636,10 @@ function ActiveGame({ players, layout, gameState, onGameComplete, onExit, onUpda
       </div>
 
       {/* Player Cards in Game Layout */}
-      <div className={`players-grid layout-${layout} players-${playerCount}`}>
+      <div
+        className={table ? table.className : `players-grid layout-${layout} players-${playerCount}`}
+        style={table?.style}
+      >
         {allSlots.map((slotPosition) => {
           const player = playersByPosition.get(slotPosition);
 
@@ -639,10 +656,17 @@ function ActiveGame({ players, layout, gameState, onGameComplete, onExit, onUpda
             : 0;
           const isLethalDamage = isLethalCommanderDamage(commanderDamage);
 
+          // Outward and one way: where this panel sits, how it is turned, and where the centre menu meets it
+          const seat = table?.seatOf(player.position);
+          const panel = table && seat ? seatPanel(table, seat) : null;
+          const hub = table && seat ? hubOf(table, seat) : null;
+          const hubOnFarEdge = hub?.y === 'top' ? hub.x : null;
+
           return (
             <div
               key={player.position}
-              className={`player-card player-slot ${playerState.eliminated ? 'eliminated' : ''} ${playerState.eliminated && playerState.eliminationConfirmed ? 'elimination-confirmed' : ''} ${commanderDamageMode ? 'commander-damage-mode' : ''} ${isTrackingPlayer ? 'tracking-player' : ''} ${selectingFirstPlayer && diceRollPhase === 'idle' ? 'cursor-pointer' : ''}`}
+              className={`player-card player-slot ${playerState.eliminated ? 'eliminated' : ''} ${playerState.eliminated && playerState.eliminationConfirmed ? 'elimination-confirmed' : ''} ${commanderDamageMode ? 'commander-damage-mode' : ''} ${isTrackingPlayer ? 'tracking-player' : ''} ${selectingFirstPlayer && diceRollPhase === 'idle' ? 'cursor-pointer' : ''}${panel ? ` ${panel.className}` : ''}`}
+              style={panel?.style}
               onTouchStart={(e) => !commanderDamageMode && !selectingFirstPlayer && handleTouchStart(e, player)}
               onTouchMove={(e) => !commanderDamageMode && !selectingFirstPlayer && handleTouchMove(e)}
               onTouchEnd={(e) => !commanderDamageMode && !selectingFirstPlayer && handleTouchEnd(e, player)}
@@ -728,15 +752,25 @@ function ActiveGame({ players, layout, gameState, onGameComplete, onExit, onUpda
 
               {/* First Player Badge - Crown icon positioned on outer edge */}
               {firstPlayerPosition === player.position && !selectingFirstPlayer && (
-                <div className={`crown-badge absolute ${getBadgePositionClasses(player.position)} z-[10] w-7 h-7 rounded-full bg-black/70 flex items-center justify-center`}>
+                <div className={`crown-badge absolute ${
+                  panel
+                    // The far corner the centre menu is not in
+                    ? (hubOnFarEdge === 'left' ? 'top-2 right-2' : 'top-2 left-2')
+                    : getBadgePositionClasses(player.position)
+                } z-[10] w-7 h-7 rounded-full bg-black/70 flex items-center justify-center`}>
                   <Crown className="w-4 h-4 text-yellow-400" />
                 </div>
               )}
 
-              <div className={`absolute top-3 z-[2] flex flex-col vertical-stack ${
-                playerCount === 2
-                  ? (player.position === 1 ? 'left-4 right-auto text-left' : 'right-4 left-auto text-right')
-                  : 'left-20 right-20 text-center'
+              <div className={`absolute z-[2] flex flex-col vertical-stack ${
+                panel
+                  // Placed by .seat-name (index.css): out to the side when the centre menu sits on the middle of the far edge
+                  ? `seat-name${hubOnFarEdge === 'center' ? ' seat-name-side' : ''}`
+                  : `top-3 ${
+                    playerCount === 2
+                      ? (player.position === 1 ? 'left-4 right-auto text-left' : 'right-4 left-auto text-right')
+                      : 'left-20 right-20 text-center'
+                  }`
               }`}>
                 <div
                   className="text-lg font-bold text-shadow-[0_2px_4px_rgba(0,0,0,0.3)]"
