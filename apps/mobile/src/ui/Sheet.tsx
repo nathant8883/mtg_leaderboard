@@ -50,7 +50,8 @@ export function Sheet({ open, onClose, title, label, children, scroll = true, in
   const [mounted, setMounted] = useState(open);
   if (open && !mounted) setMounted(true);
 
-  const shown = useSharedValue(open ? 1 : 0);
+  // Starts hidden even when it mounts open, so a sheet that is rendered only while open still slides in
+  const shown = useSharedValue(0);
   const drag = useSharedValue(0);
   const travel = useSharedValue(windowHeight);
 

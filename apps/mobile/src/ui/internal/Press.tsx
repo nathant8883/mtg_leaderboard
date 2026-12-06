@@ -131,6 +131,10 @@ export function Press({
       accessibilityRole={role ?? (href && !onPress ? 'link' : 'button')}
       accessibilityLabel={label}
       accessibilityState={{ ...state, disabled }}
+      // The same state as ARIA, which is all a browser reads
+      aria-selected={state?.selected}
+      aria-checked={state?.checked}
+      aria-expanded={state?.expanded}
       style={[style, (pressed || heldDown) && !disabled && pressedStyle, disabled && disabledStyle, ring, animated]}
     >
       {children}

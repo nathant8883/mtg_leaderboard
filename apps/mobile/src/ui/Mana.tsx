@@ -25,12 +25,13 @@ export interface ManaSymbolProps {
   color: IdentityColor;
   /** Width and height. Default 15. */
   size?: number;
+  style?: StyleProp<ViewStyle>;
 }
 
 /** One mana symbol. */
-export function ManaSymbol({ color, size = 15 }: ManaSymbolProps) {
+export function ManaSymbol({ color, size = 15, style }: ManaSymbolProps) {
   return (
-    <Svg width={size} height={size} viewBox={manaViewBox}>
+    <Svg width={size} height={size} viewBox={manaViewBox} style={style}>
       {manaSymbols[color].map(([tag, attrs], index) => {
         const Element = ELEMENTS[tag];
         return <Element key={index} {...attrs} />;
