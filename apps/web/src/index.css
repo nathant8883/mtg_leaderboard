@@ -3,6 +3,11 @@
 @import "@podpal/tokens/tailwind.css";
 @import "./theme/fonts.css";
 @import "./styles/kit.css";
+@import "./styles/home.css";
+@import "./styles/stats.css";
+@import "./styles/me.css";
+@import "./styles/games.css";
+@import "./styles/play.css";
 
 @layer base {
   /* Base styles in the base layer so they don't override Tailwind utilities */
