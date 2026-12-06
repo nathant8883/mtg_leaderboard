@@ -1,0 +1,129 @@
+"""Our bracket estimate against the official Commander brackets.
+
+Commander Spellbook's public estimate-bracket call flags game changers, mass land
+denial, extra turns and the deck's combos; tutors are read from oracle text here.
+Counts only the commander(s) and the main deck.
+"""
+import logging
+import re
+from typing import Any, Optional
+
+import httpx
+
+from app.models.decklist import DeckCard
+from app.services.decklists.stats import played
+
+logger = logging.getLogger(__name__)
+
+SPELLBOOK_URL = "https://backend.commanderspellbook.com/estimate-bracket"
+HEADERS = {"User-Agent": "PodPal/1.0", "Accept": "application/json"}
+
+# A tutor: searches the library for a non-land card (land searches are ramp).
+_TUTOR = re.compile(r"search(?:es)? (?:your|their) library for (?:a|an|up to \w+|any number of|\w+) (?P<what>[^.]*?)card", re.I)
+_LAND_SEARCH = re.compile(r"\bland\b|\bForest\b|\bIsland\b|\bSwamp\b|\bMountain\b|\bPlains\b", re.I)
+_EXTRA_TURN = re.compile(r"extra turn", re.I)
+# "Gift an extra turn (...)": the extra turn goes to an opponent.
+_GIFTED_TURN = re.compile(r"gift an extra turn(?: \([^)]*\))?", re.I)
+
+# Bumped when the rules change, so saved estimates are worked out again.
+RULES_VERSION = 2
+_MLD = re.compile(
+    r"(destroy|exile) all (?:nonbasic )?lands|(destroy|exile) all (?:permanents|nonland|artifacts, creatures, and lands)"
+    r"|sacrifices? (?:all|half|\w+) lands|lands? (?:don't|doesn't) untap", re.I)
+
+
+def is_tutor(card: DeckCard) -> bool:
+    for found in _TUTOR.finditer(card.oracle_text or ""):
+        if not _LAND_SEARCH.search(found.group("what")):
+            return True
+    return False
+
+
+def gives_extra_turn(card: DeckCard, spellbook_says: bool) -> bool:
+    """An extra turn for you; one gifted to an opponent doesn't count."""
+    if card.oracle_text is None:
+        return spellbook_says
+    return bool(_EXTRA_TURN.search(_GIFTED_TURN.sub("", card.oracle_text)))
+
+
+def _names(cards: list[DeckCard]) -> list[str]:
+    return sorted({c.name for c in cards})
+
+
+def estimate(cards: list[DeckCard], spellbook: Optional[dict] = None) -> dict[str, Any]:
+    deck = played(cards)
+    flags = {}
+    combos: list[dict[str, Any]] = []
+    if spellbook:
+        for entry in spellbook.get("cards") or []:
+            name = ((entry or {}).get("card") or {}).get("name")
+            if name:
+                flags[name.lower()] = entry
+        for entry in spellbook.get("combos") or []:
+            combo = entry.get("combo") or {}
+            names = [((u or {}).get("card") or {}).get("name") for u in combo.get("uses") or []]
+            names = [n for n in names if n]
+            if not entry.get("relevant", True) or not names:
+                continue
+            combos.append({
+                "cards": names,
+                "two_card": bool(entry.get("definitelyTwoCard")),
+                "results": [((p or {}).get("feature") or {}).get("name") for p in (combo.get("produces") or [])][:3],
+            })
+
+    def flagged(card: DeckCard, key: str) -> bool:
+        entry = flags.get(card.name.lower()) or flags.get(card.name.split(" // ")[0].lower())
+        return bool(entry and entry.get(key))
+
+    game_changers = [c for c in deck if c.game_changer or flagged(c, "gameChanger")]
+    extra_turns = [c for c in deck if gives_extra_turn(c, flagged(c, "extraTurn"))]
+    mass_land_denial = [c for c in deck if flagged(c, "massLandDenial") or _MLD.search(c.oracle_text or "")]
+    tutors = [c for c in deck if is_tutor(c)]
+    two_card = [c for c in combos if c["two_card"]]
+
+    bracket = 2
+    reasons: list[str] = []
+    if len(game_changers) > 3:
+        bracket = 4
+        reasons.append("game_changers")
+    if mass_land_denial:
+        bracket = 4
+        reasons.append("mass_land_denial")
+    if two_card:
+        bracket = max(bracket, 3)
+        reasons.append("two_card_combos")
+    if 1 <= len(game_changers) <= 3:
+        bracket = max(bracket, 3)
+        reasons.append("game_changers")
+    if len(extra_turns) > 1:
+        bracket = max(bracket, 3)
+        reasons.append("extra_turns")
+    if len(tutors) > 3:
+        bracket = max(bracket, 3)
+        reasons.append("tutors")
+    return {
+        "bracket": bracket,
+        "reasons": sorted(set(reasons)),
+        "game_changers": _names(game_changers),
+        "extra_turns": _names(extra_turns),
+        "mass_land_denial": _names(mass_land_denial),
+        "tutors": _names(tutors),
+        "combos": combos,
+        "spellbook": spellbook is not None,
+        "rules": RULES_VERSION,
+    }
+
+
+async def fetch_spellbook(cards: list[DeckCard], client: httpx.AsyncClient) -> Optional[dict]:
+    deck = played(cards)
+    body = {
+        "commanders": [{"card": c.name, "quantity": c.quantity} for c in deck if c.board == "commander"],
+        "main": [{"card": c.name, "quantity": c.quantity} for c in deck if c.board != "commander"],
+    }
+    try:
+        response = await client.post(SPELLBOOK_URL, json=body, headers=HEADERS, timeout=30.0)
+        response.raise_for_status()
+        return response.json()
+    except (httpx.HTTPError, ValueError) as exc:
+        logger.warning("Commander Spellbook bracket call failed: %s", exc)
+        return None

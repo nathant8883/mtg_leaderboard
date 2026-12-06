@@ -1,4 +1,5 @@
-from contextlib import asynccontextmanager
+import asyncio
+from contextlib import asynccontextmanager, suppress
 from fastapi import APIRouter, FastAPI
 from fastapi.routing import APIRoute
 from fastapi.middleware.cors import CORSMiddleware
@@ -9,7 +10,8 @@ from app.config import settings
 from app.database import init_db, close_db
 from app.middleware.client_version import ClientVersionMiddleware
 from app.schemas.base import ApiModel
-from app.routers import players, decks, matches, leaderboard, scryfall, auth, pods, analytics, pod_dynamics, events, seasons, meta
+from app.services.decklists import scheduler as decklist_scheduler
+from app.routers import players, decks, decklists, matches, leaderboard, scryfall, auth, pods, analytics, pod_dynamics, events, seasons, meta
 
 if settings.logfire_token:
     logfire.configure(token=settings.logfire_token)
@@ -20,8 +22,12 @@ async def lifespan(app: FastAPI):
     """Startup and shutdown events"""
     # Startup
     await init_db()
+    decklist_refresh = asyncio.create_task(decklist_scheduler.run_forever())
     yield
     # Shutdown
+    decklist_refresh.cancel()
+    with suppress(asyncio.CancelledError):
+        await decklist_refresh
     await close_db()
 
 
@@ -66,6 +72,8 @@ ROUTERS = [
     (auth.router, "/auth", "auth"),
     (pods.router, "/pods", "pods"),
     (players.router, "/players", "players"),
+    # decklists first: its fixed /decks/... paths must match before /decks/{deck_id}
+    (decklists.router, "/decks", "decklists"),
     (decks.router, "/decks", "decks"),
     (matches.router, "/matches", "matches"),
     (leaderboard.router, "/leaderboard", "leaderboard"),

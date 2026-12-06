@@ -495,6 +495,8 @@ export interface PlayerDeckStats {
   wins: number;
   losses: number;
   win_rate: number;
+  has_decklist?: boolean;
+  has_deck_stats?: boolean;
 }
 
 export interface PlayerDetail {
@@ -598,6 +600,152 @@ export const deckApi = {
 
   delete: async (id: string): Promise<void> => {
     await api.delete(`/decks/${id}`);
+  },
+};
+
+// Linked decklists (Moxfield / ManaBox)
+export interface DecklistCard {
+  name: string;
+  name_key: string;
+  quantity: number;
+  board: string;
+  scryfall_id?: string | null;
+  oracle_id?: string | null;
+  set_code?: string | null;
+  collector_number?: string | null;
+  foil: boolean;
+  type_line?: string | null;
+  mana_value?: number | null;
+  color_identity: string[];
+  mana_cost?: string | null;
+  colors?: string[];
+  produced_mana?: string[];
+  game_changer?: boolean;
+  keywords?: string[];
+  oracle_text?: string | null;
+  layout?: string | null;
+}
+
+export type ManaKey = 'W' | 'U' | 'B' | 'R' | 'G' | 'M' | 'C';
+
+export interface DeckStats {
+  card_count: number;
+  curve: ({ mana_value: number } & Record<ManaKey, number>)[];
+  average_mana_value: number;
+  total_mana_value: number;
+  nonland_count: number;
+  pips: Record<'W' | 'U' | 'B' | 'R' | 'G' | 'C' | 'generic', number>;
+  production: Record<'W' | 'U' | 'B' | 'R' | 'G' | 'C', number>;
+  producer_count: number;
+  types: Record<string, number>;
+}
+
+export interface DeckCombo {
+  cards: string[];
+  two_card: boolean;
+  results: string[];
+}
+
+export type BracketCardKey = 'game_changers' | 'extra_turns' | 'mass_land_denial' | 'tutors' | 'combos';
+
+export interface DeckBracket {
+  bracket: number;
+  reasons: string[];
+  game_changers: string[];
+  extra_turns: string[];
+  mass_land_denial: string[];
+  tutors: string[];
+  combos: DeckCombo[];
+  counts: Record<BracketCardKey, number>;
+  cards_hidden: boolean;
+  spellbook: boolean;
+  source: 'moxfield' | 'manabox';
+  source_bracket?: number | null;
+  source_auto_bracket?: number | null;
+}
+
+export interface DecklistChange {
+  name: string;
+  board: string;
+  quantity: number;
+}
+
+export interface Decklist {
+  deck_id: string;
+  source: 'moxfield' | 'manabox';
+  url: string;
+  source_name?: string | null;
+  visibility: 'shown' | 'hidden';
+  version: number;
+  card_count: number;
+  cards: DecklistCard[];
+  linked_at: string;
+  last_checked_at: string;
+  last_changed_at: string;
+  is_owner: boolean;
+  next_check_at?: string;
+  last_error?: string | null;
+  last_error_at?: string | null;
+}
+
+export interface DecklistVersion {
+  number: number;
+  created_at: string;
+  source: 'moxfield' | 'manabox';
+  url: string;
+  card_count: number;
+  added: DecklistChange[];
+  removed: DecklistChange[];
+}
+
+export const decklistApi = {
+  get: async (deckId: string): Promise<Decklist | null> => {
+    try {
+      const response = await api.get(`/decks/${deckId}/decklist`);
+      return response.data;
+    } catch (err) {
+      if (axios.isAxiosError(err) && err.response?.status === 404) return null;
+      throw err;
+    }
+  },
+
+  link: async (deckId: string, url: string): Promise<Decklist> => {
+    const response = await api.put(`/decks/${deckId}/decklist`, { url });
+    return response.data;
+  },
+
+  setVisibility: async (deckId: string, visibility: 'shown' | 'hidden'): Promise<Decklist> => {
+    const response = await api.patch(`/decks/${deckId}/decklist`, { visibility });
+    return response.data;
+  },
+
+  refresh: async (deckId: string): Promise<Decklist> => {
+    const response = await api.post(`/decks/${deckId}/decklist/refresh`);
+    return response.data;
+  },
+
+  unlink: async (deckId: string): Promise<void> => {
+    await api.delete(`/decks/${deckId}/decklist`);
+  },
+
+  stats: async (deckId: string): Promise<DeckStats | null> => {
+    try {
+      const response = await api.get(`/decks/${deckId}/decklist/stats`);
+      return response.data;
+    } catch (err) {
+      if (axios.isAxiosError(err) && err.response?.status === 404) return null;
+      throw err;
+    }
+  },
+
+  bracket: async (deckId: string): Promise<DeckBracket> => {
+    const response = await api.get(`/decks/${deckId}/decklist/bracket`);
+    return response.data;
+  },
+
+  versions: async (deckId: string): Promise<DecklistVersion[]> => {
+    const response = await api.get(`/decks/${deckId}/decklist/versions`);
+    return response.data;
   },
 };
 

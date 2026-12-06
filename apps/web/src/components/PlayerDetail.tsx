@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import ColorPips from './ColorPips';
 import DeckForm from './DeckForm';
+import DecklistModal from './DecklistModal';
 import ProfileEditModal from './ProfileEditModal';
 import PendingDeckReview from './PendingDeckReview';
 import { useAuth } from '../contexts/AuthContext';
@@ -26,6 +27,7 @@ function PlayerDetail() {
   const [showDeckForm, setShowDeckForm] = useState(false);
   const [editingDeck, setEditingDeck] = useState<Deck | null>(null);
   const [openMenuDeckId, setOpenMenuDeckId] = useState<string | null>(null);
+  const [decklistDeck, setDecklistDeck] = useState<{ id: string; name: string } | null>(null);
   const [showProfileEditModal, setShowProfileEditModal] = useState(false);
   const [kingmakerData, setKingmakerData] = useState<KingmakerData | null>(null);
   const [kingmakerLoading, setKingmakerLoading] = useState(false);
@@ -542,6 +544,9 @@ function PlayerDetail() {
                 {playerDetail.decks.map((deck) => (
                   <div
                     key={deck.deck_id}
+                    onClick={() => {
+                      if (isOwnProfile || deck.has_decklist || deck.has_deck_stats) setDecklistDeck({ id: deck.deck_id, name: deck.deck_name });
+                    }}
                     className={`bg-[#25262B] border border-[#2C2E33] rounded-[12px] overflow-hidden transition-all duration-300 cursor-pointer relative flex-col md:flex-col flex md:block ${
                       deck.disabled
                         ? 'opacity-50 grayscale-[70%] cursor-default hover:transform-none hover:border-[#2C2E33]'
@@ -556,7 +561,7 @@ function PlayerDetail() {
                         </div>
                       )}
                       {isOwnProfile && (
-                        <div className="absolute top-2 right-2 z-20">
+                        <div className="absolute top-2 right-2 z-20" onClick={(e) => e.stopPropagation()}>
                           <button
                             className="bg-transparent border-none rounded-[6px] text-[#C1C2C5] p-1 text-lg leading-none cursor-pointer transition-all flex items-center justify-center w-7 h-7 hover:bg-[#667eea] hover:text-white"
                             onClick={() => setOpenMenuDeckId(openMenuDeckId === deck.deck_id ? null : deck.deck_id)}
@@ -566,6 +571,12 @@ function PlayerDetail() {
                           </button>
                           {openMenuDeckId === deck.deck_id && (
                             <div className="absolute top-[calc(100%+4px)] right-0 bg-gradient-card border border-[#2C2E33] rounded-[8px] min-w-[160px] shadow-[0_4px_12px_rgba(0,0,0,0.3)] overflow-hidden z-[1000]">
+                              <button
+                                className="w-full py-3 px-4 bg-transparent border-none text-[#C1C2C5] cursor-pointer font-medium text-sm text-left transition-all flex items-center gap-2 hover:bg-[#25262B] hover:text-white border-b border-[#2C2E33]"
+                                onClick={() => { setOpenMenuDeckId(null); setDecklistDeck({ id: deck.deck_id, name: deck.deck_name }); }}
+                              >
+                                📜 Decklist
+                              </button>
                               <button
                                 className="w-full py-3 px-4 bg-transparent border-none text-[#C1C2C5] cursor-pointer font-medium text-sm text-left transition-all flex items-center gap-2 hover:bg-[#25262B] hover:text-white border-b border-[#2C2E33]"
                                 onClick={() => handleOpenEditDeck(deck)}
@@ -610,6 +621,9 @@ function PlayerDetail() {
                           <div className="text-xs text-[#909296] leading-tight opacity-70">{deck.commander}</div>
                           <div className="flex items-center gap-1 mt-0.5">
                             <ColorPips colors={deck.colors} />
+                            {(deck.has_decklist || deck.has_deck_stats) && (
+                              <span className="ml-2 text-[10px] font-semibold uppercase tracking-[0.5px] text-[#667eea] border border-[#667eea]/40 rounded-[10px] px-2 py-0.5">{deck.has_decklist ? 'Decklist' : 'Stats'}</span>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -639,7 +653,7 @@ function PlayerDetail() {
                         </div>
                       )}
                       {isOwnProfile && (
-                        <div className="absolute top-[12px] right-[12px] z-20">
+                        <div className="absolute top-[12px] right-[12px] z-20" onClick={(e) => e.stopPropagation()}>
                           <button
                             className="bg-transparent border-none rounded-[6px] text-[#C1C2C5] p-1 px-2 text-xl leading-none cursor-pointer transition-all flex items-center justify-center w-8 h-8 opacity-100 hover:bg-[#667eea] hover:text-white hover:border-[#667eea]"
                             onClick={() => setOpenMenuDeckId(openMenuDeckId === deck.deck_id ? null : deck.deck_id)}
@@ -649,6 +663,12 @@ function PlayerDetail() {
                           </button>
                           {openMenuDeckId === deck.deck_id && (
                             <div className="absolute top-[calc(100%+4px)] right-0 bg-gradient-card border border-[#2C2E33] rounded-[8px] min-w-[160px] shadow-[0_4px_12px_rgba(0,0,0,0.3)] overflow-hidden z-[1000]">
+                              <button
+                                className="w-full py-3 px-4 bg-transparent border-none text-[#C1C2C5] cursor-pointer font-medium text-sm text-left transition-all flex items-center gap-2 hover:bg-[#25262B] hover:text-white border-b border-[#2C2E33]"
+                                onClick={() => { setOpenMenuDeckId(null); setDecklistDeck({ id: deck.deck_id, name: deck.deck_name }); }}
+                              >
+                                📜 Decklist
+                              </button>
                               <button
                                 className="w-full py-3 px-4 bg-transparent border-none text-[#C1C2C5] cursor-pointer font-medium text-sm text-left transition-all flex items-center gap-2 hover:bg-[#25262B] hover:text-white border-b border-[#2C2E33]"
                                 onClick={() => handleOpenEditDeck(deck)}
@@ -687,6 +707,9 @@ function PlayerDetail() {
                           <h3 className="text-lg font-semibold mb-1 text-white">{deck.deck_name}</h3>
                           <SeasonBadgeChips badges={deck.season_badges} className="mb-1" />
                           <div className="text-[13px] text-[#909296] mb-3">{deck.commander}</div>
+                          {(deck.has_decklist || deck.has_deck_stats) && (
+                            <span className="inline-block -mt-2 mb-3 text-[10px] font-semibold uppercase tracking-[0.5px] text-[#667eea] border border-[#667eea]/40 rounded-[10px] px-2 py-0.5">{deck.has_decklist ? 'Decklist' : 'Stats'}</span>
+                          )}
                         </div>
                         <div className="flex gap-1">
                           <ColorPips colors={deck.colors} />
@@ -731,6 +754,16 @@ function PlayerDetail() {
             disabled: false,
           } as Deck}
           isEdit={!!editingDeck}
+        />
+      )}
+
+      {decklistDeck && (
+        <DecklistModal
+          deckId={decklistDeck.id}
+          deckName={decklistDeck.name}
+          isOwner={isOwnProfile}
+          onClose={() => setDecklistDeck(null)}
+          onChanged={() => loadPlayerDetail()}
         />
       )}
 

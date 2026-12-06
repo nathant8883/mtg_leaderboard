@@ -2238,6 +2238,16 @@ export type KingmakerResponse = {
 };
 
 /**
+ * LinkRequest
+ */
+export type LinkRequest = {
+    /**
+     * Url
+     */
+    url: string;
+};
+
+/**
  * LoginPlayer
  */
 export type LoginPlayer = {
@@ -2840,6 +2850,14 @@ export type PlayerDeckStats = {
      * Games Played
      */
     games_played: number;
+    /**
+     * Has Deck Stats
+     */
+    has_deck_stats: boolean;
+    /**
+     * Has Decklist
+     */
+    has_decklist: boolean;
     /**
      * Losses
      */
@@ -4492,6 +4510,16 @@ export type ValidationError = {
 };
 
 /**
+ * VisibilityRequest
+ */
+export type VisibilityRequest = {
+    /**
+     * Visibility
+     */
+    visibility: 'shown' | 'hidden';
+};
+
+/**
  * WinRateTrendPoint
  */
 export type WinRateTrendPoint = {
@@ -5114,6 +5142,237 @@ export type DecksAcceptQuickDeckResponses = {
 };
 
 export type DecksAcceptQuickDeckResponse = DecksAcceptQuickDeckResponses[keyof DecksAcceptQuickDeckResponses];
+
+export type DecklistsDeleteDecklistData = {
+    body?: never;
+    path: {
+        deck_id: PydanticObjectId;
+    };
+    query?: never;
+    url: '/api/v1/decks/{deck_id}/decklist';
+};
+
+export type DecklistsDeleteDecklistErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DecklistsDeleteDecklistError = DecklistsDeleteDecklistErrors[keyof DecklistsDeleteDecklistErrors];
+
+export type DecklistsDeleteDecklistResponses = {
+    /**
+     * Successful Response
+     */
+    204: void;
+};
+
+export type DecklistsDeleteDecklistResponse = DecklistsDeleteDecklistResponses[keyof DecklistsDeleteDecklistResponses];
+
+export type DecklistsGetDecklistData = {
+    body?: never;
+    path: {
+        deck_id: PydanticObjectId;
+    };
+    query?: never;
+    url: '/api/v1/decks/{deck_id}/decklist';
+};
+
+export type DecklistsGetDecklistErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DecklistsGetDecklistError = DecklistsGetDecklistErrors[keyof DecklistsGetDecklistErrors];
+
+export type DecklistsGetDecklistResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type DecklistsPatchDecklistData = {
+    body: VisibilityRequest;
+    path: {
+        deck_id: PydanticObjectId;
+    };
+    query?: never;
+    url: '/api/v1/decks/{deck_id}/decklist';
+};
+
+export type DecklistsPatchDecklistErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DecklistsPatchDecklistError = DecklistsPatchDecklistErrors[keyof DecklistsPatchDecklistErrors];
+
+export type DecklistsPatchDecklistResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type DecklistsPutDecklistData = {
+    body: LinkRequest;
+    path: {
+        deck_id: PydanticObjectId;
+    };
+    query?: never;
+    url: '/api/v1/decks/{deck_id}/decklist';
+};
+
+export type DecklistsPutDecklistErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DecklistsPutDecklistError = DecklistsPutDecklistErrors[keyof DecklistsPutDecklistErrors];
+
+export type DecklistsPutDecklistResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type DecklistsGetBracketData = {
+    body?: never;
+    path: {
+        deck_id: PydanticObjectId;
+    };
+    query?: never;
+    url: '/api/v1/decks/{deck_id}/decklist/bracket';
+};
+
+export type DecklistsGetBracketErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DecklistsGetBracketError = DecklistsGetBracketErrors[keyof DecklistsGetBracketErrors];
+
+export type DecklistsGetBracketResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type DecklistsRefreshDecklistData = {
+    body?: never;
+    path: {
+        deck_id: PydanticObjectId;
+    };
+    query?: never;
+    url: '/api/v1/decks/{deck_id}/decklist/refresh';
+};
+
+export type DecklistsRefreshDecklistErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DecklistsRefreshDecklistError = DecklistsRefreshDecklistErrors[keyof DecklistsRefreshDecklistErrors];
+
+export type DecklistsRefreshDecklistResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type DecklistsGetStatsData = {
+    body?: never;
+    path: {
+        deck_id: PydanticObjectId;
+    };
+    query?: never;
+    url: '/api/v1/decks/{deck_id}/decklist/stats';
+};
+
+export type DecklistsGetStatsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DecklistsGetStatsError = DecklistsGetStatsErrors[keyof DecklistsGetStatsErrors];
+
+export type DecklistsGetStatsResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type DecklistsListVersionsData = {
+    body?: never;
+    path: {
+        deck_id: PydanticObjectId;
+    };
+    query?: never;
+    url: '/api/v1/decks/{deck_id}/decklist/versions';
+};
+
+export type DecklistsListVersionsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DecklistsListVersionsError = DecklistsListVersionsErrors[keyof DecklistsListVersionsErrors];
+
+export type DecklistsListVersionsResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
+
+export type DecklistsGetVersionData = {
+    body?: never;
+    path: {
+        deck_id: PydanticObjectId;
+        /**
+         * Number
+         */
+        number: number;
+    };
+    query?: never;
+    url: '/api/v1/decks/{deck_id}/decklist/versions/{number}';
+};
+
+export type DecklistsGetVersionErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DecklistsGetVersionError = DecklistsGetVersionErrors[keyof DecklistsGetVersionErrors];
+
+export type DecklistsGetVersionResponses = {
+    /**
+     * Successful Response
+     */
+    200: unknown;
+};
 
 export type EventsCreateEventData = {
     body: CreateEventRequest;

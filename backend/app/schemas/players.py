@@ -59,6 +59,8 @@ class PlayerDeckStats(ApiModel):
     losses: int
     win_rate: int | float  # Percentage; an int 0 when the deck has no games
     season_badges: list[DeckSeasonBadge]
+    has_decklist: bool  # A linked list this viewer may open
+    has_deck_stats: bool  # A linked list exists (stats and bracket show even when hidden)
 
 
 class PlayerDetailSeason(ApiModel):

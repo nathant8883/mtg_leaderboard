@@ -11,6 +11,7 @@ from app.models.match import Match
 from app.models.pod import Pod
 from app.schemas.decks import DeckMatchCounts, DeckResponse, PendingDeckResponse
 from app.services.scryfall import scryfall_service
+from app.services.decklists.sync import delete_for_deck
 from app.middleware.auth import get_current_player, get_optional_player
 
 router = APIRouter()
@@ -414,4 +415,5 @@ async def delete_deck(
     else:
         logger.warning(f"Deck {deck_id} owner {deck.player_id} not found during cleanup")
 
+    await delete_for_deck(str(deck_id))
     await deck.delete()

@@ -1,0 +1,216 @@
+{
+ "_note": "Hand-made to the shape of Moxfield's v3 deck endpoint (the real field names, as in moxfield_real_trimmed.json) to cover commanders, foils, two printings of one card, sideboard, maybeboard and tokens.",
+ "id": "abc123",
+ "publicId": "Xk3fT2mPq0aBcDeFgHiJkL",
+ "publicUrl": "https://moxfield.com/decks/Xk3fT2mPq0aBcDeFgHiJkL",
+ "name": "Kibo Monkey Business",
+ "format": "commander",
+ "visibility": "public",
+ "version": 12,
+ "boards": {
+  "commanders": {
+   "count": 1,
+   "cards": {
+    "k1": {
+     "quantity": 1,
+     "boardType": "commanders",
+     "finish": "nonFoil",
+     "isFoil": false,
+     "isAlter": false,
+     "isProxy": false,
+     "card": {
+      "id": "mxdcf7a3",
+      "name": "Kibo, Uktabi Prince",
+      "scryfall_id": "dcf7a304-4a45-42ed-9b1e-d36ae1963b66",
+      "set": "jmp",
+      "cn": "1",
+      "layout": "normal",
+      "type_line": "",
+      "cmc": 0,
+      "color_identity": []
+     }
+    }
+   }
+  },
+  "companions": {
+   "count": 0,
+   "cards": {}
+  },
+  "mainboard": {
+   "count": 5,
+   "cards": {
+    "m1": {
+     "quantity": 1,
+     "boardType": "mainboard",
+     "finish": "foil",
+     "isFoil": true,
+     "isAlter": false,
+     "isProxy": false,
+     "card": {
+      "id": "mxfc817e",
+      "name": "Sol Ring",
+      "scryfall_id": "fc817e07-c1f3-469f-9cf7-0945dea7400f",
+      "set": "cmm",
+      "cn": "410",
+      "layout": "normal",
+      "type_line": "",
+      "cmc": 0,
+      "color_identity": []
+     }
+    },
+    "m2": {
+     "quantity": 1,
+     "boardType": "mainboard",
+     "finish": "nonFoil",
+     "isFoil": false,
+     "isAlter": false,
+     "isProxy": false,
+     "card": {
+      "id": "mx004524",
+      "name": "Growing Rites of Itlimoc // Itlimoc, Cradle of the Sun",
+      "scryfall_id": "004524bf-b249-4dac-9c10-44d57143feb9",
+      "set": "xln",
+      "cn": "191",
+      "layout": "normal",
+      "type_line": "",
+      "cmc": 0,
+      "color_identity": []
+     }
+    },
+    "m3": {
+     "quantity": 2,
+     "boardType": "mainboard",
+     "finish": "nonFoil",
+     "isFoil": false,
+     "isAlter": false,
+     "isProxy": false,
+     "card": {
+      "id": "mx111111",
+      "name": "Forest",
+      "scryfall_id": "11111111-1111-4111-8111-111111111111",
+      "set": "dmu",
+      "cn": "277",
+      "layout": "normal",
+      "type_line": "",
+      "cmc": 0,
+      "color_identity": []
+     }
+    },
+    "m4": {
+     "quantity": 1,
+     "boardType": "mainboard",
+     "finish": "nonFoil",
+     "isFoil": false,
+     "isAlter": false,
+     "isProxy": false,
+     "card": {
+      "id": "mx222222",
+      "name": "Forest",
+      "scryfall_id": "22222222-2222-4222-8222-222222222222",
+      "set": "neo",
+      "cn": "293",
+      "layout": "normal",
+      "type_line": "",
+      "cmc": 0,
+      "color_identity": []
+     }
+    },
+    "m5": {
+     "quantity": 1,
+     "boardType": "mainboard",
+     "finish": "nonFoil",
+     "isFoil": false,
+     "isAlter": false,
+     "isProxy": false,
+     "card": {
+      "id": "mx333333",
+      "name": "Lim-Dûl's Vault",
+      "scryfall_id": "33333333-3333-4333-8333-333333333333",
+      "set": "all",
+      "cn": "90",
+      "layout": "normal",
+      "type_line": "",
+      "cmc": 0,
+      "color_identity": []
+     }
+    }
+   }
+  },
+  "sideboard": {
+   "count": 1,
+   "cards": {
+    "s1": {
+     "quantity": 1,
+     "boardType": "sideboard",
+     "finish": "nonFoil",
+     "isFoil": false,
+     "isAlter": false,
+     "isProxy": false,
+     "card": {
+      "id": "mx444444",
+      "name": "Lightning Greaves",
+      "scryfall_id": "44444444-4444-4444-8444-444444444444",
+      "set": "c21",
+      "cn": "245",
+      "layout": "normal",
+      "type_line": "",
+      "cmc": 0,
+      "color_identity": []
+     }
+    }
+   }
+  },
+  "maybeboard": {
+   "count": 1,
+   "cards": {
+    "y1": {
+     "quantity": 1,
+     "boardType": "maybeboard",
+     "finish": "nonFoil",
+     "isFoil": false,
+     "isAlter": false,
+     "isProxy": false,
+     "card": {
+      "id": "mx555555",
+      "name": "Monkey Cage",
+      "scryfall_id": "55555555-5555-4555-8555-555555555555",
+      "set": "2x2",
+      "cn": "300",
+      "layout": "normal",
+      "type_line": "",
+      "cmc": 0,
+      "color_identity": []
+     }
+    }
+   }
+  },
+  "tokens": {
+   "count": 1,
+   "cards": {
+    "t1": {
+     "quantity": 1,
+     "boardType": "tokens",
+     "finish": "nonFoil",
+     "isFoil": false,
+     "isAlter": false,
+     "isProxy": false,
+     "card": {
+      "id": "mx666666",
+      "name": "Banana",
+      "scryfall_id": "66666666-6666-4666-8666-666666666666",
+      "set": "tjmp",
+      "cn": "1",
+      "layout": "normal",
+      "type_line": "",
+      "cmc": 0,
+      "color_identity": []
+     }
+    }
+   }
+  },
+  "attractions": {
+   "count": 0,
+   "cards": {}
+  }
+ }
+}
