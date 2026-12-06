@@ -348,10 +348,21 @@ function MatchTracker() {
         });
       }
 
-      // Return to assignment screen with same players/positions
+      // Return to assignment screen with same players/positions, on the whole table:
+      // the game kept only the seats that were taken, so the open slot of an odd table comes back
+      const totalSlots = Math.max(
+        seatSlotCount(matchState.playerCount, getFacing(matchState)),
+        ...matchState.players.map(p => p.position),
+      );
+      const tableSlots: PlayerSlot[] = Array.from(
+        { length: totalSlots },
+        (_, i) => matchState.players.find(p => p.position === i + 1) ?? emptySlot(i + 1),
+      );
+
       // Don't clear localStorage - will be updated by useEffect with new state
       setMatchState({
         ...matchState,
+        players: tableSlots,
         currentStep: 'assignment',
         gameState: undefined,
         winnerPosition: undefined,
