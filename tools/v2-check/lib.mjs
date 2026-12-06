@@ -100,3 +100,79 @@ export function imageSize(file) {
   throw new Error(`can't read the size of ${file}`);
 }
 
+const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
+
+/** A phone-sized browser context: 390x844, or 844x390 for landscape, at 2x, with touch. */
+export function phoneContext(browser, { landscape = false, theme = 'night' } = {}) {
+  return browser.newContext({
+    viewport: landscape ? LANDSCAPE : PORTRAIT,
+    deviceScaleFactor: SCALE,
+    isMobile: true,
+    hasTouch: true,
+    colorScheme: theme === 'day' ? 'light' : 'dark',
+  });
+}
+
+/**
+ * A page whose clock (Date, timers, animation frames) stands still at `when` and only moves
+ * when it is told to, so two runs see the same frames however long the network takes.
+ */
+export async function heldPage(context, when) {
+  await context.clock.install({ time: new Date(when.getTime() - 1000) });
+  const page = await context.newPage();
+  await page.clock.pauseAt(when);
+  return page;
+}
+
+/** Which requests are in flight, and when the page has gone quiet. */
+export function watchNetwork(page) {
+  const inflight = new Set();
+  let changed = Date.now();
+  page.on('request', (request) => {
+    inflight.add(request);
+    changed = Date.now();
+  });
+  const done = (request) => {
+    if (inflight.delete(request)) changed = Date.now();
+  };
+  page.on('requestfinished', done);
+  page.on('requestfailed', done);
+  return {
+    forget: done,
+    /** Resolves true once nothing has been in flight for `idle` ms, false if that never happens. */
+    async quiet(idle = 120, ceiling = 20000) {
+      const started = Date.now();
+      while (Date.now() - started < ceiling) {
+        if (inflight.size === 0 && Date.now() - changed >= idle) return true;
+        await sleep(20);
+      }
+      return false;
+    },
+    pending: () => [...inflight].map((request) => request.url()),
+  };
+}
+
+const END_ANIMATIONS = () => {
+  for (const animation of document.getAnimations()) {
+    const end = animation.effect?.getComputedTiming().endTime;
+    if (Number.isFinite(end) && animation.playState !== 'finished') animation.finish();
+  }
+};
+
+export const TICK_MS = 250;
+
+/**
+ * Returns advance(ms): moves a held page's clock forward in ticks, letting requests finish after each.
+ * CSS and Web Animations run on the browser's own timeline, not the clock we hold, so with `settle`
+ * every animation that can end is ended on each tick and code waiting on one carries on.
+ */
+export function ticker(page, network, { settle = true } = {}) {
+  return async function advance(ms) {
+    for (let done = 0; done < ms; done += TICK_MS) {
+      await page.clock.runFor(Math.min(TICK_MS, ms - done));
+      if (settle) await page.evaluate(END_ANIMATIONS);
+      await network.quiet(60, 5000);
+    }
+  };
+}
+

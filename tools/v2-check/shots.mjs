@@ -7,11 +7,10 @@
 // Output: <out>/shots/<area>/<name>.<theme>.png and <out>/shots/manifest.json.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
-import { HERE, LANDSCAPE, PORTRAIT, SCALE, launch, list, outRoot, parseArgs, slotSettings } from './lib.mjs';
+import { HERE, TICK_MS, heldPage, launch, list, outRoot, parseArgs, phoneContext, slotSettings, ticker, watchNetwork } from './lib.mjs';
 
 const LOAD_MS = 3000; // app time given to a page to load and finish its entrance animations
 const STEP_MS = 600; // app time given after each step
-const TICK_MS = 250;
 const QUIET_CEILING_MS = 20000; // real time a page gets to stop loading before it is shot anyway
 
 const { flags } = parseArgs();
@@ -111,33 +110,6 @@ function makeResolver(session) {
 
 // --- one page ---
 
-function watchNetwork(page) {
-  const inflight = new Set();
-  let changed = Date.now();
-  page.on('request', (request) => {
-    inflight.add(request);
-    changed = Date.now();
-  });
-  const done = (request) => {
-    if (inflight.delete(request)) changed = Date.now();
-  };
-  page.on('requestfinished', done);
-  page.on('requestfailed', done);
-  return {
-    forget: done,
-    /** Resolves true once nothing has been in flight for `idle` ms, false if that never happens. */
-    async quiet(idle = 120, ceiling = QUIET_CEILING_MS) {
-      const started = Date.now();
-      while (Date.now() - started < ceiling) {
-        if (inflight.size === 0 && Date.now() - changed >= idle) return true;
-        await sleep(20);
-      }
-      return false;
-    },
-    pending: () => [...inflight].map((request) => request.url()),
-  };
-}
-
 /** A control or any element by its words, a CSS selector, or a role and name. */
 function find(page, what) {
   if (what && typeof what === 'object') {
@@ -154,13 +126,6 @@ function byWords(page, words, exact = true) {
   const named = (role) => page.getByRole(role, { name: words, exact });
   return named('button').or(named('link')).or(named('tab')).or(named('menuitem')).or(page.getByText(words, { exact }));
 }
-
-const SETTLE_ANIMATIONS = () => {
-  for (const animation of document.getAnimations()) {
-    const end = animation.effect?.getComputedTiming().endTime;
-    if (Number.isFinite(end) && animation.playState !== 'finished') animation.finish();
-  }
-};
 
 const SCROLL = (amount) => {
   const candidates = [document.scrollingElement, ...document.querySelectorAll('*')].filter(
@@ -182,14 +147,7 @@ const SCROLL = (amount) => {
 
 async function shoot(browser, entry, theme, session, fill) {
   const warnings = [];
-  const viewport = entry.landscape ? LANDSCAPE : PORTRAIT;
-  const context = await browser.newContext({
-    viewport,
-    deviceScaleFactor: SCALE,
-    isMobile: true,
-    hasTouch: true,
-    colorScheme: theme === 'day' ? 'light' : 'dark',
-  });
+  const context = await phoneContext(browser, { landscape: entry.landscape, theme });
   try {
     // The session, stored the way the web app stores it (services/auth.ts, contexts/AuthContext.tsx)
     const who = entry.as ?? 'player';
@@ -210,10 +168,8 @@ async function shoot(browser, entry, theme, session, fill) {
       for (const [key, value] of Object.entries(items)) localStorage.setItem(key, value);
     }, storage);
 
-    // The app's clock is ours: it only moves when we move it, so two runs see the same frames
-    await context.clock.install({ time: new Date(appNow.getTime() - 1000) });
-    const page = await context.newPage();
-    await page.clock.pauseAt(appNow);
+    const page = await heldPage(context, appNow);
+    const viewport = page.viewportSize();
     const network = watchNetwork(page);
     page.on('pageerror', (error) => warnings.push(`page error: ${error.message.split('\n')[0]}`));
 
@@ -224,15 +180,7 @@ async function shoot(browser, entry, theme, session, fill) {
       });
     }
 
-    const advance = async (ms) => {
-      for (let done = 0; done < ms; done += TICK_MS) {
-        await page.clock.runFor(Math.min(TICK_MS, ms - done));
-        // CSS and Web Animations run on the browser's own timeline, not the app clock we hold.
-        // For a settled picture, end every one that can end, so code waiting on them carries on.
-        if (entry.at === undefined) await page.evaluate(SETTLE_ANIMATIONS);
-        await network.quiet(60, 5000);
-      }
-    };
+    const advance = ticker(page, network, { settle: entry.at === undefined });
     const loaded = async () => {
       if (!(await network.quiet())) warnings.push(`still loading: ${network.pending().slice(0, 3).join(', ')}`);
       const ready = page.evaluate(async () => {
@@ -333,10 +281,9 @@ async function shoot(browser, entry, theme, session, fill) {
       if (await element.isVisible()) {
         await element.scrollIntoViewIfNeeded();
         const box = await element.boundingBox();
-        const size = page.viewportSize();
         const x = Math.max(0, box.x);
         const y = Math.max(0, box.y);
-        options.clip = { x, y, width: Math.min(size.width, box.x + box.width) - x, height: Math.min(size.height, box.y + box.height) - y };
+        options.clip = { x, y, width: Math.min(viewport.width, box.x + box.width) - x, height: Math.min(viewport.height, box.y + box.height) - y };
       } else {
         warnings.push(`no element ${entry.element}; shot the whole page`);
       }
