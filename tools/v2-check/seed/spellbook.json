@@ -1,0 +1,176 @@
+{
+ "narset": {
+  "cards": [
+   {
+    "card": {
+     "name": "Fierce Guardianship"
+    },
+    "gameChanger": true
+   },
+   {
+    "card": {
+     "name": "Cyclonic Rift"
+    },
+    "gameChanger": true
+   },
+   {
+    "card": {
+     "name": "Teferi's Protection"
+    },
+    "gameChanger": true
+   },
+   {
+    "card": {
+     "name": "Time Warp"
+    },
+    "extraTurn": true
+   },
+   {
+    "card": {
+     "name": "Temporal Mastery"
+    },
+    "extraTurn": true
+   },
+   {
+    "card": {
+     "name": "Expropriate"
+    },
+    "extraTurn": true
+   },
+   {
+    "card": {
+     "name": "Rhystic Study"
+    },
+    "gameChanger": true
+   },
+   {
+    "card": {
+     "name": "Smothering Tithe"
+    },
+    "gameChanger": true
+   },
+   {
+    "card": {
+     "name": "Narset, Parter of Veils"
+    },
+    "gameChanger": true
+   }
+  ],
+  "combos": [
+   {
+    "relevant": true,
+    "definitelyTwoCard": false,
+    "combo": {
+     "uses": [
+      {
+       "card": {
+        "name": "Approach of the Second Sun"
+       }
+      },
+      {
+       "card": {
+        "name": "Windfall"
+       }
+      }
+     ],
+     "produces": [
+      {
+       "feature": {
+        "name": "Win the game"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "relevant": true,
+    "definitelyTwoCard": true,
+    "combo": {
+     "uses": [
+      {
+       "card": {
+        "name": "Approach of the Second Sun"
+       }
+      },
+      {
+       "card": {
+        "name": "Narset's Reversal"
+       }
+      }
+     ],
+     "produces": [
+      {
+       "feature": {
+        "name": "Win the game"
+       }
+      }
+     ]
+    }
+   },
+   {
+    "relevant": true,
+    "definitelyTwoCard": false,
+    "combo": {
+     "uses": [
+      {
+       "card": {
+        "name": "Dualcaster Mage"
+       }
+      },
+      {
+       "card": {
+        "name": "Sublime Epiphany"
+       }
+      }
+     ],
+     "produces": [
+      {
+       "feature": {
+        "name": "Infinite creature tokens"
+       }
+      },
+      {
+       "feature": {
+        "name": "Infinite creature ETB"
+       }
+      },
+      {
+       "feature": {
+        "name": "Infinite magecraft triggers"
+       }
+      }
+     ]
+    }
+   }
+  ]
+ },
+ "yuriko": {
+  "cards": [
+   {
+    "card": {
+     "name": "Fierce Guardianship"
+    },
+    "gameChanger": true
+   },
+   {
+    "card": {
+     "name": "Force of Will"
+    },
+    "gameChanger": true
+   },
+   {
+    "card": {
+     "name": "Temporal Trespass"
+    },
+    "extraTurn": true
+   },
+   {
+    "card": {
+     "name": "Rhystic Study"
+    },
+    "gameChanger": true
+   }
+  ],
+  "combos": []
+ }
+}
