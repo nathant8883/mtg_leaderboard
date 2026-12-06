@@ -11,6 +11,7 @@ import {
   Award,
   AwardCoin,
   BadgeShelf,
+  Banner,
   Button,
   CardFace,
   Chip,
@@ -307,7 +308,18 @@ export function KitGallery() {
         <Toast message="Game saved" actionLabel="Undo" onAction={() => {}} />
       </div>
 
-      {/* ---- Past the design's sheet: the moving parts, then every small piece ---- */}
+      {/* ---- Past the design's sheet: the shell's banners, the moving parts, then every small piece ---- */}
+
+      <H2>Banners</H2>
+      <div className="grid gap-px overflow-hidden rounded-sm bg-bg-raised">
+        <Banner tone="warn">You're offline</Banner>
+        <Banner actionLabel="Sync now" onAction={() => {}}>
+          2 games unsynced
+        </Banner>
+        <Banner tone="accent" actionLabel="Update" onAction={() => {}} onDismiss={() => {}}>
+          Update available
+        </Banner>
+      </div>
 
       <H2>Live</H2>
       <Line>

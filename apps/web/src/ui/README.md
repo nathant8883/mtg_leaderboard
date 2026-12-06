@@ -88,7 +88,7 @@ import { Button, Row, Group, Avatar, Elo } from '../ui';
 
 **`Group`**: the list container; rows inside are divided by hairlines. `attached` squares the top corners (under a podium). Takes `div` props.
 
-**`Row`**: one line of a group. `rank` (+ `rankVariant` `rank` | `place`), `leading` (avatar, art thumb, icon), `title`, `sub`, `plain` (lighter title, for settings rows), `trailing` (an `Elo`, pips, a caption), `value` (quiet text at the end), `chevron`; `children` replace the title and sub line; `PressTarget`.
+**`Row`**: one line of a group. `rank` (+ `rankVariant` `rank` | `place`), `leading` (avatar, art thumb, icon), `title`, `sub`, `plain` (lighter title, for settings rows), `card` (the title is a card's name, in the display face), `trailing` (an `Elo`, pips, a caption), `value` (quiet text at the end), `chevron`; `children` replace the title and sub line; `PressTarget`.
 
 ```tsx
 <Group>
@@ -212,11 +212,28 @@ import { Button, Row, Group, Avatar, Elo } from '../ui';
 
 ## Tab bar
 
-**`TabBar`**: Pod, Stats, the raised disc, Events, Me. `active` (`pod` | `stats` | `events` | `me` | `play` | null), `to` (a route per entry: they become links), `onSelect(key, event)`, `counts` (a number on a tab's icon; 0 draws nothing), `playLabel` (the disc's name, default "New game"), `fixed` (default true: pinned to the bottom of the screen), `safeAreaBottom` (px, for previews). It adds the device's bottom safe area to its height. Pad the page's scroll with `var(--pp-tabbar-height)`.
+**`TabBar`**: Pod, Stats, the raised disc, Events, Me. `active` (`pod` | `stats` | `events` | `me` | `play` | null), `to` (a route per entry: they become links), `onSelect(key, event)`, `counts` (a number on a tab's icon; 0 draws nothing), `hide` (tabs this person does not have; each keeps its place empty so the disc stays in the middle), `playLabel` (the disc's name, default "New game"), `playDisabled`, `fixed` (default true: pinned to the bottom of the screen), `safeAreaBottom` (px, for previews). It adds the device's bottom safe area to its height and keeps to the app's column on a wide screen.
+
+The app's one tab bar is drawn by the shell (`components/MainLayout.tsx`); a page never draws its own. `shellPlace` in `src/routes.ts` says which tab a path lights and which paths have no bar.
 
 ```tsx
-<TabBar active="pod" to={{ pod: '/', stats: '/stats', play: '/play', events: '/events', me: '/me' }} counts={{ me: invites.length }} />
+<TabBar active="pod" to={{ pod: '/', stats: '/stats', events: '/events', me: '/me' }} onSelect={(key) => key === 'play' && play()} counts={{ me: reviews.length }} />
 ```
+
+## Shell pieces
+
+**`Banner`**: a strip above the page for the app's own state. `tone` `neutral` (default) | `warn` | `accent` (the light before the words), `children` (what is going on), `actionLabel` + `onAction` (one small button), `onDismiss` (a close button). The shell draws them; a page has no reason to.
+
+```tsx
+<Banner tone="warn">You're offline</Banner>
+<Banner tone="accent" actionLabel="Update" onAction={update} onDismiss={later}>Update available</Banner>
+```
+
+**`Toasts`**: the app's toaster, mounted once in `main.tsx`. Every `showToast` and every older `toast(…)` call comes out in the kit's look, bottom centre above the tab bar.
+
+**Page classes** (set by the shell, listed so you know what you are inside): `pp-shell` is the app's column, 560 wide at most (`--pp-column`) and centred; `pp-page` is the page in it, with the gutter each side, the top safe area above and room for the tab bar below. A page starts at the very top of the screen: begin it with a `TopBar` or an `ArtHero`. `--pp-safe-top` and `--pp-safe-bottom` are the device's insets.
+
+**`pp-spinner`** (a class): a small ring for a search under way, as the `trailing` of an `Input`.
 
 ## Pulse (the home stats strip)
 
@@ -312,7 +329,7 @@ A card is `{ kind, title, foot?, key?, to?, href?, onClick? }` plus, by `kind`:
 <EmptyState icon="deck" title="No decks yet"><Button size="s" onClick={addDeck}>Add deck</Button></EmptyState>
 ```
 
-**`showToast(message, { actionLabel?, onAction?, duration?, id? })`**: a toast above the tab bar, through the app's toaster; returns its id. **`dismissToast(id?)`**. **`Toast`** is the look alone (`message`, `actionLabel`, `onAction`).
+**`showToast(message, { actionLabel?, onAction?, duration?, id? })`**: a toast above the tab bar, through the app's toaster (`Toasts`); returns its id. **`dismissToast(id?)`**. **`Toast`** is the look alone (`message`, `actionLabel`, `onAction`).
 
 ```tsx
 showToast('Game saved', { actionLabel: 'Undo', onAction: undo });
