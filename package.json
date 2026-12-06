@@ -12,5 +12,8 @@
     "test": "npm test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "dev:mobile": "npm run start -w @podpal/mobile"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.64.1"
   }
 }
