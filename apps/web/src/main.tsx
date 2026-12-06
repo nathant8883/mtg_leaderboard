@@ -35,12 +35,6 @@ import { KitGallery } from './pages/KitGallery.tsx'
 import { paths, routes } from './routes.ts'
 import { Toasts } from './ui'
 
-// Detect iOS and add class for iOS-specific styling (safe areas)
-const isIOSDevice = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
-if (isIOSDevice) {
-  document.documentElement.classList.add('ios-device');
-}
-
 /** An address that has moved: goes to the new one, keeping what follows the path. */
 const Moved = ({ to }: { to: string }) => {
   const { search, hash } = useLocation();
