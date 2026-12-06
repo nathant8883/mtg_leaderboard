@@ -27,6 +27,7 @@ import { PodProvider } from './contexts/PodContext.tsx'
 import { SeasonProvider } from './contexts/SeasonContext.tsx'
 import { PendingDecksProvider } from './contexts/PendingDecksContext.tsx'
 import { ThemeProvider } from './theme'
+import { KitGallery } from './pages/KitGallery.tsx'
 import { Toaster } from 'react-hot-toast'
 
 // Detect iOS and add class for iOS-specific styling (safe areas)
@@ -64,6 +65,7 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/login" element={<Login />} />
             <Route path="/privacy" element={<PrivacyPolicy />} />
             <Route path="/terms" element={<TermsOfService />} />
+            {import.meta.env.DEV && <Route path="/kit" element={<KitGallery />} />}
 
             {/* Match Tracker - Standalone full-screen route (no MainLayout) */}
             <Route
