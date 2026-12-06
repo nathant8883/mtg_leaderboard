@@ -87,7 +87,7 @@ export function Elo({ value, delta, size = 'l', style }: EloProps) {
   const fontSize = size === 'l' ? 22 : size === 'm' ? 19 : size === 's' ? 17 : size;
   return (
     <View style={[styles.trail, style]}>
-      <Text style={[styles.elo, { fontSize, lineHeight: fontSize + 2 }]}>{value}</Text>
+      <Text style={[styles.elo, { fontSize, lineHeight: fontSize }]}>{value}</Text>
       <EloDelta value={delta} />
     </View>
   );
@@ -273,7 +273,7 @@ const useStyles = makeStyles(({ colors, radius, space, type }) => ({
   place: { width: 22, textAlign: 'center', fontFamily: type.displayM.fontFamily, fontSize: 20, lineHeight: 24 },
   trail: { alignItems: 'flex-end' },
   elo: { fontFamily: type.statM.fontFamily, letterSpacing: -0.2, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
-  delta: { fontFamily: type.title.fontFamily, fontSize: 13, lineHeight: 15, fontVariant: ['tabular-nums'] },
+  delta: { fontFamily: type.title.fontFamily, fontSize: 13, lineHeight: 14, fontVariant: ['tabular-nums'] },
   section: { marginTop: 28 },
   sectionHead: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: space[3], marginBottom: space[3] },
   sectionTitle: { flexShrink: 1 },

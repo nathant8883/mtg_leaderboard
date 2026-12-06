@@ -62,7 +62,10 @@ export function AwardCoin({ tone, place, art, icon, children, shape = 'coin', ta
         <Ring color={ring} width={ringWidth} radius={box.borderRadius} />
       </View>
       {filled ? null : icon ? (
-        <Icon name={icon} size={large ? 44 : 26} color={ink} />
+        // In its own view so it draws over the face in a browser too
+        <View>
+          <Icon name={icon} size={large ? 44 : 26} color={ink} />
+        </View>
       ) : children != null ? (
         <Text style={[styles.numeral, large && styles.numeralLarge, { color: ink }]}>{children}</Text>
       ) : null}

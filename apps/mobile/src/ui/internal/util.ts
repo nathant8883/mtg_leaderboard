@@ -7,6 +7,8 @@ export const onArt = nightColors.textPrimary;
 export const onArtInverse = nightColors.textInverse;
 /** The dark the scrims and the chips over art are mixed from. */
 export const artShade = nightColors.bgCanvas;
+/** What art is veiled with when it is greyed down. */
+export const artVeil = nightColors.lineSubtle;
 /** The deeper dark of the scrim on a pulse card's art. */
 export const artDeep = nightColors.bgSunken;
 

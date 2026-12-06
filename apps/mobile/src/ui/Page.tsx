@@ -65,7 +65,7 @@ export function SeasonLine({ name, progress, left, compact = false, style }: Sea
       accessibilityValue={{ min: 0, max: 100, now: Math.round(filled * 100) }}
     >
       {compact ? <Text style={styles.seasonNameCompact}>{name}</Text> : <Text style={styles.seasonName}>{name}</Text>}
-      <View style={[styles.track, compact && styles.trackCompact]}>
+      <View style={[styles.track, compact ? styles.trackCompact : styles.trackFull]}>
         <View style={[styles.trackFill, { width: `${filled * 100}%` }]} />
       </View>
       {left ? <Text style={compact ? styles.seasonLeftCompact : styles.seasonLeft}>{left}</Text> : null}
@@ -103,8 +103,9 @@ const useStyles = makeStyles(({ colors, radius, space, type }) => ({
   seasonCompact: { gap: space[2] },
   seasonName: { ...type.label, fontFamily: type.title.fontFamily, color: colors.textPrimary },
   seasonNameCompact: { fontFamily: type.displayM.fontFamily, fontSize: 12, lineHeight: 15, color: colors.textSecondary },
-  track: { flex: 1, height: 3, borderRadius: 2, overflow: 'hidden', backgroundColor: colors.lineSubtle },
-  trackCompact: { flex: 0, width: 92 },
+  track: { height: 3, borderRadius: 2, overflow: 'hidden', backgroundColor: colors.lineSubtle },
+  trackFull: { flex: 1 },
+  trackCompact: { width: 92 },
   trackFill: { height: '100%', backgroundColor: colors.accent },
   seasonLeft: { ...type.label, color: colors.textSecondary, fontVariant: ['tabular-nums'] },
   seasonLeftCompact: { fontFamily: type.title.fontFamily, fontSize: 12, lineHeight: 15, color: colors.textTertiary, fontVariant: ['tabular-nums'] },

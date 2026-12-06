@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { makeStyles, useTheme } from '@/theme';
 import { IconButton } from '@/ui/Button';
-import { alpha, artScrim, artShade } from '@/ui/internal/util';
+import { alpha, artScrim, artShade, artVeil } from '@/ui/internal/util';
 import { Text } from '@/ui/Text';
 
 /** Where the picture is anchored when it is cropped, as percentages from the top and left. */
@@ -155,7 +155,7 @@ export function ArtHero({ art, height = 230, position, onBack, backLabel = 'Back
 const useStyles = makeStyles(({ colors, space }) => ({
   art: { backgroundColor: colors.bgRaised, overflow: 'hidden' },
   // Stands in for a greyscale filter, which iOS does not draw
-  veil: { backgroundColor: alpha(artShade, 0.62) },
+  veil: { backgroundColor: alpha(artVeil, 0.62) },
   thumb: { borderRadius: 6, flexShrink: 0 },
   bleed: { marginHorizontal: -space.gutter },
   heroNav: {
