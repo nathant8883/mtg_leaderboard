@@ -1596,8 +1596,10 @@
 
   .players-grid.facing-grid > .seat {
     rotate: var(--seat-turn, 0deg);
-    /* What a panel draws can follow the panel's own width (cqw, below) */
-    container-type: inline-size;
+    /* What a panel draws can follow the panel's own width and height (cqw and
+       the seat queries, below). Its size never comes from what is in it: the
+       grid stretches it, or seatLayout.ts sizes it. */
+    container: seat / size;
   }
 
   /* The life total and the plus and minus beside it keep to the share of the
@@ -1660,10 +1662,6 @@
     padding-bottom: var(--space-10);
   }
 
-  .players-grid.facing-grid > :is(.seat-hub-top-center, .seat-hub-bottom-center) .elimination-selection-card {
-    gap: var(--space-2);
-  }
-
   /* On a far corner it reaches the first line of the commander damage panel in a narrow seat */
   .players-grid.facing-grid > :is(.seat-hub-top-left, .seat-hub-top-right) .commander-damage-indicator {
     padding-top: var(--space-8);
@@ -1673,35 +1671,95 @@
     margin-top: var(--space-2);
   }
 
-  /* Five or more answers to "who took them out" take a second row. The card
-     closes up so the title and both rows stay inside the panel. (:where keeps
-     this below the rules above, which hold an edge clear of the centre menu.) */
-  .players-grid.facing-grid :where(.elimination-selection-card:has(.killer-selection-grid > :nth-child(5))) {
-    padding: var(--space-2);
-    gap: var(--space-1);
-  }
-
-  .players-grid.facing-grid :where(.elimination-selection-card:has(.killer-selection-grid > :nth-child(5))) .elimination-title {
-    line-height: 1;
-  }
-
-  .players-grid.facing-grid :where(.elimination-selection-card:has(.killer-selection-grid > :nth-child(5))) .elimination-prompt {
-    margin-bottom: 0;
-  }
-
-  .players-grid.facing-grid :where(.elimination-selection-card:has(.killer-selection-grid > :nth-child(5))) .killer-btn-with-color {
-    padding: var(--space-1) var(--space-3);
-  }
-
   /* Where the centre menu sits on a far corner of the panel, the first-player
-     marker takes the other far corner and the corner button moves to the near
-     edge, clear of both */
-  .players-grid.facing-grid > .seat-hub-top-left .revive-btn-corner,
-  .players-grid.facing-grid > .seat-hub-top-right .revive-btn-corner,
+     marker takes the other far corner and the commander damage panel's corner
+     button moves to the near edge, clear of both */
   .players-grid.facing-grid > .seat-hub-top-left .revive-btn,
   .players-grid.facing-grid > .seat-hub-top-right .revive-btn {
     top: auto;
     bottom: var(--space-3);
+  }
+
+  /* ---------- Who took them out? ----------
+     Facing across, this card is drawn for a panel 185px tall and one row of
+     answers. These facings also have panels 222px wide, put the centre menu on
+     the middle of a seat's far edge, and a table of six has six answers. So
+     here the title keeps clear of the two far corners, the card closes up in a
+     short panel, and the revive button sits where no answer can reach it. */
+
+  /* 28px, as ever, in a panel 318px or wider. Narrower, it is 8.8% of the
+     panel's width, which ends it short of the revive button on one side and
+     of the first-player marker or the centre menu on the other. */
+  .players-grid.facing-grid .elimination-title {
+    font-size: min(28px, 8.8cqw);
+  }
+
+  /* The card as it has always been needs 227px for two rows of answers. In a
+     shorter panel its padding, its gaps and the answers close up, and three
+     rows fit in 185px. */
+  @container seat (max-height: 227px) {
+    .players-grid.facing-grid .elimination-selection-card {
+      padding: var(--space-2);
+      gap: var(--space-1);
+    }
+
+    .players-grid.facing-grid .elimination-selection-card .elimination-title {
+      line-height: 1;
+    }
+
+    .players-grid.facing-grid .elimination-selection-card .elimination-prompt {
+      margin-bottom: 0;
+      line-height: 1.2;
+    }
+
+    .players-grid.facing-grid .elimination-selection-card .killer-selection-grid {
+      row-gap: var(--space-1);
+    }
+
+    .players-grid.facing-grid .elimination-selection-card .killer-btn-with-color {
+      padding: var(--space-1) var(--space-3);
+    }
+
+    /* The centre menu on the middle of an edge takes 34px of the card */
+    .players-grid.facing-grid > .seat-hub-top-center .elimination-selection-card {
+      padding-top: var(--space-8);
+    }
+
+    .players-grid.facing-grid > .seat-hub-bottom-center .elimination-selection-card {
+      padding-bottom: var(--space-8);
+    }
+  }
+
+  /* ...and with five or more answers in a panel too narrow for three to a row,
+     the answers give up their own padding so the third row stays in */
+  @container seat (max-height: 227px) and (max-width: 300px) {
+    .players-grid.facing-grid > :is(.seat-hub-top-center, .seat-hub-bottom-center) .elimination-selection-card:has(.killer-selection-grid > :nth-child(5)) .killer-btn-with-color {
+      padding-block: 0;
+    }
+  }
+
+  /* The revive button keeps the far corner, on the side away from the centre
+     menu. The first-player marker has that corner in these seats: ActiveGame
+     leaves it out until the question is answered. */
+  .players-grid.facing-grid > .seat-hub-top-right .revive-btn-corner {
+    right: auto;
+    left: var(--space-3);
+  }
+
+  /* In a panel narrower than facing across ever gives (270px) it is the size
+     of the marker it covers, and the title passes beside it */
+  @container seat (max-width: 270px) {
+    .players-grid.facing-grid .revive-btn-corner {
+      top: var(--space-2);
+      right: var(--space-2);
+      width: var(--space-8);
+      height: var(--space-8);
+    }
+
+    .players-grid.facing-grid > .seat-hub-top-right .revive-btn-corner {
+      right: auto;
+      left: var(--space-2);
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {

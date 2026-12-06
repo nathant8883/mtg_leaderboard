@@ -661,6 +661,11 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
           const panel = table && seat ? seatPanel(table, seat) : null;
           const hub = table && seat ? hubOf(table, seat) : null;
           const hubOnFarEdge = hub?.y === 'top' ? hub.x : null;
+          // With the centre menu on a far corner, the revive button has the corner the first-player
+          // marker sits in: the marker stays out of its way while the question is up
+          const markerGivesWay = panel !== null
+            && (hubOnFarEdge === 'left' || hubOnFarEdge === 'right')
+            && playerState.eliminated && !playerState.eliminationConfirmed && !playerState.forceEliminated;
 
           return (
             <div
@@ -751,7 +756,7 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
               )}
 
               {/* First Player Badge - Crown icon positioned on outer edge */}
-              {firstPlayerPosition === player.position && !selectingFirstPlayer && (
+              {firstPlayerPosition === player.position && !selectingFirstPlayer && !markerGivesWay && (
                 <div className={`crown-badge absolute ${
                   panel
                     // The far corner the centre menu is not in
