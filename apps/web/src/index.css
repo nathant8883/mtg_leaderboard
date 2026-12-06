@@ -1680,6 +1680,15 @@
     bottom: var(--space-3);
   }
 
+  /* It moves there in any panel under 296px wide as well: "COMMANDER" is 176px
+     across and the button takes 56px of the corner beside it */
+  @container seat (max-width: 295px) {
+    .players-grid.facing-grid .revive-btn {
+      top: auto;
+      bottom: var(--space-3);
+    }
+  }
+
   /* ---------- Who took them out? ----------
      Facing across, this card is drawn for a panel 185px tall and one row of
      answers. These facings also have panels 222px wide, put the centre menu on
