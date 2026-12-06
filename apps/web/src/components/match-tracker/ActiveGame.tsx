@@ -718,7 +718,8 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
                                   className="killer-color-square"
                                   style={{ backgroundColor: seatColor.primary }}
                                 />
-                                {p.playerName}
+                                {/* Outward and one way: a name that can be cut short, so the answers always fit their panel */}
+                                {panel ? <span className="killer-name">{p.playerName}</span> : p.playerName}
                               </button>
                             );
                           })}

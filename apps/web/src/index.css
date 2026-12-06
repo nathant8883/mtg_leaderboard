@@ -1596,24 +1596,26 @@
 
   .players-grid.facing-grid > .seat {
     rotate: var(--seat-turn, 0deg);
-    /* What a panel draws can follow the panel's own width and height (cqw and
-       the seat queries, below). Its size never comes from what is in it: the
-       grid stretches it, or seatLayout.ts sizes it. */
+    /* What a panel draws can follow the panel's own width and height (the cq
+       units and the seat queries below). Both measure the panel inside its
+       20px padding: a panel 185px tall is 145px to them. Its size never comes
+       from what is in it: the grid stretches it, or seatLayout.ts sizes it. */
     container: seat / size;
   }
 
   /* The life total and the plus and minus beside it keep to the share of the
-     panel they have on the narrowest panel facing across gives an 844px phone
-     (six players: 270.67px wide, 230.67px inside its padding, where they are
-     96px and 48px). Only these facings have narrower panels; there they scale
-     down with the panel, so the three never run into each other. Everywhere
-     else they are the size they have always been. */
+     panel they have on the narrowest panel facing across gives an 844x390
+     phone (six players: 270.67px by 185px, 230.67px by 145px inside its
+     padding, where they are 96px and 48px). Only these facings have panels
+     narrower or shallower than that; there they scale down with the panel, so
+     the three never run into each other or into the name above them.
+     Everywhere else they are the size they have always been. */
   .players-grid.facing-grid .life-total {
-    font-size: min(96px, 41.62cqw);
+    font-size: min(96px, 41.62cqw, 66.21cqh);
   }
 
   .players-grid.facing-grid .life-btn-side {
-    font-size: min(48px, 20.81cqw);
+    font-size: min(48px, 20.81cqw, 33.11cqh);
   }
 
   /* A seat facing a short side is a panel as wide as the table is tall, stood
@@ -1653,6 +1655,39 @@
     text-align: right;
   }
 
+  /* ...and stops 4px short of the menu, which is 36px to either side of the
+     middle at the height of the name. (The deck's line is below its reach.) */
+  .players-grid.facing-grid .seat-name.seat-name-side > :first-child {
+    align-self: flex-end;
+    max-width: calc(50cqw - var(--space-8) - var(--space-1));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* A panel under 156px tall (an end seat of five or six on a phone under
+     about 770px wide) has no room for the name above the life total: it goes
+     to the player's right there too, and the commander damage panel closes up */
+  @container seat (max-height: 115px) {
+    .players-grid.facing-grid .seat-name {
+      left: auto;
+      right: var(--space-4);
+      text-align: right;
+    }
+
+    .players-grid.facing-grid .commander-damage-indicator {
+      padding: var(--space-2);
+    }
+
+    .players-grid.facing-grid .commander-indicator-subtitle {
+      margin-top: var(--space-1);
+    }
+
+    .players-grid.facing-grid .commander-indicator-return {
+      margin-top: 0;
+    }
+  }
+
   /* The centre menu on the middle of an edge: whatever fills the panel starts clear of it */
   .players-grid.facing-grid > .seat-hub-top-center :is(.elimination-selection-card, .elimination-confirmed-card, .scoop-card, .commander-damage-indicator) {
     padding-top: var(--space-10);
@@ -1671,6 +1706,13 @@
     margin-top: var(--space-2);
   }
 
+  /* The two title lines of the commander damage panel keep the share of the
+     panel they have on that narrowest panel facing across (24px in 230.67px),
+     so "COMMANDER" always ends short of the first-player marker */
+  .players-grid.facing-grid .commander-indicator-title {
+    font-size: min(24px, 10.4cqw);
+  }
+
   /* Where the centre menu sits on a far corner of the panel, the first-player
      marker takes the other far corner and the commander damage panel's corner
      button moves to the near edge, clear of both */
@@ -1682,10 +1724,27 @@
 
   /* It moves there in any panel under 296px wide as well: "COMMANDER" is 176px
      across and the button takes 56px of the corner beside it */
-  @container seat (max-width: 295px) {
+  @container seat (max-width: 255px) {
     .players-grid.facing-grid .revive-btn {
       top: auto;
       bottom: var(--space-3);
+    }
+  }
+
+  /* ...and under 200px wide (the middle seats of five or six on a phone under
+     about 750px wide) it is the size of the marker, so the last line of the
+     panel passes beside it */
+  @container seat (max-width: 160px) {
+    .players-grid.facing-grid .revive-btn {
+      right: var(--space-2);
+      bottom: var(--space-2);
+      width: var(--space-8);
+      height: var(--space-8);
+    }
+
+    .players-grid.facing-grid .commander-indicator-return {
+      padding-inline: 0;
+      letter-spacing: 0;
     }
   }
 
@@ -1696,17 +1755,20 @@
      here the title keeps clear of the two far corners, the card closes up in a
      short panel, and the revive button sits where no answer can reach it. */
 
-  /* 28px, as ever, in a panel 318px or wider. Narrower, it is 8.8% of the
-     panel's width, which ends it short of the revive button on one side and
-     of the first-player marker or the centre menu on the other. */
+  /* 28px, as ever, in a panel 335px or wider. Narrower, it is 9.5% of the
+     width inside the panel's padding, which ends it short of the revive button
+     on one side and of the first-player marker or the centre menu on the
+     other. */
   .players-grid.facing-grid .elimination-title {
-    font-size: min(28px, 8.8cqw);
+    font-size: min(28px, 9.5cqw);
+    /* The 2px it has always had at 28px, kept in step with its size */
+    letter-spacing: calc(1em / 14);
   }
 
   /* The card as it has always been needs 227px for two rows of answers. In a
      shorter panel its padding, its gaps and the answers close up, and three
      rows fit in 185px. */
-  @container seat (max-height: 227px) {
+  @container seat (max-height: 187px) {
     .players-grid.facing-grid .elimination-selection-card {
       padding: var(--space-2);
       gap: var(--space-1);
@@ -1725,8 +1787,19 @@
       row-gap: var(--space-1);
     }
 
+    /* Two answers to a row whatever the names, so six are never more than
+       three rows: a name too long for its half is cut short */
     .players-grid.facing-grid .elimination-selection-card .killer-btn-with-color {
-      padding: var(--space-1) var(--space-3);
+      padding: var(--space-1) var(--space-2);
+      min-width: 0;
+      max-width: calc((100% - var(--space-2)) / 2);
+    }
+
+    .players-grid.facing-grid .elimination-selection-card .killer-name {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
 
     /* The centre menu on the middle of an edge takes 34px of the card */
@@ -1737,13 +1810,61 @@
     .players-grid.facing-grid > .seat-hub-bottom-center .elimination-selection-card {
       padding-bottom: var(--space-8);
     }
+
+    /* The scooped card closes up the same way: its flag, title and line are
+       181px tall as they have always been */
+    .players-grid.facing-grid .scoop-card {
+      padding: var(--space-2);
+      gap: var(--space-1);
+    }
+
+    .players-grid.facing-grid .scoop-card .scoop-icon {
+      margin-bottom: 0;
+    }
+
+    .players-grid.facing-grid .scoop-card .scoop-title {
+      line-height: 1;
+    }
+
+    .players-grid.facing-grid .scoop-card .scoop-phrase {
+      margin-top: 0;
+    }
   }
 
-  /* ...and with five or more answers in a panel too narrow for three to a row,
-     the answers give up their own padding so the third row stays in */
-  @container seat (max-height: 227px) and (max-width: 300px) {
+  /* Five or six answers in a panel 300px or wider go three to a row, and
+     are never more than two rows */
+  @container seat (max-height: 187px) and (min-width: 260px) {
+    .players-grid.facing-grid .elimination-selection-card:has(.killer-selection-grid > :nth-child(5)) .killer-btn-with-color {
+      max-width: calc((100% - 2 * var(--space-2)) / 3);
+    }
+  }
+
+  /* Under 156px tall the answers give up their own padding, and two rows fit */
+  @container seat (max-height: 115px) {
+    .players-grid.facing-grid .elimination-selection-card .killer-btn-with-color {
+      padding-block: 0;
+    }
+  }
+
+  /* So do five or more answers in a panel under 300px wide with the centre
+     menu on the middle of an edge: the third row stays in */
+  @container seat (max-height: 187px) and (max-width: 260px) {
     .players-grid.facing-grid > :is(.seat-hub-top-center, .seat-hub-bottom-center) .elimination-selection-card:has(.killer-selection-grid > :nth-child(5)) .killer-btn-with-color {
       padding-block: 0;
+    }
+  }
+
+  /* Under 220px wide (seats of five or six on a phone under about 840px
+     wide) two answers still share a row: they close up sideways too */
+  @container seat (max-width: 180px) {
+    .players-grid.facing-grid .elimination-selection-card .killer-btn-with-color {
+      padding: 0 var(--space-1);
+      gap: var(--space-1);
+    }
+
+    .players-grid.facing-grid .elimination-selection-card .killer-color-square {
+      width: var(--space-3);
+      height: var(--space-3);
     }
   }
 
@@ -1757,7 +1878,7 @@
 
   /* In a panel narrower than facing across ever gives (270px) it is the size
      of the marker it covers, and the title passes beside it */
-  @container seat (max-width: 270px) {
+  @container seat (max-width: 230px) {
     .players-grid.facing-grid .revive-btn-corner {
       top: var(--space-2);
       right: var(--space-2);
@@ -1768,6 +1889,11 @@
     .players-grid.facing-grid > .seat-hub-top-right .revive-btn-corner {
       right: auto;
       left: var(--space-2);
+    }
+
+    /* ...and the line under the title starts below it */
+    .players-grid.facing-grid .elimination-selection-card .elimination-prompt {
+      margin-top: var(--space-2);
     }
   }
 
