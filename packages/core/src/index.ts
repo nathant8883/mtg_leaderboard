@@ -14,6 +14,9 @@ export * from './game/seatGeometry';
 // Match request
 export * from './match/buildMatchRequest';
 
+// Match record
+export * from './match/story';
+
 // Offline queue
 export * from './queue/matchHash';
 export * from './queue/errors';
