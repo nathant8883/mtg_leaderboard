@@ -10,6 +10,7 @@ import { LoadSkiaWeb } from '@shopify/react-native-skia/lib/module/web';
 import { App } from 'expo-router/build/qualified-entry';
 import { renderRootComponent } from 'expo-router/build/renderRootComponent';
 import Storage from 'expo-sqlite/kv-store';
+import { Alert, BackHandler } from 'react-native';
 
 // Metro hands a browser the file's URL
 // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -25,6 +26,23 @@ async function loadSkia(): Promise<void> {
   const typeface = Skia.Typeface.MakeFreeTypeFaceFromData(await Skia.Data.fromURI(chartFontUrl));
   if (typeface) JsiSkFontMgr.prototype.matchFamilyStyle = () => typeface;
 }
+
+// react-native-web's Alert.alert does nothing, which leaves every action behind a confirmation out
+// of reach. Here it asks with the browser's own dialogs: OK is the action, Cancel the cancel button.
+Alert.alert = (title, message, buttons = []) => {
+  const text = [title, message].filter(Boolean).join('\n\n');
+  const cancel = buttons.find((button) => button.style === 'cancel');
+  const action = buttons.find((button) => button !== cancel);
+  if (buttons.length < 2) {
+    window.alert(text);
+    buttons[0]?.onPress?.();
+  } else {
+    (window.confirm(text) ? action : cancel)?.onPress?.();
+  }
+};
+
+// A browser has no hardware back button; react-native-web logs an error for every listener instead
+BackHandler.addEventListener = () => ({ remove: () => {} });
 
 const ready = [
   // The first answer from the SQLite worker means synchronous calls (the offline queue opens its database at import) work
