@@ -2,6 +2,7 @@ from datetime import datetime
 from typing import Optional, Any
 from beanie import Document
 from pydantic import Field, field_validator
+from pymongo import IndexModel
 import re
 import base64
 
@@ -14,6 +15,7 @@ class Pod(Document):
     admin_ids: list[str] = Field(default_factory=list)  # Player IDs with admin access
     member_ids: list[str] = Field(default_factory=list)  # All player IDs in the pod
     custom_image: Optional[str] = None  # Base64-encoded custom pod image
+    invite_code: Optional[str] = None  # Code to join the pod with (e.g., "KTR-492"); None until first needed
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
     @field_validator('custom_image')
@@ -48,6 +50,14 @@ class Pod(Document):
         name = "pods"
         use_state_management = True
         use_revision = False
+        indexes = [
+            # Unique among pods that have a code; pods without one yet are left out of the index
+            IndexModel(
+                [("invite_code", 1)],
+                unique=True,
+                partialFilterExpression={"invite_code": {"$type": "string"}},
+            ),
+        ]
 
     def model_dump(self, **kwargs) -> dict[str, Any]:
         """Override to ensure id is used instead of _id"""
