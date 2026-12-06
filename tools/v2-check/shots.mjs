@@ -7,8 +7,9 @@
 // The route tables are routes/<area>.json (see README.md for the entry fields). --pending also shoots
 // planned routes that have no way to be reached today. --base and --routes point it at another
 // origin and another folder of tables.
-// --native shoots routes-native/<area>.json at the slot's native port, signs in the way the mobile app
-// keeps a session, and writes under <out>/native so the web app's shots of the same slot stay.
+// --native shoots routes-native/<area>.json at the slot's native port and signs in the way the mobile
+// app keeps a session. Without --out it writes to out/slot-<n>/native, so the web app's shots of the
+// same slot stay.
 // Output: <out>/shots/<area>/<name>.<theme>.png and <out>/shots/manifest.json.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
@@ -120,14 +121,16 @@ function makeResolver(session) {
 
 /** A control or any element by its words, a CSS selector, or a role and name. */
 function find(page, what) {
+  // The mobile app keeps the screens under the one on top in the page, hidden. Its steps mean what can be seen.
+  const seen = (locator) => (native ? locator.filter({ visible: true }) : locator);
   if (what && typeof what === 'object') {
     const nth = what.nth ?? 0;
     const exact = what.exact ?? true;
-    if (what.selector) return page.locator(what.selector).nth(nth);
-    if (what.role) return page.getByRole(what.role, { name: what.name, exact }).nth(nth);
-    return byWords(page, what.text, exact).nth(nth);
+    if (what.selector) return seen(page.locator(what.selector)).nth(nth);
+    if (what.role) return seen(page.getByRole(what.role, { name: what.name, exact })).nth(nth);
+    return seen(byWords(page, what.text, exact)).nth(nth);
   }
-  return byWords(page, what).first();
+  return seen(byWords(page, what)).first();
 }
 
 function byWords(page, words, exact = true) {
