@@ -7,11 +7,29 @@
 
     <!-- PWA Meta Tags -->
     <meta name="description" content="Track your Magic: The Gathering Commander games and compete with friends" />
-    <meta name="theme-color" content="#667eea" />
+    <meta name="theme-color" content="#121315" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="Pod Pal" />
+    <meta name="apple-mobile-web-app-title" content="PodPal" />
+
+    <!-- Theme: night or day on <html> before first paint. src/theme keeps it in step afterwards. -->
+    <script>
+      (function () {
+        var stored = null;
+        try {
+          stored = localStorage.getItem('podpal.theme');
+        } catch (e) {}
+        var theme =
+          stored === 'night' || stored === 'day'
+            ? stored
+            : window.matchMedia('(prefers-color-scheme: light)').matches
+              ? 'day'
+              : 'night';
+        document.documentElement.setAttribute('data-theme', theme);
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'day' ? '#ececea' : '#121315');
+      })();
+    </script>
 
     <!-- PWA Manifest -->
     <link rel="manifest" href="/manifest.json" />
