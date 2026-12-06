@@ -32,11 +32,14 @@ export const getCachedPodMemberIds = (): string[] | null => {
 };
 
 export const PodProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const { currentPlayer, refreshPlayer } = useAuth();
+  const { currentPlayer, loading: authLoading, refreshPlayer } = useAuth();
   const [currentPod, setCurrentPod] = useState<Pod | null>(null);
   const [userPods, setUserPods] = useState<Pod[]>([]);
   const [pendingInvites, setPendingInvites] = useState<PodInvite[]>([]);
   const [loading, setLoading] = useState(true);
+  // Whose pods are in state. Until it names the signed-in player their pods are still on the way.
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const signedInId = currentPlayer && !currentPlayer.is_guest ? currentPlayer.id : null;
 
   // Load pods when user logs in
   useEffect(() => {
@@ -46,12 +49,14 @@ export const PodProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       setUserPods([]);
       setCurrentPod(null);
       setPendingInvites([]);
+      setLoadedFor(null);
       localStorage.removeItem(POD_MEMBERS_KEY);
       setLoading(false);
     }
   }, [currentPlayer?.id]);
 
   const loadPodsAndInvites = async () => {
+    const playerId = signedInId;
     try {
       setLoading(true);
 
@@ -80,6 +85,7 @@ export const PodProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     } catch (error) {
       console.error('Error loading pods:', error);
     } finally {
+      setLoadedFor(playerId);
       setLoading(false);
     }
   };
@@ -200,11 +206,16 @@ export const PodProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   };
 
+  // "No pod" is only known once the session has been checked and that player's pods have been
+  // fetched. The effect above starts the fetch a render after the player arrives, so without this
+  // a page opened cold would see a signed-in player with no pod and not loading, and leave.
+  const podsPending = authLoading || (signedInId !== null && loadedFor !== signedInId);
+
   const value: PodContextType = {
     currentPod,
     userPods,
     pendingInvites,
-    loading,
+    loading: loading || podsPending,
     switchPod,
     refreshPods,
     refreshInvites,
