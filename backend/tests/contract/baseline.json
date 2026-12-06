@@ -7805,6 +7805,13 @@
  },
  {
   "body": {
+   "invite_code": "KTR-492"
+  },
+  "req": "GET /api/pods/<id9>/invite-code as Alice",
+  "status": 200
+ },
+ {
+  "body": {
    "busy_player_events": {
     "<id2>": "Fall Brawl",
     "<id4>": "Fall Brawl",
@@ -9820,6 +9827,15 @@
    }
   ],
   "req": "GET /api/leaderboard/players as Alice",
+  "status": 200
+ },
+ {
+  "body": {
+   "message": "Joined pod successfully",
+   "pod_id": "<id9>",
+   "pod_name": "Friday Night"
+  },
+  "req": "POST /api/pods/join as Root",
   "status": 200
  }
 ]

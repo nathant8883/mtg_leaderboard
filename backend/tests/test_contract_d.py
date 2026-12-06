@@ -117,6 +117,13 @@ async def test_pod_membership_flow(client):
     assert ok(await client.post(f"{API}/pods/{pod_id}/leave", headers=auth(cara))) == {"message": "Successfully left pod"}
     assert ok(await client.get(f"{API}/pods/{pod_id}", headers=auth(alice)))["member_count"] == 2
 
+    # Bob comes back with the pod's invite code
+    code = ok(await client.get(f"{API}/pods/{pod_id}/invite-code", headers=auth(alice)))
+    assert set(code) == {"invite_code"}
+    joined = ok(await client.post(f"{API}/pods/join", json={"code": code["invite_code"]}, headers=auth(bob)))
+    assert joined == {"message": "Joined pod successfully", "pod_id": pod_id, "pod_name": "Saturday Night"}
+    assert ok(await client.get(f"{API}/pods/{pod_id}", headers=auth(bob)))["member_count"] == 3
+
     solo = ok(await client.post(f"{API}/pods/", params={"name": "Solo"}, headers=auth(dan)), 201)
     ok(await client.delete(f"{API}/pods/{solo['id']}", headers=auth(dan)), 204)
 

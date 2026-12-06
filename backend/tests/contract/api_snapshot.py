@@ -98,7 +98,7 @@ async def seed() -> dict:
 
     pod = Pod(id=oid(300), name="Friday Night", description="weekly", creator_id=str(players[0].id),
               admin_ids=[str(players[0].id), str(players[1].id)],
-              member_ids=[str(p.id) for p in players], created_at=datetime(2026, 6, 1))
+              member_ids=[str(p.id) for p in players], invite_code="KTR-492", created_at=datetime(2026, 6, 1))
     await pod.insert()
     for p in players:
         await p.set({Player.pod_ids: [str(pod.id)], Player.current_pod_id: str(pod.id)})
@@ -225,6 +225,7 @@ async def run(out_path: str) -> None:
             "/api/pod-dynamics/color-stats", "/api/pod-dynamics/insights", "/api/pod-dynamics/calendar",
             "/api/pod-dynamics/elimination-stats", "/api/pod-dynamics/overview?season=0",
             "/api/pods/", f"/api/pods/{pod.id}", f"/api/pods/{pod.id}/members", "/api/pods/invites/",
+            f"/api/pods/{pod.id}/invite-code",
             "/api/events/busy-players", f"/api/events/{ev}", f"/api/events/{oid(401)}", f"/api/events/{ev}/live",
             f"/api/events/pod/{pod.id}",
             "/api/seasons/", f"/api/seasons/awards/?pod_id={pod.id}", f"/api/seasons/awards/?player_id={pid}", "/api/seasons/hall-of-fame/", "/api/seasons/recap/pending/",
@@ -241,6 +242,8 @@ async def run(out_path: str) -> None:
         await call("POST", f"/api/pods/{pod.id}/members/{players[2].id}/demote", alice)
         await call("DELETE", f"/api/matches/{match_ids[-1]}", alice)
         await call("GET", "/api/leaderboard/players", alice)
+        # Adds a member, so it comes after every read
+        await call("POST", "/api/pods/join", root, json={"code": "ktr492"})
 
     await mongo.drop_database(DATABASE)
     await mongo.close()
