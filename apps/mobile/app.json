@@ -45,6 +45,21 @@
       "expo-secure-store",
       "expo-sqlite",
       [
+        "expo-font",
+        {
+          "fonts": [
+            "./assets/fonts/Eczar-SemiBold.ttf",
+            "./assets/fonts/Eczar-Bold.ttf",
+            "./assets/fonts/Eczar-ExtraBold.ttf",
+            "./assets/fonts/Archivo-Regular.ttf",
+            "./assets/fonts/Archivo-Medium.ttf",
+            "./assets/fonts/Archivo-SemiBold.ttf",
+            "./assets/fonts/ArchivoCondensed-SemiBold.ttf",
+            "./assets/fonts/ArchivoCondensed-Bold.ttf"
+          ]
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#141517",
