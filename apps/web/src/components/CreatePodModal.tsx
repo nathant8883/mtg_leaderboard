@@ -193,7 +193,7 @@ export const CreatePodModal: React.FC<CreatePodModalProps> = ({ onClose, onSubmi
                   ) : (
                     <div>
                       <p style={{ color: '#C1C2C5', fontSize: '14px', fontWeight: 500, margin: 0 }}>
-                        Pod Pal logo (default)
+                        PodPal logo (default)
                       </p>
                       <p style={{ color: '#909296', fontSize: '12px', marginTop: '4px', margin: 0 }}>
                         Upload a custom image to personalize your pod

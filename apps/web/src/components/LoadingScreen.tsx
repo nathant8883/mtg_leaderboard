@@ -18,7 +18,7 @@ export function LoadingScreen() {
           <div className="relative flex items-center justify-center w-[140px] h-[140px] animate-pulse">
             <img
               src="/icon.png"
-              alt="Pod Pal Logo"
+              alt="PodPal Logo"
               className="w-24 h-24 object-contain"
               style={{ animation: 'logoFadeIn 0.6s ease-out' }}
             />
@@ -28,7 +28,7 @@ export function LoadingScreen() {
         {/* Title and tagline */}
         <div className="flex flex-col items-center gap-2" style={{ animation: 'fadeIn 0.8s ease-out 0.2s backwards' }}>
           <h1 className="text-3xl font-bold bg-gradient-purple bg-clip-text text-transparent">
-            Pod Pal
+            PodPal
           </h1>
           <p className="text-sm text-[#909296] font-medium tracking-wide">
             Magic: The Gathering Leaderboard

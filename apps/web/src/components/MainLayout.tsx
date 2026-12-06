@@ -281,7 +281,7 @@ export function MainLayout() {
               >
                 <div className="relative hover:opacity-80 transition-opacity">
                   <PodAvatar
-                    podName={currentPod?.name || 'Pod Pal'}
+                    podName={currentPod?.name || 'PodPal'}
                     customImage={currentPod?.custom_image}
                     size="medium"
                   />
@@ -291,15 +291,15 @@ export function MainLayout() {
                 </div>
                 {!isGuest && currentPod && (
                   <div className="flex flex-col items-start">
-                    <h1 className="text-white m-0 text-base font-bold leading-tight">Pod Pal</h1>
+                    <h1 className="text-white m-0 text-base font-bold leading-tight">PodPal</h1>
                     <div className="text-[#9ca3af] text-xs font-medium leading-tight">{currentPod.name}</div>
                   </div>
                 )}
                 {!isGuest && !currentPod && (
-                  <h1 className="text-white m-0 text-xl font-bold max-md:hidden">Pod Pal</h1>
+                  <h1 className="text-white m-0 text-xl font-bold max-md:hidden">PodPal</h1>
                 )}
                 {isGuest && (
-                  <h1 className="text-white m-0 text-xl font-bold max-md:hidden">Pod Pal</h1>
+                  <h1 className="text-white m-0 text-xl font-bold max-md:hidden">PodPal</h1>
                 )}
               </button>
             </div>

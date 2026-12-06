@@ -18,7 +18,7 @@ export const NoPodPlaceholder: React.FC = () => {
           </div>
 
           {/* Heading */}
-          <h1 className="no-pod-heading">Welcome to Pod Pal!</h1>
+          <h1 className="no-pod-heading">Welcome to PodPal!</h1>
 
           {/* Message */}
           <p className="no-pod-message">

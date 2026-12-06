@@ -10,7 +10,7 @@ interface PodAvatarProps {
 /**
  * PodAvatar component with fallback logic:
  * 1. Custom pod image (uploaded by pod admin) - highest priority
- * 2. Pod Pal logo - default fallback
+ * 2. PodPal logo - default fallback
  */
 const PodAvatar: React.FC<PodAvatarProps> = ({
   podName,

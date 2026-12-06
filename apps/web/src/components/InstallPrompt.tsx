@@ -106,7 +106,7 @@ function InstallPrompt() {
               <Download className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h3 className="text-white font-semibold text-base m-0">Install Pod Pal</h3>
+              <h3 className="text-white font-semibold text-base m-0">Install PodPal</h3>
               <p className="text-[#909296] text-xs m-0">Get the full app experience</p>
             </div>
           </div>
@@ -140,7 +140,7 @@ function InstallPrompt() {
               <Download className="w-5 h-5 text-white" />
             </div>
             <div>
-              <h3 className="text-white font-semibold text-base m-0">Install Pod Pal</h3>
+              <h3 className="text-white font-semibold text-base m-0">Install PodPal</h3>
               <p className="text-[#909296] text-xs m-0">Access instantly from your home screen</p>
             </div>
           </div>
