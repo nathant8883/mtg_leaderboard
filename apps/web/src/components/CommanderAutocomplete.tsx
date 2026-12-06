@@ -1,15 +1,20 @@
-import { useState, useEffect, useRef, type ChangeEvent } from 'react';
+import { useEffect, useId, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
+
 import { scryfallApi, type CommanderCard } from '../services/api';
-import ColorPips from './ColorPips';
+import { ArtThumb, Input, ManaPips, Row } from '../ui';
 
 interface CommanderAutocompleteProps {
   value: string;
   onChange: (commander: string, imageUrl?: string, colors?: string[]) => void;
   disabled?: boolean;
+  /** Which side of the field the matches open on. */
   dropdownDirection?: 'up' | 'down';
+  /** Lists the matches under the field, in the flow of the page, instead of over it (a sheet built around the search). */
+  inline?: boolean;
 }
 
-function CommanderAutocomplete({ value, onChange, disabled = false, dropdownDirection = 'down' }: CommanderAutocompleteProps) {
+/** Finds a commander by name: a search field, and the matches as rows of art, name and colours. */
+function CommanderAutocomplete({ value, onChange, disabled = false, dropdownDirection = 'down', inline = false }: CommanderAutocompleteProps) {
   const [inputValue, setInputValue] = useState(value);
   const [suggestions, setSuggestions] = useState<CommanderCard[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -18,10 +23,11 @@ function CommanderAutocomplete({ value, onChange, disabled = false, dropdownDire
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  // Set when a suggestion is picked so the resulting inputValue change doesn't re-open the dropdown
+  // Set when a suggestion is picked so the resulting inputValue change doesn't re-open the list
   const skipNextSearch = useRef(false);
+  const listId = useId();
 
-  // Close dropdown when clicking outside
+  // Close the list on a press outside
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (wrapperRef.current && !wrapperRef.current.contains(event.target as Node)) {
@@ -83,26 +89,20 @@ function CommanderAutocomplete({ value, onChange, disabled = false, dropdownDire
     skipNextSearch.current = commander.name !== inputValue;
     setIsLoading(false);
     setInputValue(commander.name);
-    onChange(
-      commander.name,
-      commander.image_art_crop || commander.image_normal,
-      commander.color_identity
-    );
+    onChange(commander.name, commander.image_art_crop || commander.image_normal, commander.color_identity);
     setShowSuggestions(false);
     setSuggestions([]);
     // Dismiss the mobile keyboard so the layout doesn't shift under the next tap
     inputRef.current?.blur();
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
+  const handleKeyDown = (e: KeyboardEvent) => {
     if (!showSuggestions || suggestions.length === 0) return;
 
     switch (e.key) {
       case 'ArrowDown':
         e.preventDefault();
-        setSelectedIndex((prev) =>
-          prev < suggestions.length - 1 ? prev + 1 : prev
-        );
+        setSelectedIndex((prev) => (prev < suggestions.length - 1 ? prev + 1 : prev));
         break;
       case 'ArrowUp':
         e.preventDefault();
@@ -120,57 +120,49 @@ function CommanderAutocomplete({ value, onChange, disabled = false, dropdownDire
     }
   };
 
+  const open = showSuggestions && suggestions.length > 0;
+  const over = inline
+    ? 'mt-1.5'
+    : `absolute inset-x-0 z-20 max-h-80 overflow-y-auto rounded-md bg-bg-surface elevation-2 ${dropdownDirection === 'up' ? 'bottom-full mb-1' : 'top-full mt-1'}`;
+
   return (
-    <div ref={wrapperRef} style={{ position: 'relative' }}>
-      <input
+    <div ref={wrapperRef} className="relative">
+      <Input
         ref={inputRef}
+        icon="search"
         type="text"
         value={inputValue}
         onChange={handleInputChange}
         onKeyDown={handleKeyDown}
-        placeholder="Search for a commander..."
-        className="w-full p-3 rounded-[6px] bg-[#25262B] border border-[#2C2E33] text-[#C1C2C5] text-sm font-[inherit] transition-colors focus:outline-none focus:border-[#667eea] disabled:opacity-50 disabled:cursor-not-allowed"
+        placeholder="Commander"
+        aria-label="Commander"
+        role="combobox"
+        aria-expanded={open}
+        aria-controls={listId}
+        aria-autocomplete="list"
+        aria-activedescendant={open && selectedIndex >= 0 ? `${listId}-${selectedIndex}` : undefined}
         disabled={disabled}
         autoComplete="off"
+        trailing={isLoading ? <span className="pp-spinner" role="status" aria-label="Searching" /> : null}
       />
 
-      {isLoading && (
-        <div style={{ position: 'absolute', right: '12px', top: '12px' }}>
-          <div className="loading-spinner-small"></div>
-        </div>
-      )}
-
-      {showSuggestions && suggestions.length > 0 && (
-        <div
-          className="commander-suggestions"
-          style={dropdownDirection === 'up' ? { bottom: '100%', top: 'auto', marginBottom: '4px' } : undefined}
-        >
+      {open && (
+        <div id={listId} role="listbox" aria-label="Commanders" className={over}>
           {suggestions.map((commander, index) => (
-            <div
+            <Row
               key={`${commander.name}-${index}`}
-              className={`commander-suggestion-item ${
-                index === selectedIndex ? 'selected' : ''
-              }`}
+              id={`${listId}-${index}`}
+              role="option"
+              aria-selected={index === selectedIndex}
+              tabIndex={-1}
+              card
+              className={`${inline ? 'px-0' : ''} ${index === selectedIndex ? 'bg-bg-raised' : ''}`}
+              leading={<ArtThumb src={commander.image_art_crop || commander.image_small} width={64} height={46} />}
+              title={commander.name}
+              trailing={commander.color_identity.length > 0 ? <ManaPips colors={commander.color_identity} /> : null}
               onClick={() => selectCommander(commander)}
               onMouseEnter={() => setSelectedIndex(index)}
-            >
-              {commander.image_small && (
-                <img
-                  src={commander.image_small}
-                  alt={commander.name}
-                  className="commander-suggestion-image"
-                />
-              )}
-              <div className="commander-suggestion-info">
-                <div className="commander-suggestion-name">{commander.name}</div>
-                <div className="commander-suggestion-type">{commander.type_line}</div>
-              </div>
-              {commander.color_identity.length > 0 && (
-                <div className="commander-suggestion-colors">
-                  <ColorPips colors={commander.color_identity} />
-                </div>
-              )}
-            </div>
+            />
           ))}
         </div>
       )}

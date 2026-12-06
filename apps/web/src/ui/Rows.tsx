@@ -91,6 +91,8 @@ export interface RowProps extends PressTarget, Omit<HTMLAttributes<HTMLElement>,
   sub?: ReactNode;
   /** A lighter name, for settings rows. */
   plain?: boolean;
+  /** The name is a card's: set in the display face. */
+  card?: boolean;
   /** At the end: an `Elo`, pips, a caption. */
   trailing?: ReactNode;
   /** A quiet value at the end, before the chevron. */
@@ -102,7 +104,7 @@ export interface RowProps extends PressTarget, Omit<HTMLAttributes<HTMLElement>,
 }
 
 /** One line of a `Group`. A link with `to` or `href`, a button with `onClick`. */
-export function Row({ rank, rankVariant, leading, title, sub, plain, trailing, value, chevron, className, children, ...rest }: RowProps) {
+export function Row({ rank, rankVariant, leading, title, sub, plain, card, trailing, value, chevron, className, children, ...rest }: RowProps) {
   return (
     <Pressable className={cx('pp-row', className)} {...rest}>
       {rank != null ? <Rank place={rank} variant={rankVariant} /> : null}
@@ -110,7 +112,7 @@ export function Row({ rank, rankVariant, leading, title, sub, plain, trailing, v
       <span className="pp-row__body">
         {children ?? (
           <>
-            {title != null ? <span className={cx('pp-row__name', plain && 'pp-row__name--plain')}>{title}</span> : null}
+            {title != null ? <span className={cx('pp-row__name', plain && 'pp-row__name--plain', card && 'pp-row__name--card')}>{title}</span> : null}
             {sub != null ? <span className="pp-row__sub">{sub}</span> : null}
           </>
         )}

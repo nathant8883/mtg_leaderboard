@@ -605,6 +605,10 @@
   .pp-row__name--plain {
     font-weight: 500;
   }
+  /* A card's name, as in the commander search */
+  .pp-row__name--card {
+    font: 700 16px/20px var(--font-display);
+  }
   .pp-row__sub {
     display: block;
     font: var(--type-body-s);
@@ -1924,10 +1928,29 @@
     }
   }
 
+  /* ---------- Spinner: a search under way ---------- */
+
+  .pp-spinner {
+    flex: none;
+    display: block;
+    width: var(--size-icon-s);
+    height: var(--size-icon-s);
+    border: 2px solid var(--color-line-strong);
+    border-top-color: var(--color-text-secondary);
+    border-radius: var(--radius-full);
+    animation: pp-spin 0.8s linear infinite;
+  }
+  @keyframes pp-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
   /* ---------- Reduced motion: nothing scales under a press ---------- */
 
   @media (prefers-reduced-motion: reduce) {
-    .pp-page-enter {
+    .pp-page-enter,
+    .pp-spinner {
       animation: none;
     }
     .pp-btn,
