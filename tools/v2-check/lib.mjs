@@ -38,6 +38,12 @@ export function parseArgs(argv = process.argv.slice(2)) {
   return { flags, positional };
 }
 
+/** A tool's own header comment, as its --help. */
+export function usage(url) {
+  const lines = readFileSync(fileURLToPath(url), 'utf8').split('\n').slice(1);
+  return lines.slice(0, lines.findIndex((line) => !line.startsWith('//'))).map((line) => line.replace(/^\/\/ ?/, '')).join('\n');
+}
+
 export const list = (value) => (value ? String(value).split(',').map((item) => item.trim()).filter(Boolean) : []);
 
 /** What stack.sh recorded for a slot, or the slot's default ports when it wrote nothing. */

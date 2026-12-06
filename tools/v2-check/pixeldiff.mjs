@@ -6,13 +6,13 @@
 // Prints one JSON line. Exits 0 when the pictures are identical, 1 when they differ.
 // --tolerance is the largest per-channel difference (0-255) still counted as the same pixel.
 // The diff picture is the first image dimmed to grey with every differing pixel in magenta.
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { filePage, launch, parseArgs } from './lib.mjs';
+import { filePage, launch, parseArgs, usage } from './lib.mjs';
 
 const { flags, positional } = parseArgs();
 if (flags.help || positional.length !== 2) {
-  console.log(readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 8).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
+  console.log(usage(import.meta.url));
   process.exit(flags.help ? 0 : 2);
 }
 const [a, b] = positional.map((file) => resolve(file));

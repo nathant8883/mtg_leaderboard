@@ -7,13 +7,13 @@
 // held, picks seat 1 to go first, plays a fixed run of life changes (taps and one press-and-hold)
 // and shoots the table, then the open menu. Output: <out>/live-game/table.png and menu.png.
 // Compare two runs with pixeldiff.mjs. README.md lists what this depends on in the app.
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { heldPage, launch, outRoot, parseArgs, phoneContext, slotSettings, ticker, watchNetwork } from './lib.mjs';
+import { heldPage, launch, outRoot, parseArgs, phoneContext, slotSettings, ticker, usage, watchNetwork } from './lib.mjs';
 
 const { flags } = parseArgs();
 if (flags.help) {
-  console.log(readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 9).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
+  console.log(usage(import.meta.url));
   process.exit(0);
 }
 

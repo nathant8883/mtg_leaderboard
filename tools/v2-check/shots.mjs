@@ -3,11 +3,13 @@
 //
 //   node tools/v2-check/shots.mjs --slot 1 [--area home,me] [--only home,profile] [--theme night|day] [--out dir]
 //
-// The route tables are routes/<area>.json (see README.md for the entry fields).
+// The route tables are routes/<area>.json (see README.md for the entry fields). --pending also shoots
+// planned routes that have no way to be reached today. --base and --routes point it at another
+// origin and another folder of tables.
 // Output: <out>/shots/<area>/<name>.<theme>.png and <out>/shots/manifest.json.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
-import { HERE, TICK_MS, heldPage, launch, list, outRoot, parseArgs, phoneContext, slotSettings, ticker, watchNetwork } from './lib.mjs';
+import { HERE, TICK_MS, heldPage, launch, list, outRoot, parseArgs, phoneContext, slotSettings, ticker, usage, watchNetwork } from './lib.mjs';
 
 const LOAD_MS = 3000; // app time given to a page to load and finish its entrance animations
 const STEP_MS = 600; // app time given after each step
@@ -15,7 +17,7 @@ const QUIET_CEILING_MS = 20000; // real time a page gets to stop loading before 
 
 const { flags } = parseArgs();
 if (flags.help) {
-  console.log(readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 7).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
+  console.log(usage(import.meta.url));
   process.exit(0);
 }
 
@@ -299,7 +301,7 @@ async function shoot(browser, entry, theme, session, fill) {
 
 const entries = loadRoutes();
 const needsLogin = entries.some((entry) => (entry.as ?? 'player') === 'player');
-const session = flags['no-login'] || !needsLogin ? null : await devLogin();
+const session = needsLogin ? await devLogin() : null;
 const fill = makeResolver(session);
 const browser = await launch();
 const manifest = { base, slot: settings.slot, today: appNow.toISOString(), routes: routesDir, shots: [] };
@@ -340,11 +342,10 @@ for (const listed of entries) {
 
 await browser.close();
 // A run of part of the tables keeps what earlier runs shot of the rest
-const taken = new Set(manifest.shots.map((s) => `${s.area}/${s.name}/${s.skipped ? '' : s.theme}`));
 const earlier = existsSync(manifestFile) ? JSON.parse(readFileSync(manifestFile, 'utf8')).shots : [];
-manifest.shots.unshift(
-  ...earlier.filter((s) => !taken.has(`${s.area}/${s.name}/${s.theme ?? ''}`) && !taken.has(`${s.area}/${s.name}/`) && !(s.skipped && [...taken].some((t) => t.startsWith(`${s.area}/${s.name}/`)))),
-);
+const redone = (old) =>
+  manifest.shots.some((now) => now.area === old.area && now.name === old.name && (now.skipped || old.skipped || now.theme === old.theme));
+manifest.shots.unshift(...earlier.filter((old) => !redone(old)));
 mkdirSync(outDir, { recursive: true });
 writeFileSync(manifestFile, `${JSON.stringify(manifest, null, 1)}\n`);
 console.log(`${manifest.shots.filter((s) => s.file).length} shots in ${outDir}${failed ? `, ${failed} failed` : ''}`);

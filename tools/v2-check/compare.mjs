@@ -8,11 +8,11 @@
 // Output: <out>/compare/<area>/<name>.<theme>.jpg and <out>/compare/<area>.jpg.
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { DESIGN_DIR, SCALE, filePage, imageSize, launch, list, outRoot, parseArgs } from './lib.mjs';
+import { DESIGN_DIR, SCALE, filePage, imageSize, launch, list, outRoot, parseArgs, usage } from './lib.mjs';
 
 const { flags } = parseArgs();
 if (flags.help) {
-  console.log(readFileSync(new URL(import.meta.url), 'utf8').split('\n').slice(1, 9).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));
+  console.log(usage(import.meta.url));
   process.exit(0);
 }
 
