@@ -19,6 +19,6 @@ export async function shareAccountExport(queryClient: QueryClient): Promise<void
   await Sharing.shareAsync(file.uri, {
     mimeType: 'application/json',
     UTI: 'public.json',
-    dialogTitle: 'Pod Pal Data',
+    dialogTitle: 'PodPal Data',
   });
 }

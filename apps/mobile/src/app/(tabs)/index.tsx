@@ -28,7 +28,7 @@ export default function HomeScreen() {
   if (!player?.current_pod_id) {
     return (
       <Screen>
-        <AppText variant="title">Pod Pal</AppText>
+        <AppText variant="title">PodPal</AppText>
         <EmptyState title="Join or create a pod to start tracking games" />
       </Screen>
     );
