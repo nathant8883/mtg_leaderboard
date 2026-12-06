@@ -19,6 +19,11 @@ export * from './queue/matchHash';
 export * from './queue/errors';
 export * from './queue/offlineQueue';
 
+// Motion timelines
+export * from './motion/easing';
+export * from './motion/pulseTimeline';
+export * from './motion/loadingKnot';
+
 // Utils
 export * from './utils/localDate';
 export * from './utils/seasonBadges';
