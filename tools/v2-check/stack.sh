@@ -47,8 +47,12 @@ is_ours() {  # <dir> <service>: the recorded process is still running
 launch() {  # <dir> <service> <cwd> <command...>: start in its own process group and record it
   local dir="$1" service="$2" cwd="$3" pid
   shift 3
-  ( cd "$cwd" && setsid bash -c 'echo $$ > "$0"; exec "$@"' "$dir/$service.pid.new" "$@" \
-      > "$dir/$service.log" 2>&1 < /dev/null & )
+  # exec all the way down: nothing of this script stays behind holding the caller's terminal or pipe
+  (
+    cd "$cwd" || exit 1
+    exec setsid bash -c 'echo $$ > "$0"; exec "$@"' "$dir/$service.pid.new" "$@" \
+      > "$dir/$service.log" 2>&1 < /dev/null
+  ) &
   for _ in $(seq 50); do [[ -s "$dir/$service.pid.new" ]] && break; sleep 0.1; done
   pid="$(cat "$dir/$service.pid.new")"
   echo "$pid $(started_at "$pid" | tr ' ' '_')" > "$dir/$service.pid"
