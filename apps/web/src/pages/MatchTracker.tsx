@@ -17,9 +17,11 @@ import { useOrientationLock } from '../hooks/useOrientationLock';
 import {
   buildMatchRequest,
   createInitialGameState,
-  getTotalSlots,
+  getFacing,
   isRegisteredWithDeck,
+  seatSlotCount,
   type ActiveGameState,
+  type Facing,
   type MatchState,
   type PlayerSlot,
 } from '@podpal/core';
@@ -27,6 +29,18 @@ import {
 export type { LayoutType, StepType, PlayerSlot, PlayerGameState, ActiveGameState, MatchState } from '@podpal/core';
 
 const STORAGE_KEY = 'mtg_active_match';
+
+// A slot of the table nobody has been given yet
+const emptySlot = (position: number): PlayerSlot => ({
+  position,
+  playerId: null,
+  playerName: '',
+  deckId: null,
+  deckName: '',
+  commanderName: '',
+  commanderImageUrl: '',
+  isGuest: false,
+});
 
 function MatchTracker() {
   const navigate = useNavigate();
@@ -139,7 +153,7 @@ function MatchTracker() {
     return () => window.removeEventListener('podSwitched', handlePodSwitch);
   }, [isGuest]);
 
-  const handleGameConfig = (playerCount: number, startingLife: number, quickPlay?: boolean) => {
+  const handleGameConfig = (playerCount: number, startingLife: number, facing: Facing, quickPlay?: boolean) => {
     // In quick play mode, skip assignment and auto-generate players
     const isQuickPlayGame = quickPlay || matchState.isQuickPlay;
     if (isQuickPlayGame) {
@@ -162,6 +176,7 @@ function MatchTracker() {
         ...matchState,
         playerCount,
         players: quickPlayers,
+        facing,
         startingLife,
         currentStep: 'game',
         gameState,
@@ -170,28 +185,21 @@ function MatchTracker() {
     } else {
       // Normal mode - go to player assignment
       // Initialize empty player slots
-      // For odd player counts (3, 5), create extra slots so players can choose their positions
+      // Facing across or one way, odd player counts (3, 5) get an extra slot so players can choose their positions
       // 2 players -> create 2 slots (1x2 grid)
       // 3 players -> create 4 slots (2x2 grid)
       // 5 players -> create 6 slots (3x2 grid)
-      const totalSlots = getTotalSlots(playerCount);
+      // Facing outward every slot is a seat
+      const totalSlots = seatSlotCount(playerCount, facing);
 
-      const emptyPlayers: PlayerSlot[] = Array.from({ length: totalSlots }, (_, i) => ({
-        position: i + 1,
-        playerId: null,
-        playerName: '',
-        deckId: null,
-        deckName: '',
-        commanderName: '',
-        commanderImageUrl: '',
-        isGuest: false,
-      }));
+      const emptyPlayers: PlayerSlot[] = Array.from({ length: totalSlots }, (_, i) => emptySlot(i + 1));
 
       setMatchState({
         ...matchState,
         playerCount,
         players: emptyPlayers,
         layout: 'table',
+        facing,
         startingLife,
         currentStep: 'assignment',
       });
@@ -443,6 +451,7 @@ function MatchTracker() {
         <GameSetup
           initialPlayerCount={matchState.playerCount}
           initialStartingLife={matchState.startingLife}
+          initialFacing={getFacing(matchState)}
           onComplete={handleGameConfig}
           onExit={onExitToHome}
           isQuickPlay={matchState.isQuickPlay}
@@ -454,6 +463,7 @@ function MatchTracker() {
           playerCount={matchState.playerCount}
           players={matchState.players}
           layout={matchState.layout}
+          facing={getFacing(matchState)}
           onComplete={handlePlayerAssignment}
           onBack={() => setMatchState({ ...matchState, currentStep: 'setup' })}
         />
@@ -463,6 +473,7 @@ function MatchTracker() {
         <ActiveGame
           players={matchState.players}
           layout={matchState.layout}
+          facing={getFacing(matchState)}
           gameState={matchState.gameState}
           onGameComplete={handleGameComplete}
           onExit={handleExitGame}

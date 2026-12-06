@@ -16,6 +16,7 @@ import { useOrientationLock } from '../hooks/useOrientationLock';
 import {
   buildMatchRequest,
   createInitialGameState,
+  getFacing,
   getTotalSlots,
   isRegisteredWithDeck,
   type PlayerSlot,
@@ -440,6 +441,7 @@ export function EventMatchTracker() {
           playerCount={matchState.playerCount}
           players={matchState.players}
           layout={matchState.layout}
+          facing={getFacing(matchState)}
           onComplete={handlePlayerAssignment}
           onBack={handleMatchDiscard}
           allowedPlayerIds={podPlayerIds}
@@ -462,6 +464,7 @@ export function EventMatchTracker() {
         <ActiveGame
           players={matchState.players}
           layout={matchState.layout}
+          facing={getFacing(matchState)}
           gameState={matchState.gameState}
           onGameComplete={handleGameComplete}
           onExit={handleExitGame}

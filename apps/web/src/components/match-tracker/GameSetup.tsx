@@ -2,20 +2,33 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Zap } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { DEFAULT_FACING, FACINGS, FACING_LABELS, type Facing } from '@podpal/core';
 
 interface GameSetupProps {
   initialPlayerCount: number;
   initialStartingLife: number;
-  onComplete: (playerCount: number, startingLife: number, quickPlay?: boolean) => void;
+  initialFacing?: Facing;
+  onComplete: (playerCount: number, startingLife: number, facing: Facing, quickPlay?: boolean) => void;
   onExit: () => void;
   isQuickPlay?: boolean;
 }
 
-function GameSetup({ initialPlayerCount, initialStartingLife, onComplete, onExit, isQuickPlay }: GameSetupProps) {
+const headingClass = 'text-sm font-semibold text-[#9ca3af] m-0 mb-2 uppercase tracking-[0.5px]';
+
+// One of a row of choices: the player counts and the facings share it
+const choiceClass = (selected: boolean) =>
+  `flex-1 p-3 rounded-[8px] text-white text-lg font-bold cursor-pointer transition-all ${
+    selected
+      ? 'bg-gradient-purple border-[#667eea]'
+      : 'bg-[#1a1b1e] border-[#2c2e33] hover:border-[#667eea]'
+  } border-2`;
+
+function GameSetup({ initialPlayerCount, initialStartingLife, initialFacing = DEFAULT_FACING, onComplete, onExit, isQuickPlay }: GameSetupProps) {
   const navigate = useNavigate();
   const { logout } = useAuth();
   const [playerCount, setPlayerCount] = useState<number>(initialPlayerCount);
   const [startingLife, setStartingLife] = useState<number>(initialStartingLife);
+  const [facing, setFacing] = useState<Facing>(initialFacing);
 
   const playerCountOptions = [2, 3, 4, 5, 6];
 
@@ -27,7 +40,7 @@ function GameSetup({ initialPlayerCount, initialStartingLife, onComplete, onExit
   };
 
   const handleNext = () => {
-    onComplete(playerCount, startingLife);
+    onComplete(playerCount, startingLife, facing);
   };
 
   return (
@@ -54,29 +67,42 @@ function GameSetup({ initialPlayerCount, initialStartingLife, onComplete, onExit
         </h1>
       </div>
 
-      {/* Player Count Selector */}
-      <div className="mb-4">
-        <h3 className="text-sm font-semibold text-[#9ca3af] m-0 mb-2 uppercase tracking-[0.5px]">Number of Players</h3>
-        <div className="flex gap-2">
-          {playerCountOptions.map((count) => (
-            <button
-              key={count}
-              className={`flex-1 p-3 rounded-[8px] text-white text-lg font-bold cursor-pointer transition-all ${
-                playerCount === count
-                  ? 'bg-gradient-purple border-[#667eea]'
-                  : 'bg-[#1a1b1e] border-[#2c2e33] hover:border-[#667eea]'
-              } border-2`}
-              onClick={() => setPlayerCount(count)}
-            >
-              {count}
-            </button>
-          ))}
+      {/* Player Count and Facing, side by side: the screen has no height to spare */}
+      <div className="mb-4 flex gap-4">
+        <div className="flex-1 min-w-0">
+          <h3 className={headingClass}>Number of Players</h3>
+          <div className="flex gap-2">
+            {playerCountOptions.map((count) => (
+              <button
+                key={count}
+                className={choiceClass(playerCount === count)}
+                onClick={() => setPlayerCount(count)}
+              >
+                {count}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="flex-1 min-w-0">
+          <h3 className={headingClass}>Facing</h3>
+          <div className="flex gap-2">
+            {FACINGS.map((way) => (
+              <button
+                key={way}
+                className={`${choiceClass(facing === way)} whitespace-nowrap`}
+                aria-pressed={facing === way}
+                onClick={() => setFacing(way)}
+              >
+                {FACING_LABELS[way]}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
       {/* Starting Life Selector */}
       <div className="mb-4">
-        <h3 className="text-sm font-semibold text-[#9ca3af] m-0 mb-2 uppercase tracking-[0.5px]">Starting Life</h3>
+        <h3 className={headingClass}>Starting Life</h3>
         <div className="flex items-center justify-center gap-6 mb-3">
           <button
             className="w-16 h-16 bg-[#2c2e33] border-2 border-[#3c3e43] rounded-[12px] text-white text-[32px] font-bold cursor-pointer transition-all flex items-center justify-center hover:bg-[#667eea] hover:border-[#667eea] hover:scale-105 active:scale-95"
@@ -129,7 +155,7 @@ function GameSetup({ initialPlayerCount, initialStartingLife, onComplete, onExit
           {!isQuickPlay && (
             <button
               className="w-14 py-4 bg-[#2c2e33] border-2 border-[#3c3e43] rounded-[8px] text-[#9ca3af] cursor-pointer transition-all hover:border-[#10b981] hover:text-[#10b981] flex items-center justify-center"
-              onClick={() => onComplete(playerCount, startingLife, true)}
+              onClick={() => onComplete(playerCount, startingLife, facing, true)}
               title="Quick Play - Skip player selection"
             >
               <Zap size={20} />
