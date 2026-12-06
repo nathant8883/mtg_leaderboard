@@ -1,0 +1,136 @@
+[
+  {
+    "name": "stats",
+    "path": "/pod-dynamics"
+  },
+  {
+    "name": "stats-decks",
+    "path": "/pod-dynamics",
+    "steps": [
+      {
+        "click": {
+          "selector": "button:has(svg.lucide-chart-column)"
+        }
+      }
+    ]
+  },
+  {
+    "name": "stats-combat",
+    "path": "/pod-dynamics",
+    "steps": [
+      {
+        "click": {
+          "selector": "button:has(svg.lucide-swords)"
+        }
+      }
+    ]
+  },
+  {
+    "name": "stats-rivals",
+    "path": "/pod-dynamics",
+    "steps": [
+      {
+        "click": {
+          "selector": "button:has(svg.lucide-git-branch)"
+        }
+      }
+    ]
+  },
+  {
+    "name": "deck",
+    "path": "/decks/{deck:Extra Turns, Sorry}",
+    "steps": [
+      {
+        "click": "Stats"
+      }
+    ],
+    "pending": true,
+    "today": {
+      "path": "/players/{me}",
+      "via": "/",
+      "steps": [
+        {
+          "click": {
+            "role": "button",
+            "name": "Deck options"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Decklist",
+            "exact": false
+          }
+        },
+        {
+          "click": {
+            "selector": ".fixed.inset-0 button:text-is('Stats')"
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "deck-list",
+    "path": "/decks/{deck:Extra Turns, Sorry}",
+    "steps": [
+      {
+        "click": "List"
+      }
+    ],
+    "pending": true,
+    "today": {
+      "path": "/players/{me}",
+      "via": "/",
+      "steps": [
+        {
+          "click": {
+            "role": "button",
+            "name": "Deck options"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Decklist",
+            "exact": false
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "deck-bracket",
+    "path": "/decks/{deck:Extra Turns, Sorry}",
+    "steps": [
+      {
+        "click": "Bracket"
+      }
+    ],
+    "pending": true,
+    "today": {
+      "path": "/players/{me}",
+      "via": "/",
+      "steps": [
+        {
+          "click": {
+            "role": "button",
+            "name": "Deck options"
+          }
+        },
+        {
+          "click": {
+            "role": "button",
+            "name": "Decklist",
+            "exact": false
+          }
+        },
+        {
+          "click": {
+            "selector": ".fixed.inset-0 button:text-is('Bracket')"
+          }
+        }
+      ]
+    }
+  }
+]

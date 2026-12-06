@@ -1,0 +1,87 @@
+[
+  {
+    "name": "leaderboard",
+    "path": "/leaderboard",
+    "via": "/"
+  },
+  {
+    "name": "leaderboard-decks",
+    "path": "/leaderboard",
+    "via": "/",
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Decks",
+          "exact": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "player",
+    "path": "/players/{player:Jess}",
+    "via": "/"
+  },
+  {
+    "name": "profile",
+    "path": "/players/{me}",
+    "via": "/"
+  },
+  {
+    "name": "profile-decks",
+    "path": "/players/{me}",
+    "via": "/",
+    "steps": [
+      {
+        "scroll": "Decks"
+      }
+    ]
+  },
+  {
+    "name": "profile-badge",
+    "path": "/players/{me}",
+    "via": "/",
+    "steps": [
+      {
+        "click": {
+          "selector": "button[title*='Season Champion']"
+        }
+      }
+    ]
+  },
+  {
+    "name": "add-deck",
+    "path": "/decks/new",
+    "pending": true,
+    "today": {
+      "path": "/players/{me}",
+      "via": "/",
+      "steps": [
+        {
+          "click": {
+            "role": "button",
+            "name": "Add Deck",
+            "exact": false
+          }
+        }
+      ]
+    }
+  },
+  {
+    "name": "seasons",
+    "path": "/seasons"
+  },
+  {
+    "name": "recap",
+    "path": "/seasons",
+    "steps": [
+      {
+        "click": "Your recap"
+      },
+      {
+        "wait": 4000
+      }
+    ]
+  }
+]
