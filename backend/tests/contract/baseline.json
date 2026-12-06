@@ -1280,6 +1280,8 @@
      "deck_name": "Atraxa 1",
      "disabled": false,
      "games_played": 2,
+     "has_deck_stats": false,
+     "has_decklist": false,
      "losses": 1,
      "season_badges": [
       {
@@ -1304,6 +1306,8 @@
      "deck_name": "Atraxa 2",
      "disabled": false,
      "games_played": 1,
+     "has_deck_stats": false,
+     "has_decklist": false,
      "losses": 1,
      "season_badges": [],
      "win_rate": 0.0,
@@ -1361,6 +1365,8 @@
      "deck_name": "Atraxa 1",
      "disabled": false,
      "games_played": 4,
+     "has_deck_stats": false,
+     "has_decklist": false,
      "losses": 2,
      "season_badges": [
       {
@@ -1385,6 +1391,8 @@
      "deck_name": "Atraxa 2",
      "disabled": false,
      "games_played": 2,
+     "has_deck_stats": false,
+     "has_decklist": false,
      "losses": 1,
      "season_badges": [],
      "win_rate": 50.0,
@@ -5147,288 +5155,6 @@
    "calendar": [
     {
      "count": 0,
-     "date": "2025-10-21",
-     "month": 10,
-     "weekday": 1
-    },
-    {
-     "count": 0,
-     "date": "2025-10-22",
-     "month": 10,
-     "weekday": 2
-    },
-    {
-     "count": 0,
-     "date": "2025-10-23",
-     "month": 10,
-     "weekday": 3
-    },
-    {
-     "count": 0,
-     "date": "2025-10-24",
-     "month": 10,
-     "weekday": 4
-    },
-    {
-     "count": 0,
-     "date": "2025-10-25",
-     "month": 10,
-     "weekday": 5
-    },
-    {
-     "count": 0,
-     "date": "2025-10-26",
-     "month": 10,
-     "weekday": 6
-    },
-    {
-     "count": 0,
-     "date": "2025-10-27",
-     "month": 10,
-     "weekday": 0
-    },
-    {
-     "count": 0,
-     "date": "2025-10-28",
-     "month": 10,
-     "weekday": 1
-    },
-    {
-     "count": 0,
-     "date": "2025-10-29",
-     "month": 10,
-     "weekday": 2
-    },
-    {
-     "count": 0,
-     "date": "2025-10-30",
-     "month": 10,
-     "weekday": 3
-    },
-    {
-     "count": 0,
-     "date": "2025-10-31",
-     "month": 10,
-     "weekday": 4
-    },
-    {
-     "count": 0,
-     "date": "2025-11-01",
-     "month": 11,
-     "weekday": 5
-    },
-    {
-     "count": 0,
-     "date": "2025-11-02",
-     "month": 11,
-     "weekday": 6
-    },
-    {
-     "count": 0,
-     "date": "2025-11-03",
-     "month": 11,
-     "weekday": 0
-    },
-    {
-     "count": 0,
-     "date": "2025-11-04",
-     "month": 11,
-     "weekday": 1
-    },
-    {
-     "count": 0,
-     "date": "2025-11-05",
-     "month": 11,
-     "weekday": 2
-    },
-    {
-     "count": 0,
-     "date": "2025-11-06",
-     "month": 11,
-     "weekday": 3
-    },
-    {
-     "count": 0,
-     "date": "2025-11-07",
-     "month": 11,
-     "weekday": 4
-    },
-    {
-     "count": 0,
-     "date": "2025-11-08",
-     "month": 11,
-     "weekday": 5
-    },
-    {
-     "count": 0,
-     "date": "2025-11-09",
-     "month": 11,
-     "weekday": 6
-    },
-    {
-     "count": 0,
-     "date": "2025-11-10",
-     "month": 11,
-     "weekday": 0
-    },
-    {
-     "count": 0,
-     "date": "2025-11-11",
-     "month": 11,
-     "weekday": 1
-    },
-    {
-     "count": 0,
-     "date": "2025-11-12",
-     "month": 11,
-     "weekday": 2
-    },
-    {
-     "count": 0,
-     "date": "2025-11-13",
-     "month": 11,
-     "weekday": 3
-    },
-    {
-     "count": 0,
-     "date": "2025-11-14",
-     "month": 11,
-     "weekday": 4
-    },
-    {
-     "count": 0,
-     "date": "2025-11-15",
-     "month": 11,
-     "weekday": 5
-    },
-    {
-     "count": 0,
-     "date": "2025-11-16",
-     "month": 11,
-     "weekday": 6
-    },
-    {
-     "count": 0,
-     "date": "2025-11-17",
-     "month": 11,
-     "weekday": 0
-    },
-    {
-     "count": 0,
-     "date": "2025-11-18",
-     "month": 11,
-     "weekday": 1
-    },
-    {
-     "count": 0,
-     "date": "2025-11-19",
-     "month": 11,
-     "weekday": 2
-    },
-    {
-     "count": 0,
-     "date": "2025-11-20",
-     "month": 11,
-     "weekday": 3
-    },
-    {
-     "count": 0,
-     "date": "2025-11-21",
-     "month": 11,
-     "weekday": 4
-    },
-    {
-     "count": 0,
-     "date": "2025-11-22",
-     "month": 11,
-     "weekday": 5
-    },
-    {
-     "count": 0,
-     "date": "2025-11-23",
-     "month": 11,
-     "weekday": 6
-    },
-    {
-     "count": 0,
-     "date": "2025-11-24",
-     "month": 11,
-     "weekday": 0
-    },
-    {
-     "count": 0,
-     "date": "2025-11-25",
-     "month": 11,
-     "weekday": 1
-    },
-    {
-     "count": 0,
-     "date": "2025-11-26",
-     "month": 11,
-     "weekday": 2
-    },
-    {
-     "count": 0,
-     "date": "2025-11-27",
-     "month": 11,
-     "weekday": 3
-    },
-    {
-     "count": 0,
-     "date": "2025-11-28",
-     "month": 11,
-     "weekday": 4
-    },
-    {
-     "count": 0,
-     "date": "2025-11-29",
-     "month": 11,
-     "weekday": 5
-    },
-    {
-     "count": 0,
-     "date": "2025-11-30",
-     "month": 11,
-     "weekday": 6
-    },
-    {
-     "count": 0,
-     "date": "2025-12-01",
-     "month": 12,
-     "weekday": 0
-    },
-    {
-     "count": 0,
-     "date": "2025-12-02",
-     "month": 12,
-     "weekday": 1
-    },
-    {
-     "count": 0,
-     "date": "2025-12-03",
-     "month": 12,
-     "weekday": 2
-    },
-    {
-     "count": 0,
-     "date": "2025-12-04",
-     "month": 12,
-     "weekday": 3
-    },
-    {
-     "count": 0,
-     "date": "2025-12-05",
-     "month": 12,
-     "weekday": 4
-    },
-    {
-     "count": 0,
-     "date": "2025-12-06",
-     "month": 12,
-     "weekday": 5
-    },
-    {
-     "count": 0,
      "date": "2025-12-07",
      "month": 12,
      "weekday": 6
@@ -7334,6 +7060,288 @@
      "date": "2026-10-20",
      "month": 10,
      "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-10-21",
+     "month": 10,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-10-22",
+     "month": 10,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-10-23",
+     "month": 10,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-10-24",
+     "month": 10,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-10-25",
+     "month": 10,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-10-26",
+     "month": 10,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-10-27",
+     "month": 10,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-10-28",
+     "month": 10,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-10-29",
+     "month": 10,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-10-30",
+     "month": 10,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-10-31",
+     "month": 10,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-11-01",
+     "month": 11,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-11-02",
+     "month": 11,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-11-03",
+     "month": 11,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-11-04",
+     "month": 11,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-11-05",
+     "month": 11,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-11-06",
+     "month": 11,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-11-07",
+     "month": 11,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-11-08",
+     "month": 11,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-11-09",
+     "month": 11,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-11-10",
+     "month": 11,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-11-11",
+     "month": 11,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-11-12",
+     "month": 11,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-11-13",
+     "month": 11,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-11-14",
+     "month": 11,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-11-15",
+     "month": 11,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-11-16",
+     "month": 11,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-11-17",
+     "month": 11,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-11-18",
+     "month": 11,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-11-19",
+     "month": 11,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-11-20",
+     "month": 11,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-11-21",
+     "month": 11,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-11-22",
+     "month": 11,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-11-23",
+     "month": 11,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-11-24",
+     "month": 11,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-11-25",
+     "month": 11,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-11-26",
+     "month": 11,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-11-27",
+     "month": 11,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-11-28",
+     "month": 11,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-11-29",
+     "month": 11,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-11-30",
+     "month": 11,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-12-01",
+     "month": 12,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2026-12-02",
+     "month": 12,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2026-12-03",
+     "month": 12,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2026-12-04",
+     "month": 12,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2026-12-05",
+     "month": 12,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2026-12-06",
+     "month": 12,
+     "weekday": 6
     }
    ],
    "stats": {
@@ -7342,7 +7350,7 @@
     "best_weekday_count": 7,
     "busiest_month": "2026-10",
     "busiest_month_count": 3,
-    "days_since_last_game": 3,
+    "days_since_last_game": 50,
     "longest_gap_days": 21,
     "total_days_played": 10,
     "total_games": 10
