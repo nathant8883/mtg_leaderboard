@@ -158,6 +158,10 @@ async def found_pod(world: World, spec: dict, moment: datetime) -> None:
     pod = await pod_routes.create_pod(name=spec["pod"]["name"], description=None, current_player=creator)
     world.pod_id = pod["id"]
     await stamp(Pod, world.pod_id, moment)
+    # The pod mock shows this code; create_pod drew a random one
+    await Pod.get_pymongo_collection().update_one(
+        {"_id": PydanticObjectId(world.pod_id)}, {"$set": {"invite_code": spec["pod"]["invite_code"]}}
+    )
     for player in world.players.values():
         if player is creator:
             continue

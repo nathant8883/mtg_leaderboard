@@ -1,5 +1,5 @@
 {
-  "pod": { "name": "Thursday Night Magic", "creator": "nathan" },
+  "pod": { "name": "Thursday Night Magic", "creator": "nathan", "invite_code": "KTR-492" },
   "players": [
     { "key": "nathan", "name": "Nathan", "email": "dev@test.local", "superuser": true },
     { "key": "jess", "name": "Jess" },
