@@ -1,4 +1,4 @@
-import React from 'react';
+import { Avatar, avatarSrc } from '../ui';
 
 interface PlayerAvatarProps {
   playerName: string;
@@ -8,55 +8,15 @@ interface PlayerAvatarProps {
   className?: string;
 }
 
+/* The sizes screens were laid out around before v2, in px. */
+const SIZES = { small: 40, medium: 48, large: 80 } as const;
+
 /**
- * PlayerAvatar component with fallback logic:
- * 1. Custom avatar (uploaded by user) - highest priority
- * 2. Google profile picture - fallback
- * 3. First letter of name - final fallback
+ * A player's face: their own picture, then their Google one, then their initial in a ring.
+ * New screens use `Avatar` from the kit directly.
  */
-const PlayerAvatar: React.FC<PlayerAvatarProps> = ({
-  playerName,
-  customAvatar,
-  picture,
-  size = 'medium',
-  className = '',
-}) => {
-  // Determine which avatar to use
-  const avatarSrc = customAvatar || picture;
-
-  // Size classes
-  const sizeClasses = {
-    small: 'w-10 h-10 text-lg',
-    medium: 'w-12 h-12 text-xl',
-    large: 'w-20 h-20 text-[32px]',
-  };
-
-  const sizeClass = sizeClasses[size] || sizeClasses.medium;
-
-  // Base classes for the avatar container
-  const baseClasses = `${sizeClass} rounded-full flex items-center justify-center overflow-hidden flex-shrink-0 ${className}`;
-
-  if (avatarSrc) {
-    // Show image avatar
-    return (
-      <div className={`${baseClasses} bg-gradient-purple border-2 border-[#2C2E33]`}>
-        <img
-          src={avatarSrc}
-          alt={`${playerName}'s avatar`}
-          className="w-full h-full object-cover"
-        />
-      </div>
-    );
-  }
-
-  // Fallback to first letter
-  const firstLetter = playerName.charAt(0).toUpperCase();
-
-  return (
-    <div className={`${baseClasses} bg-gradient-purple text-white font-bold`}>
-      {firstLetter}
-    </div>
-  );
-};
+function PlayerAvatar({ playerName, customAvatar, picture, size = 'medium', className }: PlayerAvatarProps) {
+  return <Avatar name={playerName} src={avatarSrc(customAvatar, picture)} size={SIZES[size] ?? SIZES.medium} className={className} />;
+}
 
 export default PlayerAvatar;

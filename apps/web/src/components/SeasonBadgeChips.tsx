@@ -1,5 +1,7 @@
+import { seasonBadgeRarity, seasonBadgeTitle, seasonName, seasonTag, sortBadges } from '@podpal/core';
+
 import type { SeasonBadgeRef } from '../services/api';
-import { getSeasonBadgeStyle, seasonName, shortBadgeLabel, sortBadges } from '@podpal/core';
+import { Chip, Icon } from '../ui';
 
 interface SeasonBadgeChipsProps {
   badges?: SeasonBadgeRef[];
@@ -8,7 +10,7 @@ interface SeasonBadgeChipsProps {
   className?: string;
 }
 
-/** Compact inline season badges ("👑 S1 #1") for leaderboard rows and deck cards. */
+/** Season badges in a line of small chips: the placing's gem (a bolt for peak Elo) and the season, "S1". */
 function SeasonBadgeChips({ badges, max = 2, className = '' }: SeasonBadgeChipsProps) {
   if (!badges || badges.length === 0) return null;
 
@@ -18,22 +20,25 @@ function SeasonBadgeChips({ badges, max = 2, className = '' }: SeasonBadgeChipsP
 
   return (
     <span className={`inline-flex items-center gap-1 flex-wrap ${className}`}>
-      {shown.map(badge => {
-        const style = getSeasonBadgeStyle(badge);
+      {shown.map((badge) => {
+        const rarity = seasonBadgeRarity(badge);
+        const name = `${seasonName(badge.season)}, ${seasonBadgeTitle(badge)}`;
         return (
-          <span
+          <Chip
             key={`${badge.season}-${badge.award_type}-${badge.placement}`}
-            className="inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded-full text-[10px] font-bold leading-4 whitespace-nowrap border"
-            style={{ color: style.color, borderColor: `${style.color}55`, background: `${style.color}14` }}
-            title={`${seasonName(badge.season)} ${style.label}`}
+            gem={rarity ?? undefined}
+            title={name}
+            aria-label={name}
+            role="img"
+            className="h-5 gap-1 px-1.5 type-caption font-semibold"
           >
-            <span aria-hidden>{style.emoji}</span>
-            {shortBadgeLabel(badge)}
-          </span>
+            {rarity ? null : <Icon name="bolt" size={12} />}
+            {seasonTag(badge.season)}
+          </Chip>
         );
       })}
       {hidden > 0 && (
-        <span className="text-[10px] font-semibold text-[#909296]" title={`${hidden} more season badges`}>
+        <span className="type-caption font-semibold text-text-tertiary" title={`${hidden} more season badges`}>
           +{hidden}
         </span>
       )}
