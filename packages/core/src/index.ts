@@ -30,4 +30,5 @@ export * from './utils/seasonBadges';
 export * from './utils/seatColors';
 export * from './utils/tiers';
 export * from './utils/manaColors';
+export * from './utils/initial';
 export * from './utils/setColors';
