@@ -2,6 +2,7 @@
 @import "@podpal/tokens/tokens.css";
 @import "@podpal/tokens/tailwind.css";
 @import "./theme/fonts.css";
+@import "./styles/kit.css";
 
 @layer base {
   /* Base styles in the base layer so they don't override Tailwind utilities */
