@@ -7,7 +7,7 @@
 # The worktree defaults to the one this script is in. What it does:
 #   1. rsync the worktree (no node_modules, .git, backend, env files) to <build root>/<name>
 #   2. npm ci there, when package-lock.json has changed
-#   3. npx expo prebuild -p android --clean there, when app.json, package.json, the lockfile or assets have changed
+#   3. npx expo prebuild -p android there (from nothing), when app.json, package.json, the lockfile or assets have changed
 #   4. ./gradlew :app:assembleDebug for x86_64, with the JS bundle built in (see embed-bundle.init.gradle)
 # and prints the APK's path and how long it took. Nothing is written to the worktree.
 #
@@ -142,8 +142,10 @@ prebuild_inputs() {
 prebuild="$( (prebuild_inputs) | digest)"
 if [[ ! -x "$MOBILE/android/gradlew" || "$(cat "$STAMPS/prebuild" 2>/dev/null)" != "$prebuild" ]]; then
   rm -f "$STAMPS/prebuild" "$STAMPS/bundle"
+  # Always from nothing: the old android folder goes first, whatever this CLI's default about cleaning is
+  rm -rf "$MOBILE/android"
   ( cd "$MOBILE" && CI=1 EXPO_NO_TELEMETRY=1 EXPO_NO_GIT_STATUS=1 EXPO_NO_DOTENV=1 \
-      npx --no-install expo prebuild -p android --clean --no-install ) > "$STAMPS/prebuild.log" 2>&1 \
+      npx --no-install expo prebuild -p android --no-install ) > "$STAMPS/prebuild.log" 2>&1 \
     || failed "expo prebuild" "$STAMPS/prebuild.log"
   echo "$prebuild" > "$STAMPS/prebuild"
   phase prebuild
