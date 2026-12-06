@@ -3,6 +3,7 @@ export type * from './types/game';
 export type * from './types/match';
 export type * from './types/queue';
 export type * from './types/season';
+export type * from './types/decklist';
 
 // Game state
 export * from './game/gameReducer';
@@ -29,6 +30,11 @@ export * from './motion/loadingKnot';
 
 // Profile
 export * from './profile/badges';
+
+// Decklists
+export * from './decklist/playedCards';
+export * from './decklist/sections';
+export * from './decklist/dates';
 
 // Utils
 export * from './utils/localDate';
