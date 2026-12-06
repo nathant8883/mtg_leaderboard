@@ -82,3 +82,13 @@ class AcceptPodInviteResponse(ApiModel):
     message: str
     pod_id: str
     pod_name: str
+
+
+class PodInviteCode(ApiModel):
+    invite_code: str
+
+
+class JoinPodResponse(ApiModel):
+    message: str
+    pod_id: str
+    pod_name: str

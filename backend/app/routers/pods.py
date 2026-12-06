@@ -1,18 +1,51 @@
 from fastapi import APIRouter, Body, HTTPException, status, Depends
 from pydantic import BaseModel, field_validator
 from beanie import PydanticObjectId
+from pymongo.errors import DuplicateKeyError
 from typing import List, Dict, Any, Optional
 from datetime import datetime
+import secrets
+import string
 
 from app.models.pod import Pod, PodInvite
 from app.models.player import Player
 from app.middleware.auth import get_current_player
 from app.schemas.pods import (
-    AcceptPodInviteResponse, PendingPodInvite, PodDetail, PodInviteResponse, PodMember, PodMessage, PodResponse,
-    PodSummary,
+    AcceptPodInviteResponse, JoinPodResponse, PendingPodInvite, PodDetail, PodInviteCode, PodInviteResponse,
+    PodMember, PodMessage, PodResponse, PodSummary,
 )
 
 router = APIRouter()
+
+
+# ==================== INVITE CODES ====================
+
+def new_invite_code() -> str:
+    """Three letters, a hyphen, three digits (e.g., "KTR-492")"""
+    letters = "".join(secrets.choice(string.ascii_uppercase) for _ in range(3))
+    return f"{letters}-{secrets.randbelow(1000):03d}"
+
+
+def normalize_invite_code(code: str) -> str:
+    """A code as typed ("ktr492", " KTR-492 ") in the form it is stored in ("KTR-492")"""
+    typed = "".join(ch for ch in code if ch.isalnum()).upper()
+    return f"{typed[:3]}-{typed[3:]}"
+
+
+async def ensure_invite_code(pod: Pod) -> str:
+    """The pod's invite code. A pod without one (new, or older than invite codes) is given one."""
+    pods = Pod.get_pymongo_collection()
+    while pod.invite_code is None:
+        try:
+            # Only a missing code is filled, so requests that get here together end up with the same one
+            await pods.update_one({"_id": pod.id, "invite_code": None}, {"$set": {"invite_code": new_invite_code()}})
+        except DuplicateKeyError:
+            continue  # Another pod has that code (unique index); draw again
+        stored = await Pod.get(pod.id)
+        if not stored:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pod not found")
+        pod.invite_code = stored.invite_code
+    return pod.invite_code
 
 
 # ==================== POD CRUD ENDPOINTS ====================
@@ -60,6 +93,7 @@ async def create_pod(
         member_ids=[creator_id]
     )
     await pod.insert()
+    await ensure_invite_code(pod)
 
     # Add pod to player's pod_ids and set as current
     await current_player.set({
@@ -713,3 +747,61 @@ async def decline_invite(
     })
 
     return {"message": "Invite declined"}
+
+
+@router.get("/{pod_id}/invite-code", response_model=PodInviteCode)
+async def get_invite_code(
+    pod_id: PydanticObjectId,
+    current_player: Player = Depends(get_current_player)
+):
+    """Get the pod's invite code (admins only, like sending invites)"""
+    pod = await Pod.get(pod_id)
+    if not pod:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pod not found")
+
+    # Check admin access
+    if str(current_player.id) not in pod.admin_ids and not current_player.is_superuser:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Pod admin access required"
+        )
+
+    return {"invite_code": await ensure_invite_code(pod)}
+
+
+class JoinPodRequest(BaseModel):
+    code: str
+
+
+@router.post("/join", response_model=JoinPodResponse)
+async def join_pod(
+    request: JoinPodRequest,
+    current_player: Player = Depends(get_current_player)
+):
+    """Join a pod with its invite code"""
+    pod = await Pod.find_one(Pod.invite_code == normalize_invite_code(request.code))
+    if not pod:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Invite code not found")
+
+    player_id_str = str(current_player.id)
+    pod_id_str = str(pod.id)
+
+    # Membership changes are the ones accept_invite makes; the player's current pod stays as it is
+
+    # Add player to pod
+    if player_id_str not in pod.member_ids:
+        await pod.set({
+            Pod.member_ids: pod.member_ids + [player_id_str]
+        })
+
+    # Add pod to player
+    if pod_id_str not in current_player.pod_ids:
+        await current_player.set({
+            Player.pod_ids: current_player.pod_ids + [pod_id_str]
+        })
+
+    return {
+        "message": "Joined pod successfully",
+        "pod_id": pod_id_str,
+        "pod_name": pod.name
+    }
