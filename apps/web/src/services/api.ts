@@ -941,6 +941,18 @@ export interface PodMember {
   is_superuser: boolean;
 }
 
+/** A pod's invite code, such as "KTR-492". */
+export interface PodInviteCode {
+  invite_code: string;
+}
+
+/** What joining with a code answers. */
+export interface JoinPodResponse {
+  message: string;
+  pod_id: string;
+  pod_name: string;
+}
+
 // Pod API Functions
 export const podApi = {
   getAll: async (): Promise<Pod[]> => {
@@ -1015,6 +1027,21 @@ export const podApi = {
 
   declineInvite: async (inviteId: string): Promise<{ message: string }> => {
     const response = await api.post(`/pods/invites/${inviteId}/decline`);
+    return response.data;
+  },
+
+  /** The pod's invite code. Pod admins and superusers only: an ordinary member gets a 403. */
+  getInviteCode: async (podId: string): Promise<PodInviteCode> => {
+    const response = await api.get(`/pods/${podId}/invite-code`);
+    return response.data;
+  },
+
+  /**
+   * Joins the pod a code belongs to; an unknown code is a 404. Joining does not make it the
+   * current pod: switch to `pod_id` afterwards (PodContext's refreshPods, then switchPod).
+   */
+  joinWithCode: async (code: string): Promise<JoinPodResponse> => {
+    const response = await api.post('/pods/join', { code });
     return response.data;
   },
 };
