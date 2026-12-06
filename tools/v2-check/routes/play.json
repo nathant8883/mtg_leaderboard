@@ -1,0 +1,125 @@
+[
+  {
+    "name": "setup",
+    "path": "/match-tracker",
+    "landscape": true,
+    "via": "/"
+  },
+  {
+    "name": "winner",
+    "path": "/match-tracker",
+    "landscape": true,
+    "storage": {
+      "mtg_active_match": {
+        "playerCount": 4,
+        "layout": "table",
+        "startingLife": 40,
+        "currentStep": "winner",
+        "winnerPosition": 1,
+        "isQuickPlay": false,
+        "players": [
+          {
+            "position": 1,
+            "playerId": "{player:Theo}",
+            "playerName": "Theo",
+            "deckId": "{deck:Hasty Fatties}",
+            "deckName": "Hasty Fatties",
+            "commanderName": "Xenagos, God of Revels",
+            "commanderImageUrl": "{art:Hasty Fatties}",
+            "isGuest": false
+          },
+          {
+            "position": 2,
+            "playerId": "{player:Nathan}",
+            "playerName": "Nathan",
+            "deckId": "{deck:Ninja Tax}",
+            "deckName": "Ninja Tax",
+            "commanderName": "Yuriko, the Tiger's Shadow",
+            "commanderImageUrl": "{art:Ninja Tax}",
+            "isGuest": false
+          },
+          {
+            "position": 3,
+            "playerId": "{player:Jess}",
+            "playerName": "Jess",
+            "deckId": "{deck:Death Taxes Twice}",
+            "deckName": "Death Taxes Twice",
+            "commanderName": "Teysa Karlov",
+            "commanderImageUrl": "{art:Death Taxes Twice}",
+            "isGuest": false
+          },
+          {
+            "position": 4,
+            "playerId": "{player:Priya}",
+            "playerName": "Priya",
+            "deckId": "{deck:Zur Thing}",
+            "deckName": "Zur Thing",
+            "commanderName": "Zur the Enchanter",
+            "commanderImageUrl": "{art:Zur Thing}",
+            "isGuest": false
+          }
+        ],
+        "gameState": {
+          "startTime": "2026-12-06T19:00:00.000Z",
+          "elapsedSeconds": 4320,
+          "firstPlayerPosition": 2,
+          "playerStates": {
+            "1": {
+              "life": 23,
+              "eliminated": false,
+              "eliminatedAt": null,
+              "revived": false,
+              "forceEliminated": false,
+              "commanderDamage": {},
+              "eliminationConfirmed": false
+            },
+            "2": {
+              "life": 0,
+              "eliminated": true,
+              "eliminatedAt": 1796583600000,
+              "revived": false,
+              "forceEliminated": false,
+              "commanderDamage": {},
+              "eliminatedByPlayerId": "{player:Theo}",
+              "eliminationType": "kill",
+              "eliminationConfirmed": true
+            },
+            "3": {
+              "life": 0,
+              "eliminated": true,
+              "eliminatedAt": 1796582700000,
+              "revived": false,
+              "forceEliminated": false,
+              "commanderDamage": {},
+              "eliminatedByPlayerId": "{player:Nathan}",
+              "eliminationType": "kill",
+              "eliminationConfirmed": true
+            },
+            "4": {
+              "life": 12,
+              "eliminated": true,
+              "eliminatedAt": 1796581800000,
+              "revived": false,
+              "forceEliminated": false,
+              "commanderDamage": {},
+              "eliminationType": "scoop",
+              "eliminationConfirmed": true
+            }
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "loading",
+    "path": "/",
+    "mock": {
+      "**/api/auth/me": "hold"
+    }
+  },
+  {
+    "name": "login",
+    "path": "/login",
+    "as": "nobody"
+  }
+]

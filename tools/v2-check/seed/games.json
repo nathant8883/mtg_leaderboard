@@ -1,0 +1,191 @@
+{
+ "earlier_season": [
+  {"seconds": 4019, "seats": [["nathan", "kenrith"], ["jess", "teysa"], ["priya", "zur"], ["owen", "breya"]], "first": "owen", "winner": "nathan", "out": [["jess", "nathan"], ["owen", "nathan"], ["priya", "nathan"]], "days_before_end": 27},
+  {"seconds": 3497, "seats": [["jess", "teysa"], ["nathan", "kenrith"], ["theo", "xenagos"], ["owen", "breya"]], "first": "jess", "winner": "jess", "out": [["owen", "jess"], ["nathan", "jess"], ["theo", "jess"]], "days_before_end": 20},
+  {"seconds": 2995, "seats": [["nathan", "kenrith"], ["priya", "zur"], ["theo", "xenagos"]], "first": "nathan", "winner": "nathan", "out": [["theo", "nathan"], ["priya", "nathan"]], "days_before_end": 13},
+  {"seconds": 4288, "seats": [["priya", "zur"], ["jess", "teysa"], ["theo", "xenagos"], ["owen", "breya"]], "first": "owen", "winner": "priya", "out": [["owen", "jess"], ["jess", "theo"], ["theo", null]], "days_before_end": 13},
+  {"seconds": 4666, "seats": [["theo", "xenagos"], ["nathan", "kenrith"], ["jess", "teysa"], ["priya", "zur"]], "first": "nathan", "winner": "theo", "out": [["priya", "jess"], ["nathan", "theo"], ["jess", "theo"]], "days_before_end": 6}
+ ],
+ "season": [
+  {"days_ago": 66, "seconds": 4211, "seats": [["kai", "mimeoplasm"], ["theo", "kozilek"], ["jess", "marath"], ["owen", "rhys"]], "first": "owen", "winner": "jess", "out": [["kai", "owen"], ["theo", "owen"], ["owen", "jess"]]},
+  {"days_ago": 66, "seconds": 4437, "seats": [["nathan", "narset"], ["priya", "zur"], ["jess", "teysa"], ["theo", "xenagos"]], "first": "priya", "winner": "nathan", "out": [["theo", "nathan"], ["priya", null], ["jess", null]]},
+  {"days_ago": 66, "seconds": 2983, "seats": [["nathan", "narset"], ["theo", "kozilek"], ["priya", "niv"], ["jess", "omnath"]], "first": "nathan", "winner": "theo", "out": [["priya", "jess"], ["nathan", "jess"], ["jess", null]]},
+  {"days_ago": 64, "seconds": 2889, "seats": [["nathan", "kenrith"], ["priya", "zur"], ["jess", "omnath"], ["owen", "breya"]], "first": "owen", "winner": "priya", "out": [["jess", null], ["owen", "nathan"], ["nathan", "priya"]]},
+  {"days_ago": 59, "seconds": 4147, "seats": [["owen", "rhys"], ["theo", "kozilek"], ["priya", "niv"], ["nathan", "kenrith"]], "first": "priya", "winner": "priya", "out": [["theo", "owen"], ["owen", "nathan"], ["nathan", null]]},
+  {"days_ago": 59, "seconds": 5284, "seats": [["owen", "krenko"], ["nathan", "narset"], ["priya", "zur"], ["jess", "omnath"], ["theo", "xenagos"]], "first": "nathan", "winner": "owen", "out": [["theo", "priya"], ["jess", null], ["priya", "owen"], ["nathan", null]]},
+  {"days_ago": 59, "seconds": 4007, "seats": [["priya", "niv"], ["owen", "breya"], ["jess", "omnath"]], "first": "owen", "winner": "jess", "out": [["owen", "jess"], ["priya", "jess"]]},
+  {"days_ago": 57, "seconds": 5318, "seats": [["nathan", "narset"], ["priya", "zur"], ["theo", "kozilek"], ["jess", "teysa"], ["owen", "krenko"]], "first": "owen", "winner": "jess", "out": [["nathan", "priya"], ["owen", null], ["priya", "theo"], ["theo", "jess"]]},
+  {"days_ago": 52, "seconds": 3030, "seats": [["owen", "krenko"], ["jess", "marath"], ["theo", "kozilek"], ["priya", "niv"]], "first": "priya", "winner": "owen", "out": [["priya", null], ["theo", null], ["jess", null]]},
+  {"days_ago": 52, "seconds": 3258, "seats": [["theo", "xenagos"], ["owen", "krenko"], ["nathan", "kenrith"], ["jess", "marath"]], "first": "owen", "winner": "theo", "out": [["nathan", "jess"], ["owen", null], ["jess", "theo"]]},
+  {"days_ago": 52, "seconds": 4785, "seats": [["jess", "teysa"], ["priya", "niv"], ["theo", "rakdos"], ["owen", "krenko"], ["nathan", "narset"]], "first": "jess", "winner": "jess", "out": [["priya", null], ["nathan", null], ["theo", "jess"], ["owen", "jess"]]},
+  {"days_ago": 50, "seconds": 4378, "seats": [["owen", "krenko"], ["theo", "rakdos"], ["nathan", "narset"], ["priya", "zur"]], "first": "nathan", "winner": "nathan", "out": [["theo", null], ["priya", "owen"], ["owen", null]]},
+  {"days_ago": 45, "seconds": 5922, "seats": [["nathan", "narset"], ["jess", "omnath"], ["priya", "niv"], ["theo", "xenagos"], ["owen", "breya"]], "first": "owen", "winner": "owen", "out": [["nathan", "theo"], ["jess", "theo"], ["priya", null], ["theo", null]]},
+  {"days_ago": 45, "seconds": 5014, "seats": [["theo", "kozilek"], ["jess", "marath"], ["owen", "krenko"], ["priya", "niv"]], "first": "jess", "winner": "jess", "out": [["theo", null], ["priya", "owen"], ["owen", "jess"]]},
+  {"days_ago": 45, "seconds": 4613, "seats": [["nathan", "yuriko"], ["jess", "omnath"], ["owen", "breya"], ["priya", "zur"], ["theo", "xenagos"]], "first": "owen", "winner": "owen", "out": [["jess", null], ["priya", "nathan"], ["nathan", null], ["theo", null]]},
+  {"days_ago": 43, "seconds": 3623, "seats": [["nathan", "narset"], ["jess", "marath"], ["theo", "kozilek"], ["priya", "yidris"]], "first": "priya", "winner": "nathan", "out": [["jess", "theo"], ["theo", "nathan"], ["priya", null]]},
+  {"days_ago": 38, "seconds": 3865, "seats": [["jess", "omnath"], ["owen", "krenko"], ["nathan", "yuriko"], ["theo", "xenagos"]], "first": "theo", "winner": "theo", "out": [["owen", null], ["jess", "theo"], ["nathan", "theo"]]},
+  {"days_ago": 38, "seconds": 4753, "seats": [["jess", "teysa"], ["priya", "zur"], ["owen", "rhys"], ["nathan", "narset"]], "first": "jess", "winner": "priya", "out": [["jess", "nathan"], ["owen", null], ["nathan", "priya"]]},
+  {"days_ago": 38, "seconds": 5691, "seats": [["owen", "rhys"], ["nathan", "narset"], ["theo", "xenagos"], ["jess", "marath"], ["priya", "zur"]], "first": "jess", "winner": "theo", "out": [["owen", "priya"], ["priya", null], ["jess", null], ["nathan", null]]},
+  {"days_ago": 36, "seconds": 4270, "seats": [["jess", "teysa"], ["theo", "kozilek"], ["nathan", "yuriko"], ["owen", "breya"]], "first": "theo", "winner": "jess", "out": [["nathan", "jess"], ["theo", null], ["owen", "jess"]]},
+  {"days_ago": 31, "seconds": 2626, "seats": [["owen", "krenko"], ["nathan", "yuriko"], ["priya", "niv"]], "first": "owen", "winner": "priya", "out": [["nathan", "owen"], ["owen", null]]},
+  {"days_ago": 31, "seconds": 3280, "seats": [["owen", "breya"], ["priya", "zur"], ["jess", "omnath"]], "first": "jess", "winner": "jess", "out": [["owen", "jess"], ["priya", null]]},
+  {"days_ago": 31, "seconds": 4116, "seats": [["owen", "breya"], ["nathan", "yuriko"], ["theo", "xenagos"], ["priya", "zur"]], "first": "owen", "winner": "nathan", "out": [["theo", null], ["owen", "nathan"], ["priya", null]]},
+  {"days_ago": 29, "seconds": 3124, "seats": [["jess", "omnath"], ["theo", "xenagos"], ["priya", "zur"], ["owen", "rhys"]], "first": "jess", "winner": "jess", "out": [["theo", "owen"], ["priya", "jess"], ["owen", null]]},
+  {"days_ago": 24, "seconds": 3190, "seats": [["nathan", "narset"], ["priya", "yidris"], ["owen", "breya"], ["theo", "xenagos"]], "first": "nathan", "winner": "nathan", "out": [["owen", "priya"], ["theo", "nathan"], ["priya", null]]},
+  {"days_ago": 24, "seconds": 5333, "seats": [["priya", "niv"], ["theo", "rakdos"], ["nathan", "yuriko"], ["jess", "omnath"], ["owen", "rhys"]], "first": "owen", "winner": "priya", "out": [["owen", "nathan"], ["theo", "priya"], ["jess", "priya"], ["nathan", "priya"]]},
+  {"days_ago": 24, "seconds": 4822, "seats": [["owen", "krenko"], ["jess", "teysa"], ["nathan", "kenrith"], ["theo", "rakdos"], ["priya", "zur"]], "first": "theo", "winner": "priya", "out": [["owen", "jess"], ["jess", null], ["theo", null], ["nathan", null]]},
+  {"days_ago": 22, "seconds": 3641, "seats": [["owen", "breya"], ["priya", "zur"], ["theo", "rakdos"], ["jess", "marath"]], "first": "theo", "winner": "jess", "out": [["owen", null], ["priya", "jess"], ["theo", null]]},
+  {"days_ago": 17, "seconds": 4630, "seats": [["priya", "niv"], ["jess", "marath"], ["nathan", "narset"], ["owen", "breya"], ["theo", "xenagos"]], "first": "jess", "winner": "jess", "out": [["owen", null], ["theo", "nathan"], ["priya", "jess"], ["nathan", "jess"]]},
+  {"days_ago": 17, "seconds": 4703, "seats": [["owen", "rhys"], ["nathan", "yuriko"], ["priya", "niv"], ["theo", "rakdos"]], "first": "priya", "winner": "owen", "out": [["theo", "nathan"], ["priya", "owen"], ["nathan", null]]},
+  {"days_ago": 17, "seconds": 5854, "seats": [["priya", "yidris"], ["nathan", "narset"], ["owen", "rhys"], ["jess", "teysa"], ["theo", "rakdos"]], "first": "nathan", "winner": "priya", "out": [["owen", "theo"], ["jess", null], ["theo", "nathan"], ["nathan", "priya"]]},
+  {"days_ago": 15, "seconds": 4914, "seats": [["owen", "breya"], ["priya", "niv"], ["theo", "rakdos"], ["jess", "marath"]], "first": "priya", "winner": "theo", "out": [["owen", "theo"], ["priya", "theo"], ["jess", null]]},
+  {"days_ago": 15, "seconds": 5756, "seats": [["nathan", "narset"], ["theo", "xenagos"], ["owen", "breya"], ["priya", "zur"], ["jess", "teysa"]], "first": "priya", "winner": "priya", "out": [["jess", "priya"], ["nathan", "priya"], ["owen", null], ["theo", null]]},
+  {"days_ago": 14, "seconds": 2842, "seats": [["nathan", "narset"], ["kai", "mimeoplasm"], ["owen", "krenko"]], "first": "nathan", "winner": "nathan", "out": [["kai", "nathan"], ["owen", null]]},
+  {"days_ago": 12, "seconds": 5511, "seats": [["theo", "xenagos"], ["priya", "niv"], ["jess", "teysa"], ["nathan", "yuriko"], ["owen", "breya"]], "first": "jess", "winner": "theo", "out": [["owen", null], ["jess", null], ["nathan", "theo"], ["priya", null]]},
+  {"days_ago": 10, "seconds": 3504, "seats": [["jess", "marath"], ["nathan", "kenrith"], ["owen", "rhys"]], "first": "jess", "winner": "jess", "out": [["owen", "jess"], ["nathan", "jess"]]},
+  {"days_ago": 9, "seconds": 3890, "seats": [["priya", "yidris"], ["jess", "teysa"], ["theo", "xenagos"], ["nathan", "narset"]], "first": "jess", "winner": "priya", "out": [["jess", null], ["nathan", "priya"], ["theo", "priya"]]},
+  {"days_ago": 4, "seconds": 2542, "seats": [["nathan", "yuriko"], ["theo", "rakdos"], ["priya", "zur"], ["owen", "krenko"]], "first": "nathan", "winner": "nathan", "out": [["priya", null], ["owen", null], ["theo", "nathan"]]},
+  {"days_ago": 3, "seconds": 3048, "seats": [["owen", "krenko"], ["jess", "omnath"], ["theo", "kozilek"]], "first": "theo", "winner": "owen", "out": [["theo", null], ["jess", null]]},
+  {"days_ago": 2, "seconds": 5191, "seats": [["owen", "breya"], ["jess", "teysa"], ["nathan", "yuriko"]], "first": "owen", "winner": "jess", "out": [["owen", "jess"], ["nathan", null]]}
+ ],
+ "events": [
+  {
+   "key": "fall-brawl",
+   "name": "Fall Brawl",
+   "days_ago": 20,
+   "organiser": "nathan",
+   "players": [
+    "nathan",
+    "jess",
+    "priya",
+    "theo"
+   ],
+   "rounds": [
+    {
+     "seconds": 3692,
+     "seats": [
+      [
+       "nathan",
+       "narset"
+      ],
+      [
+       "jess",
+       "teysa"
+      ],
+      [
+       "priya",
+       "zur"
+      ],
+      [
+       "theo",
+       "xenagos"
+      ]
+     ],
+     "first": "nathan",
+     "winner": "nathan",
+     "out": [
+      [
+       "theo",
+       "jess"
+      ],
+      [
+       "priya",
+       "jess"
+      ],
+      [
+       "jess",
+       "nathan"
+      ]
+     ]
+    },
+    {
+     "seconds": 4493,
+     "seats": [
+      [
+       "jess",
+       "marath"
+      ],
+      [
+       "nathan",
+       "yuriko"
+      ],
+      [
+       "priya",
+       "niv"
+      ],
+      [
+       "theo",
+       "rakdos"
+      ]
+     ],
+     "first": "theo",
+     "winner": "jess",
+     "out": [
+      [
+       "priya",
+       null
+      ],
+      [
+       "theo",
+       "nathan"
+      ],
+      [
+       "nathan",
+       "jess"
+      ]
+     ]
+    },
+    {
+     "seconds": 4039,
+     "seats": [
+      [
+       "nathan",
+       "kenrith"
+      ],
+      [
+       "jess",
+       "omnath"
+      ],
+      [
+       "priya",
+       "yidris"
+      ],
+      [
+       "theo",
+       "kozilek"
+      ]
+     ],
+     "first": "jess",
+     "winner": "nathan",
+     "out": [
+      [
+       "theo",
+       "priya"
+      ],
+      [
+       "jess",
+       null
+      ],
+      [
+       "priya",
+       "nathan"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "key": "winter-cup",
+   "name": "Winter Cup",
+   "days_ahead": 8,
+   "organiser": "nathan",
+   "players": [
+    "jess",
+    "priya",
+    "nathan",
+    "theo"
+   ],
+   "round_count": 3
+  }
+ ]
+}

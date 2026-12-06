@@ -1,0 +1,29 @@
+{
+  "pod": { "name": "Thursday Night Magic", "creator": "nathan" },
+  "players": [
+    { "key": "nathan", "name": "Nathan", "email": "dev@test.local", "superuser": true },
+    { "key": "jess", "name": "Jess" },
+    { "key": "priya", "name": "Priya" },
+    { "key": "theo", "name": "Theo" },
+    { "key": "owen", "name": "Owen" },
+    { "key": "kai", "name": "Kai" }
+  ],
+  "decks": [
+    { "key": "narset", "owner": "nathan", "name": "Extra Turns, Sorry", "commander": "Narset, Enlightened Master", "colors": ["W", "U", "R"], "image": "https://cards.scryfall.io/art_crop/front/f/2/f210adb7-b389-4672-a3eb-0ced9bfe190c.jpg" },
+    { "key": "yuriko", "owner": "nathan", "name": "Ninja Tax", "commander": "Yuriko, the Tiger's Shadow", "colors": ["U", "B"], "image": "https://cards.scryfall.io/art_crop/front/3/b/3bd81ae6-e628-447a-a36b-597e63ede295.jpg" },
+    { "key": "kenrith", "owner": "nathan", "name": "The Returned King", "commander": "Kenrith, the Returned King", "colors": ["W", "U", "B", "R", "G"], "image": "https://cards.scryfall.io/art_crop/front/5/6/56c1227e-bea7-47cb-bbec-389a3d585af5.jpg" },
+    { "key": "teysa", "owner": "jess", "name": "Death Taxes Twice", "commander": "Teysa Karlov", "colors": ["W", "B"], "image": "https://cards.scryfall.io/art_crop/front/b/c/bcfaa19e-995e-447d-a0a2-46e5d117d5ec.jpg" },
+    { "key": "marath", "owner": "jess", "name": "Counters Matter", "commander": "Marath, Will of the Wild", "colors": ["W", "R", "G"], "image": "https://cards.scryfall.io/art_crop/front/5/7/57afa796-db46-45ff-91bd-f02922e5f33d.jpg" },
+    { "key": "omnath", "owner": "jess", "name": "Elemental Surge", "commander": "Omnath, Locus of the Roil", "colors": ["U", "R", "G"], "image": "https://cards.scryfall.io/art_crop/front/6/d/6da6957b-8f52-4fc9-affe-e1e0db03fbe2.jpg" },
+    { "key": "yidris", "owner": "priya", "name": "Cascade Chaos", "commander": "Yidris, Maelstrom Wielder", "colors": ["U", "B", "R", "G"], "image": "https://cards.scryfall.io/art_crop/front/c/2/c219dd22-433c-4f6a-a0c4-fae12239291c.jpg" },
+    { "key": "zur", "owner": "priya", "name": "Zur Thing", "commander": "Zur the Enchanter", "colors": ["W", "U", "B"], "image": "https://cards.scryfall.io/art_crop/front/a/e/aeb0160a-dfdc-4b1f-865e-ef905aee65d5.jpg" },
+    { "key": "niv", "owner": "priya", "name": "Draw, Ping, Repeat", "commander": "Niv-Mizzet, Parun", "colors": ["U", "R"], "image": "https://cards.scryfall.io/art_crop/front/5/6/56a2609d-b535-400b-81d9-72989a33c70f.jpg" },
+    { "key": "xenagos", "owner": "theo", "name": "Hasty Fatties", "commander": "Xenagos, God of Revels", "colors": ["R", "G"], "image": "https://cards.scryfall.io/art_crop/front/3/1/3184b138-1109-4195-9d96-4f190164e98b.jpg" },
+    { "key": "rakdos", "owner": "theo", "name": "Riot Act", "commander": "Rakdos, Lord of Riots", "colors": ["B", "R"], "image": "https://cards.scryfall.io/art_crop/front/0/4/04f3db71-802f-488c-b40d-ac90df2d660a.jpg" },
+    { "key": "kozilek", "owner": "theo", "name": "No Colours, No Mercy", "commander": "Kozilek, the Great Distortion", "colors": [], "image": "https://cards.scryfall.io/art_crop/front/f/0/f06fc6e0-b22c-40d3-bb53-d5ec400d921c.jpg" },
+    { "key": "breya", "owner": "owen", "name": "Artifact Storm", "commander": "Breya, Etherium Shaper", "colors": ["W", "U", "B", "R"], "image": "https://cards.scryfall.io/art_crop/front/8/b/8bf3929c-957f-4ea2-a27d-7d53979844af.jpg" },
+    { "key": "krenko", "owner": "owen", "name": "Goblin Bomb", "commander": "Krenko, Mob Boss", "colors": ["R"], "image": "https://cards.scryfall.io/art_crop/front/c/d/cd9fec9d-23c8-4d35-97c1-9499527198fb.jpg" },
+    { "key": "rhys", "owner": "owen", "name": "Elf Ball", "commander": "Rhys the Redeemed", "colors": ["W", "G"], "image": "https://cards.scryfall.io/art_crop/front/b/9/b91dadcb-31e9-43b0-b425-c9311af3e9d7.jpg" },
+    { "key": "mimeoplasm", "owner": "kai", "name": "Graveyard Shift", "commander": "The Mimeoplasm", "colors": ["U", "B", "G"], "image": "https://cards.scryfall.io/art_crop/front/9/9/998b86f3-e53f-4ebb-b111-6f14577fded1.jpg" }
+  ]
+}
