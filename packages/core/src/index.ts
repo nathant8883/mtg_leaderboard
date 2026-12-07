@@ -48,3 +48,10 @@ export * from './utils/manaColors';
 export * from './utils/identity';
 export * from './utils/initial';
 export * from './utils/setColors';
+
+// One module per screen area; each area team owns its own file
+export * from './areas/home';
+export * from './areas/stats';
+export * from './areas/me';
+export * from './areas/games';
+export * from './areas/play';
