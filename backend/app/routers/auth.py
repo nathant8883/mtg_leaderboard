@@ -98,9 +98,9 @@ class PlayerProfileUpdate(BaseModel):
     @field_validator('custom_avatar')
     @classmethod
     def validate_custom_avatar(cls, v: str | None) -> str | None:
-        """Validate custom_avatar is valid base64 or None"""
+        """Validate custom_avatar is valid base64, None (leave as is) or "" (remove it)"""
         if v is None or v == "":
-            return None
+            return v
 
         # Check if it's a data URI (data:image/png;base64,...)
         data_uri_pattern = r'^data:image/(jpeg|jpg|png|gif|webp);base64,(.+)$'
