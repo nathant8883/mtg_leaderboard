@@ -36,9 +36,10 @@ export function StackHeader({ back, options, route, navigation, home, root = 'in
   const title = typeof options.headerTitle === 'string' ? options.headerTitle : (options.title ?? '');
   const custom = typeof options.headerTitle === 'function' ? options.headerTitle({ children: title, tintColor: colors.textPrimary }) : null;
 
-  // A page with nothing under it still gets its arrow, as long as it is not the stack's own first page
-  const stranded = !back && home != null && route.name !== root;
-  const arrow = options.headerBackVisible !== false && !options.headerLeft && (!!back || stranded);
+  // The stack's own first page has no arrow, whatever lies under the stack. Any other page has one,
+  // even with nothing under it (opened by a link from outside): then it leads to `home`.
+  const first = route.name === root;
+  const arrow = !first && options.headerBackVisible !== false && !options.headerLeft && (!!back || home != null);
   const goBack = () => {
     if (back) navigation.goBack();
     else if (home != null) router.replace(home);

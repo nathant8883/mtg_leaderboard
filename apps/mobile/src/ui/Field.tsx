@@ -1,10 +1,13 @@
 import { useState, type ComponentRef, type ReactNode, type Ref } from 'react';
-import { TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+import { Platform, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme';
 import { Icon, type IconName } from '@/ui/Icon';
 import { Ring } from '@/ui/internal/Ring';
 import { Text } from '@/ui/Text';
+
+/** A browser draws its own focus outline on an input, whatever its width is set to. Only the preview needs this. */
+const NO_BROWSER_OUTLINE = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null;
 
 export interface InputProps extends Omit<TextInputProps, 'style'> {
   ref?: Ref<ComponentRef<typeof TextInput>>;
@@ -48,7 +51,7 @@ export function Input({ ref, icon, trailing, invalid = false, held, style, input
           setFocused(false);
           onBlur?.(event);
         }}
-        style={[styles.input, inputStyle]}
+        style={[styles.input, NO_BROWSER_OUTLINE, inputStyle]}
       />
       {trailing}
     </View>
@@ -118,7 +121,6 @@ const useStyles = makeStyles(({ colors, radius, type }) => ({
     fontSize: type.body.fontSize,
     color: colors.textPrimary,
     includeFontPadding: false,
-    // The browser preview draws its own focus outline otherwise
     outlineWidth: 0,
   },
 }));
