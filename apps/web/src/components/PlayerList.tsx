@@ -1,8 +1,10 @@
-import type { Player } from '../services/api';
+import type { Deck, Player } from '../services/api';
 import { Avatar, avatarSrc, Button, EmptyState, Group, IconButton, Loading, Row } from '../ui';
 
 interface PlayerListProps {
   players: Player[];
+  /** Every deck, to count each player's */
+  decks: Deck[];
   onEdit: (player: Player) => void;
   onDelete: (player: Player) => void;
   onAdd: () => void;
@@ -10,7 +12,7 @@ interface PlayerListProps {
 }
 
 /** Admin: every player, to edit or delete. */
-function PlayerList({ players, onEdit, onDelete, onAdd, isLoading = false }: PlayerListProps) {
+function PlayerList({ players, decks: allDecks, onEdit, onDelete, onAdd, isLoading = false }: PlayerListProps) {
   if (isLoading && players.length === 0) {
     return (
       <Loading className="min-h-0 py-16" />
@@ -30,7 +32,7 @@ function PlayerList({ players, onEdit, onDelete, onAdd, isLoading = false }: Pla
   return (
     <Group>
       {players.map((player) => {
-        const decks = player.deck_ids?.length || 0;
+        const decks = allDecks.filter((deck) => deck.player_id === player.id).length;
         return (
           <Row
             key={player.id}

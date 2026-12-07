@@ -254,6 +254,7 @@ function AdminPanel() {
         {activeTab === 'players' && (
           <PlayerList
             players={players}
+            decks={decks}
             onEdit={(player) => {
               setEditingPlayer(player);
               setShowPlayerForm(true);
