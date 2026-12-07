@@ -82,14 +82,15 @@
     background: var(--color-accent);
     transform-origin: 0 50%;
   }
-  /* The launch screen is in the page before the app is. It carries the hidden attribute so
-     that it shows only once this stylesheet is here to lay it out, and it goes the moment
-     the app draws anything: its own loading screen, the same frame, or a page. */
-  .play-loading--launch[hidden] {
-    display: grid;
+  /* The launch screen is in the page before the app is. Its markup says display:none, so it
+     shows only once this stylesheet is here to lay it out (hence !important, the one way a
+     stylesheet outranks an element's own style), and it goes the moment the app draws
+     anything: its own loading screen, the same frame, or a page. */
+  .play-loading--launch {
+    display: grid !important;
   }
   #root:not(:empty) ~ .play-loading--launch {
-    display: none;
+    display: none !important;
   }
 
   /* ---------- Sign-in ---------- */
@@ -453,12 +454,12 @@
   .play-chip--other {
     flex: 0.9;
     display: block;
-    width: 0;
     cursor: text;
     caret-color: currentColor;
     appearance: none;
   }
   .play-chip--other::placeholder {
+    width: 100%;
     font: 600 14px/1 var(--font-ui);
     color: inherit;
     opacity: 1;

@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+// @ts-ignore - Virtual module from vite-plugin-pwa
+import { useRegisterSW } from 'virtual:pwa-register/react';
 import { useAuth } from '../contexts/AuthContext';
 import { authService } from '../services/auth';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
@@ -27,6 +29,10 @@ export const Login: React.FC = () => {
   const { login, loginAsGuest, currentPlayer, isGuest, loading } = useAuth();
   const { isOnline } = useOnlineStatus();
   const [skipRedirect, setSkipRedirect] = useState(false);
+
+  // The app is kept for offline from the first visit, which is this page. (Inside the app
+  // the shell registers the same service worker and handles its updates.)
+  useRegisterSW();
 
   useEffect(() => {
     // Handle OAuth callback: exchange the single-use code for a token pair

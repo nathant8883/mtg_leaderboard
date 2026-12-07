@@ -121,5 +121,270 @@
     "name": "login",
     "path": "/login",
     "as": "nobody"
+  },
+  {
+    "name": "setup-outward",
+    "path": "/match-tracker",
+    "landscape": true,
+    "steps": [
+      {
+        "click": "6"
+      },
+      {
+        "click": "Outward"
+      }
+    ]
+  },
+  {
+    "name": "setup-oneway",
+    "path": "/match-tracker",
+    "landscape": true,
+    "steps": [
+      {
+        "click": "5"
+      },
+      {
+        "click": "One way"
+      }
+    ]
+  },
+  {
+    "name": "setup-other",
+    "path": "/match-tracker",
+    "landscape": true,
+    "steps": [
+      {
+        "type": "25",
+        "into": {
+          "selector": "input[aria-label='Other life']"
+        }
+      }
+    ]
+  },
+  {
+    "name": "setup-first",
+    "path": "/match-tracker",
+    "landscape": true,
+    "mock": {
+      "**/api/matches/recent*": {
+        "json": []
+      }
+    }
+  },
+  {
+    "name": "setup-quick",
+    "path": "/match-tracker?mode=quick",
+    "landscape": true,
+    "as": "guest"
+  },
+  {
+    "name": "seats",
+    "path": "/match-tracker",
+    "landscape": true,
+    "steps": [
+      {
+        "click": "Choose seats"
+      }
+    ]
+  },
+  {
+    "name": "seats-same-table",
+    "path": "/match-tracker",
+    "landscape": true,
+    "steps": [
+      {
+        "click": "Same table"
+      }
+    ]
+  },
+  {
+    "name": "seats-outward",
+    "path": "/match-tracker",
+    "landscape": true,
+    "steps": [
+      {
+        "click": "5"
+      },
+      {
+        "click": "Outward"
+      },
+      {
+        "click": "Choose seats"
+      }
+    ]
+  },
+  {
+    "name": "seat-player",
+    "path": "/match-tracker",
+    "landscape": true,
+    "steps": [
+      {
+        "click": "Choose seats"
+      },
+      {
+        "click": {
+          "selector": ".play-seat",
+          "nth": 2
+        }
+      }
+    ]
+  },
+  {
+    "name": "seat-player-sideways",
+    "path": "/match-tracker",
+    "landscape": true,
+    "steps": [
+      {
+        "click": "Outward"
+      },
+      {
+        "click": "Choose seats"
+      },
+      {
+        "click": {
+          "selector": ".play-seat",
+          "nth": 0
+        }
+      }
+    ]
+  },
+  {
+    "name": "seat-guest",
+    "path": "/match-tracker",
+    "landscape": true,
+    "steps": [
+      {
+        "click": "Choose seats"
+      },
+      {
+        "click": {
+          "selector": ".play-seat",
+          "nth": 2
+        }
+      },
+      {
+        "click": "Guest"
+      }
+    ]
+  },
+  {
+    "name": "seat-deck",
+    "path": "/match-tracker",
+    "landscape": true,
+    "steps": [
+      {
+        "click": "Choose seats"
+      },
+      {
+        "click": {
+          "selector": ".play-seat",
+          "nth": 2
+        }
+      },
+      {
+        "click": {
+          "selector": ".play-person:not([disabled])",
+          "nth": 0
+        }
+      }
+    ]
+  },
+  {
+    "name": "seat-quick-deck",
+    "path": "/match-tracker",
+    "landscape": true,
+    "steps": [
+      {
+        "click": "Choose seats"
+      },
+      {
+        "click": {
+          "selector": ".play-seat",
+          "nth": 2
+        }
+      },
+      {
+        "click": {
+          "selector": ".play-person:not([disabled])",
+          "nth": 0
+        }
+      },
+      {
+        "click": "Quick add"
+      }
+    ]
+  },
+  {
+    "name": "seat-borrow",
+    "path": "/match-tracker",
+    "landscape": true,
+    "steps": [
+      {
+        "click": "Choose seats"
+      },
+      {
+        "click": {
+          "selector": ".play-seat",
+          "nth": 2
+        }
+      },
+      {
+        "click": {
+          "selector": ".play-person:not([disabled])",
+          "nth": 0
+        }
+      },
+      {
+        "click": "Borrow"
+      }
+    ]
+  },
+  {
+    "name": "resume",
+    "path": "/match-tracker",
+    "landscape": true,
+    "storage": {
+      "mtg_active_match": {
+        "playerCount": 4,
+        "layout": "table",
+        "startingLife": 40,
+        "currentStep": "setup",
+        "players": []
+      }
+    }
+  },
+  {
+    "name": "exit",
+    "path": "/match-tracker",
+    "landscape": true,
+    "steps": [
+      {
+        "click": "Skip seats"
+      },
+      {
+        "click": {
+          "selector": ".players-grid .player-slot",
+          "nth": 0
+        }
+      },
+      {
+        "wait": 1500
+      },
+      {
+        "click": {
+          "selector": ".floating-menu-btn"
+        }
+      },
+      {
+        "wait": 1000
+      },
+      {
+        "click": "Exit Game"
+      }
+    ]
+  },
+  {
+    "name": "rotate",
+    "path": "/match-tracker"
   }
 ]

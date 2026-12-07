@@ -58,9 +58,10 @@
     <!-- Launch screen: the knot on the canvas from the first paint, before any script runs.
          It is the still frame of the loading screen (components/LoadingScreen.tsx), which draws
          the same thing in the same place and carries on from it; styles/play.css lays both out
-         and takes this one away as soon as the app has drawn anything into #root. Without the
-         stylesheet (a dev server before its styles arrive) it stays hidden. -->
-    <div id="launch" class="play-loading play-loading--launch" aria-hidden="true" hidden>
+         and takes this one away as soon as the app has drawn anything into #root. It is
+         display:none here so that without the stylesheet (a dev server before its styles
+         arrive) nothing unstyled shows; the stylesheet turns it on. -->
+    <div id="launch" class="play-loading play-loading--launch" aria-hidden="true" style="display: none">
       <div class="play-loading__stack">
         <div class="play-loading__knot">
           <span class="play-loading__glow"></span>
