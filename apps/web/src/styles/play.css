@@ -193,7 +193,7 @@
     padding: var(--pp-safe-top) max(var(--gutter), env(safe-area-inset-right, 0px)) max(var(--space-10), var(--pp-safe-bottom))
       max(var(--gutter), env(safe-area-inset-left, 0px));
     background: var(--color-bg-canvas);
-    color: var(--color-text-secondary);
+    color: var(--color-text-primary);
   }
   .play-legal article {
     max-width: var(--pp-column);
@@ -208,6 +208,7 @@
     display: grid;
     gap: var(--space-6);
     font: var(--type-body);
+    color: var(--color-text-secondary);
   }
   .play-legal__body h2 {
     margin: 0 0 var(--space-2);
