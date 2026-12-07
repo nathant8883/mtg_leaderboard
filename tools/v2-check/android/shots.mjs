@@ -313,7 +313,7 @@ if (!flags['no-install']) {
 
 const fill = makeResolver(await devLogin());
 const nightWas = device.nightMode();
-device.prepare();
+await device.prepare();
 
 const manifest = {
   device: device.SERIAL,

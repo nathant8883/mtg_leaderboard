@@ -243,9 +243,19 @@ export function install(apk) {
 
 const DEMO = 'am broadcast -a com.android.systemui.demo';
 
-/** Awake, unlocked, upright, and a status bar that reads the same in every picture (9:41, Wi-Fi, a full battery). */
-export function prepare() {
+/** The window that has the focus, as dumpsys names it ('' while there is none, as on the lock screen just after boot). */
+export const focus = () => sh('dumpsys window | grep mCurrentFocus').match(/mCurrentFocus=Window\{[^ ]+ [^ ]+ ([^}]+)\}/)?.[1] ?? '';
+
+/**
+ * Awake, unlocked, upright, and a status bar that reads the same in every picture (9:41, Wi-Fi, a full battery).
+ * Safe to call the moment Android has booted: it waits for the lock screen to go before it touches the status bar.
+ */
+export async function prepare() {
   sh('input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; svc power stayon true');
+  for (const started = Date.now(); !focus() && Date.now() - started < 30000; ) {
+    await sleep(500);
+    sh('wm dismiss-keyguard');
+  }
   sh('settings put system accelerometer_rotation 0; settings put system user_rotation 0');
   sh('settings put secure immersive_mode_confirmations confirmed');
   // No on-screen keyboard, as in the mocks: a focused field would bring one up over half the picture.
@@ -253,21 +263,31 @@ export function prepare() {
   // (1, then 0) so the keyboard service hears about it even when 0 was already stored. What is left is
   // a bar along the bottom edge while a field has the focus; shots.mjs puts that away before it shoots.
   sh('settings put secure show_ime_with_hard_keyboard 1; settings put secure show_ime_with_hard_keyboard 0');
+  // The emulator's battery is always charging, and Android announces that with a chip that slides the
+  // status bar's contents away for a few seconds. Unplugged and full, there is nothing to announce.
+  sh('dumpsys battery unplug; dumpsys battery set level 100');
   sh('settings put global sysui_demo_allowed 1');
+  const clock = `${DEMO} -e command clock -e hhmm 0941 > /dev/null`;
+  sh(`${DEMO} -e command exit > /dev/null`);
   sh(
     [
       `${DEMO} -e command enter`,
-      `${DEMO} -e command clock -e hhmm 0941`,
       `${DEMO} -e command battery -e level 100 -e plugged false`,
       `${DEMO} -e command network -e wifi show -e level 4 -e fully true`,
       `${DEMO} -e command network -e mobile hide`, // shown, it reads "3G" whatever data type it is given
       `${DEMO} -e command notifications -e visible false`,
-    ].join(' > /dev/null; ') + ' > /dev/null',
+    ].join(' > /dev/null; ') + ` > /dev/null; ${clock}`,
   );
+  // The clock is told twice: just after boot the status bar can miss the first telling and keep the real time.
+  // (Not the rest: a second "wifi show" draws a second Wi-Fi icon.)
+  await sleep(1500);
+  sh(clock);
+  await settle({ first: 500 });
 }
 
 export function restore(nightWas) {
   sh(`${DEMO} -e command exit > /dev/null`);
+  sh('dumpsys battery reset');
   sh(`cmd uimode night ${nightWas}`);
 }
 
