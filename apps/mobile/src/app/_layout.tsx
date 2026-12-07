@@ -36,7 +36,8 @@ function RootNavigator() {
 
   return (
     <PageStack home="/" root="(tabs)">
-      <Stack.Protected guard={status === 'signedIn'}>
+      {/* Named, because the router's own pick of "the first screen left" is not the sign-in screen */}
+      <Stack.Protected guard={status === 'signedIn'} redirectTo="/login">
         <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
         <Stack.Screen name="games/[matchId]" />
         <Stack.Screen name="deck/[deckId]/index" />
@@ -46,7 +47,7 @@ function RootNavigator() {
         {/* No swipe-back mid-game, as in the tracker */}
         <Stack.Screen name="event-match/[eventId]/[podIndex]" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />
       </Stack.Protected>
-      <Stack.Protected guard={status === 'signedOut'}>
+      <Stack.Protected guard={status === 'signedOut'} redirectTo="/">
         <Stack.Screen name="login" options={{ headerShown: false }} />
       </Stack.Protected>
       {/* Open to everyone: Quick Play starts from the sign-in screen too */}
