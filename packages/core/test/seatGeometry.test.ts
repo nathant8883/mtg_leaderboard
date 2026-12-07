@@ -10,9 +10,13 @@ import {
   normalizeFacing,
   placeSeats,
   seatBands,
+  seatCssBox,
+  seatFrameDelta,
   seatGeometry,
   seatGridArea,
   seatGridColumns,
+  seatGridTracks,
+  seatHub,
   seatRects,
   seatRotation,
   seatSlotCount,
@@ -21,6 +25,7 @@ import {
   type Facing,
   type MatchState,
   type SeatGeometry,
+  type SeatHub,
   type SeatSlot,
 } from '../src';
 
@@ -470,5 +475,156 @@ describe('placeSeats', () => {
     const [band] = seatBands(geometry.columns, placeSeats(geometry, [1, 2, 4]));
     if (band.kind !== 'rows') throw new Error('expected rows');
     expect(band.near.map((c) => c.slot.occupant)).toEqual([null, 4]);
+  });
+});
+
+describe('seatGridTracks and seatCssBox', () => {
+  it('tracks carry the same weights as seatGridColumns and never grow past them', () => {
+    expect(seatGridTracks(seatGeometry(4, 'across'))).toBe('minmax(0, 1fr) minmax(0, 1fr)');
+    expect(seatGridTracks(seatGeometry(4, 'outward'))).toBe('minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 0.8fr)');
+    for (const n of COUNTS) {
+      for (const facing of FACINGS) {
+        const geometry = seatGeometry(n, facing);
+        expect(seatGridTracks(geometry).replace(/minmax\(0, ([\d.]+fr)\)/g, '$1')).toBe(seatGridColumns(geometry));
+      }
+    }
+  });
+
+  it('writes a box as CSS', () => {
+    const table = { width: '100cqw', height: '100cqh', gap: 'var(--gap)' };
+    const four = seatGeometry(4, 'outward');
+    // An end seat: its share of the width left after two gaps, and the whole height
+    expect(seatCssBox(four, four.slots[0], table)).toEqual({
+      width: `calc((100cqw - var(--gap) * 2) * ${0.8 / 2.6})`,
+      height: '100cqh',
+    });
+    expect(seatCssBox(four, four.slots[1], table).height).toBe('calc((100cqh - var(--gap)) / 2)');
+    // One column: no gap to take off
+    const two = seatGeometry(2, 'across');
+    expect(seatCssBox(two, two.slots[0], table).width).toBe('calc(100cqw * 1)');
+    expect(seatCssBox(seatGeometry(2, 'outward'), seatGeometry(2, 'outward').slots[0], table).width).toBe(
+      'calc((100cqw - var(--gap)) * 0.5)',
+    );
+    // A seat over two columns keeps the gap between them
+    const five = seatGeometry(5, 'outward');
+    expect(seatCssBox(five, five.slots[3], table).width).toBe(`calc((100cqw - var(--gap) * 3) * ${2 / 3.6} + var(--gap))`);
+  });
+
+  it('is the box CSS grid draws, for every seat of every table', () => {
+    // Plain numbers for the lengths, so the calc() can be worked out here
+    const table = { width: '836', height: '382', gap: '12' };
+    const evaluate = (css: string): number => Function(`"use strict"; return (${css.replace(/^calc/, '')});`)() as number;
+    for (const n of COUNTS) {
+      for (const facing of FACINGS) {
+        const geometry = seatGeometry(n, facing);
+        const rects = seatRects(geometry.columns, geometry.slots, 836, 382, 12);
+        geometry.slots.forEach((slot, i) => {
+          const box = seatCssBox(geometry, slot, table);
+          expect(evaluate(box.width), `${n} ${facing} seat ${slot.position} width`).toBeCloseTo(rects[i].width, 8);
+          expect(evaluate(box.height), `${n} ${facing} seat ${slot.position} height`).toBeCloseTo(rects[i].height, 8);
+        });
+      }
+    }
+  });
+});
+
+describe('seatHub: where the middle of the table meets each seat', () => {
+  const hubs = (n: number, facing: Facing): (string | null)[] => {
+    const geometry = seatGeometry(n, facing);
+    return geometry.slots.map((slot) => {
+      const hub = seatHub(geometry, slot);
+      return hub && `${hub.y} ${hub.x}`;
+    });
+  };
+
+  it('facing across: the far edge of every seat that reaches the middle', () => {
+    expect(hubs(2, 'across')).toEqual(['top center', 'top center']);
+    // Four corners of the 2x2: each player has it at their far corner nearest the middle
+    expect(hubs(4, 'across')).toEqual(['top left', 'top right', 'top right', 'top left']);
+    expect(hubs(3, 'across')).toEqual(hubs(4, 'across'));
+    // 3x2: only the middle column reaches it
+    expect(hubs(6, 'across')).toEqual([null, 'top center', null, null, 'top center', null]);
+    expect(hubs(5, 'across')).toEqual(hubs(6, 'across'));
+  });
+
+  it('one way: the far row has it at the edge nearest the reader', () => {
+    expect(hubs(2, 'oneway')).toEqual(['bottom center', 'top center']);
+    expect(hubs(4, 'oneway')).toEqual(['bottom right', 'bottom left', 'top right', 'top left']);
+    expect(hubs(3, 'oneway')).toEqual(hubs(4, 'oneway'));
+    expect(hubs(6, 'oneway')).toEqual([null, 'bottom center', null, null, 'top center', null]);
+    expect(hubs(5, 'oneway')).toEqual(hubs(6, 'oneway'));
+  });
+
+  it('facing outward', () => {
+    // Two ends meeting in the middle: each has it half way along their far edge
+    expect(hubs(2, 'outward')).toEqual(['top center', 'top center']);
+    // Three: the end seat stops short of the middle; the other two have it near a far corner
+    expect(hubs(3, 'outward')).toEqual([null, 'top right', 'top left']);
+    expect(hubs(4, 'outward')).toEqual([null, 'top center', 'top center', null]);
+    expect(hubs(5, 'outward')).toEqual([null, 'top left', 'top right', 'top center', null]);
+    expect(hubs(6, 'outward')).toEqual([null, 'top left', 'top right', 'top right', 'top left', null]);
+  });
+
+  it('turning a seat turns the spot with it', () => {
+    const columns = [1, 1];
+    const at = (slot: Partial<SeatSlot>): SeatHub | null =>
+      seatHub({ columns }, { position: 1, col: 1, row: 1, colSpan: 1, rowSpan: 1, rotation: 0, ...slot });
+    // The top-left cell of a 2x2 touches the middle at its bottom-right corner
+    expect(at({ rotation: 0 })).toEqual({ x: 'right', y: 'bottom' });
+    expect(at({ rotation: 180 })).toEqual({ x: 'left', y: 'top' });
+    // Read from the left side, the cell's right edge is the far edge and its bottom is the reader's right
+    expect(at({ rotation: 90 })).toEqual({ x: 'right', y: 'top' });
+    expect(at({ rotation: -90 })).toEqual({ x: 'left', y: 'bottom' });
+    // A cell the middle is inside of, not on the edge of
+    expect(seatHub({ columns: [1, 2, 1] }, { position: 1, col: 2, row: 1, colSpan: 1, rowSpan: 2, rotation: 0 })).toEqual({
+      x: 'center',
+      y: 'middle',
+    });
+  });
+
+  it('some seat always reaches the middle, and never anywhere but an edge', () => {
+    for (const n of COUNTS) {
+      for (const facing of FACINGS) {
+        const found = hubs(n, facing).filter(Boolean);
+        expect(found.length, `${n} ${facing}`).toBeGreaterThan(0);
+        expect(found.some((hub) => hub!.startsWith('middle')), `${n} ${facing}`).toBe(false);
+      }
+    }
+  });
+});
+
+describe('seatFrameDelta: a movement as the seated player sees it', () => {
+  it('is the screen movement for a seat that is not turned', () => {
+    expect(seatFrameDelta(30, -4, 0)).toEqual({ x: 30, y: -4 });
+  });
+
+  it('is reversed for the far side', () => {
+    expect(seatFrameDelta(30, -4, 180)).toEqual({ x: -30, y: 4 });
+  });
+
+  it('down the screen is to the right for a player on the left short side', () => {
+    expect(seatFrameDelta(0, 80, 90)).toEqual({ x: 80, y: 0 });
+    // Toward the left edge of the screen is toward them
+    expect(seatFrameDelta(-50, 0, 90)).toEqual({ x: 0, y: 50 });
+  });
+
+  it('up the screen is to the right for a player on the right short side', () => {
+    expect(seatFrameDelta(0, -80, -90)).toEqual({ x: 80, y: 0 });
+    expect(seatFrameDelta(50, 0, -90)).toEqual({ x: 0, y: 50 });
+  });
+
+  it('keeps the length of the movement, whichever way the seat faces', () => {
+    for (const rotation of [0, 180, 90, -90] as const) {
+      const { x, y } = seatFrameDelta(3, 4, rotation);
+      expect(Math.hypot(x, y)).toBe(5);
+    }
+  });
+
+  it('a sideways swipe on the screen is sideways only for the long-side seats', () => {
+    const sideways = (rotation: 0 | 180 | 90 | -90) => {
+      const { x, y } = seatFrameDelta(70, 5, rotation);
+      return Math.abs(x) > Math.abs(y) * 1.5;
+    };
+    expect([0, 180, 90, -90].map((r) => sideways(r as 0 | 180 | 90 | -90))).toEqual([true, true, false, false]);
   });
 });

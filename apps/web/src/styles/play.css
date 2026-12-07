@@ -1,3 +1,1250 @@
 /* Play: new game, seats, winner, loading, sign-in. Classes of this area only; name them play-…. Tokens for every value. */
 @layer components {
+  /* ---------- The knot ---------- */
+
+  /* The mark, from the picture index.html carries (--play-knot), so it is there at first paint */
+  .play-knot {
+    display: block;
+    background: var(--play-knot) center / contain no-repeat;
+  }
+
+  /* ---------- Loading, and the launch screen in index.html ---------- */
+
+  /* As the stylesheet draws it this is the design's still frame, loadingKnotStill() in
+     @podpal/core: every drop in, the glow at 0.4 and 1.1, the wordmark in, the bar full.
+     components/LoadingScreen.tsx moves the same parts from there. */
+  .play-loading {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: grid;
+    place-items: center;
+    background: var(--color-bg-canvas);
+    color: var(--color-text-primary);
+  }
+  .play-loading__stack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 18px;
+    padding-bottom: var(--space-10);
+  }
+  .play-loading__knot {
+    position: relative;
+    width: 168px;
+    height: 168px;
+  }
+  /* A soft light behind the knot: a disc of the accent, blurred out to nothing */
+  .play-loading__glow {
+    position: absolute;
+    inset: 24px;
+    border-radius: var(--radius-full);
+    background: color-mix(in srgb, var(--color-accent) 28%, transparent);
+    filter: blur(34px);
+    opacity: 0.4;
+    transform: scale(1.1);
+  }
+  /* The four drops: the same picture four times, each cut to a quarter (top, right, bottom, left) */
+  .play-loading__petal {
+    position: absolute;
+    inset: 0;
+    background: var(--play-knot) center / contain no-repeat;
+    transform-origin: 50% 50%;
+  }
+  .play-loading__petal:nth-of-type(2) {
+    clip-path: polygon(50% 50%, 0 0, 100% 0);
+  }
+  .play-loading__petal:nth-of-type(3) {
+    clip-path: polygon(50% 50%, 100% 0, 100% 100%);
+  }
+  .play-loading__petal:nth-of-type(4) {
+    clip-path: polygon(50% 50%, 100% 100%, 0 100%);
+  }
+  .play-loading__petal:nth-of-type(5) {
+    clip-path: polygon(50% 50%, 0 100%, 0 0);
+  }
+  .play-loading__word {
+    font: 800 44px/1 var(--font-display);
+    letter-spacing: -0.02em;
+  }
+  .play-loading__bar {
+    width: 112px;
+    height: 3px;
+    margin-top: 6px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--color-line-subtle);
+  }
+  .play-loading__bar i {
+    display: block;
+    width: 100%;
+    height: 100%;
+    background: var(--color-accent);
+    transform-origin: 0 50%;
+  }
+  /* The launch screen is in the page before the app is. Its markup says display:none, so it
+     shows only once this stylesheet is here to lay it out (hence !important, the one way a
+     stylesheet outranks an element's own style), and it goes the moment the app draws
+     anything: its own loading screen, the same frame, or a page. */
+  .play-loading--launch {
+    display: grid !important;
+  }
+  #root:not(:empty) ~ .play-loading--launch {
+    display: none !important;
+  }
+
+  /* ---------- Sign-in ---------- */
+
+  .play-login {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--color-bg-canvas);
+    color: var(--color-text-primary);
+  }
+  /* The app's own column, as the shell keeps it on a wide screen */
+  .play-login__col {
+    position: relative;
+    width: min(100%, var(--pp-column));
+    height: 100%;
+    margin-inline: auto;
+    overflow: hidden;
+  }
+  /* The art wall: three to a row, tilted and dimmed */
+  .play-login__wall {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 560px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: 140px;
+    gap: 3px;
+    transform: rotate(-6deg) scale(1.25);
+    transform-origin: 50% 40%;
+  }
+  .play-login__wall img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 30%;
+    display: block;
+    border-radius: 6px;
+    background: var(--color-bg-raised);
+    filter: saturate(0.8) brightness(0.75);
+  }
+  /* The scrim over the wall: it runs out into the page */
+  .play-login__fade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--color-bg-canvas) 20%, transparent) 0%,
+      color-mix(in srgb, var(--color-bg-canvas) 55%, transparent) 45%,
+      var(--color-bg-canvas) 72%
+    );
+  }
+  .play-login__foot {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 0 max(var(--space-6), env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px)
+      max(var(--space-6), env(safe-area-inset-left, 0px));
+  }
+  .play-login__brand {
+    margin: 0 var(--space-1) 38px;
+  }
+  .play-login__logo {
+    width: 84px;
+    height: 84px;
+    margin-bottom: 14px;
+    filter: drop-shadow(0 4px 14px var(--color-bg-overlay));
+  }
+  .play-login__brand h1 {
+    margin: 0;
+    font: 800 64px/0.9 var(--font-display);
+    letter-spacing: -0.02em;
+  }
+  .play-login__actions {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .play-login__legal {
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-5);
+    font: var(--type-caption);
+  }
+  .play-login__legal a {
+    color: var(--color-text-tertiary);
+    text-decoration: none;
+  }
+  .play-login__legal a:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* ---------- Privacy and terms ---------- */
+
+  .play-legal {
+    min-height: 100%;
+    padding: var(--pp-safe-top) max(var(--gutter), env(safe-area-inset-right, 0px)) max(var(--space-10), var(--pp-safe-bottom))
+      max(var(--gutter), env(safe-area-inset-left, 0px));
+    background: var(--color-bg-canvas);
+    color: var(--color-text-primary);
+  }
+  .play-legal article {
+    max-width: var(--pp-column);
+    margin-inline: auto;
+  }
+  .play-legal__date {
+    margin: 0 0 var(--space-6);
+    font: var(--type-body-s);
+    color: var(--color-text-tertiary);
+  }
+  .play-legal__body {
+    display: grid;
+    gap: var(--space-6);
+    font: var(--type-body);
+    color: var(--color-text-secondary);
+  }
+  .play-legal__body h2 {
+    margin: 0 0 var(--space-2);
+    font: var(--type-display-s);
+    color: var(--color-text-primary);
+  }
+  .play-legal__body p {
+    margin: 0;
+  }
+  .play-legal__body ul {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding-left: var(--space-5);
+    list-style: disc;
+  }
+  .play-legal__body a {
+    color: var(--color-accent);
+  }
+
+  /* ---------- Install prompt ---------- */
+
+  .play-install {
+    position: fixed;
+    z-index: 1000;
+    top: calc(var(--pp-safe-top) + var(--space-3));
+    left: 50%;
+    width: min(calc(100% - var(--space-8)), calc(var(--pp-column) - var(--space-8)));
+    translate: -50% 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-2) var(--space-3) var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-raised);
+    box-shadow:
+      inset 0 0 0 1px var(--color-line-subtle),
+      var(--elevation-2);
+    color: var(--color-text-primary);
+    animation: play-install-in var(--motion-base) var(--ease-standard) both;
+  }
+  @keyframes play-install-in {
+    from {
+      opacity: 0;
+      transform: translateY(calc(var(--space-3) * -1));
+    }
+  }
+  .play-install__knot {
+    flex: none;
+    width: 36px;
+    height: 36px;
+  }
+  .play-install__words {
+    flex: 1;
+    min-width: 0;
+  }
+  .play-install__words h3 {
+    margin: 0;
+    font: var(--type-title);
+  }
+  .play-install__words p {
+    margin: 0;
+    font: var(--type-body-s);
+    color: var(--color-text-secondary);
+  }
+
+  /* ---------- Unsynced games ---------- */
+
+  .play-queue {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .play-queue__wait {
+    width: var(--space-8);
+    height: var(--space-8);
+    margin: var(--space-6) auto;
+  }
+  .play-queue__game {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-raised);
+    box-shadow: var(--elevation-1);
+  }
+  .play-queue__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .play-queue__who {
+    min-width: 0;
+  }
+  .play-queue__winner {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: var(--type-title);
+  }
+  .play-queue__sub {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: var(--type-body-s);
+    color: var(--color-text-secondary);
+  }
+  .play-queue__when {
+    flex: none;
+    text-align: right;
+    font: var(--type-caption);
+    color: var(--color-text-tertiary);
+  }
+  .play-queue__status {
+    font: var(--type-label);
+    color: var(--color-text-secondary);
+  }
+  .play-queue__status--pending {
+    color: var(--color-signal-warn);
+  }
+  .play-queue__status--error {
+    color: var(--color-signal-loss);
+  }
+  .play-queue__error {
+    font: var(--type-body-s);
+    color: var(--color-signal-loss);
+  }
+  .play-queue__acts {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .play-queue__gap {
+    flex: 1;
+  }
+
+  /* ---------- The tracker's screens around the live game ---------- */
+
+  /* A full-screen step of the tracker (new game, seats, winner) on the canvas */
+  .play-screen {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--color-bg-canvas);
+    color: var(--color-text-primary);
+    font: var(--type-body);
+  }
+  .play-screen--centre {
+    display: grid;
+    place-items: center;
+    padding: var(--space-4);
+  }
+
+  /* ---------- New game ---------- */
+
+  .play-setup {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    background: var(--color-bg-canvas);
+    color: var(--color-text-primary);
+  }
+  /* The mock is a phone on its side, 844 by 390. A bigger screen gets the same sheet in the middle. */
+  .play-setup__wrap {
+    width: min(100%, 960px);
+    height: min(100%, 460px);
+    display: grid;
+    grid-template-columns: clamp(248px, 36vw, 300px) minmax(0, 1fr);
+    column-gap: clamp(20px, 4vw, 34px);
+    padding: 18px max(clamp(20px, 4.7vw, 40px), env(safe-area-inset-right, 0px)) max(20px, env(safe-area-inset-bottom, 0px))
+      max(clamp(20px, 5.2vw, 44px), env(safe-area-inset-left, 0px));
+  }
+  .play-setup__left,
+  .play-setup__right {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+  }
+  .play-setup__left {
+    gap: clamp(var(--space-2), 4.1vh, var(--space-4));
+  }
+  .play-setup__head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .play-setup__head h1 {
+    margin: 0;
+    font: var(--type-display-m);
+  }
+
+  .play-pick__label {
+    display: block;
+    margin-bottom: 7px;
+    font: var(--type-label);
+    color: var(--color-text-secondary);
+  }
+  .play-pick__chips {
+    display: flex;
+    gap: var(--space-2);
+  }
+
+  /* One of a row of choices: a player count, a life total, a facing */
+  .play-chip {
+    flex: 1;
+    min-width: 0;
+    height: clamp(40px, 12.3vh, 48px);
+    margin: 0;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: var(--color-bg-surface);
+    box-shadow: inset 0 0 0 1px var(--color-line-subtle);
+    color: var(--color-text-secondary);
+    font: 700 23px/1 var(--font-display);
+    font-variant-numeric: lining-nums;
+    text-align: center;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      transform var(--motion-tap) var(--ease-standard),
+      background-color var(--motion-quick),
+      color var(--motion-quick);
+  }
+  .play-chip:active {
+    transform: scale(0.98);
+  }
+  .play-chip:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  .play-chip[aria-pressed='true'],
+  .play-chip--on {
+    background: var(--color-accent);
+    box-shadow: none;
+    color: var(--color-text-inverse);
+  }
+  /* Other is a field: its name until a number is typed into it */
+  .play-chip--other {
+    flex: 0.9;
+    display: block;
+    cursor: text;
+    caret-color: currentColor;
+    appearance: none;
+  }
+  .play-chip--other::placeholder {
+    width: 100%;
+    font: 600 14px/1 var(--font-ui);
+    color: inherit;
+    opacity: 1;
+  }
+  .play-chip--other:focus {
+    outline: none;
+  }
+  .play-chip--other:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  .play-chip--facing {
+    height: 56px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font: 600 13px/1 var(--font-ui);
+    white-space: nowrap;
+  }
+  .play-chip--facing svg {
+    display: block;
+    flex: none;
+  }
+
+  /* Same table: the last game's players, one tap from their seats */
+  .play-again {
+    align-self: flex-end;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: var(--space-2) var(--space-3);
+    border: 0;
+    border-radius: var(--radius-md);
+    background: var(--color-bg-surface);
+    box-shadow: inset 0 0 0 1px var(--color-line-subtle);
+    color: var(--color-text-primary);
+    font: 600 14px/1 var(--font-ui);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform var(--motion-tap) var(--ease-standard);
+  }
+  .play-again:active {
+    transform: scale(0.98);
+  }
+  .play-again:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  .play-again__words {
+    white-space: nowrap;
+  }
+  .play-again__next {
+    color: var(--color-text-tertiary);
+  }
+
+  /* The table preview: as much of the space between the chip and the buttons as its shape allows */
+  .play-setup__stage {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    place-items: center;
+    padding-block: var(--space-2);
+    container-type: size;
+  }
+  .play-felt {
+    width: min(100cqw, 100cqh * 844 / 390);
+    aspect-ratio: 844 / 390;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 6px;
+    padding: var(--space-2);
+    border-radius: var(--radius-sheet);
+    background: var(--color-bg-sunken);
+    box-shadow: inset 0 0 0 1px var(--color-line-subtle);
+    container-type: size;
+  }
+  .play-felt__seat {
+    min-width: 0;
+    min-height: 0;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background: var(--color-bg-raised);
+    box-shadow: inset 0 0 0 1px var(--color-line-subtle);
+  }
+  .play-felt__seat b {
+    font: 700 clamp(16px, 18cqh, 32px) / 1 var(--font-display);
+    font-variant-numeric: lining-nums;
+    letter-spacing: -0.02em;
+    color: var(--color-text-primary);
+  }
+
+  .play-setup__foot {
+    display: flex;
+    gap: 10px;
+  }
+  .play-setup__go {
+    flex: 1;
+    font-size: 17px;
+  }
+  .play-setup__skip {
+    color: var(--color-text-secondary);
+  }
+
+  /* ---------- Seat assignment ---------- */
+
+  .play-seats {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--color-bg-sunken);
+    color: var(--color-text-primary);
+  }
+  /* The table: two rows, the columns seatGeometry gives it (set inline). Seats size
+     themselves from it (100cqw by 100cqh inside the padding; see seatTile in seatLayout.ts). */
+  .play-table {
+    --seat-gap: var(--space-3);
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    gap: var(--seat-gap);
+    padding: max(var(--space-1), env(safe-area-inset-top, 0px)) max(var(--space-1), env(safe-area-inset-right, 0px))
+      max(var(--space-1), env(safe-area-inset-bottom, 0px)) max(var(--space-1), env(safe-area-inset-left, 0px));
+    container-type: size;
+  }
+  /* One seat, turned as a whole to face its player (rotate, set inline) */
+  .play-seat {
+    min-width: 0;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: var(--space-4);
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background: var(--color-bg-surface);
+    box-shadow: inset 0 0 0 1px var(--color-line-subtle);
+    color: var(--color-text-secondary);
+    text-align: center;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color var(--motion-quick) var(--ease-standard);
+  }
+  .play-seat:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -4px;
+  }
+  .play-seat--taken {
+    background: var(--color-bg-raised);
+    color: var(--color-text-primary);
+  }
+  .play-seat--off {
+    opacity: 0.38;
+    cursor: default;
+  }
+  .play-seat__name {
+    max-width: 100%;
+    font: 700 26px/30px var(--font-display);
+    overflow-wrap: anywhere;
+  }
+  .play-seat__deck {
+    max-width: 100%;
+    font: var(--type-body-s);
+    color: var(--color-text-secondary);
+  }
+  .play-seat__note {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: var(--type-caption);
+    color: var(--color-text-tertiary);
+  }
+  .play-seat__add {
+    margin-top: var(--space-1);
+    font: var(--type-label);
+  }
+  /* A draft seat: the deck is named and coloured on the seat itself */
+  .play-seat__draft {
+    width: min(100%, 280px);
+    display: grid;
+    gap: 6px;
+    margin-top: 6px;
+    cursor: default;
+  }
+  .play-seat__colors {
+    display: flex;
+    justify-content: center;
+    gap: var(--space-2);
+  }
+  .play-seat__color {
+    display: grid;
+    padding: 2px;
+    border: 0;
+    border-radius: var(--radius-full);
+    background: none;
+    opacity: 0.4;
+    cursor: pointer;
+  }
+  .play-seat__color[aria-pressed='true'] {
+    opacity: 1;
+    box-shadow: 0 0 0 2px var(--color-accent);
+  }
+  .play-seat__color:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* The middle of the table: back, and the disc that becomes GO */
+  .play-hub {
+    position: absolute;
+    z-index: 5;
+    top: 50%;
+    left: 50%;
+    width: 68px;
+    height: 68px;
+    translate: -50% -50%;
+  }
+  .play-hub__back {
+    position: absolute;
+    top: 50%;
+    right: calc(100% + var(--space-2));
+    translate: 0 -50%;
+    border-radius: var(--radius-full);
+    box-shadow: 0 0 0 3px var(--color-bg-sunken);
+  }
+  .play-hub__disc {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-full);
+    background: var(--color-bg-raised);
+    box-shadow:
+      0 0 0 4px var(--color-bg-sunken),
+      inset 0 0 0 1px var(--color-line-strong);
+    color: var(--color-text-primary);
+  }
+  .play-hub__disc .play-knot {
+    width: 46px;
+    height: 46px;
+  }
+  .play-hub__disc--go {
+    background: var(--color-accent);
+    box-shadow: 0 0 0 4px var(--color-bg-sunken);
+    color: var(--color-text-inverse);
+    font: 800 24px/1 var(--font-display);
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform var(--motion-tap) var(--ease-standard);
+  }
+  .play-hub__disc--go:active {
+    transform: scale(0.96);
+  }
+  .play-hub__disc--go:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 6px;
+  }
+
+  /* ---------- Pickers: who sits here, what they play ---------- */
+
+  .play-picker {
+    position: fixed;
+    inset: 0;
+    z-index: 500;
+    overflow: hidden;
+    background: var(--color-bg-canvas);
+    color: var(--color-text-primary);
+    animation: play-picker-in var(--motion-base) var(--ease-standard) both;
+  }
+  @keyframes play-picker-in {
+    from {
+      transform: translateX(30%);
+      opacity: 0;
+    }
+  }
+  .play-picker__screen {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .play-picker__head {
+    flex: none;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: 0 var(--space-3);
+    background: var(--color-bg-surface);
+    box-shadow: inset 0 -1px 0 var(--color-line-subtle);
+  }
+  .play-picker__head h2 {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: center;
+    font: var(--type-display-s);
+  }
+  .play-picker__spacer {
+    flex: none;
+    width: var(--size-touch);
+  }
+  .play-picker__body {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    padding: var(--space-3);
+    overflow-y: auto;
+  }
+  .play-picker__wait {
+    width: var(--space-8);
+    height: var(--space-8);
+    margin: auto;
+  }
+  .play-picker__empty {
+    margin: auto;
+  }
+  .play-picker__empty-actions {
+    display: flex;
+    gap: var(--space-2);
+  }
+
+  .play-people {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    align-content: start;
+    gap: var(--space-2);
+    padding: var(--space-3);
+    overflow-y: auto;
+  }
+  .play-person {
+    position: relative;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 0;
+    padding: 14px 6px 10px;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: var(--color-bg-surface);
+    box-shadow: inset 0 0 0 1px var(--color-line-subtle);
+    color: var(--color-text-primary);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform var(--motion-tap) var(--ease-standard);
+  }
+  .play-person:active {
+    transform: scale(0.98);
+  }
+  .play-person:focus-visible,
+  .play-deck:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  .play-person:disabled {
+    opacity: 0.38;
+    cursor: default;
+    transform: none;
+  }
+  .play-person__name {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: var(--type-label);
+  }
+  .play-person__seat {
+    position: absolute;
+    top: var(--space-1);
+    right: var(--space-1);
+    padding: 2px 6px;
+    border-radius: var(--radius-xs);
+    background: var(--color-bg-raised);
+    font: var(--type-caption);
+    color: var(--color-text-secondary);
+  }
+
+  .play-decks {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    gap: 10px;
+  }
+  /* A deck: art under the scrim, its colours, its name. Fills its cell. */
+  .play-deck {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: var(--color-bg-raised);
+    color: var(--color-text-primary);
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform var(--motion-tap) var(--ease-standard);
+  }
+  .play-deck:active {
+    transform: scale(0.98);
+  }
+  .play-deck:disabled {
+    opacity: 0.3;
+    cursor: default;
+    transform: none;
+  }
+  .play-deck__art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 20%;
+    display: block;
+  }
+  .play-deck__scrim {
+    position: absolute;
+    inset: 0;
+    background: var(--scrim-art);
+  }
+  .play-deck__pips {
+    position: absolute;
+    top: var(--space-2);
+    left: var(--space-2);
+  }
+  .play-deck__words {
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    display: grid;
+  }
+  .play-deck__name,
+  .play-deck__commander {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .play-deck__name {
+    font: 700 16px/19px var(--font-display);
+  }
+  .play-deck__commander {
+    font: var(--type-caption);
+    color: var(--color-text-secondary);
+  }
+  .play-deck__identity {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+  }
+  /* Quick add and Borrow: outlined tiles after the decks */
+  .play-deck--add {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+    color: var(--color-text-secondary);
+    font: var(--type-label);
+  }
+
+  /* ---------- A step turned to face a short-side seat ---------- */
+  /* Facing outward, an end seat reads from a short side of the phone: its pickers are the
+     same screens stood on their end. The host is the fixed full-screen element; the content
+     is as wide as the host is tall, centred and turned (match-tracker/seatLayout.ts). */
+  .play-turn-host {
+    container-type: size;
+  }
+  .play-dialog__turn {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    place-items: center;
+    padding: var(--space-4);
+  }
+  .play-turn-sideways {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 100cqh;
+    height: 100cqw;
+    translate: -50% -50%;
+    rotate: var(--seat-turn, 0deg);
+  }
+  /* Stood on its end the screen is half as wide: half the columns */
+  .play-turn-sideways .play-people {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  /* ---------- Dialogs of the tracker ---------- */
+
+  .play-dialog {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: var(--color-bg-overlay);
+  }
+  .play-dialog__card {
+    width: min(100%, 400px);
+    display: grid;
+    gap: var(--space-4);
+    padding: var(--space-5);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-surface);
+    box-shadow:
+      inset 0 0 0 1px var(--color-line-subtle),
+      var(--elevation-2);
+    color: var(--color-text-primary);
+  }
+  .play-dialog__card h2 {
+    margin: 0;
+    font: var(--type-display-m);
+  }
+
+  /* Quick deck: a bar across the top on a phone on its side, a card otherwise */
+  .play-quickdeck {
+    position: fixed;
+    inset: 0;
+    z-index: 1001;
+    background: var(--color-bg-overlay);
+    color: var(--color-text-primary);
+  }
+  .play-quickdeck--card {
+    display: grid;
+    place-items: center;
+    padding: var(--space-3);
+    overflow-y: auto;
+  }
+  .play-quickdeck__bar {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    padding: max(10px, env(safe-area-inset-top, 0px)) max(var(--space-4), env(safe-area-inset-right, 0px)) 14px
+      max(var(--space-4), env(safe-area-inset-left, 0px));
+    background: var(--color-bg-surface);
+    box-shadow: inset 0 -1px 0 var(--color-line-subtle);
+  }
+  .play-quickdeck__head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .play-quickdeck__head h2 {
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: var(--type-title);
+  }
+  .play-quickdeck__bar .play-quickdeck__head {
+    margin-bottom: 6px;
+  }
+  .play-quickdeck__row {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2);
+  }
+  .play-quickdeck__commander {
+    position: relative;
+    flex: 1.5;
+    min-width: 0;
+  }
+  .play-quickdeck__picked {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .play-quickdeck__error {
+    margin-top: var(--space-2);
+    font: var(--type-body-s);
+    color: var(--color-signal-loss);
+  }
+
+  /* Rotate your phone: covers the tracker while the phone is upright */
+  .play-rotate {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    place-items: center;
+    padding: var(--space-8);
+    background: var(--color-bg-canvas);
+    color: var(--color-text-primary);
+  }
+  .play-rotate h2 {
+    margin: 0;
+    text-align: center;
+    font: var(--type-display-m);
+  }
+  @media (orientation: portrait) {
+    .play-rotate {
+      display: grid;
+    }
+  }
+
+  /* ---------- Winner ---------- */
+
+  .play-winner {
+    position: fixed;
+    inset: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    overflow: hidden;
+    background: var(--color-bg-canvas);
+    color: var(--color-text-primary);
+  }
+  .play-winner__hero {
+    position: relative;
+    overflow: hidden;
+  }
+  .play-winner__art {
+    position: absolute;
+    inset: 0;
+    background: var(--color-bg-raised);
+  }
+  .play-winner__art img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 25%;
+    display: block;
+  }
+  /* Scrims over the art: the foot darkens under the words, the edge runs into the page */
+  .play-winner__hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, transparent 45%, var(--color-bg-canvas) 100%),
+      var(--scrim-art);
+  }
+  .play-winner__over {
+    position: absolute;
+    z-index: 2;
+    left: max(28px, env(safe-area-inset-left, 0px));
+    right: var(--space-6);
+    bottom: max(26px, env(safe-area-inset-bottom, 0px));
+    color: var(--color-text-primary);
+  }
+  .play-winner__length {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--color-accent);
+    font: 600 14px/1 var(--font-ui);
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  .play-winner__over h1 {
+    margin: var(--space-2) 0 0;
+    font: 800 56px/0.95 var(--font-display);
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+  .play-winner__over p {
+    margin: var(--space-1) 0 0;
+    font: var(--type-body);
+    color: var(--color-text-secondary);
+  }
+  .play-winner__side {
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: max(var(--space-6), env(safe-area-inset-top, 0px)) max(28px, env(safe-area-inset-right, 0px))
+      max(var(--space-6), env(safe-area-inset-bottom, 0px)) var(--space-2);
+  }
+  .play-winner__places {
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .play-winner__acts {
+    flex: none;
+    display: grid;
+    gap: 10px;
+  }
+  .play-winner__pair {
+    display: flex;
+    gap: 10px;
+  }
+  .play-winner__pair > * {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* ---------- Shared by the tracker's dialogs ---------- */
+
+  /* Two answers side by side at the foot of a sheet */
+  .play-sheet-actions {
+    display: flex;
+    gap: 10px;
+    padding-top: var(--space-3);
+  }
+  .play-sheet-actions > * {
+    flex: 1;
+    min-width: 0;
+  }
+
+  /* A labelled on/off switch */
+  .play-switch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: var(--size-touch);
+    font: var(--type-title);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .play-switch input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    opacity: 0;
+  }
+  .play-switch i {
+    position: relative;
+    flex: none;
+    width: 48px;
+    height: 28px;
+    border-radius: var(--radius-full);
+    background: var(--color-bg-sunken);
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+    transition: background-color var(--motion-quick) var(--ease-standard);
+  }
+  .play-switch i::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 22px;
+    height: 22px;
+    border-radius: var(--radius-full);
+    background: var(--color-text-secondary);
+    transition:
+      transform var(--motion-quick) var(--ease-standard),
+      background-color var(--motion-quick) var(--ease-standard);
+  }
+  .play-switch input:checked + i {
+    background: var(--color-accent);
+    box-shadow: none;
+  }
+  .play-switch input:checked + i::after {
+    transform: translateX(20px);
+    background: var(--color-text-inverse);
+  }
+  .play-switch input:focus-visible + i {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
 }

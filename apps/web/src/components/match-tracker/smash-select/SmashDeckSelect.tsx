@@ -1,13 +1,17 @@
 import { useState, useEffect, useMemo } from 'react';
 import { deckApi, type Deck } from '../../../services/api';
+import { isSideways, type SeatRotation } from '@podpal/core';
+import { Button, EmptyState, Icon } from '../../../ui';
+import { seatScreen } from '../seatLayout';
 import SmashHeader from './SmashHeader';
 import DeckTile from './DeckTile';
 import QuickDeckForm from '../../QuickDeckForm';
 import BorrowDeckSelect from './BorrowDeckSelect';
+import { deckGridStyle, getGridLayout } from './deckGrid';
 
 interface SmashDeckSelectProps {
   seatNumber: number;
-  playerCount: number; // Total players in game (for rotation calculation)
+  rotation: SeatRotation; // Which way the seat faces: the screen turns to match
   playerId: string;
   playerName: string;
   assignedDeckIds: string[];
@@ -16,22 +20,9 @@ interface SmashDeckSelectProps {
   onBack: () => void;
 }
 
-// Calculate optimal grid layout based on deck count
-// Goal: Fill screen with no scrolling, Smash Bros style
-export function getGridLayout(deckCount: number): { cols: number; rows: number } {
-  if (deckCount <= 2) return { cols: 2, rows: 1 };
-  if (deckCount <= 4) return { cols: 2, rows: 2 };
-  if (deckCount <= 6) return { cols: 3, rows: 2 };
-  if (deckCount <= 8) return { cols: 4, rows: 2 };
-  if (deckCount <= 9) return { cols: 3, rows: 3 };
-  if (deckCount <= 12) return { cols: 4, rows: 3 };
-  // For larger counts, allow some scrolling but keep reasonable tile sizes
-  return { cols: 4, rows: Math.ceil(deckCount / 4) };
-}
-
 function SmashDeckSelect({
   seatNumber,
-  playerCount,
+  rotation,
   playerId,
   playerName,
   assignedDeckIds,
@@ -44,17 +35,9 @@ function SmashDeckSelect({
   const [showQuickDeckForm, setShowQuickDeckForm] = useState(false);
   const [showBorrowSelect, setShowBorrowSelect] = useState(false);
 
-  // Determine if this seat should be rotated (top row faces opposite direction)
-  const shouldRotate = (() => {
-    if (playerCount === 2) {
-      return seatNumber === 1; // Position 1 is top (rotated)
-    } else if (playerCount === 3 || playerCount === 4) {
-      return seatNumber <= 2; // Positions 1-2 are top row
-    } else if (playerCount === 5 || playerCount === 6) {
-      return seatNumber <= 3; // Positions 1-3 are top row
-    }
-    return false;
-  })();
+  // The screen faces the seat it is for: upside down for the far side, on its end for a short side
+  const screen = seatScreen(rotation);
+  const upright = isSideways(rotation);
 
   useEffect(() => {
     loadDecks();
@@ -78,8 +61,8 @@ function SmashDeckSelect({
     }
   };
 
-  // Account for the "+" quick add tile in layout
-  const gridLayout = useMemo(() => getGridLayout(decks.length + 2), [decks.length]);
+  // Account for the quick add and borrow tiles in the layout
+  const gridLayout = useMemo(() => getGridLayout(decks.length + 2, upright), [decks.length, upright]);
 
   const handleQuickDeckCreated = (newDeck: Deck) => {
     // Add to local state and auto-select
@@ -90,97 +73,47 @@ function SmashDeckSelect({
   };
 
   return (
-    <div className="smash-screen smash-slide-in">
+    <div className={`play-picker ${screen.host}`}>
       <div
-        className="smash-screen-content"
-        style={shouldRotate ? { transform: 'rotate(180deg)' } : undefined}
+        className={`play-picker__screen ${screen.content.className}`}
+        style={screen.content.style}
       >
-        <SmashHeader
-          seatNumber={seatNumber}
-          title={playerName}
-          subtitle="Choose Deck"
-          onBack={onBack}
-        />
+        <SmashHeader title={`${playerName}'s deck`} onBack={onBack} />
 
-        <div className="smash-deck-grid-container">
+        <div className="play-picker__body">
           {loading ? (
-            <div className="smash-loading">
-              <div className="smash-loading-spinner" />
-              <div className="smash-loading-text">Loading decks...</div>
-            </div>
+            <span className="pp-spinner play-picker__wait" role="status" aria-label="Loading" />
           ) : decks.length === 0 ? (
-            <div className="smash-empty">
-              <div className="smash-empty-icon">🎴</div>
-              <div className="smash-empty-title">No decks found</div>
-              <div className="smash-empty-subtitle">
-                {playerName} doesn't have any decks yet
+            <EmptyState icon="deck" title="No decks" className="play-picker__empty">
+              <div className="play-picker__empty-actions">
+                <Button size="s" icon="plus" onClick={() => setShowQuickDeckForm(true)}>
+                  Quick add
+                </Button>
+                <Button size="s" variant="secondary" icon="users" onClick={() => setShowBorrowSelect(true)}>
+                  Borrow
+                </Button>
               </div>
-              <button
-                className="smash-quick-add-button"
-                onClick={() => setShowQuickDeckForm(true)}
-              >
-                + Quick Add Deck
-              </button>
-              <button
-                className="smash-quick-add-button"
-                onClick={() => setShowBorrowSelect(true)}
-              >
-                ⇄ Borrow a Deck
-              </button>
-            </div>
+            </EmptyState>
           ) : (
-            <div
-              className="smash-deck-grid"
-              style={{
-                gridTemplateColumns: `repeat(${gridLayout.cols}, 1fr)`,
-                gridTemplateRows: `repeat(${gridLayout.rows}, 1fr)`,
-              }}
-            >
-              {decks.map((deck, index) => {
-                // Grey out own decks another seat is already playing (lent out)
-                const isAssigned = assignedDeckIds.includes(deck.id!);
-                return (
-                  <div
-                    key={deck.id}
-                    className="smash-borrow-tile-wrap"
-                    style={{ opacity: isAssigned ? 0.3 : 1, pointerEvents: isAssigned ? 'none' : 'auto' }}
-                  >
-                    <DeckTile
-                      deck={deck}
-                      onSelect={onSelect}
-                      animationDelay={index * 50}
-                    />
-                  </div>
-                );
-              })}
-              {/* Quick Add Deck tile */}
-              <button
-                className="smash-deck-tile smash-quick-add-tile"
-                style={{ animationDelay: `${decks.length * 50}ms` }}
-                onClick={() => setShowQuickDeckForm(true)}
-              >
-                <div className="smash-quick-add-content">
-                  <span className="smash-quick-add-icon">+</span>
-                  <span className="smash-quick-add-label">Quick Add</span>
-                </div>
+            <div className="play-decks" style={deckGridStyle(gridLayout)}>
+              {decks.map((deck) => (
+                // Own decks another seat is already playing (lent out) are greyed out
+                <DeckTile key={deck.id} deck={deck} onSelect={onSelect} taken={assignedDeckIds.includes(deck.id!)} />
+              ))}
+              <button type="button" className="play-deck play-deck--add" onClick={() => setShowQuickDeckForm(true)}>
+                <Icon name="plus" size={28} />
+                <span>Quick add</span>
               </button>
-              {/* Borrow Deck tile */}
-              <button
-                className="smash-deck-tile smash-quick-add-tile"
-                style={{ animationDelay: `${(decks.length + 1) * 50}ms` }}
-                onClick={() => setShowBorrowSelect(true)}
-              >
-                <div className="smash-quick-add-content">
-                  <span className="smash-quick-add-icon">⇄</span>
-                  <span className="smash-quick-add-label">Borrow</span>
-                </div>
+              <button type="button" className="play-deck play-deck--add" onClick={() => setShowBorrowSelect(true)}>
+                <Icon name="users" size={28} />
+                <span>Borrow</span>
               </button>
             </div>
           )}
         </div>
       </div>
 
-      {/* Quick Deck Form Modal */}
+      {/* Quick deck form */}
       {showQuickDeckForm && (
         <QuickDeckForm
           targetPlayerId={playerId}
@@ -193,7 +126,7 @@ function SmashDeckSelect({
       {showBorrowSelect && (
         <BorrowDeckSelect
           seatNumber={seatNumber}
-          playerCount={playerCount}
+          rotation={rotation}
           currentPlayerId={playerId}
           assignedDeckIds={assignedDeckIds}
           onSelect={(deck, ownerId, ownerName) => {

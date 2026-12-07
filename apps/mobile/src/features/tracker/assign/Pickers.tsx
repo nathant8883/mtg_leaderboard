@@ -1,11 +1,8 @@
 /** Player, guest, deck, borrow and quick-deck pickers for one seat */
 import type { CommanderCard } from '@podpal/api-client';
-import type { PlayerSlot } from '@podpal/core';
-import { legacyColors as colors, legacyFontSizes as fontSizes, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
-import { Image } from 'expo-image';
-import { ArrowLeftRight, Plus } from 'lucide-react-native';
+import type { PlayerSlot, SeatRotation } from '@podpal/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, ScrollView, View } from 'react-native';
 
 import {
   createGuest,
@@ -17,7 +14,6 @@ import {
 } from '@/features/tracker/assign/podData';
 import {
   ActionTile,
-  ColorPips,
   DeckTile,
   PickerLoading,
   PickerMessage,
@@ -25,16 +21,19 @@ import {
   PlayerTile,
   TileGrid,
 } from '@/features/tracker/assign/pickerParts';
-import { Overlay, PillButton, Title, trackerColors } from '@/features/tracker/components/primitives';
+import { Answers, Dialog, Tap } from '@/features/tracker/parts';
+import { makeStyles, useTheme } from '@/theme';
+import { ArtThumb, Button, EmptyState, Input, ManaPips, Text, TextField } from '@/ui';
 
 interface SeatProps {
   seat: number;
-  rotated: boolean;
+  /** How far the seat is turned: its pickers and forms face the same way */
+  rotation: SeatRotation;
 }
 
 export function PlayerPicker({
   seat,
-  rotated,
+  rotation,
   players,
   loading,
   failed,
@@ -61,15 +60,26 @@ export function PlayerPicker({
   }, [assigned]);
 
   return (
-    <PickerScreen seat={seat} rotated={rotated} title={`Player ${seat}`} onBack={onBack} action={onGuest ? { label: '+ Guest', onPress: onGuest } : undefined}>
+    <PickerScreen rotation={rotation} title={`Seat ${seat}`} onBack={onBack} action={onGuest ? { label: 'Guest', onPress: onGuest } : undefined}>
       {loading ? (
         <PickerLoading />
       ) : failed && players.length === 0 ? (
-        <PickerMessage text="Couldn't load players">
-          <PillButton label="Retry" onPress={onRetry} />
+        <PickerMessage>
+          <Text variant="displayS">Couldn&apos;t load players</Text>
+          <Button size="s" onPress={onRetry}>
+            Retry
+          </Button>
         </PickerMessage>
       ) : players.length === 0 ? (
-        <PickerMessage text="No players in this pod" />
+        <PickerMessage>
+          <EmptyState icon="users" title="No players">
+            {onGuest ? (
+              <Button size="s" icon="plus" onPress={onGuest}>
+                Guest
+              </Button>
+            ) : null}
+          </EmptyState>
+        </PickerMessage>
       ) : (
         <TileGrid>
           {players.map((player) => {
@@ -90,14 +100,15 @@ export function PlayerPicker({
 }
 
 export function GuestNameForm({
-  rotated,
+  rotation,
   onCreated,
   onBack,
 }: {
-  rotated: boolean;
+  rotation: SeatRotation;
   onCreated: (guest: { id: string; name: string }) => void;
   onBack: () => void;
 }) {
+  const styles = useStyles();
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -111,36 +122,41 @@ export function GuestNameForm({
       const guest = await createGuest(trimmed);
       onCreated({ id: guest.id, name: guest.name });
     } catch (e) {
-      setError(errorMessage(e, 'Could not add guest'));
+      setError(errorMessage(e, "Couldn't add the guest"));
       setBusy(false);
     }
   };
 
   return (
-    <Overlay rotated={rotated} onDismiss={onBack}>
-      <Title>Guest</Title>
-      <TextInput
+    <Dialog rotation={rotation} onDismiss={onBack}>
+      <Text variant="displayM" accessibilityRole="header">
+        Guest
+      </Text>
+      <TextField
+        label="Name"
         value={name}
         onChangeText={setName}
-        placeholder="Name"
-        placeholderTextColor={colors.textFaint}
+        error={error || null}
         autoFocus
+        autoCorrect={false}
         returnKeyType="done"
         onSubmitEditing={() => void submit()}
-        style={styles.input}
       />
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      <View style={styles.row}>
-        <PillButton label="Back" onPress={onBack} style={styles.grow} />
-        <PillButton label="Add" tone="primary" onPress={() => void submit()} disabled={!name.trim() || busy} style={styles.grow} />
-      </View>
-    </Overlay>
+      <Answers>
+        <Button variant="secondary" onPress={onBack} style={styles.grow}>
+          Back
+        </Button>
+        <Button onPress={() => void submit()} disabled={!name.trim() || busy} style={styles.grow}>
+          Continue
+        </Button>
+      </Answers>
+    </Dialog>
   );
 }
 
 export function DeckPicker({
   seat,
-  rotated,
+  rotation,
   player,
   decks,
   players,
@@ -161,10 +177,11 @@ export function DeckPicker({
   onDeckCreated: (deck: Deck) => void;
   onBack: () => void;
 }) {
+  const styles = useStyles();
   const [mode, setMode] = useState<'decks' | 'quick' | 'borrow'>('decks');
   const ownDecks = useMemo(() => decks.filter((d) => d.player_id === player.id), [decks, player.id]);
 
-  // A single deck is picked automatically, as on web
+  // A single deck is picked automatically
   const autoPicked = useRef(false);
   useEffect(() => {
     if (loading || autoPicked.current || ownDecks.length !== 1) return;
@@ -176,8 +193,7 @@ export function DeckPicker({
   if (mode === 'borrow') {
     return (
       <BorrowPicker
-        seat={seat}
-        rotated={rotated}
+        rotation={rotation}
         borrowerId={player.id}
         decks={decks}
         players={players}
@@ -190,22 +206,35 @@ export function DeckPicker({
 
   return (
     <>
-      <PickerScreen seat={seat} rotated={rotated} title={player.name} onBack={onBack}>
+      <PickerScreen key={`deck-${seat}`} rotation={rotation} title={`${player.name}'s deck`} onBack={onBack}>
         {loading ? (
           <PickerLoading />
+        ) : ownDecks.length === 0 ? (
+          <PickerMessage>
+            <EmptyState icon="deck" title="No decks">
+              <View style={styles.row}>
+                <Button size="s" icon="plus" onPress={() => setMode('quick')}>
+                  Quick add
+                </Button>
+                <Button size="s" variant="secondary" icon="users" onPress={() => setMode('borrow')}>
+                  Borrow
+                </Button>
+              </View>
+            </EmptyState>
+          </PickerMessage>
         ) : (
           <TileGrid>
             {ownDecks.map((deck) => (
               <DeckTile key={deck.id} deck={deck} onPress={() => onSelect(deck)} />
             ))}
-            <ActionTile label="Quick Add" icon={<Plus color={colors.textBody} size={28} />} onPress={() => setMode('quick')} />
-            <ActionTile label="Borrow" icon={<ArrowLeftRight color={colors.textBody} size={28} />} onPress={() => setMode('borrow')} />
+            <ActionTile label="Quick add" icon="plus" onPress={() => setMode('quick')} />
+            <ActionTile label="Borrow" icon="users" onPress={() => setMode('borrow')} />
           </TileGrid>
         )}
       </PickerScreen>
       {mode === 'quick' && (
         <QuickDeckForm
-          rotated={rotated}
+          rotation={rotation}
           player={player}
           onCreated={(deck) => {
             onDeckCreated(deck);
@@ -219,15 +248,14 @@ export function DeckPicker({
 }
 
 function BorrowPicker({
-  seat,
-  rotated,
+  rotation,
   borrowerId,
   decks,
   players,
   assignedDeckIds,
   onSelect,
   onBack,
-}: SeatProps & {
+}: Pick<SeatProps, 'rotation'> & {
   borrowerId: string;
   decks: Deck[];
   players: Player[];
@@ -252,7 +280,7 @@ function BorrowPicker({
   if (owner) {
     const ownerDecks = owners.find((o) => o.player.id === owner.id)?.decks ?? [];
     return (
-      <PickerScreen key={owner.id} seat={seat} rotated={rotated} title={`${owner.name}'s Decks`} onBack={() => setOwner(null)}>
+      <PickerScreen key={owner.id} rotation={rotation} title={`${owner.name}'s decks`} onBack={() => setOwner(null)}>
         <TileGrid>
           {ownerDecks.map((deck) => (
             <DeckTile key={deck.id} deck={deck} disabled={assignedDeckIds.includes(deck.id)} onPress={() => onSelect(deck, owner)} />
@@ -263,9 +291,11 @@ function BorrowPicker({
   }
 
   return (
-    <PickerScreen key="owners" seat={seat} rotated={rotated} title="Borrow a Deck" onBack={onBack}>
+    <PickerScreen key="owners" rotation={rotation} title="Borrow from" onBack={onBack}>
       {owners.length === 0 ? (
-        <PickerMessage text="No decks to borrow" />
+        <PickerMessage>
+          <EmptyState icon="deck" title="No decks to borrow" />
+        </PickerMessage>
       ) : (
         <TileGrid>
           {owners.map(({ player }) => (
@@ -280,16 +310,18 @@ function BorrowPicker({
 const SEARCH_DEBOUNCE_MS = 300;
 
 function QuickDeckForm({
-  rotated,
+  rotation,
   player,
   onCreated,
   onCancel,
 }: {
-  rotated: boolean;
+  rotation: SeatRotation;
   player: { id: string; name: string };
   onCreated: (deck: Deck) => void;
   onCancel: () => void;
 }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const [name, setName] = useState('');
   const [query, setQuery] = useState('');
   const [commander, setCommander] = useState<CommanderCard | null>(null);
@@ -327,7 +359,7 @@ function QuickDeckForm({
     try {
       onCreated(await createQuickDeck(player.id, name.trim(), (commander?.name ?? query).trim()));
     } catch (e) {
-      setError(errorMessage(e, 'Could not create deck'));
+      setError(errorMessage(e, "Couldn't create the deck"));
       setBusy(false);
     }
   };
@@ -335,85 +367,69 @@ function QuickDeckForm({
   const showResults = !commander && query.trim().length >= 2;
 
   return (
-    <Overlay rotated={rotated} onDismiss={onCancel} panelStyle={styles.quickPanel}>
-      <Title>Quick Add · {player.name}</Title>
+    <Dialog rotation={rotation} onDismiss={onCancel} wide>
+      <Text variant="title" numberOfLines={1} accessibilityRole="header">
+        Deck for {player.name}
+      </Text>
       <View style={styles.row}>
-        <TextInput
-          value={name}
-          onChangeText={setName}
-          placeholder="Deck name"
-          placeholderTextColor={colors.textFaint}
-          autoFocus
-          style={[styles.input, styles.grow]}
-        />
-        <TextInput
+        <Input value={name} onChangeText={setName} placeholder="Deck name" accessibilityLabel="Deck name" autoFocus style={styles.grow} />
+        <Input
           value={query}
           onChangeText={(text) => {
             setQuery(text);
             setCommander(null);
           }}
           placeholder="Commander"
-          placeholderTextColor={colors.textFaint}
+          accessibilityLabel="Commander"
           autoCorrect={false}
-          style={[styles.input, styles.grow]}
+          style={styles.grow}
         />
       </View>
       {showResults && (
         <ScrollView style={styles.results} keyboardShouldPersistTaps="handled">
-          {searching && results.length === 0 ? <ActivityIndicator color={colors.primary} /> : null}
+          {searching && results.length === 0 ? <ActivityIndicator color={colors.textSecondary} /> : null}
           {results.map((card) => (
-            <Pressable
+            <Tap
               key={card.name}
               onPress={() => {
                 setCommander(card);
                 setQuery(card.name);
                 setResults([]);
               }}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.result, pressed && styles.resultPressed]}
+              accessibilityLabel={card.name}
+              style={styles.result}
             >
-              <Image source={card.image_small} style={styles.resultImg} contentFit="cover" />
-              <Text style={styles.resultName} numberOfLines={1}>
+              <ArtThumb src={card.image_small} width={40} height={30} />
+              <Text variant="bodyS" numberOfLines={1} style={styles.resultName}>
                 {card.name}
               </Text>
-              <ColorPips colors={card.color_identity} size={12} />
-            </Pressable>
+              <ManaPips colors={card.color_identity} size={12} />
+            </Tap>
           ))}
         </ScrollView>
       )}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      <View style={styles.row}>
-        <PillButton label="Cancel" onPress={onCancel} style={styles.grow} />
-        <PillButton
-          label="Create"
-          tone="primary"
-          onPress={() => void submit()}
-          disabled={!name.trim() || !query.trim() || busy}
-          style={styles.grow}
-        />
-      </View>
-    </Overlay>
+      {error ? (
+        <Text variant="bodyS" color="signalLoss" accessibilityRole="alert">
+          {error}
+        </Text>
+      ) : null}
+      <Answers>
+        <Button variant="secondary" onPress={onCancel} style={styles.grow}>
+          Cancel
+        </Button>
+        <Button onPress={() => void submit()} disabled={!name.trim() || !query.trim() || busy} style={styles.grow}>
+          Create
+        </Button>
+      </Answers>
+    </Dialog>
   );
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: spacing.md },
-  grow: { flex: 1 },
-  input: {
-    minHeight: 48,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radii.md,
-    backgroundColor: trackerColors.raised,
-    borderWidth: 1,
-    borderColor: trackerColors.raisedBorder,
-    color: colors.text,
-    fontSize: fontSizes.md,
-  },
-  error: { color: colors.danger, fontSize: fontSizes.sm },
-  quickPanel: { maxWidth: 640 },
+const useStyles = makeStyles(({ space }) => ({
+  row: { flexDirection: 'row', gap: space[2] },
+  // minWidth: a field in a row gives way in a form turned to a short side
+  grow: { flex: 1, minWidth: 0 },
   results: { maxHeight: 160 },
-  result: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xs, paddingHorizontal: spacing.sm, borderRadius: radii.sm },
-  resultPressed: { backgroundColor: trackerColors.raised },
-  resultImg: { width: 40, height: 30, borderRadius: 4 },
-  resultName: { flex: 1, color: colors.text, fontSize: fontSizes.sm },
-});
+  result: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[1], paddingHorizontal: space[2] },
+  resultName: { flex: 1, minWidth: 0 },
+}));

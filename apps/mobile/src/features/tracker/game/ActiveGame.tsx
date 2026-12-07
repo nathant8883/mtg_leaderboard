@@ -14,6 +14,7 @@ import {
   isLethalCommanderDamage,
   rollDie,
   type ActiveGameState,
+  type Facing,
   type GameAction,
   type PlayerSlot,
 } from '@podpal/core';
@@ -26,7 +27,7 @@ import { CloseButton, Overlay, PillButton, Title, trackerColors } from '@/featur
 import { TableGrid } from '@/features/tracker/components/TableGrid';
 import { SeatCard, type SeatMode } from '@/features/tracker/game/SeatCard';
 import { hapticForTransition, selectionHaptic } from '@/features/tracker/haptics';
-import { formatDuration, isTopRow } from '@/features/tracker/layout';
+import { formatDuration, rotationOf, tableLayout } from '@/features/tracker/layout';
 import { colors, fontSizes, radii, spacing } from '@/features/tracker/liveGameTheme';
 
 /** Change badges on the +/- buttons clear this long after the last step */
@@ -72,6 +73,7 @@ function useDeltas() {
 
 export function ActiveGame({
   players,
+  facing = 'across',
   gameState,
   isQuickPlay,
   onUpdateGameState,
@@ -81,6 +83,8 @@ export function ActiveGame({
   commanderDamage = true,
 }: {
   players: PlayerSlot[];
+  /** Which way the seats face. Across (the default) is the table the live game has always had */
+  facing?: Facing;
   gameState: ActiveGameState;
   isQuickPlay: boolean;
   /** Limited (event drafts) has no commander damage, so the swipe into it is off */
@@ -323,6 +327,7 @@ export function ActiveGame({
 
   const rolling = selectingFirst && dice.phase !== 'idle';
   const byPosition = new Map(players.map((p) => [p.position, p]));
+  const table = tableLayout(playerCount, facing, players.map((p) => p.position));
 
   const seatMode = (position: number): SeatMode => {
     if (selectingFirst) return { type: 'firstPlayer', die: dice.dice[position], canPick: dice.phase === 'idle' };
@@ -353,16 +358,17 @@ export function ActiveGame({
   return (
     <View style={styles.screen}>
       <TableGrid
-        playerCount={playerCount}
-        renderSlot={(position) => {
-          const player = byPosition.get(position);
+        table={table}
+        renderSeat={(seat) => {
+          const player = seat.occupant === null ? undefined : byPosition.get(seat.occupant);
           if (!player) return null;
+          const position = player.position;
           const state = gameState.playerStates[position];
           return (
             <SeatCard
               player={player}
               state={state}
-              rotated={isTopRow(position, playerCount)}
+              seat={seat}
               mode={seatMode(position)}
               isFirstPlayer={gameState.firstPlayerPosition === position}
               killers={players.filter(
@@ -441,7 +447,7 @@ export function ActiveGame({
       )}
 
       {eliminatePlayer && (
-        <Overlay onDismiss={() => setConfirmEliminate(null)} rotated={isTopRow(eliminatePlayer.position, playerCount)}>
+        <Overlay onDismiss={() => setConfirmEliminate(null)} rotation={rotationOf(table, eliminatePlayer.position)}>
           <Title style={styles.danger}>Eliminate {eliminatePlayer.playerName}?</Title>
           <View style={styles.menuRow}>
             <PillButton label="Cancel" onPress={() => setConfirmEliminate(null)} style={styles.grow} />

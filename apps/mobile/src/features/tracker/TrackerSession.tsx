@@ -1,18 +1,27 @@
 /**
- * The full-screen match tracker: setup -> assignment -> game -> winner -> save
- * (port of web's MatchTracker page). Landscape and screen-awake for its whole
- * lifetime; portrait is restored on the way out.
+ * The full-screen match tracker: new game -> seats -> game -> winner -> save.
+ * Landscape and screen-awake for its whole lifetime; portrait is restored on the way out.
  */
-import { buildMatchRequest, isRegisteredWithDeck, type ActiveGameState, type MatchState, type PlayerSlot } from '@podpal/core';
-import { legacyColors as colors } from '@podpal/tokens';
+import {
+  buildMatchRequest,
+  getFacing,
+  isRegisteredWithDeck,
+  lastTableSlots,
+  tableSlots,
+  type ActiveGameState,
+  type MatchState,
+  type PlayerSlot,
+} from '@podpal/core';
 import { useKeepAwake } from 'expo-keep-awake';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
-import { BackHandler, StyleSheet, View } from 'react-native';
+import { BackHandler, View } from 'react-native';
 
 import { AssignmentStep } from '@/features/tracker/assign/AssignmentStep';
 import { ActiveGame } from '@/features/tracker/game/ActiveGame';
+import { useSameTable } from '@/features/tracker/lastTable';
+import { colors as liveGameColors } from '@/features/tracker/liveGameTheme';
 import {
   finishGame,
   newMatchState,
@@ -24,7 +33,10 @@ import {
 import { clearSavedMatch, loadSavedMatch, saveMatch } from '@/features/tracker/savedMatch';
 import { SetupStep } from '@/features/tracker/setup/SetupStep';
 import { WinnerStep } from '@/features/tracker/winner/WinnerStep';
+import { useAuth } from '@/lib/auth/AuthProvider';
 import { saveMatch as queueMatch } from '@/lib/offlineQueue';
+import { makeStyles } from '@/theme';
+import { showToast } from '@/ui';
 
 export type TrackerMode = 'new' | 'quick' | 'resume';
 
@@ -38,20 +50,18 @@ export function useLandscape() {
   }, []);
 }
 
-const SAVE_ERRORS = {
-  guestWinner: 'Winner must be a registered player with a deck',
-  tooFew: 'Saving needs 2 registered players',
-  duplicate: 'This match was already recorded',
-  failed: "Couldn't save the match",
-} as const;
-
 export function TrackerSession({ mode, onClose }: { mode: TrackerMode; onClose: () => void }) {
   useKeepAwake();
   useLandscape();
+  const styles = useStyles();
 
   const [match, setMatch] = useState<MatchState | null>(() => (mode === 'resume' ? null : newMatchState(mode === 'quick')));
   const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
+
+  // Same table: for a signed-in player setting up a game in their pod
+  const { status, player } = useAuth();
+  const podId = player?.current_pod_id ?? null;
+  const sameTable = useSameTable(podId, status === 'signedIn' && !!podId && mode !== 'quick');
 
   // Resume loads the saved game; a new game replaces it
   useEffect(() => {
@@ -75,11 +85,11 @@ export function TrackerSession({ mode, onClose }: { mode: TrackerMode; onClose: 
 
   const update = useCallback((fn: (m: MatchState) => MatchState) => setMatch((m) => (m ? fn(m) : m)), []);
 
+  // Back to New game. Only Quick Play as it was opened stays Quick Play: a game started with Skip seats goes back to the whole screen
   const discard = useCallback(() => {
     void clearSavedMatch();
-    setSaveError(null);
-    setMatch((m) => newMatchState(m?.isQuickPlay ?? false));
-  }, []);
+    setMatch(newMatchState(mode === 'quick'));
+  }, [mode]);
 
   // Hardware back outside the game: assignment steps back, elsewhere leave
   const step = match?.currentStep;
@@ -97,22 +107,21 @@ export function TrackerSession({ mode, onClose }: { mode: TrackerMode; onClose: 
     [update],
   );
 
-  /** Queue the finished match (and sync it if online). True when queued. */
+  /** Queue the finished game (and sync it if online), and keep its table. True when queued. */
   const record = async (m: MatchState): Promise<boolean> => {
     if (!m.gameState || !m.winnerPosition) return false;
     const winner = m.players.find((p) => p.position === m.winnerPosition);
     if (!isRegisteredWithDeck(winner)) {
-      setSaveError(SAVE_ERRORS.guestWinner);
+      showToast('The winner must be a player with a deck');
       return false;
     }
     const request = buildMatchRequest(m.players, m.gameState, winner);
     if (request.player_deck_pairs.length < 2) {
-      setSaveError(SAVE_ERRORS.tooFew);
+      showToast('A saved game needs 2 players with decks');
       return false;
     }
     const registered = m.players.filter((p): p is PlayerSlot & { playerId: string; deckId: string } => isRegisteredWithDeck(p));
     setSaving(true);
-    setSaveError(null);
     try {
       const result = await queueMatch(
         request,
@@ -120,31 +129,53 @@ export function TrackerSession({ mode, onClose }: { mode: TrackerMode; onClose: 
         registered.map((p) => ({ id: p.deckId, name: p.deckName })),
       );
       if (result === 'duplicate') {
-        setSaveError(SAVE_ERRORS.duplicate);
+        showToast('This game is already saved');
         return false;
       }
+      void sameTable.keep(m);
+      showToast(result === 'synced' ? 'Game saved' : 'Game saved offline');
       return true;
     } catch {
-      setSaveError(SAVE_ERRORS.failed);
+      showToast("Couldn't save the game");
       return false;
     } finally {
       setSaving(false);
     }
   };
 
+  /** The last table again: straight to the seats with everyone in them */
+  const dealSameTable = () => {
+    const table = sameTable.table;
+    if (!table) return;
+    setMatch({
+      playerCount: table.playerCount,
+      players: tableSlots(table.playerCount, table.facing, lastTableSlots(table)),
+      layout: 'table',
+      facing: table.facing,
+      startingLife: table.startingLife,
+      currentStep: 'assignment',
+      isQuickPlay: false,
+    });
+  };
+
   if (!match) return <View style={styles.screen} />;
 
+  // The live game keeps the backdrop it has always had; every other step is a v2 screen on the canvas
+  const inGame = match.currentStep === 'game' && !!match.gameState;
+
   return (
-    <View style={styles.screen}>
+    <View style={[styles.screen, inGame && { backgroundColor: liveGameColors.background }]}>
       <StatusBar hidden />
       {match.currentStep === 'setup' && (
         <SetupStep
           initialPlayerCount={match.playerCount}
           initialStartingLife={match.startingLife}
+          initialFacing={getFacing(match)}
           isQuickPlay={!!match.isQuickPlay}
-          canQuickPlay
-          onNext={(count, life) => update((m) => startAssignment(m, count, life))}
-          onQuickPlay={(count, life) => update((m) => startQuickPlay(m, count, life, new Date()))}
+          sameTable={match.isQuickPlay ? null : sameTable.faces}
+          onSameTable={dealSameTable}
+          onNext={(count, life, facing) => update((m) => startAssignment(m, count, life, facing))}
+          onQuickPlay={(count, life, facing) => update((m) => startQuickPlay(m, count, life, new Date(), facing))}
           onExit={() => {
             void clearSavedMatch();
             onClose();
@@ -155,15 +186,17 @@ export function TrackerSession({ mode, onClose }: { mode: TrackerMode; onClose: 
       {match.currentStep === 'assignment' && (
         <AssignmentStep
           playerCount={match.playerCount}
+          facing={getFacing(match)}
           initialPlayers={match.players}
           onComplete={(slots) => update((m) => startGame(m, slots, new Date()))}
           onBack={() => update((m) => ({ ...m, currentStep: 'setup' }))}
         />
       )}
 
-      {match.currentStep === 'game' && match.gameState && (
+      {inGame && match.gameState && (
         <ActiveGame
           players={match.players}
+          facing={getFacing(match)}
           gameState={match.gameState}
           isQuickPlay={!!match.isQuickPlay}
           onUpdateGameState={onUpdateGameState}
@@ -179,7 +212,7 @@ export function TrackerSession({ mode, onClose }: { mode: TrackerMode; onClose: 
           gameState={match.gameState}
           winnerPosition={match.winnerPosition}
           saving={saving}
-          error={saveError}
+          error={null}
           onDiscard={discard}
           onSave={async () => {
             if (await record(match)) {
@@ -196,6 +229,6 @@ export function TrackerSession({ mode, onClose }: { mode: TrackerMode; onClose: 
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-});
+const useStyles = makeStyles(({ colors }) => ({
+  screen: { flex: 1, backgroundColor: colors.bgCanvas },
+}));

@@ -1,64 +1,29 @@
 import { useState } from 'react';
 import type { Deck } from '../../../services/api';
-import ColorPips from '../../ColorPips';
+import { IdentityBar, ManaPips } from '../../../ui';
 
 interface DeckTileProps {
   deck: Deck;
   onSelect: (deck: Deck) => void;
-  animationDelay?: number;
+  /** Another seat is already playing it */
+  taken?: boolean;
 }
 
-function DeckTile({ deck, onSelect, animationDelay = 0 }: DeckTileProps) {
-  const [imageLoaded, setImageLoaded] = useState(false);
-  const [imageError, setImageError] = useState(false);
+/** A deck in a picker: its commander's art, its colours, its name. Fills the cell it is given. */
+function DeckTile({ deck, onSelect, taken }: DeckTileProps) {
+  const [failed, setFailed] = useState<string | null>(null);
+  const art = deck.commander_image_url && failed !== deck.commander_image_url ? deck.commander_image_url : null;
 
   return (
-    <button
-      className="smash-deck-tile"
-      style={{ animationDelay: `${animationDelay}ms` }}
-      onClick={() => onSelect(deck)}
-    >
-      {/* Commander art background */}
-      {deck.commander_image_url && !imageError ? (
-        <>
-          {/* Skeleton placeholder */}
-          {!imageLoaded && (
-            <div className="smash-deck-skeleton" />
-          )}
-          <img
-            src={deck.commander_image_url}
-            alt={deck.commander}
-            className={`smash-deck-bg-img ${imageLoaded ? 'loaded' : ''}`}
-            onLoad={() => setImageLoaded(true)}
-            onError={() => setImageError(true)}
-          />
-        </>
-      ) : (
-        <div className="smash-deck-placeholder">
-          <span className="smash-deck-placeholder-icon">
-            {deck.colors.length > 0 ? '⚔️' : '🎴'}
-          </span>
-        </div>
-      )}
-
-      {/* Dark gradient overlay for text readability */}
-      <div className="smash-deck-overlay" />
-
-      {/* Content overlay */}
-      <div className="smash-deck-content">
-        {/* Color pips at top-left */}
-        {deck.colors.length > 0 && (
-          <div className="smash-deck-colors">
-            <ColorPips colors={deck.colors} />
-          </div>
-        )}
-
-        {/* Deck info at bottom */}
-        <div className="smash-deck-info">
-          <div className="smash-deck-name">{deck.name}</div>
-          <div className="smash-deck-commander">{deck.commander}</div>
-        </div>
-      </div>
+    <button type="button" className="play-deck" data-theme="night" disabled={taken} onClick={() => onSelect(deck)}>
+      {art ? <img className="play-deck__art" src={art} alt="" draggable={false} onError={() => setFailed(art)} /> : null}
+      <span className="play-deck__scrim" />
+      {deck.colors.length > 0 ? <ManaPips colors={deck.colors} className="play-deck__pips" /> : null}
+      <span className="play-deck__words">
+        <span className="play-deck__name">{deck.name}</span>
+        <span className="play-deck__commander">{deck.commander}</span>
+      </span>
+      <IdentityBar colors={deck.colors} flush className="play-deck__identity" />
     </button>
   );
 }

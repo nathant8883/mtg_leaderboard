@@ -1,247 +1,241 @@
-/** Full-screen seat picker chrome and tiles (port of web's smash-select) */
-import { getSeatColor, MANA_COLORS, sortManaColors } from '@podpal/core';
-import { legacyColors as colors, legacyFontSizes as fontSizes, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
+/** A seat's full-screen pickers: the screen they sit in and their tiles */
+import { isSideways, type SeatRotation } from '@podpal/core';
+import { nightColors, scrims } from '@podpal/tokens';
 import { Image } from 'expo-image';
-import { ArrowLeft } from 'lucide-react-native';
-import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { createContext, useContext, type ReactNode } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, SlideInRight } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { FILL, ROTATED, trackerColors } from '@/features/tracker/components/primitives';
 import type { Deck, Player } from '@/features/tracker/assign/podData';
+import { ROTATED, Turned } from '@/features/tracker/components/primitives';
+import { Edge, Tap, useReducedMotion } from '@/features/tracker/parts';
+import { makeStyles, useTheme } from '@/theme';
+import { Avatar, avatarSrc, Button, Icon, IconButton, IdentityBar, ManaPips, Text, useArt, type IconName } from '@/ui';
+
+/** True inside a picker turned to a short side, which is only as wide as the phone is tall */
+const NarrowPicker = createContext(false);
 
 export function PickerScreen({
-  seat,
   title,
-  rotated,
+  rotation,
   onBack,
   action,
   children,
 }: {
-  seat: number;
   title: string;
-  rotated: boolean;
+  /** Face the seat the picker is for */
+  rotation: SeatRotation;
   onBack: () => void;
   action?: { label: string; onPress: () => void };
   children: ReactNode;
 }) {
-  const seatColor = getSeatColor(seat);
+  const styles = useStyles();
+  const { motion } = useTheme();
+  const insets = useSafeAreaInsets();
+  const reduced = useReducedMotion();
+  const sideways = isSideways(rotation);
+  const content = (
+    <Animated.View entering={reduced ? undefined : SlideInRight.duration(motion.base)} style={styles.fill}>
+      <View style={styles.head}>
+        <IconButton icon="back" label="Back" variant="plain" onPress={onBack} />
+        <Text variant="displayS" align="center" numberOfLines={1} accessibilityRole="header" style={styles.title}>
+          {title}
+        </Text>
+        {action ? (
+          <Button size="s" variant="secondary" icon="plus" onPress={action.onPress}>
+            {action.label}
+          </Button>
+        ) : (
+          <View style={styles.spacer} />
+        )}
+      </View>
+      {children}
+    </Animated.View>
+  );
   return (
-    <Animated.View entering={FadeIn.duration(120)} style={styles.screen}>
-      <SafeAreaView style={[styles.fill, rotated && ROTATED]} edges={['top', 'bottom', 'left', 'right']}>
-        <Animated.View entering={SlideInRight.duration(220)} style={styles.fill}>
-          <View style={[styles.header, { backgroundColor: seatColor.primary }]}>
-            <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Back" hitSlop={8} style={styles.headerBtn}>
-              <ArrowLeft color={colors.text} size={24} />
-            </Pressable>
-            <Text style={styles.headerTitle} numberOfLines={1}>
-              {title}
-            </Text>
-            {action ? (
-              <Pressable onPress={action.onPress} accessibilityRole="button" style={styles.headerAction}>
-                <Text style={styles.headerActionText}>{action.label}</Text>
-              </Pressable>
-            ) : (
-              <View style={styles.headerBtn} />
-            )}
-          </View>
-          {children}
-        </Animated.View>
-      </SafeAreaView>
+    <Animated.View entering={reduced ? undefined : FadeIn.duration(motion.quick)} style={styles.screen}>
+      {/* The safe area stays the screen's own; a picker for a short side is turned inside it */}
+      <View
+        style={[
+          styles.fill,
+          { paddingTop: insets.top, paddingRight: insets.right, paddingBottom: insets.bottom, paddingLeft: insets.left },
+          rotation === 180 && ROTATED,
+        ]}
+      >
+        {sideways ? (
+          <NarrowPicker.Provider value>
+            <Turned rotation={rotation} style={styles.fill}>
+              {content}
+            </Turned>
+          </NarrowPicker.Provider>
+        ) : (
+          content
+        )}
+      </View>
     </Animated.View>
   );
 }
 
 export function TileGrid({ children }: { children: ReactNode }) {
+  const styles = useStyles();
   return <ScrollView contentContainerStyle={styles.grid}>{children}</ScrollView>;
 }
 
 export function PickerLoading() {
+  const styles = useStyles();
+  const { colors } = useTheme();
   return (
-    <View style={styles.message}>
-      <ActivityIndicator color={colors.primary} size="large" />
+    <View style={styles.message} accessibilityRole="progressbar" accessibilityLabel="Loading">
+      <ActivityIndicator color={colors.textSecondary} size="large" />
     </View>
   );
 }
 
-export function PickerMessage({ text, children }: { text: string; children?: ReactNode }) {
-  return (
-    <View style={styles.message}>
-      <Text style={styles.messageText}>{text}</Text>
-      {children}
-    </View>
-  );
+/** What a picker shows in place of its tiles. Lay an `EmptyState` or a line and a button in it. */
+export function PickerMessage({ children }: { children: ReactNode }) {
+  const styles = useStyles();
+  return <View style={styles.message}>{children}</View>;
 }
 
-export function PlayerTile({
-  player,
-  onPress,
-  takenSeat,
-}: {
-  player: Player;
-  onPress: () => void;
-  takenSeat?: number;
-}) {
-  const image = player.custom_avatar || player.picture;
+export function PlayerTile({ player, onPress, takenSeat }: { player: Player; onPress: () => void; takenSeat?: number }) {
+  const styles = useStyles();
+  const { radius } = useTheme();
+  const narrow = useContext(NarrowPicker);
   return (
-    <Pressable
+    <Tap
       onPress={onPress}
       disabled={!!takenSeat}
-      accessibilityRole="button"
+      accessibilityLabel={player.name}
       accessibilityState={{ disabled: !!takenSeat }}
-      style={({ pressed }) => [styles.playerTile, pressed && styles.pressed, takenSeat ? styles.taken : null]}
+      style={[styles.person, narrow && styles.personNarrow, takenSeat ? styles.taken : null]}
     >
-      <View style={styles.avatar}>
-        {image ? (
-          <Image source={image} style={styles.avatarImg} contentFit="cover" />
-        ) : (
-          <Text style={styles.avatarLetter}>{player.avatar || player.name[0]?.toUpperCase()}</Text>
-        )}
-      </View>
-      <Text style={styles.playerName} numberOfLines={1}>
+      <Edge radius={radius.md} />
+      <Avatar name={player.name} src={avatarSrc(player.custom_avatar, player.picture)} size={48} decorative />
+      <Text variant="label" numberOfLines={1} style={styles.personName}>
         {player.name}
       </Text>
       {takenSeat ? (
-        <View style={[styles.badge, { backgroundColor: getSeatColor(takenSeat).primary }]}>
-          <Text style={styles.badgeText}>P{takenSeat}</Text>
+        <View style={styles.tag}>
+          <Text variant="caption" color="textSecondary">
+            Seat {takenSeat}
+          </Text>
         </View>
       ) : null}
-    </Pressable>
+    </Tap>
   );
 }
 
-export function ColorPips({ colors: deckColors, size = 14 }: { colors: string[]; size?: number }) {
-  return (
-    <View style={styles.pips}>
-      {sortManaColors(deckColors).map((c) => (
-        <View
-          key={c}
-          style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: MANA_COLORS[c].primary, borderWidth: 1, borderColor: 'rgba(0,0,0,0.4)' }}
-        />
-      ))}
-    </View>
-  );
-}
-
+/** A deck: its commander's art under the scrim, its colours, its name */
 export function DeckTile({ deck, onPress, disabled }: { deck: Deck; onPress: () => void; disabled?: boolean }) {
+  const styles = useStyles();
+  const { name, motion } = useTheme();
+  const narrow = useContext(NarrowPicker);
+  const art = useArt(deck.commander_image_url);
   return (
-    <Pressable
+    <Tap
       onPress={onPress}
       disabled={disabled}
-      accessibilityRole="button"
       accessibilityLabel={deck.name}
-      style={({ pressed }) => [styles.deckTile, pressed && styles.pressed, disabled && styles.taken]}
+      accessibilityState={{ disabled: !!disabled }}
+      style={[styles.deck, narrow && styles.tileNarrow, disabled && styles.deckTaken]}
     >
-      {deck.commander_image_url ? (
-        <Image source={deck.commander_image_url} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
+      {art.shown && deck.commander_image_url ? (
+        <Image
+          source={deck.commander_image_url}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          contentPosition={{ top: '20%', left: '50%' }}
+          transition={motion.quick}
+          onError={art.onError}
+        />
       ) : null}
-      <View style={styles.deckShade} />
-      {deck.colors.length > 0 && (
-        <View style={styles.deckPips}>
-          <ColorPips colors={deck.colors} />
-        </View>
-      )}
-      <View style={styles.deckInfo}>
+      <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundImage: scrims[name].art }]} />
+      {deck.colors.length > 0 ? <ManaPips colors={deck.colors} style={styles.deckPips} /> : null}
+      <View style={styles.deckWords}>
         <Text style={styles.deckName} numberOfLines={1}>
           {deck.name}
         </Text>
-        <Text style={styles.deckCommander} numberOfLines={1}>
+        <Text variant="caption" numberOfLines={1} style={styles.deckCommander}>
           {deck.commander}
         </Text>
       </View>
-    </Pressable>
+      <IdentityBar colors={deck.colors} flush style={styles.deckIdentity} />
+    </Tap>
   );
 }
 
-export function ActionTile({ label, icon, onPress }: { label: string; icon: ReactNode; onPress: () => void }) {
+/** Quick add and Borrow: outlined tiles after the decks */
+export function ActionTile({ label, icon, onPress }: { label: string; icon: IconName; onPress: () => void }) {
+  const styles = useStyles();
+  const { colors, radius } = useTheme();
+  const narrow = useContext(NarrowPicker);
   return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      style={({ pressed }) => [styles.deckTile, styles.actionTile, pressed && styles.pressed]}
-    >
-      {icon}
-      <Text style={styles.actionLabel}>{label}</Text>
-    </Pressable>
+    <Tap onPress={onPress} accessibilityLabel={label} style={[styles.deck, styles.action, narrow && styles.tileNarrow]}>
+      <Edge radius={radius.md} strong />
+      <Icon name={icon} size={28} color={colors.textSecondary} />
+      <Text variant="label" color="textSecondary">
+        {label}
+      </Text>
+    </Tap>
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { ...FILL, backgroundColor: colors.background, zIndex: 50 },
+const useStyles = makeStyles(({ colors, radius, size, space, type }) => ({
+  screen: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, zIndex: 50, backgroundColor: colors.bgCanvas },
   fill: { flex: 1 },
-  header: {
+  head: {
+    height: 56,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radii.lg,
-    margin: spacing.sm,
+    gap: space[3],
+    paddingHorizontal: space[3],
+    backgroundColor: colors.bgSurface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.lineSubtle,
   },
-  headerBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { flex: 1, color: colors.text, fontSize: fontSizes.xl, fontWeight: '800' },
-  headerAction: {
-    minHeight: 44,
-    paddingHorizontal: spacing.lg,
-    borderRadius: radii.md,
-    backgroundColor: 'rgba(0,0,0,0.25)',
-    justifyContent: 'center',
-  },
-  headerActionText: { color: colors.text, fontSize: fontSizes.md, fontWeight: '700' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, padding: spacing.md, justifyContent: 'center' },
-  message: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, padding: spacing.lg },
-  messageText: { color: colors.textMuted, fontSize: fontSizes.md },
-  pressed: { opacity: 0.85, transform: [{ scale: 0.97 }] },
-  taken: { opacity: 0.35 },
-  playerTile: {
+  title: { flex: 1, minWidth: 0 },
+  spacer: { width: size.touch },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space[3], padding: space[3] },
+  message: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[3], padding: space[4] },
+  taken: { opacity: 0.38 },
+  person: {
     width: 128,
-    paddingVertical: spacing.md,
-    paddingHorizontal: spacing.sm,
-    borderRadius: radii.lg,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
     alignItems: 'center',
-    gap: spacing.sm,
+    gap: 6,
+    paddingTop: 14,
+    paddingBottom: 10,
+    paddingHorizontal: 6,
+    borderRadius: radius.md,
+    backgroundColor: colors.bgSurface,
   },
-  avatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    overflow: 'hidden',
-    backgroundColor: colors.primary,
-    alignItems: 'center',
-    justifyContent: 'center',
+  personNarrow: { width: '30%' },
+  personName: { maxWidth: '100%' },
+  tag: {
+    position: 'absolute',
+    top: space[1],
+    right: space[1],
+    paddingVertical: 2,
+    paddingHorizontal: 6,
+    borderRadius: radius.xs,
+    backgroundColor: colors.bgRaised,
   },
-  avatarImg: { width: '100%', height: '100%' },
-  avatarLetter: { color: colors.text, fontSize: fontSizes.xl, fontWeight: '700' },
-  playerName: { color: colors.text, fontSize: fontSizes.sm, fontWeight: '700' },
-  badge: { position: 'absolute', top: 6, right: 6, borderRadius: radii.sm, paddingHorizontal: 6, paddingVertical: 2 },
-  badgeText: { color: colors.text, fontSize: fontSizes.xs, fontWeight: '800' },
-  pips: { flexDirection: 'row', gap: 3 },
-  deckTile: {
+  deck: {
     width: 180,
     height: 120,
-    borderRadius: radii.lg,
     overflow: 'hidden',
-    backgroundColor: trackerColors.raised,
-    justifyContent: 'flex-end',
+    borderRadius: radius.md,
+    // Under art and light words in both themes
+    backgroundColor: nightColors.bgRaised,
   },
-  deckShade: { ...FILL, backgroundColor: 'rgba(0,0,0,0.35)' },
-  deckPips: { position: 'absolute', top: spacing.sm, left: spacing.sm },
-  deckInfo: { padding: spacing.sm, backgroundColor: 'rgba(0,0,0,0.55)' },
-  deckName: { color: colors.text, fontSize: fontSizes.sm, fontWeight: '800' },
-  deckCommander: { color: colors.textBody, fontSize: fontSizes.xs },
-  actionTile: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    borderWidth: 2,
-    borderStyle: 'dashed',
-    borderColor: trackerColors.raisedBorder,
-    backgroundColor: colors.surface,
-  },
-  actionLabel: { color: colors.textBody, fontSize: fontSizes.sm, fontWeight: '700' },
-});
+  // Two to a row in a picker turned to a short side
+  tileNarrow: { width: '47%' },
+  deckTaken: { opacity: 0.3 },
+  deckPips: { position: 'absolute', top: space[2], left: space[2] },
+  deckWords: { position: 'absolute', left: 10, right: 10, bottom: 10 },
+  // On art the words are light in both themes
+  deckName: { fontFamily: type.displayM.fontFamily, fontSize: 16, lineHeight: 19, color: nightColors.textPrimary },
+  deckCommander: { color: nightColors.textSecondary },
+  deckIdentity: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  action: { alignItems: 'center', justifyContent: 'center', gap: space[2], backgroundColor: 'transparent' },
+}));

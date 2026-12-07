@@ -1,3 +1,4 @@
+import { getFacing, type MatchState } from '@podpal/core';
 import { describe, expect, it } from 'vitest';
 
 import { isTopRow, slotRows } from '@/features/tracker/layout';
@@ -63,5 +64,87 @@ describe('match flow', () => {
     expect(deserializeMatchState(null)).toBeNull();
     expect(deserializeMatchState('{oops')).toBeNull();
     expect(deserializeMatchState('{"foo":1}')).toBeNull();
+  });
+});
+
+describe('facing', () => {
+  const seat = (state: MatchState, positions: number[]) =>
+    state.players.map((p) =>
+      positions.includes(p.position)
+        ? { ...p, playerId: `p${p.position}`, playerName: `P${p.position}`, deckId: `d${p.position}` }
+        : p,
+    );
+
+  it('is across for a new match, and stays across unless setup says otherwise', () => {
+    const fresh = newMatchState(false);
+    expect(fresh.facing).toBe('across');
+    expect(startAssignment(fresh, 4, 40).facing).toBe('across');
+    expect(startQuickPlay(newMatchState(true), 4, 40, NOW).facing).toBe('across');
+  });
+
+  it('is carried from setup into quick play and seat assignment', () => {
+    expect(startQuickPlay(newMatchState(true), 5, 40, NOW, 'outward').facing).toBe('outward');
+    expect(startAssignment(newMatchState(false), 5, 40, 'oneway').facing).toBe('oneway');
+  });
+
+  it('stays with the match through the game, the winner and Play Again', () => {
+    const assigning = startAssignment(newMatchState(false), 4, 40, 'outward');
+    const playing = startGame(assigning, seat(assigning, [1, 2, 3, 4]), NOW);
+    expect(playing.facing).toBe('outward');
+    expect(playAgain(playing).facing).toBe('outward');
+  });
+
+  it('survives the saved game', () => {
+    const state = startQuickPlay(newMatchState(true), 6, 40, NOW, 'outward');
+    expect(deserializeMatchState(serializeMatchState(state))?.facing).toBe('outward');
+  });
+
+  it('reads as across in a game saved before Facing, or with a value it does not know', () => {
+    const { facing: _dropped, ...before } = startQuickPlay(newMatchState(true), 4, 40, NOW);
+    const restored = deserializeMatchState(JSON.stringify(before));
+    expect(restored).not.toBeNull();
+    expect(restored && 'facing' in restored).toBe(false);
+    expect(getFacing(restored)).toBe('across');
+    expect(getFacing(deserializeMatchState(JSON.stringify({ ...before, facing: 'diagonal' })))).toBe('across');
+    // Carried on from there, the match says across itself
+    expect(startAssignment(restored!, 4, 40).facing).toBe('across');
+  });
+
+  it('offers 2 players: one seat each way, across or outward', () => {
+    const quick = startQuickPlay(newMatchState(true), 2, 20, NOW, 'outward');
+    expect(quick.players.map((p) => p.position)).toEqual([1, 2]);
+    expect(startAssignment(newMatchState(false), 2, 40).players).toHaveLength(2);
+    expect(startAssignment(newMatchState(false), 2, 40, 'outward').players).toHaveLength(2);
+  });
+
+  it('gives seat assignment the slots the facing has: no spare seat facing outward', () => {
+    expect(startAssignment(newMatchState(false), 3, 40, 'across').players).toHaveLength(4);
+    expect(startAssignment(newMatchState(false), 3, 40, 'oneway').players).toHaveLength(4);
+    expect(startAssignment(newMatchState(false), 3, 40, 'outward').players).toHaveLength(3);
+    expect(startAssignment(newMatchState(false), 5, 40, 'across').players).toHaveLength(6);
+    expect(startAssignment(newMatchState(false), 5, 40, 'outward').players).toHaveLength(5);
+    expect(startAssignment(newMatchState(false), 5, 40, 'outward').players.map((p) => p.position)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it('keeps filled seats after Back only while the table is the same one', () => {
+    const assigning = startAssignment(newMatchState(false), 4, 40, 'across');
+    const filled = { ...assigning, players: seat(assigning, [1, 2]), currentStep: 'setup' as const };
+    // Same count, same facing: the seats stay
+    expect(startAssignment(filled, 4, 40, 'across').players.map((p) => p.playerId)).toEqual(['p1', 'p2', null, null]);
+    // The same four slots turned another way are different seats: start again
+    expect(startAssignment(filled, 4, 40, 'outward').players.map((p) => p.playerId)).toEqual([null, null, null, null]);
+    expect(startAssignment(filled, 5, 40, 'across').players.every((p) => p.playerId === null)).toBe(true);
+  });
+
+  it('Play Again brings back the whole table for its facing', () => {
+    // Three players facing outward: three seats, nothing to restore
+    const outward = startAssignment(newMatchState(false), 3, 40, 'outward');
+    const playedOutward = startGame(outward, seat(outward, [1, 2, 3]), NOW);
+    expect(playAgain(playedOutward).players.map((p) => p.playerId)).toEqual(['p1', 'p2', 'p3']);
+    // Three players facing one way: the spare slot comes back, as it does facing across
+    const oneway = startAssignment(newMatchState(false), 3, 40, 'oneway');
+    const playedOneway = startGame(oneway, seat(oneway, [1, 3, 4]), NOW);
+    expect(playedOneway.players.map((p) => p.position)).toEqual([1, 3, 4]);
+    expect(playAgain(playedOneway).players.map((p) => p.playerId)).toEqual(['p1', null, 'p3', 'p4']);
   });
 });

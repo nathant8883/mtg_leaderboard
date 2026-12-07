@@ -1,12 +1,17 @@
 import type { Player } from '../../../services/api';
 import type { PlayerSlot } from '../../../pages/MatchTracker';
+import type { SeatRotation } from '@podpal/core';
+import { Button, EmptyState } from '../../../ui';
+import { seatScreen } from '../seatLayout';
 import SmashHeader from './SmashHeader';
 import PlayerTile from './PlayerTile';
 
 interface SmashPlayerSelectProps {
   seatNumber: number;
-  playerCount: number; // Total players in game (for rotation calculation)
+  rotation: SeatRotation; // Which way the seat faces: the screen turns to match
   availablePlayers: Player[];
+  /** The players are still on their way */
+  loading?: boolean;
   assignedPlayers: PlayerSlot[]; // Current seat assignments
   onSelect: (player: Player) => void;
   onGuestClick: () => void;
@@ -16,25 +21,17 @@ interface SmashPlayerSelectProps {
 
 function SmashPlayerSelect({
   seatNumber,
-  playerCount,
+  rotation,
   availablePlayers,
+  loading,
   assignedPlayers,
   onSelect,
   onGuestClick,
   onBack,
   hideGuestOption,
 }: SmashPlayerSelectProps) {
-  // Determine if this seat should be rotated (top row faces opposite direction)
-  const shouldRotate = (() => {
-    if (playerCount === 2) {
-      return seatNumber === 1; // Position 1 is top (rotated)
-    } else if (playerCount === 3 || playerCount === 4) {
-      return seatNumber <= 2; // Positions 1-2 are top row
-    } else if (playerCount === 5 || playerCount === 6) {
-      return seatNumber <= 3; // Positions 1-3 are top row
-    }
-    return false;
-  })();
+  // The screen faces the seat it is for: upside down for the far side, on its end for a short side
+  const screen = seatScreen(rotation);
 
   // Build a map of player ID -> assigned seat number
   const playerToSeat = new Map<string, number>();
@@ -45,39 +42,51 @@ function SmashPlayerSelect({
   });
 
   return (
-    <div className="smash-screen smash-slide-in">
+    <div className={`play-picker ${screen.host}`}>
       <div
-        className="smash-screen-content"
-        style={shouldRotate ? { transform: 'rotate(180deg)' } : undefined}
+        className={`play-picker__screen ${screen.content.className}`}
+        style={screen.content.style}
       >
         <SmashHeader
-          seatNumber={seatNumber}
-          title={`Player ${seatNumber}`}
-          subtitle="Tap to Select"
+          title={`Seat ${seatNumber}`}
           onBack={onBack}
           rightAction={hideGuestOption ? undefined : {
-            label: '+ Guest',
+            label: 'Guest',
             onClick: onGuestClick,
           }}
         />
 
-        <div className="smash-player-grid">
-          {availablePlayers.map((player, index) => {
-            const assignedToSeat = player.id ? playerToSeat.get(player.id) : undefined;
-            const isDisabled = !!assignedToSeat;
+        {loading ? (
+          <div className="play-picker__body">
+            <span className="pp-spinner play-picker__wait" role="status" aria-label="Loading" />
+          </div>
+        ) : availablePlayers.length === 0 ? (
+          <div className="play-picker__body">
+            <EmptyState icon="users" title="No players" className="play-picker__empty">
+              {hideGuestOption ? null : (
+                <Button size="s" icon="plus" onClick={onGuestClick}>
+                  Guest
+                </Button>
+              )}
+            </EmptyState>
+          </div>
+        ) : (
+          <div className="play-people">
+            {availablePlayers.map((player) => {
+              const assignedToSeat = player.id ? playerToSeat.get(player.id) : undefined;
 
-            return (
-              <PlayerTile
-                key={player.id}
-                player={player}
-                onSelect={onSelect}
-                isDisabled={isDisabled}
-                assignedToSeat={assignedToSeat}
-                animationDelay={index * 30}
-              />
-            );
-          })}
-        </div>
+              return (
+                <PlayerTile
+                  key={player.id}
+                  player={player}
+                  onSelect={onSelect}
+                  isDisabled={!!assignedToSeat}
+                  assignedToSeat={assignedToSeat}
+                />
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -300,3 +300,88 @@ export function seatRects(
     };
   });
 }
+
+/**
+ * `grid-template-columns` with tracks that keep to their share whatever sits
+ * in them: "minmax(0, 0.8fr) minmax(0, 1fr) minmax(0, 0.8fr)". A sideways seat
+ * is as wide as the table is tall, and a plain `fr` track would grow to fit it.
+ */
+export function seatGridTracks(geometry: Pick<SeatGeometry, 'columns'>): string {
+  return geometry.columns.map((weight) => `minmax(0, ${weight}fr)`).join(' ');
+}
+
+/**
+ * A slot's box as CSS lengths, given the table's inner width and height and
+ * the gap between cells as CSS values ("100cqw", "100cqh", "12px" or a var()).
+ * A sideways seat is sized the other way round and then turned:
+ *     width: box.height; height: box.width; rotate: 90deg
+ */
+export function seatCssBox(
+  geometry: Pick<SeatGeometry, 'columns'>,
+  slot: SeatSlot,
+  table: { width: string; height: string; gap: string },
+): { width: string; height: string } {
+  const { columns } = geometry;
+  const total = columns.reduce((sum, weight) => sum + weight, 0);
+  const span = columns.slice(slot.col - 1, slot.col - 1 + slot.colSpan).reduce((sum, weight) => sum + weight, 0);
+  const share = total > 0 ? span / total : 0;
+  const gaps = (count: number) => (count === 1 ? table.gap : `${table.gap} * ${count}`);
+  const between = columns.length - 1;
+  const inside = slot.colSpan - 1;
+  const free = between > 0 ? `(${table.width} - ${gaps(between)})` : table.width;
+  const width = `calc(${free} * ${share}${inside > 0 ? ` + ${gaps(inside)}` : ''})`;
+  const height = slot.rowSpan === 2 ? table.height : `calc((${table.height} - ${table.gap}) / 2)`;
+  return { width, height };
+}
+
+/**
+ * Where the middle of the table (the phone's centre menu) meets a seat, as
+ * the player sitting there sees their own panel: `y` 'top' is the edge away
+ * from them, `x` runs from their own left.
+ */
+export interface SeatHub {
+  x: 'left' | 'center' | 'right';
+  y: 'top' | 'middle' | 'bottom';
+}
+
+/**
+ * The spot on a seat's panel that the middle of the table touches, or null
+ * for a seat that does not reach the middle (the end seats of an outward
+ * table of four or more, the corner seats of a table of five or six).
+ * Whatever a panel draws there sits under the centre menu.
+ */
+export function seatHub(geometry: Pick<SeatGeometry, 'columns'>, slot: SeatSlot): SeatHub | null {
+  const { columns } = geometry;
+  const total = columns.reduce((sum, weight) => sum + weight, 0);
+  const left = columns.slice(0, slot.col - 1).reduce((sum, weight) => sum + weight, 0);
+  const width = columns.slice(slot.col - 1, slot.col - 1 + slot.colSpan).reduce((sum, weight) => sum + weight, 0);
+  if (width <= 0) return null;
+  // The middle of the table inside the slot's cell: 0..1 across from the cell's left, 0..1 down from its top
+  const across = (total / 2 - left) / width;
+  const down = (1 - (slot.row - 1)) / slot.rowSpan;
+  const EDGE = 1e-9;
+  if (across < -EDGE || across > 1 + EDGE || down < -EDGE || down > 1 + EDGE) return null;
+  // The same point from the player's side of the panel
+  const [x, y] =
+    slot.rotation === 180 ? [1 - across, 1 - down]
+    : slot.rotation === 90 ? [down, 1 - across]
+    : slot.rotation === -90 ? [1 - down, across]
+    : [across, down];
+  return {
+    x: x < 1 / 3 ? 'left' : x > 2 / 3 ? 'right' : 'center',
+    y: y < 1 / 3 ? 'top' : y > 2 / 3 ? 'bottom' : 'middle',
+  };
+}
+
+/**
+ * A movement across the screen (`dx` to the right, `dy` down) as the player
+ * in a seat turned `rotation` sees it: `x` to their own right, `y` toward
+ * them. A swipe is sideways for a player when |x| beats |y|.
+ */
+export function seatFrameDelta(dx: number, dy: number, rotation: SeatRotation): { x: number; y: number } {
+  const flip = (value: number) => (value === 0 ? 0 : -value);
+  if (rotation === 180) return { x: flip(dx), y: flip(dy) };
+  if (rotation === 90) return { x: dy, y: flip(dx) };
+  if (rotation === -90) return { x: flip(dy), y: dx };
+  return { x: dx, y: dy };
+}

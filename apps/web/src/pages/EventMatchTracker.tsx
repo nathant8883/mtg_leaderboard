@@ -2,13 +2,15 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { eventApi, matchApi } from '../services/api';
 import type { TournamentEvent, DraftDeck } from '../services/api';
-import toast from 'react-hot-toast';
+import { routes } from '../routes';
+import { Button, EmptyState, showToast } from '../ui';
 
 // Reuse existing match tracker components
 import PlayerAssignment from '../components/match-tracker/PlayerAssignment';
 import ActiveGame from '../components/match-tracker/ActiveGame';
 import WinnerScreen from '../components/match-tracker/WinnerScreen';
 import LandscapePrompt from '../components/LandscapePrompt';
+import { LoadingScreen } from '../components/LoadingScreen';
 import ExitConfirmModal from '../components/match-tracker/ExitConfirmModal';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { useOrientationLock } from '../hooks/useOrientationLock';
@@ -16,6 +18,7 @@ import { useOrientationLock } from '../hooks/useOrientationLock';
 import {
   buildMatchRequest,
   createInitialGameState,
+  getFacing,
   getTotalSlots,
   isRegisteredWithDeck,
   type PlayerSlot,
@@ -25,6 +28,9 @@ import {
 } from '@podpal/core';
 
 const EVENT_MATCH_POINTER_KEY = 'mtg_active_event_match';
+
+/** What a failed API call carries: the status and the server's reason */
+type ApiFailure = { response?: { status?: number; data?: { detail?: string } } };
 
 interface EventMatchSavedState {
   matchState: MatchState;
@@ -113,7 +119,6 @@ export function EventMatchTracker() {
               }
               setMatchState(parsed.matchState);
               setIsAltWin(parsed.isAltWin);
-              console.log('[EventMatchTracker] Restored match state from localStorage');
               return;
             }
           } catch (e) {
@@ -149,14 +154,15 @@ export function EventMatchTracker() {
           startingLife,
           currentStep: 'assignment',
         });
-      } catch (err: any) {
+      } catch (err) {
         console.error('[EventMatchTracker] Failed to load data:', err);
-        const message = err?.response?.data?.detail || 'Failed to load event data';
+        const failure = err as ApiFailure | null;
+        const message = failure?.response?.data?.detail || 'Failed to load event data';
         setError(message);
 
         // If the event no longer exists (404), clear localStorage pointers
         // so the user isn't stuck being redirected to a dead event
-        if (err?.response?.status === 404) {
+        if (failure?.response?.status === 404) {
           localStorage.removeItem(storageKey);
           localStorage.removeItem(EVENT_MATCH_POINTER_KEY);
         }
@@ -305,7 +311,7 @@ export function EventMatchTracker() {
         (p) => p.position === matchState.winnerPosition
       );
       if (!isRegisteredWithDeck(winner)) {
-        toast.error('Winner data is incomplete');
+        showToast('The winner must be a player with a deck');
         return;
       }
 
@@ -328,12 +334,12 @@ export function EventMatchTracker() {
 
       localStorage.removeItem(storageKey);
       localStorage.removeItem(EVENT_MATCH_POINTER_KEY);
-      toast.success('Match saved! Tournament updated.');
-      navigate(`/event/${eventId}`);
-    } catch (err: any) {
+      showToast('Game saved');
+      navigate(routes.event(eventId));
+    } catch (err) {
       console.error('[EventMatchTracker] Failed to save event match:', err);
-      const message = err?.response?.data?.detail || 'Failed to save match';
-      toast.error(message);
+      const message = (err as ApiFailure | null)?.response?.data?.detail || "Couldn't save the game";
+      showToast(message);
     } finally {
       setSaving(false);
     }
@@ -350,9 +356,9 @@ export function EventMatchTracker() {
         // Best-effort cancel — still navigate away even if it fails
         console.warn('[EventMatchTracker] Failed to cancel match:', err);
       }
-      navigate(`/event/${eventId}`);
+      navigate(routes.event(eventId));
     } else {
-      navigate('/');
+      navigate(routes.home());
     }
   }, [eventId, event, podIndex, navigate, storageKey]);
 
@@ -379,53 +385,46 @@ export function EventMatchTracker() {
       }
     }
 
-    navigate(eventId ? `/event/${eventId}` : '/');
+    navigate(eventId ? routes.event(eventId) : routes.home());
   }, [storageKey, eventId, event, podIndex, navigate]);
 
   // Loading state
   if (loading) {
-    return (
-      <div className="fixed top-0 left-0 right-0 bottom-0 min-h-screen max-h-screen bg-gradient-to-br from-[#1a1b1e] to-[#2c2e33] text-white flex items-center justify-center">
-        <div className="text-center">
-          <div className="text-[32px] mb-4 animate-pulse">🏆</div>
-          <div className="text-[#909296] text-sm">Loading tournament match...</div>
-        </div>
-      </div>
-    );
+    return <LoadingScreen />;
   }
 
   // Error state
   if (error || !matchState) {
     return (
-      <div className="fixed top-0 left-0 right-0 bottom-0 min-h-screen max-h-screen bg-gradient-to-br from-[#1a1b1e] to-[#2c2e33] text-white flex items-center justify-center">
-        <div className="text-center max-w-[400px] px-4">
-          <div className="text-[32px] mb-4">⚠️</div>
-          <div className="text-[#ff6b6b] text-sm mb-4">{error || 'Failed to load match data'}</div>
-          <div className="flex gap-3 justify-center">
-            <button
-              className="py-2 px-6 bg-[#2c2e33] border border-[#3c3e43] rounded-[8px] text-white text-sm font-semibold cursor-pointer transition-all hover:bg-[#3c3e43]"
-              onClick={() => navigate(eventId ? `/event/${eventId}` : '/')}
-            >
-              Back to Event
-            </button>
-            <button
-              className="py-2 px-6 bg-[#2c2e33] border border-[#3c3e43] rounded-[8px] text-white text-sm font-semibold cursor-pointer transition-all hover:bg-[#3c3e43]"
+      <div className="play-screen play-screen--centre">
+        <EmptyState icon="flag" title={error || "Couldn't load the game"}>
+          <div className="play-picker__empty-actions">
+            <Button size="s" onClick={() => navigate(eventId ? routes.event(eventId) : routes.home())}>
+              Back to event
+            </Button>
+            <Button
+              size="s"
+              variant="secondary"
               onClick={() => {
                 localStorage.removeItem(storageKey);
                 localStorage.removeItem(EVENT_MATCH_POINTER_KEY);
-                navigate('/');
+                navigate(routes.home());
               }}
             >
-              Back to Home
-            </button>
+              Home
+            </Button>
           </div>
-        </div>
+        </EmptyState>
       </div>
     );
   }
 
+  // The live game keeps the backdrop it has always had (the live game fence in index.css);
+  // every other step is a v2 screen on the canvas.
+  const inGame = matchState.currentStep === 'game' && matchState.gameState;
+
   return (
-    <div className="fixed top-0 left-0 right-0 bottom-0 min-h-screen max-h-screen bg-gradient-to-br from-[#1a1b1e] to-[#2c2e33] text-white p-0 m-0 overflow-hidden">
+    <div className={inGame ? 'live-game-backdrop' : 'play-screen'}>
       {/* Landscape orientation prompt - only visible in portrait mode */}
       <LandscapePrompt isOrientationLocked={orientationLockStatus === 'locked'} />
 
@@ -440,6 +439,7 @@ export function EventMatchTracker() {
           playerCount={matchState.playerCount}
           players={matchState.players}
           layout={matchState.layout}
+          facing={getFacing(matchState)}
           onComplete={handlePlayerAssignment}
           onBack={handleMatchDiscard}
           allowedPlayerIds={podPlayerIds}
@@ -462,6 +462,7 @@ export function EventMatchTracker() {
         <ActiveGame
           players={matchState.players}
           layout={matchState.layout}
+          facing={getFacing(matchState)}
           gameState={matchState.gameState}
           onGameComplete={handleGameComplete}
           onExit={handleExitGame}
@@ -485,7 +486,6 @@ export function EventMatchTracker() {
           isAltWin={isAltWin}
           onAltWinChange={setIsAltWin}
           saving={saving}
-          saveLabel="Save & Complete"
         />
       )}
     </div>

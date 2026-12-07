@@ -885,6 +885,24 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* What the tracker pages (MatchTracker, EventMatchTracker) wrap the live game in, as it
+     was in v1. Their other steps are v2 screens and do not use it. */
+  .live-game-backdrop {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    min-height: 100vh;
+    max-height: 100vh;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-image: linear-gradient(to bottom right, #1a1b1e, #2c2e33);
+    background-image: linear-gradient(to bottom right in oklab, #1a1b1e, #2c2e33);
+    color: #fff;
+  }
+
   /* ==================== MATCH TRACKER - FLOATING HEXAGON BUTTON ==================== */
 
   /* Floating Hamburger Menu Button Wrapper - Outer Border Ring */
@@ -1525,6 +1543,336 @@
   .players-grid.layout-table.players-6 .player-slot:nth-child(2) .vertical-stack,
   .players-grid.layout-table.players-6 .player-slot:nth-child(3) .vertical-stack {
     flex-direction: column-reverse !important;
+  }
+
+  /* ==================== FACING: OUTWARD AND ONE WAY ====================
+     Facing across is everything above and below, untouched: its grid is
+     .layout-table.players-N and none of those rules match this one.
+
+     For the other two facings the table comes from seatGeometry (@podpal/core).
+     Each seat is a direct child placed by inline grid-column / grid-row, in
+     position order so the :nth-child colours stay with the seat, and the whole
+     panel is turned as one piece by --seat-turn. Nothing inside it is rotated,
+     so the panel is laid out exactly as a near-side seat is and reads upright
+     from where its player sits. (match-tracker/seatLayout.ts sets the inline
+     values.) */
+  .players-grid.facing-grid {
+    --seat-gap: var(--space-3);
+    gap: var(--seat-gap);
+    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+    /* Seats size themselves from the table: 100cqw by 100cqh inside the padding */
+    container-type: size;
+  }
+
+  .players-grid.facing-grid > .seat {
+    rotate: var(--seat-turn, 0deg);
+    /* What a panel draws can follow the panel's own width and height (the cq
+       units and the seat queries below). Both measure the panel inside its
+       20px padding: a panel 185px tall is 145px to them. Its size never comes
+       from what is in it: the grid stretches it, or seatLayout.ts sizes it. */
+    container: seat / size;
+  }
+
+  /* The life total and the plus and minus beside it keep to the share of the
+     panel they have on the narrowest panel facing across gives an 844x390
+     phone (six players: 270.67px by 185px, 230.67px by 145px inside its
+     padding, where they are 96px and 48px). Only these facings have panels
+     narrower or shallower than that; there they scale down with the panel, so
+     the three never run into each other or into the name above them.
+     Everywhere else they are the size they have always been. */
+  .players-grid.facing-grid .life-total {
+    font-size: min(96px, 41.62cqw, 66.21cqh);
+  }
+
+  .players-grid.facing-grid .life-btn-side {
+    font-size: min(48px, 20.81cqw, 33.11cqh);
+  }
+
+  /* A seat facing a short side is a panel as wide as the table is tall, stood
+     on its end: sized the other way round inline, centred on its slot, turned */
+  .players-grid.facing-grid > .seat-sideways {
+    place-self: center;
+  }
+
+  /* Its player's left and right run up and down the screen, so the browser
+     keeps the other axis for itself and leaves that one to the swipe */
+  .players-grid.facing-grid > .player-card.seat-sideways {
+    touch-action: pan-x;
+  }
+
+  /* A position nobody sits at holds its place in the child order only */
+  .players-grid.facing-grid > .player-card.invisible {
+    display: none;
+  }
+
+  /* Name and deck along the far edge, clear of its corners (the first-player
+     marker, the centre menu). In a panel shorter than the one a 390px-tall
+     phone gives a seat on a long side (185px, which puts this 12px from the
+     edge) it moves up by the difference, so it stays as far above the life
+     total as it has always been. */
+  .players-grid.facing-grid .seat-name {
+    --seat-name-rise: 80.5px;
+    top: clamp(var(--space-1), calc(50% - var(--seat-name-rise)), var(--space-3));
+    left: var(--space-10);
+    right: var(--space-10);
+    text-align: center;
+  }
+
+  /* The centre menu on the middle of the far edge: the name goes to the player's right */
+  .players-grid.facing-grid .seat-name.seat-name-side {
+    left: auto;
+    right: var(--space-4);
+    text-align: right;
+  }
+
+  /* ...and stops 4px short of the menu, which is 36px to either side of the
+     middle at the height of the name. (The deck's line is below its reach.) */
+  .players-grid.facing-grid .seat-name.seat-name-side > :first-child {
+    align-self: flex-end;
+    max-width: calc(50cqw - var(--space-8) - var(--space-1));
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* A panel under 156px tall (an end seat of five or six on a phone under
+     about 770px wide) has no room for the name above the life total: it goes
+     to the player's right there too, and the commander damage panel closes up */
+  @container seat (max-height: 115px) {
+    .players-grid.facing-grid .seat-name {
+      left: auto;
+      right: var(--space-4);
+      text-align: right;
+    }
+
+    .players-grid.facing-grid .commander-damage-indicator {
+      padding: var(--space-2);
+    }
+
+    .players-grid.facing-grid .commander-indicator-subtitle {
+      margin-top: var(--space-1);
+    }
+
+    .players-grid.facing-grid .commander-indicator-return {
+      margin-top: 0;
+    }
+  }
+
+  /* The centre menu on the middle of an edge: whatever fills the panel starts clear of it */
+  .players-grid.facing-grid > .seat-hub-top-center :is(.elimination-selection-card, .elimination-confirmed-card, .scoop-card, .commander-damage-indicator) {
+    padding-top: var(--space-10);
+  }
+
+  .players-grid.facing-grid > .seat-hub-bottom-center :is(.elimination-selection-card, .elimination-confirmed-card, .scoop-card, .commander-damage-indicator) {
+    padding-bottom: var(--space-10);
+  }
+
+  /* On a far corner it reaches the first line of the commander damage panel in a narrow seat */
+  .players-grid.facing-grid > :is(.seat-hub-top-left, .seat-hub-top-right) .commander-damage-indicator {
+    padding-top: var(--space-8);
+  }
+
+  .players-grid.facing-grid > :is(.seat-hub-top-left, .seat-hub-top-center, .seat-hub-top-right, .seat-hub-bottom-center) .commander-indicator-return {
+    margin-top: var(--space-2);
+  }
+
+  /* The two title lines of the commander damage panel keep the share of the
+     panel they have on that narrowest panel facing across (24px in 230.67px),
+     so "COMMANDER" always ends short of the first-player marker */
+  .players-grid.facing-grid .commander-indicator-title {
+    font-size: min(24px, 10.4cqw);
+  }
+
+  /* Where the centre menu sits on a far corner of the panel, the first-player
+     marker takes the other far corner and the commander damage panel's corner
+     button moves to the near edge, clear of both */
+  .players-grid.facing-grid > .seat-hub-top-left .revive-btn,
+  .players-grid.facing-grid > .seat-hub-top-right .revive-btn {
+    top: auto;
+    bottom: var(--space-3);
+  }
+
+  /* It moves there in any panel under 296px wide as well: "COMMANDER" is 176px
+     across and the button takes 56px of the corner beside it */
+  @container seat (max-width: 255px) {
+    .players-grid.facing-grid .revive-btn {
+      top: auto;
+      bottom: var(--space-3);
+    }
+  }
+
+  /* ...and under 200px wide (the middle seats of five or six on a phone under
+     about 750px wide) it is the size of the marker, so the last line of the
+     panel passes beside it */
+  @container seat (max-width: 160px) {
+    .players-grid.facing-grid .revive-btn {
+      right: var(--space-2);
+      bottom: var(--space-2);
+      width: var(--space-8);
+      height: var(--space-8);
+    }
+
+    .players-grid.facing-grid .commander-indicator-return {
+      padding-inline: 0;
+      letter-spacing: 0;
+    }
+  }
+
+  /* ---------- Who took them out? ----------
+     Facing across, this card is drawn for a panel 185px tall and one row of
+     answers. These facings also have panels 222px wide, put the centre menu on
+     the middle of a seat's far edge, and a table of six has six answers. So
+     here the title keeps clear of the two far corners, the card closes up in a
+     short panel, and the revive button sits where no answer can reach it. */
+
+  /* 28px, as ever, in a panel 335px or wider. Narrower, it is 9.5% of the
+     width inside the panel's padding, which ends it short of the revive button
+     on one side and of the first-player marker or the centre menu on the
+     other. */
+  .players-grid.facing-grid .elimination-title {
+    font-size: min(28px, 9.5cqw);
+    /* The 2px it has always had at 28px, kept in step with its size */
+    letter-spacing: calc(1em / 14);
+  }
+
+  /* The card as it has always been needs 227px for two rows of answers. In a
+     shorter panel its padding, its gaps and the answers close up, and three
+     rows fit in 185px. */
+  @container seat (max-height: 187px) {
+    .players-grid.facing-grid .elimination-selection-card {
+      padding: var(--space-2);
+      gap: var(--space-1);
+    }
+
+    .players-grid.facing-grid .elimination-selection-card .elimination-title {
+      line-height: 1;
+    }
+
+    .players-grid.facing-grid .elimination-selection-card .elimination-prompt {
+      margin-bottom: 0;
+      line-height: 1.2;
+    }
+
+    .players-grid.facing-grid .elimination-selection-card .killer-selection-grid {
+      row-gap: var(--space-1);
+    }
+
+    /* Two answers to a row whatever the names, so six are never more than
+       three rows: a name too long for its half is cut short */
+    .players-grid.facing-grid .elimination-selection-card .killer-btn-with-color {
+      padding: var(--space-1) var(--space-2);
+      min-width: 0;
+      max-width: calc((100% - var(--space-2)) / 2);
+    }
+
+    .players-grid.facing-grid .elimination-selection-card .killer-name {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* The centre menu on the middle of an edge takes 34px of the card */
+    .players-grid.facing-grid > .seat-hub-top-center .elimination-selection-card {
+      padding-top: var(--space-8);
+    }
+
+    .players-grid.facing-grid > .seat-hub-bottom-center .elimination-selection-card {
+      padding-bottom: var(--space-8);
+    }
+
+    /* The scooped card closes up the same way: its flag, title and line are
+       181px tall as they have always been */
+    .players-grid.facing-grid .scoop-card {
+      padding: var(--space-2);
+      gap: var(--space-1);
+    }
+
+    .players-grid.facing-grid .scoop-card .scoop-icon {
+      margin-bottom: 0;
+    }
+
+    .players-grid.facing-grid .scoop-card .scoop-title {
+      line-height: 1;
+    }
+
+    .players-grid.facing-grid .scoop-card .scoop-phrase {
+      margin-top: 0;
+    }
+  }
+
+  /* Five or six answers in a panel 300px or wider go three to a row, and
+     are never more than two rows */
+  @container seat (max-height: 187px) and (min-width: 260px) {
+    .players-grid.facing-grid .elimination-selection-card:has(.killer-selection-grid > :nth-child(5)) .killer-btn-with-color {
+      max-width: calc((100% - 2 * var(--space-2)) / 3);
+    }
+  }
+
+  /* Under 156px tall the answers give up their own padding, and two rows fit */
+  @container seat (max-height: 115px) {
+    .players-grid.facing-grid .elimination-selection-card .killer-btn-with-color {
+      padding-block: 0;
+    }
+  }
+
+  /* So do five or more answers in a panel under 300px wide with the centre
+     menu on the middle of an edge: the third row stays in */
+  @container seat (max-height: 187px) and (max-width: 260px) {
+    .players-grid.facing-grid > :is(.seat-hub-top-center, .seat-hub-bottom-center) .elimination-selection-card:has(.killer-selection-grid > :nth-child(5)) .killer-btn-with-color {
+      padding-block: 0;
+    }
+  }
+
+  /* Under 220px wide (seats of five or six on a phone under about 840px
+     wide) two answers still share a row: they close up sideways too */
+  @container seat (max-width: 180px) {
+    .players-grid.facing-grid .elimination-selection-card .killer-btn-with-color {
+      padding: 0 var(--space-1);
+      gap: var(--space-1);
+    }
+
+    .players-grid.facing-grid .elimination-selection-card .killer-color-square {
+      width: var(--space-3);
+      height: var(--space-3);
+    }
+  }
+
+  /* The revive button keeps the far corner, on the side away from the centre
+     menu. The first-player marker has that corner in these seats: ActiveGame
+     leaves it out until the question is answered. */
+  .players-grid.facing-grid > .seat-hub-top-right .revive-btn-corner {
+    right: auto;
+    left: var(--space-3);
+  }
+
+  /* In a panel narrower than facing across ever gives (270px) it is the size
+     of the marker it covers, and the title passes beside it */
+  @container seat (max-width: 230px) {
+    .players-grid.facing-grid .revive-btn-corner {
+      top: var(--space-2);
+      right: var(--space-2);
+      width: var(--space-8);
+      height: var(--space-8);
+    }
+
+    .players-grid.facing-grid > .seat-hub-top-right .revive-btn-corner {
+      right: auto;
+      left: var(--space-2);
+    }
+
+    /* ...and the line under the title starts below it */
+    .players-grid.facing-grid .elimination-selection-card .elimination-prompt {
+      margin-top: var(--space-2);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .players-grid.facing-grid > .seat,
+    .players-grid.facing-grid .commander-damage-indicator,
+    .players-grid.facing-grid .commander-indicator-content.shake {
+      animation: none;
+    }
   }
 
   /* ==================== PLAYER SLOTS (Assignment & Game) ==================== */
@@ -2936,659 +3284,6 @@
   }
 }
 
-/* ==================== SMASH BROS SELECTION SCREENS ==================== */
-
-/* Slide Animation */
-@keyframes smashSlideIn {
-  from {
-    transform: translateX(30%);
-    opacity: 0;
-  }
-  to {
-    transform: translateX(0);
-    opacity: 1;
-  }
-}
-
-@keyframes smashSlideOut {
-  from {
-    transform: translateX(0);
-    opacity: 1;
-  }
-  to {
-    transform: translateX(-30%);
-    opacity: 0;
-  }
-}
-
-.smash-slide-in {
-  animation: smashSlideIn 200ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-
-.smash-slide-out {
-  animation: smashSlideOut 200ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
-}
-
-/* Smash Screen Container */
-.smash-screen {
-  position: fixed;
-  inset: 0;
-  z-index: 500;
-  background: #0F1012;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-/* Content wrapper for rotation support */
-.smash-screen-content {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-}
-
-/* ==================== SMASH HEADER ==================== */
-.smash-header {
-  height: 56px;
-  min-height: 56px;
-  display: flex;
-  align-items: center;
-  padding: 0 12px;
-  gap: 12px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
-  flex-shrink: 0;
-}
-
-.smash-header-back {
-  width: 40px;
-  height: 40px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(0, 0, 0, 0.3);
-  border: none;
-  border-radius: 50%;
-  color: white;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  flex-shrink: 0;
-}
-
-.smash-header-back:active {
-  transform: scale(0.9);
-  background: rgba(0, 0, 0, 0.5);
-}
-
-.smash-header-content {
-  flex: 1;
-  text-align: center;
-  min-width: 0;
-}
-
-.smash-header-title {
-  font-size: 20px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 2px;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.smash-header-subtitle {
-  font-size: 12px;
-  font-weight: 600;
-  opacity: 0.9;
-  letter-spacing: 1px;
-  margin-top: 2px;
-}
-
-.smash-header-action {
-  padding: 8px 16px;
-  background: rgba(0, 0, 0, 0.4);
-  border: 1px solid rgba(255, 255, 255, 0.5);
-  border-radius: 8px;
-  color: white;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  flex-shrink: 0;
-  white-space: nowrap;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
-}
-
-.smash-header-action:active {
-  transform: scale(0.95);
-  background: rgba(0, 0, 0, 0.6);
-}
-
-.smash-header-spacer {
-  width: 40px;
-  flex-shrink: 0;
-}
-
-/* ==================== PLAYER GRID ==================== */
-.smash-player-grid {
-  flex: 1;
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 8px;
-  padding: 12px;
-  overflow-y: auto;
-  align-content: start;
-}
-
-/* ==================== PLAYER TILE (Premium Style) ==================== */
-@keyframes smashTileEntry {
-  from {
-    opacity: 0;
-    transform: scale(0.8) translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
-@keyframes avatarGlow {
-  0%, 100% { opacity: 0.5; }
-  50% { opacity: 0.8; }
-}
-
-.smash-player-tile {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 10px 6px 8px;
-  border-radius: 12px;
-  background: linear-gradient(165deg,
-    rgba(40, 42, 48, 0.9) 0%,
-    rgba(26, 27, 30, 0.95) 50%,
-    rgba(20, 21, 23, 0.98) 100%
-  );
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  cursor: pointer;
-  transition: all 0.2s ease;
-  -webkit-tap-highlight-color: transparent;
-  animation: smashTileEntry 0.3s ease-out backwards;
-  overflow: hidden;
-  box-shadow:
-    0 4px 12px rgba(0, 0, 0, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
-}
-
-.smash-player-tile:active:not(.disabled) {
-  transform: scale(0.95);
-  border-color: rgba(102, 126, 234, 0.6);
-  box-shadow:
-    0 2px 8px rgba(0, 0, 0, 0.3),
-    0 0 20px rgba(102, 126, 234, 0.3),
-    inset 0 1px 0 rgba(255, 255, 255, 0.1);
-}
-
-.smash-player-tile.disabled {
-  opacity: 0.35;
-  filter: grayscale(80%);
-  pointer-events: none;
-}
-
-/* Glass shine effect */
-.smash-tile-shine {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 50%;
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.08) 0%,
-    rgba(255, 255, 255, 0.02) 50%,
-    transparent 100%
-  );
-  pointer-events: none;
-  border-radius: 12px 12px 0 0;
-}
-
-/* Avatar wrapper for glow effect */
-.smash-player-avatar-wrapper {
-  position: relative;
-  margin-bottom: 6px;
-}
-
-.smash-player-avatar {
-  position: relative;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #667eea, #764ba2);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  flex-shrink: 0;
-  z-index: 2;
-  border: 2px solid rgba(255, 255, 255, 0.2);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
-}
-
-.smash-player-avatar-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.smash-player-avatar-letter {
-  font-size: 20px;
-  font-weight: 700;
-  color: white;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-}
-
-/* Glow ring behind avatar */
-.smash-avatar-glow {
-  position: absolute;
-  inset: -4px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    rgba(102, 126, 234, 0.4) 0%,
-    rgba(118, 75, 162, 0.2) 50%,
-    transparent 70%
-  );
-  z-index: 1;
-  animation: avatarGlow 3s ease-in-out infinite;
-}
-
-.smash-player-tile.disabled .smash-avatar-glow {
-  display: none;
-}
-
-.smash-player-name {
-  font-size: 11px;
-  font-weight: 600;
-  text-align: center;
-  line-height: 1.2;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: white;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
-}
-
-/* Deck count badge */
-.smash-deck-count-badge {
-  position: absolute;
-  bottom: 4px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 2px 6px;
-  border-radius: 8px;
-  font-size: 8px;
-  font-weight: 600;
-  color: rgba(255, 255, 255, 0.7);
-  background: rgba(0, 0, 0, 0.4);
-  white-space: nowrap;
-}
-
-.smash-taken-badge {
-  position: absolute;
-  top: 4px;
-  right: 4px;
-  padding: 3px 8px;
-  border-radius: 6px;
-  font-size: 10px;
-  font-weight: 800;
-  color: white;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
-}
-
-/* ==================== DECK GRID ==================== */
-.smash-deck-grid-container {
-  flex: 1;
-  display: flex;
-  align-items: stretch;
-  padding: 12px;
-  overflow: hidden;
-}
-
-.smash-deck-grid {
-  flex: 1;
-  display: grid;
-  gap: 10px;
-  align-content: stretch;
-}
-
-/* ==================== DECK TILE ==================== */
-.smash-deck-tile {
-  position: relative;
-  border-radius: 10px;
-  overflow: hidden;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  border: 2px solid transparent;
-  background: #1A1B1E;
-  -webkit-tap-highlight-color: transparent;
-  animation: smashTileEntry 0.3s ease-out backwards;
-  min-height: 0;
-}
-
-/* Borrow view: tiles sit inside a wrapper (for the dimmed/taken state),
-   so let the wrapper fill its grid cell and the tile fill the wrapper. */
-.smash-borrow-tile-wrap {
-  display: flex;
-  min-height: 0;
-}
-.smash-borrow-tile-wrap > .smash-deck-tile {
-  width: 100%;
-  height: 100%;
-}
-
-.smash-deck-tile:active {
-  transform: scale(0.97);
-  border-color: #30e8a7;
-}
-
-/* Commander art background image */
-.smash-deck-bg-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 20%;
-  opacity: 0;
-  transition: opacity 0.15s ease;
-}
-
-.smash-deck-bg-img.loaded {
-  opacity: 1;
-}
-
-/* Skeleton placeholder while loading */
-.smash-deck-skeleton {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    90deg,
-    #1A1B1E 0%,
-    #25262B 50%,
-    #1A1B1E 100%
-  );
-  background-size: 200% 100%;
-  animation: shimmer 1.5s infinite;
-}
-
-@keyframes shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
-
-/* Placeholder when no image */
-.smash-deck-placeholder {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(145deg, #1A1B1E, #25262B);
-}
-
-.smash-deck-placeholder-icon {
-  font-size: 32px;
-  opacity: 0.5;
-}
-
-/* Dark gradient overlay for text readability */
-.smash-deck-overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    to top,
-    rgba(0, 0, 0, 0.95) 0%,
-    rgba(0, 0, 0, 0.7) 30%,
-    rgba(0, 0, 0, 0.3) 60%,
-    transparent 100%
-  );
-  pointer-events: none;
-}
-
-/* Content positioned over the image */
-.smash-deck-content {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  padding: 8px;
-  pointer-events: none;
-}
-
-.smash-deck-colors {
-  align-self: flex-start;
-}
-
-.smash-deck-info {
-  text-align: center;
-}
-
-.smash-deck-name {
-  font-size: 13px;
-  font-weight: 700;
-  color: white;
-  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
-  margin-bottom: 2px;
-  line-height: 1.2;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.smash-deck-commander {
-  font-size: 10px;
-  color: #a1a1aa;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
-  line-height: 1.2;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* ==================== LOADING & EMPTY STATES ==================== */
-.smash-loading {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 16px;
-}
-
-.smash-loading-spinner {
-  width: 40px;
-  height: 40px;
-  border: 3px solid #2C2E33;
-  border-top-color: #667eea;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-}
-
-.smash-loading-text {
-  color: #909296;
-  font-size: 14px;
-}
-
-.smash-empty {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  text-align: center;
-  padding: 20px;
-}
-
-.smash-empty-icon {
-  font-size: 48px;
-  opacity: 0.5;
-}
-
-.smash-empty-title {
-  font-size: 18px;
-  font-weight: 600;
-  color: white;
-}
-
-.smash-empty-subtitle {
-  font-size: 14px;
-  color: #909296;
-}
-
-/* Quick Add Deck button in empty state */
-.smash-quick-add-button {
-  margin-top: 16px;
-  padding: 12px 24px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  border: none;
-  border-radius: 8px;
-  color: white;
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: transform 0.15s ease, opacity 0.15s ease;
-}
-
-.smash-quick-add-button:active {
-  transform: scale(0.97);
-  opacity: 0.9;
-}
-
-/* Quick Add tile in deck grid */
-.smash-quick-add-tile {
-  background: linear-gradient(135deg, #25262B 0%, #1A1B1E 100%);
-  border: 2px dashed #3C3E43;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.smash-quick-add-tile:active {
-  border-color: #667eea;
-  border-style: solid;
-}
-
-.smash-quick-add-content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-}
-
-.smash-quick-add-icon {
-  font-size: 36px;
-  font-weight: 300;
-  color: #667eea;
-  line-height: 1;
-}
-
-.smash-quick-add-label {
-  font-size: 14px;
-  font-weight: 600;
-  color: #909296;
-}
-
-/* ==================== QUICK DECK FORM - LANDSCAPE MOBILE ==================== */
-.quick-deck-landscape {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  background: #1A1B1E;
-  padding: 10px 16px 14px;
-  border-bottom: 1px solid #2C2E33;
-  z-index: 1001;
-}
-
-.quick-deck-header-compact {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 10px;
-  font-size: 13px;
-  color: #909296;
-}
-
-.quick-deck-inputs-row {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-}
-
-.quick-deck-input-compact {
-  flex: 1;
-  min-width: 0;
-  padding: 10px 12px;
-  border-radius: 6px;
-  background: #25262B;
-  border: 1px solid #2C2E33;
-  color: #C1C2C5;
-  font-size: 14px;
-  font-family: inherit;
-  transition: border-color 0.15s ease;
-}
-
-.quick-deck-input-compact:focus {
-  outline: none;
-  border-color: #667eea;
-}
-
-.quick-deck-input-compact:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-
-.quick-deck-commander-wrapper {
-  flex: 1.5;
-  min-width: 0;
-  position: relative;
-}
-
-.quick-deck-commander-wrapper input {
-  padding: 10px 12px;
-  font-size: 14px;
-}
-
-.quick-deck-submit-compact {
-  padding: 10px 20px;
-  border-radius: 6px;
-  border: none;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: opacity 0.15s ease;
-}
-
-.quick-deck-submit-compact:active {
-  opacity: 0.9;
-}
-
-.quick-deck-submit-compact.disabled {
-  background: #2C2E33;
-  cursor: not-allowed;
-  opacity: 0.5;
-}
-
 /* ==================== DICE ROLL - FIRST PLAYER SELECTION ==================== */
 
 /* Dice block container - centered on player card */
@@ -3806,18 +3501,6 @@
 
 /* ==================== REDUCED MOTION ==================== */
 @media (prefers-reduced-motion: reduce) {
-  .smash-slide-in,
-  .smash-slide-out,
-  .smash-player-tile,
-  .smash-deck-tile {
-    animation: none;
-  }
-
-  .smash-deck-skeleton {
-    animation: none;
-    background: #25262B;
-  }
-
   .dice-block.rolling,
   .dice-block.winner {
     animation: none;

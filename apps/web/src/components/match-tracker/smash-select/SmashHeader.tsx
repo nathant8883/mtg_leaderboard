@@ -1,9 +1,7 @@
-import { getSeatGradient } from './SeatColors';
+import { Button, IconButton } from '../../../ui';
 
 interface SmashHeaderProps {
-  seatNumber: number;
   title: string;
-  subtitle?: string;
   onBack: () => void;
   rightAction?: {
     label: string;
@@ -11,36 +9,18 @@ interface SmashHeaderProps {
   };
 }
 
-function SmashHeader({ seatNumber, title, subtitle, onBack, rightAction }: SmashHeaderProps) {
+/** The bar at the head of a picker: back, what is being picked, and one action. */
+function SmashHeader({ title, onBack, rightAction }: SmashHeaderProps) {
   return (
-    <div
-      className="smash-header"
-      style={{ background: getSeatGradient(seatNumber) }}
-    >
-      <button
-        className="smash-header-back"
-        onClick={onBack}
-        aria-label="Go back"
-      >
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M19 12H5M12 19l-7-7 7-7" />
-        </svg>
-      </button>
-
-      <div className="smash-header-content">
-        <div className="smash-header-title">{title}</div>
-        {subtitle && <div className="smash-header-subtitle">{subtitle}</div>}
-      </div>
-
+    <div className="play-picker__head">
+      <IconButton icon="back" label="Back" variant="plain" onClick={onBack} />
+      <h2>{title}</h2>
       {rightAction ? (
-        <button
-          className="smash-header-action"
-          onClick={rightAction.onClick}
-        >
+        <Button size="s" variant="secondary" icon="plus" onClick={rightAction.onClick}>
           {rightAction.label}
-        </button>
+        </Button>
       ) : (
-        <div className="smash-header-spacer" />
+        <span className="play-picker__spacer" />
       )}
     </div>
   );

@@ -1,13 +1,25 @@
 /**
  * Tracker-only building blocks. Overlays are plain absolutely positioned views
  * (not RN Modal) so they follow the locked landscape orientation, and they can
- * be turned 180° to face a top-row seat.
+ * be turned to face the seat they are for.
  */
+import { isSideways, type SeatRotation } from '@podpal/core';
 import { X } from 'lucide-react-native';
-import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { useState, type ReactNode } from 'react';
+import {
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type LayoutChangeEvent,
+  type StyleProp,
+  type TextStyle,
+  type ViewProps,
+  type ViewStyle,
+} from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 
+import { sidewaysBox } from '@/features/tracker/layout';
 import { colors, fontSizes, radii, spacing } from '@/features/tracker/liveGameTheme';
 
 export const trackerColors = {
@@ -28,18 +40,75 @@ export const ROTATED: ViewStyle = { transform: [{ rotate: '180deg' }] };
 /** Absolutely fill the parent (RN 0.88 dropped StyleSheet.absoluteFillObject) */
 export const FILL = { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0 } as const;
 
+/**
+ * A box whose content reads upright for the player it is turned to: 0 from
+ * the near long side of the phone, 180 from the far one, 90 and -90 from the
+ * short sides. `style` places the box; `contentStyle` lays its content out in
+ * the player's own frame.
+ *
+ * A half turn spins the box where it stands. A quarter turn would squeeze
+ * content laid out for the box as it stands on the screen, so there the box
+ * is measured and its content laid out the other way round (as wide as the
+ * box is tall), then turned about the middle.
+ */
+export function Turned({
+  rotation,
+  style,
+  contentStyle,
+  pointerEvents,
+  children,
+}: {
+  rotation: SeatRotation;
+  style?: StyleProp<ViewStyle>;
+  contentStyle?: StyleProp<ViewStyle>;
+  pointerEvents?: ViewProps['pointerEvents'];
+  children?: ReactNode;
+}) {
+  const [box, setBox] = useState<{ width: number; height: number } | null>(null);
+
+  if (!isSideways(rotation)) {
+    return (
+      <View style={[style, contentStyle, rotation === 180 && ROTATED]} pointerEvents={pointerEvents}>
+        {children}
+      </View>
+    );
+  }
+
+  const measure = (event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout;
+    setBox((prev) => (prev && prev.width === width && prev.height === height ? prev : { width, height }));
+  };
+  return (
+    <View style={style} pointerEvents={pointerEvents} onLayout={measure}>
+      {box ? (
+        <View
+          style={[
+            contentStyle,
+            styles.sideways,
+            sidewaysBox(box.width, box.height),
+            { transform: [{ rotate: `${rotation}deg` }] },
+          ]}
+          pointerEvents={pointerEvents}
+        >
+          {children}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 export function Overlay({
   children,
   onDismiss,
-  rotated = false,
+  rotation = 0,
   panelStyle,
   fill = false,
 }: {
   children: ReactNode;
   /** Tapping the backdrop calls this; omit to make the overlay modal */
   onDismiss?: () => void;
-  /** Face the top row of the table */
-  rotated?: boolean;
+  /** Face the seat it is for */
+  rotation?: SeatRotation;
   panelStyle?: StyleProp<ViewStyle>;
   /** Full-screen content instead of a centred panel */
   fill?: boolean;
@@ -47,9 +116,9 @@ export function Overlay({
   return (
     <Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(150)} style={styles.overlay}>
       <Pressable style={StyleSheet.absoluteFill} onPress={onDismiss} accessible={false} />
-      <View style={[fill ? styles.fill : styles.center, rotated && ROTATED]} pointerEvents="box-none">
+      <Turned rotation={rotation} style={styles.fill} contentStyle={fill ? undefined : styles.center} pointerEvents="box-none">
         {fill ? children : <View style={[styles.panel, panelStyle]}>{children}</View>}
-      </View>
+      </Turned>
     </Animated.View>
   );
 }
@@ -116,6 +185,7 @@ const styles = StyleSheet.create({
   overlay: { ...FILL, backgroundColor: trackerColors.backdrop, zIndex: 100 },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: spacing.lg },
   fill: { flex: 1 },
+  sideways: { position: 'absolute' },
   panel: {
     width: '100%',
     maxWidth: 520,
