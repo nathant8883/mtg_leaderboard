@@ -73,9 +73,9 @@ export default function MeScreen() {
       </View>
 
       <Card style={styles.rows}>
-        <ListRow title="Edit Profile" onPress={() => router.push('/profile')} />
+        <ListRow title="Edit Profile" onPress={() => router.push('/me/profile')} />
         <View style={manageStyles.divider} />
-        <ListRow title="My Decks" badge={pendingDecks} onPress={() => router.push('/decks')} />
+        <ListRow title="My Decks" badge={pendingDecks} onPress={() => router.push('/me/decks')} />
       </Card>
 
       <Card>

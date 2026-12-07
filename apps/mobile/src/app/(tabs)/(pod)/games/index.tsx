@@ -44,7 +44,7 @@ export default function MatchHistoryScreen() {
           <MatchCard
             match={item}
             extras={extras}
-            onPress={() => router.push({ pathname: '/matches/[matchId]', params: { matchId: item.id } })}
+            onPress={() => router.push({ pathname: '/games/[matchId]', params: { matchId: item.id } })}
           />
         )}
         onEndReached={() => {

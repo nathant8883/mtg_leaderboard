@@ -17,7 +17,7 @@ import { Chip, FormScroll, HeaderIconButton, manageStyles } from '@/features/man
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
 import { useAuth } from '@/lib/auth/AuthProvider';
 
-const newDeck = () => router.push('/decks/new');
+const newDeck = () => router.push('/me/decks/new');
 
 export default function MyDecksScreen() {
   const { player } = useAuth();
@@ -67,7 +67,7 @@ export default function MyDecksScreen() {
 function DeckRow({ deck }: { deck: PlayerDeckStats }) {
   return (
     <Pressable
-      onPress={() => router.push({ pathname: '/decks/[deckId]', params: { deckId: deck.deck_id } })}
+      onPress={() => router.push({ pathname: '/deck/[deckId]/edit', params: { deckId: deck.deck_id } })}
       accessibilityRole="button"
       accessibilityLabel={deck.deck_name}
       style={({ pressed }) => [manageStyles.row, deck.disabled && styles.disabled, pressed && styles.pressed]}

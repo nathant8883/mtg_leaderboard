@@ -1,44 +1,33 @@
-import { legacyColors as colors } from '@podpal/tokens';
-import { NativeTabs } from 'expo-router/native-tabs';
-import { Gamepad2, House, Trophy, UserRound, UsersRound, type LucideIcon } from 'lucide-react-native';
+import { Tabs } from 'expo-router/js-tabs';
 
+import { usePlayEntry } from '@/components/shell/PlayEntry';
 import { usePendingCounts } from '@/features/manage/queries';
+import { useTheme } from '@/theme';
+import { RouterTabBar, type TabKey } from '@/ui';
 
-// Same icon set on iOS and Android (no SF Symbols / Material split) so both look identical
-function tabIcon(Icon: LucideIcon) {
-  return <Icon color={colors.textMuted} size={24} />;
-}
+/** The folder of each tab. Each holds a stack, so a page pushed inside a tab keeps the bar. */
+const ROUTES: Record<TabKey, string> = { pod: '(pod)', stats: 'stats', events: 'events', me: 'me' };
 
+/**
+ * The bottom bar, the same on Android and iOS: Pod, Stats, the raised disc, Events, Me.
+ * The disc is not a tab: it starts a game (see `usePlayEntry`).
+ */
 export default function TabsLayout() {
+  const { colors } = useTheme();
   const { pendingDecks, pendingInvites } = usePendingCounts();
+  const play = usePlayEntry();
   return (
-    <NativeTabs
-      backgroundColor={colors.surface}
-      iconColor={{ default: colors.textMuted, selected: colors.primary }}
-      labelStyle={{ default: { color: colors.textMuted }, selected: { color: colors.text } }}
-    >
-      <NativeTabs.Trigger name="index">
-        <NativeTabs.Trigger.Label>Home</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon src={tabIcon(House)} renderingMode="template" />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="leaderboard">
-        <NativeTabs.Trigger.Label>Leaderboard</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon src={tabIcon(Trophy)} renderingMode="template" />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="track">
-        <NativeTabs.Trigger.Label>Track</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon src={tabIcon(Gamepad2)} renderingMode="template" />
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="pods">
-        <NativeTabs.Trigger.Label>Pods</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon src={tabIcon(UsersRound)} renderingMode="template" />
-        <NativeTabs.Trigger.Badge hidden={!pendingInvites}>{String(pendingInvites)}</NativeTabs.Trigger.Badge>
-      </NativeTabs.Trigger>
-      <NativeTabs.Trigger name="me">
-        <NativeTabs.Trigger.Label>Me</NativeTabs.Trigger.Label>
-        <NativeTabs.Trigger.Icon src={tabIcon(UserRound)} renderingMode="template" />
-        <NativeTabs.Trigger.Badge hidden={!pendingDecks}>{String(pendingDecks)}</NativeTabs.Trigger.Badge>
-      </NativeTabs.Trigger>
-    </NativeTabs>
+    <>
+      <Tabs
+        screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bgCanvas } }}
+        tabBar={(props) => <RouterTabBar {...props} routes={ROUTES} onPlay={play.onPlay} />}
+      >
+        <Tabs.Screen name="(pod)" options={{ title: 'Pod', tabBarBadge: pendingInvites || undefined }} />
+        <Tabs.Screen name="stats" options={{ title: 'Stats' }} />
+        <Tabs.Screen name="events" options={{ title: 'Events' }} />
+        <Tabs.Screen name="me" options={{ title: 'Me', tabBarBadge: pendingDecks || undefined }} />
+      </Tabs>
+      {play.sheet}
+    </>
   );
 }

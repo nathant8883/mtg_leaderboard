@@ -103,7 +103,7 @@ function Dashboard() {
         )}
       </Section>
 
-      <Section title="Recent Matches" action="View All" onAction={() => router.push('/matches')}>
+      <Section title="Recent Matches" action="View All" onAction={() => router.push('/games')}>
         {recent.isPending ? (
           <SectionLoading />
         ) : recent.isError ? (
@@ -116,7 +116,7 @@ function Dashboard() {
               key={match.id}
               match={match}
               extras={extras}
-              onPress={() => router.push({ pathname: '/matches/[matchId]', params: { matchId: match.id } })}
+              onPress={() => router.push({ pathname: '/games/[matchId]', params: { matchId: match.id } })}
             />
           ))
         )}
