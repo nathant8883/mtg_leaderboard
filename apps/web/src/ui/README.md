@@ -19,7 +19,7 @@ import { Button, Row, Group, Avatar, Elo } from '../ui';
 
 ## Buttons
 
-**`Button`**: the app's button. `variant` `primary` (default) | `secondary` | `ghost` | `danger`; `size` `m` 52 high (default) | `s` 36; `block` full width; `icon`, `iconAfter` (icon names); `type`; `PressTarget`.
+**`Button`**: the app's button. `variant` `primary` (default) | `secondary` | `ghost` | `danger`; `size` `m` 52 high (default) | `s` 36; `block` full width; `icon`, `iconAfter` (icon names); `iconSize` (18, or 16 on a small button); `type`; `PressTarget`.
 
 ```tsx
 <Button icon="plus" block onClick={startPod}>Start a pod</Button>
@@ -84,16 +84,30 @@ import { Button, Row, Group, Avatar, Elo } from '../ui';
 <Field label="Starting life" htmlFor="life"><Segmented … /></Field>
 ```
 
+**`Select`**: a native select in the input's box, without a label. `invalid`, and everything a `<select>` takes, `ref` included; its `<option>`s are its children. **`Textarea`**: the same for several lines of text. `invalid`, and everything a `<textarea>` takes. Put either in a `Field`.
+
+```tsx
+<Field label="Deck" htmlFor={id}><Select id={id} value={deckId} onChange={(e) => setDeckId(e.target.value)}>{options}</Select></Field>
+<Field label="Description" htmlFor={id}><Textarea id={id} rows={3} value={text} onChange={(e) => setText(e.target.value)} /></Field>
+```
+
+**`Switch`**: an on/off control with its words before it. `label`, `checked`, `onChange(checked)`, `disabled`.
+
+```tsx
+<Switch label="Alternative win" checked={alt} onChange={setAlt} />
+```
+
 ## Rows and groups
 
 **`Group`**: the list container; rows inside are divided by hairlines. `attached` squares the top corners (under a podium). Takes `div` props.
 
-**`Row`**: one line of a group. `rank` (+ `rankVariant` `rank` | `place`), `leading` (avatar, art thumb, icon), `title`, `sub`, `plain` (lighter title, for settings rows), `card` (the title is a card's name, in the display face), `trailing` (an `Elo`, pips, a caption), `value` (quiet text at the end), `chevron`; `children` replace the title and sub line; `PressTarget`.
+**`Row`**: one line of a group. `rank` (+ `rankVariant` `rank` | `place`), `leading` (avatar, art thumb, icon), `title`, `sub`, `plain` (lighter title, for settings rows), `card` (the title is a card's name, in the display face), `trailing` (an `Elo`, pips, a caption), `value` (quiet text at the end), `chevron`; `flush` (no side padding and a full-width hairline: a row straight on the canvas or in a sheet); `wrap` (the sub line may run to more lines); `actions` (buttons at the end of a row that is not itself pressed: with them `to`, `href` and `onClick` are ignored); `children` replace the title and sub line; `PressTarget`.
 
 ```tsx
 <Group>
   <Row rank={1} leading={<Avatar name="Jess" decorative />} title="Jess" sub="13–22" trailing={<Elo value={1032} delta={15} />} to={`/players/${id}`} />
   <Row title="Pods" plain value="2" chevron onClick={openPods} />
+  <Row title="Game 12" sub={seats} wrap actions={<><IconButton icon="edit" label="Edit" size="s" onClick={edit} /><IconButton icon="bin" label="Delete" size="s" onClick={remove} /></>} />
 </Group>
 ```
 
@@ -118,7 +132,7 @@ import { Button, Row, Group, Avatar, Elo } from '../ui';
 
 ## Deck tile
 
-**`DeckTile`**: a deck as a card: 63:88, card corners, art under the scrim, name, record, identity bar. `name`, `sub` (commander or owner), `art`, `colors`, `commander` (its initial is the no-art letter), `winRate` (0 to 100; null draws a dash), `wins`, `losses`, `place` (gem and number on the art), `listed` (the list chip), `bracket` (1 to 5, drawn as B3; implies `listed`), `large` (the profile grid's bigger name); `PressTarget`.
+**`DeckTile`**: a deck as a card: 63:88, card corners, art under the scrim, name, record, identity bar. `name`, `sub` (commander or owner), `art`, `colors`, `commander` (its initial is the no-art letter), `winRate` (0 to 100; null draws a dash), `wins`, `losses`, `place` (gem and number on the art), `listed` (the list chip), `bracket` (1 to 5, drawn as B3 by `bracketTag` from `@podpal/core`; implies `listed`), `large` (the profile grid's bigger name), `off` (a word such as "Disabled": the tile is drawn faded and grey with the word on its art, and can still be pressed); `PressTarget`.
 
 ```tsx
 <DeckTile name="Ninja Tax" sub="Yuriko, the Tiger's Shadow" art={deck.commander_image_url} colors={deck.colors}
@@ -151,7 +165,7 @@ import { Button, Row, Group, Avatar, Elo } from '../ui';
 
 **`avatarSrc(customAvatar, picture)`**: the first photo there is: the player's own, then their Google one.
 
-**`AvatarStack`**: overlapping faces with "+N". `people` (`{ name, src?, me?, key? }`), `max` (faces shown; the rest are counted), `more` (people not in the list who belong in the count), `size` (default `s`), `on` `surface` (default) | `canvas` | `raised` (what it sits on).
+**`AvatarStack`**: overlapping faces with "+N". `people` (`{ name, src?, me?, key? }`, plus `to`, `href` or `onClick` for a face that can be pressed), `apart` (side by side, not overlapping), `max` (faces shown; the rest are counted), `more` (people not in the list who belong in the count), `size` (default `s`), `on` `surface` (default) | `canvas` | `raised` (what it sits on).
 
 ```tsx
 <AvatarStack people={players} max={5} />
@@ -202,12 +216,25 @@ import { Button, Row, Group, Avatar, Elo } from '../ui';
 
 ## Sheet
 
-**`Sheet`**: a bottom sheet over a dimmed page. `open`, `onClose` (set `open` false in it), `title` (its heading) or `label` (a name for screen readers), `closeOnBack` (default true), `inline` (draws it in place for previews; not for screens), plus `div` props. It closes on a tap outside, Escape, back and the grabber; keeps focus inside and gives it back; holds the page still behind it. Put `data-autofocus` on the control that should have focus first. Its content scrolls when it is taller than the screen.
+**`Sheet`**: a bottom sheet over a dimmed page. `open`, `onClose` (set `open` false in it), `title` (its heading) or `label` (a name for screen readers), `closeOnBack` (default true), `inline` (draws it in place for previews; not for screens), plus `div` props. It closes on a tap outside, Escape, back and the grabber; keeps focus inside and gives it back; holds the page still behind it. Put `data-autofocus` on the control that should have focus first. Its content scrolls when it is taller than the screen. A sheet may open another: back, Escape and focus go to the one on top, and all the open sheets share one history entry.
 
 ```tsx
 <Sheet open={open} onClose={() => setOpen(false)} title="Pods">
-  {pods.map((pod) => <Row key={pod.id} className="pl-0" title={pod.name} onClick={() => pick(pod)} />)}
+  {pods.map((pod) => <Row key={pod.id} flush title={pod.name} onClick={() => pick(pod)} />)}
 </Sheet>
+```
+
+**`SheetActions`**: the buttons at the foot of a sheet, side by side and sharing the width. `stacked` puts one under the other.
+
+**`ConfirmSheet`**: a sheet that asks before something that cannot be taken back. `open`, `title` (the question), `action` (the word that goes ahead), `cancel` ("Cancel"), `variant` (`danger`), `onConfirm`, `onClose`, `busy` (both buttons wait), `closeOnBack`.
+
+**`useConfirm()`**: the same as a question you can await. Draw `sheet` once in the page; `confirm({ title, action, cancel?, variant? })` resolves true or false.
+
+```tsx
+<SheetActions><Button variant="secondary" onClick={close}>Keep playing</Button><Button variant="danger" onClick={leave}>Leave</Button></SheetActions>
+
+const { confirm, sheet } = useConfirm();
+if (await confirm({ title: `Delete ${deck.name}?`, action: 'Delete' })) await remove(deck);
 ```
 
 ## Tab bar
@@ -233,7 +260,20 @@ The app's one tab bar is drawn by the shell (`components/MainLayout.tsx`); a pag
 
 **Page classes** (set by the shell, listed so you know what you are inside): `pp-shell` is the app's column, 560 wide at most (`--pp-column`) and centred; `pp-page` is the page in it, with the gutter each side, the top safe area above and room for the tab bar below. A page starts at the very top of the screen: begin it with a `TopBar` or an `ArtHero`. `--pp-safe-top` and `--pp-safe-bottom` are the device's insets.
 
-**`pp-spinner`** (a class): a small ring for a search under way, as the `trailing` of an `Input`.
+**`Spinner`**: a ring for something under way. `size` `s` 18 (default; the `trailing` of an `Input`) | `m` 32 | any px; `label` ("Loading"; `null` when words beside it say so). **`Loading`**: a spinner centred in a block, for a list or a page on its way. `size`, `label`. **`LoadFailed`**: "Couldn't load" with Try again. `onRetry`, `title`.
+
+```tsx
+if (loading) return <Loading className="mt-10" />;
+if (failed) return <LoadFailed onRetry={retry} className="mt-10" />;
+```
+
+**`LiveDot`**: the mark of something happening now. `label` ("Live"; `null` when the word is written beside it), `beat` (breathes), `onArt` (a dark disc around it).
+
+**`Knot`**: the PodPal knot. `size` (px; without it, size it with `className`), `label` (names it; without one it is decorative).
+
+```tsx
+<LiveDot onArt />   <Knot size={64} label="PodPal" />
+```
 
 ## Pulse (the home stats strip)
 
@@ -310,7 +350,7 @@ A card is `{ kind, title, foot?, key?, to?, href?, onClick? }` plus, by `kind`:
 
 **`WinLossBar`**: a record as a bar. `wins`, `losses`. Set its width with `className`.
 
-**`HeadToHead`**: a panel with a player at each end and a split bar between; the leader is in the accent. `left`, `right` (`{ name, src?, me?, wins }`), `word` ("wins"); `PressTarget`. **`HeadToHeadBar`**: the bar and numbers alone. `left`, `right` (numbers), `word`.
+**`HeadToHead`**: a panel with a player at each end and a split bar between; the leader is in the accent. `left`, `right` (`{ name, src?, me?, wins }`), `word` ("wins"), `singular` (the word after a 1: "win" with the default word); `PressTarget`. **`HeadToHeadBar`**: the bar and numbers alone. `left`, `right` (numbers), `word`, `singular`.
 
 ```tsx
 <WinLossBar wins={13} losses={22} className="mt-2 w-[120px]" />
@@ -338,3 +378,7 @@ showToast('Game saved', { actionLabel: 'Undo', onAction: undo });
 ## Types
 
 `PressTarget` (`to`, `href`, `target`, `rel`, `onClick`, `disabled`), `ManaColors`, `IconName`, and each component's `…Props`. `Rarity` comes from `@podpal/core`.
+
+## Hooks
+
+**`useReducedMotion()`**: true while the person has asked for less motion. The kit's own animations already follow it; use it for motion of your own that CSS cannot switch off.
