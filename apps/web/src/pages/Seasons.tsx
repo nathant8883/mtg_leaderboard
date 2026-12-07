@@ -1,245 +1,146 @@
+import { monthLabel, seasonChampion, seasonProgress, seasonTag } from '@podpal/core';
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import PlayerAvatar from '../components/PlayerAvatar';
-import ColorPips from '../components/ColorPips';
-import { NoPodPlaceholder } from '../components/NoPodPlaceholder';
+import { Link, Navigate } from 'react-router-dom';
+
 import { useAuth } from '../contexts/AuthContext';
 import { usePod } from '../contexts/PodContext';
 import { useSeason } from '../contexts/SeasonContext';
-import {
-  seasonApi,
-  type HallOfFameSeason,
-  type SeasonRecap,
-  type SeasonAward,
-  type SeasonStandings,
-} from '../services/api';
-import { getSeasonBadgeStyle } from '@podpal/core';
-import SeasonRecapModal from '../components/SeasonRecapModal';
+import { routes } from '../routes';
+import { seasonApi, type HallOfFameSeason, type SeasonStandings } from '../services/api';
+import { Avatar, Button, Elo, EmptyState, Group, Icon, ManaPips, Row, Section, SectionHead, TopBar, avatarSrc } from '../ui';
 
-const PODIUM_ORDER = [2, 1, 3]; // Visual order: 2nd, 1st, 3rd
-
-function PodiumSpot({ award, onClick }: { award: SeasonAward; onClick: () => void }) {
-  const style = getSeasonBadgeStyle(award);
-  const isFirst = award.placement === 1;
+/** The current season: how far along it is, and who leads it. */
+function CurrentSeason({ standings, myId }: { standings: SeasonStandings; myId: string | undefined }) {
+  const { season, players } = standings;
+  const days = season.days_remaining;
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex flex-col items-center gap-1.5 min-w-0 flex-1 bg-transparent border-none p-0 cursor-pointer ${isFirst ? '' : 'mt-4'}`}
-    >
-      <span className={isFirst ? 'text-2xl' : 'text-lg'} aria-hidden>{style.emoji}</span>
-      <div className="rounded-full p-[3px]" style={{ background: style.color, boxShadow: `0 0 12px ${style.glow}` }}>
-        <PlayerAvatar
-          playerName={award.player_name}
-          customAvatar={award.player_custom_avatar ?? undefined}
-          picture={award.player_picture ?? undefined}
-          size={isFirst ? 'large' : 'medium'}
-        />
-      </div>
-      <div className="text-white font-semibold text-sm truncate max-w-full">{award.player_name}</div>
-      <div className="text-[11px] text-[#909296]">
-        {award.stats.elo ?? '-'} Elo · {award.stats.wins ?? 0}W
-      </div>
-    </button>
-  );
-}
-
-function DeckRow({ award }: { award: SeasonAward }) {
-  const style = getSeasonBadgeStyle(award);
-  return (
-    <div className="flex items-center gap-3 p-2 rounded-[10px] bg-[#25262B]">
-      <div
-        className="w-10 h-10 rounded-full overflow-hidden border-[3px] flex-shrink-0 bg-[#141517] flex items-center justify-center"
-        style={{ borderColor: style.color }}
-      >
-        {award.commander_image_url
-          ? <img src={award.commander_image_url} alt="" className="w-full h-full object-cover" />
-          : <span aria-hidden>{style.emoji}</span>}
-      </div>
-      <div className="flex-1 min-w-0">
-        <div className="text-white text-sm font-semibold truncate">{award.deck_name}</div>
-        <div className="text-[11px] text-[#909296] truncate">by {award.player_name}</div>
-      </div>
-      <div className="text-right flex-shrink-0">
-        <div className="text-sm font-bold" style={{ color: style.color }}>#{award.placement}</div>
-        <div className="text-[11px] text-[#909296]">{award.stats.win_rate ?? 0}%</div>
-      </div>
-      {award.colors.length > 0 && <div className="hidden sm:block"><ColorPips colors={award.colors} /></div>}
-    </div>
-  );
-}
-
-function SeasonCard({ entry, onPlayerClick, onOpenRecap }: {
-  entry: HallOfFameSeason;
-  onPlayerClick: (id: string) => void;
-  onOpenRecap?: () => void;
-}) {
-  const players = entry.awards.filter(a => a.award_type === 'player_placement');
-  const decks = entry.awards.filter(a => a.award_type === 'deck_placement').sort((a, b) => a.placement - b.placement);
-  const peak = entry.awards.find(a => a.award_type === 'peak_elo');
-
-  return (
-    <div className="bg-gradient-card border border-[#2C2E33] rounded-[16px] p-4 md:p-6">
-      <div className="flex items-center justify-between gap-2 mb-4">
-        <div className="min-w-0">
-          <h2 className="text-white text-xl font-bold m-0">{entry.season.label}</h2>
-          <span className="text-[#909296] text-sm">{entry.season.quarter_label}</span>
-        </div>
-        {onOpenRecap && (
-          <button
-            type="button"
-            onClick={onOpenRecap}
-            className="flex-shrink-0 px-3 py-1.5 rounded-full border border-[#2C2E33] bg-[#25262B] text-[#C1C2C5] text-xs font-semibold cursor-pointer transition-colors hover:border-[#667eea] hover:text-white"
-          >
-            Your recap
-          </button>
-        )}
-      </div>
-
-      {players.length === 0 ? (
-        <p className="text-[#909296] text-sm text-center py-6 m-0">No ranked players</p>
-      ) : (
-        <div className="flex items-start justify-center gap-2 mb-5">
-          {PODIUM_ORDER.map(place => {
-            const award = players.find(a => a.placement === place);
-            return award
-              ? <PodiumSpot key={place} award={award} onClick={() => onPlayerClick(award.player_id)} />
-              : <div key={place} className="flex-1" />;
-          })}
-        </div>
-      )}
-
-      {peak && (
-        <button
-          type="button"
-          onClick={() => onPlayerClick(peak.player_id)}
-          className="w-full flex items-center justify-between gap-3 p-2 px-3 mb-4 rounded-[10px] border border-[rgba(167,139,250,0.3)] bg-[rgba(167,139,250,0.08)] cursor-pointer text-left"
+    <Section className="mt-3">
+      <div className="mb-3 flex items-baseline gap-3">
+        <h2 className="type-display-s" aria-label={season.label}>
+          {seasonTag(season.number)}
+        </h2>
+        <span
+          className="me-season-track"
+          role="progressbar"
+          aria-label={season.label}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(seasonProgress(season) * 100)}
         >
-          <span className="text-sm text-[#C1C2C5]">⚡ Peak Elo: <span className="text-white font-semibold">{peak.player_name}</span></span>
-          <span className="text-sm font-bold text-[#a78bfa]">{peak.stats.peak_elo}</span>
-        </button>
-      )}
-
-      {decks.length > 0 && (
-        <div>
-          <div className="text-[11px] uppercase tracking-wide text-[#909296] font-semibold mb-2">Top Decks</div>
-          <div className="flex flex-col gap-2">
-            {decks.map(d => <DeckRow key={d.id} award={d} />)}
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function LiveStandingsCard({ standings, onPlayerClick }: { standings: SeasonStandings; onPlayerClick: (id: string) => void }) {
-  const { season } = standings;
-  return (
-    <div className="bg-gradient-card border border-[rgba(102,126,234,0.4)] rounded-[16px] p-4 md:p-6">
-      <div className="flex items-center justify-between gap-2 mb-4">
-        <h2 className="text-white text-xl font-bold m-0">{season.label}</h2>
-        <span className="text-[10px] uppercase tracking-wide font-bold px-2 py-0.5 rounded-full bg-[rgba(51,217,178,0.15)] text-[#33D9B2]">
-          Live
+          <i style={{ width: `${seasonProgress(season) * 100}%` }} />
+        </span>
+        <span className="type-caption text-text-tertiary tabular-nums" aria-label={`${days} ${days === 1 ? 'day' : 'days'} left`}>
+          {days}d
         </span>
       </div>
-
-      {standings.players.length === 0 ? (
-        <p className="text-[#909296] text-sm text-center py-4 m-0">No ranked players yet</p>
-      ) : (
-        <div className="flex flex-col gap-2">
-          {standings.players.map((p, i) => (
-            <button
-              key={p.player_id}
-              type="button"
-              onClick={() => onPlayerClick(p.player_id)}
-              className="flex items-center gap-3 p-2 rounded-[10px] bg-[#25262B] border-none cursor-pointer text-left"
-            >
-              <span className="w-6 text-center font-bold text-[#909296]">{i + 1}</span>
-              <PlayerAvatar playerName={p.player_name} customAvatar={p.custom_avatar} picture={p.picture} size="small" />
-              <span className="flex-1 min-w-0 text-white text-sm font-semibold truncate">{p.player_name}</span>
-              <span className="text-sm font-bold text-[#667eea]">{p.elo ?? '-'}</span>
-            </button>
+      {players.length > 0 && (
+        <Group>
+          {players.map((player, index) => (
+            <Row
+              key={player.player_id}
+              rank={index + 1}
+              leading={<Avatar name={player.player_name} src={avatarSrc(player.custom_avatar, player.picture)} me={player.player_id === myId} decorative />}
+              title={player.player_name}
+              trailing={<Elo value={player.elo ?? '—'} size="m" />}
+              to={routes.player(player.player_id)}
+            />
           ))}
-        </div>
+        </Group>
       )}
-    </div>
+    </Section>
   );
 }
 
-/** Hall of Fame: current season's live top 3 plus every finished season's podium and top decks. */
+/** A finished season: its champion over their deck's art, and the way to your recap of it. */
+function PastSeason({ entry, recap }: { entry: HallOfFameSeason; recap: boolean }) {
+  const champion = seasonChampion(entry.awards);
+  return (
+    <Section>
+      <SectionHead title={entry.season.label} aside={monthLabel(entry.season.end)} />
+      {champion && (
+        <Link className="me-champ" to={routes.player(champion.playerId)} data-theme="night">
+          {champion.art && <img className="me-champ__art" src={champion.art} alt="" loading="lazy" decoding="async" draggable={false} />}
+          <span className="me-champ__over">
+            <Icon name="crown" size={22} className="text-accent" title="Champion" />
+            <span>
+              <span className="block type-display-m">{champion.name}</span>
+              <span className="mt-1 flex items-center gap-2 type-body-s text-text-secondary">
+                {champion.colors.length > 0 && <ManaPips colors={champion.colors} />}
+                {champion.wins != null && champion.losses != null && (
+                  <span className="tabular-nums" aria-label={`${champion.wins} wins, ${champion.losses} losses`}>
+                    {champion.wins}–{champion.losses}
+                  </span>
+                )}
+              </span>
+            </span>
+          </span>
+        </Link>
+      )}
+      {recap && (
+        <Button variant="secondary" block icon="play" className="mt-3" to={routes.seasonRecap(entry.season.number)}>
+          Recap
+        </Button>
+      )}
+    </Section>
+  );
+}
+
+/** Seasons: the current one's line and top three, then every finished season's champion. */
 export function Seasons() {
-  const navigate = useNavigate();
   const { currentPlayer, isGuest } = useAuth();
   const { currentPod, loading: podLoading } = usePod();
   const { currentSeason } = useSeason();
   const [history, setHistory] = useState<HallOfFameSeason[]>([]);
   const [live, setLive] = useState<SeasonStandings | null>(null);
   const [loading, setLoading] = useState(true);
-  const [recap, setRecap] = useState<SeasonRecap | null>(null);
 
-  const openRecap = (seasonNumber: number) => {
-    seasonApi.getRecap(seasonNumber)
-      .then(setRecap)
-      .catch(err => console.error('Error loading season recap:', err));
-  };
+  const podId = currentPod?.id;
+  const seasonNumber = currentSeason?.number;
 
   useEffect(() => {
-    let cancelled = false;
-    const load = async () => {
-      setLoading(true);
-      try {
-        const [hof, standings] = await Promise.all([
-          seasonApi.getHallOfFame(),
-          currentSeason ? seasonApi.getStandings(currentSeason.number) : Promise.resolve(null),
-        ]);
-        if (!cancelled) {
-          setHistory(hof);
-          setLive(standings);
-        }
-      } catch (err) {
-        console.error('Error loading hall of fame:', err);
-      } finally {
-        if (!cancelled) setLoading(false);
-      }
+    let stale = false;
+    setLoading(true);
+    Promise.allSettled([seasonApi.getHallOfFame(), seasonNumber != null ? seasonApi.getStandings(seasonNumber) : Promise.resolve(null)]).then(
+      ([hall, standings]) => {
+        if (stale) return;
+        if (hall.status === 'fulfilled') setHistory(hall.value);
+        else console.error('Error loading seasons:', hall.reason);
+        if (standings.status === 'fulfilled') setLive(standings.value);
+        else console.error('Error loading standings:', standings.reason);
+        setLoading(false);
+      },
+    );
+    return () => {
+      stale = true;
     };
-    load();
-    return () => { cancelled = true; };
-  }, [currentPod?.id, currentSeason?.number]);
+  }, [podId, seasonNumber]);
 
-  if (!isGuest && currentPlayer && !currentPod && !podLoading) {
-    return <NoPodPlaceholder />;
-  }
+  const signedIn = !isGuest && !!currentPlayer;
 
-  const goToPlayer = (id: string) => navigate(`/players/${id}`);
+  // Signed in without a pod: there are no seasons to show
+  if (signedIn && !currentPod && !podLoading) return <Navigate to={routes.home()} replace />;
 
   return (
-    <div className="max-w-4xl mx-auto">
-      <h1 className="text-2xl font-bold text-white mt-0 mb-4">👑 Hall of Fame</h1>
-
+    <>
+      <TopBar title="Seasons" />
       {loading ? (
-        <div className="text-center py-16">
-          <div className="loading-spinner mx-auto"></div>
+        <div className="grid place-items-center py-16">
+          <span className="pp-spinner" role="status" aria-label="Loading" />
         </div>
+      ) : !live && history.length === 0 ? (
+        <EmptyState icon="crown" title="No seasons yet" className="mt-10">
+          <Button size="s" to={routes.matchTracker()}>
+            New game
+          </Button>
+        </EmptyState>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
-          {live && <LiveStandingsCard standings={live} onPlayerClick={goToPlayer} />}
-          {history.map(entry => (
-            <SeasonCard
-              key={entry.season.number}
-              entry={entry}
-              onPlayerClick={goToPlayer}
-              onOpenRecap={currentPlayer && !isGuest ? () => openRecap(entry.season.number) : undefined}
-            />
+        <>
+          {live && <CurrentSeason standings={live} myId={signedIn ? currentPlayer.id : undefined} />}
+          {history.map((entry) => (
+            <PastSeason key={entry.season.number} entry={entry} recap={signedIn} />
           ))}
-          {!live && history.length === 0 && (
-            <p className="text-[#909296] text-center py-10 md:col-span-2">
-              Season 1 starts October 1, 2026.
-            </p>
-          )}
-        </div>
+        </>
       )}
-
-      {recap && <SeasonRecapModal recap={recap} onClose={() => setRecap(null)} />}
-    </div>
+    </>
   );
 }

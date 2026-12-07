@@ -5,10 +5,7 @@ import SeasonRecapModal from '../components/SeasonRecapModal';
 import { routes } from '../routes';
 import { seasonApi, type SeasonRecap as Recap } from '../services/api';
 
-/**
- * PLACEHOLDER for the Me team. A season's recap at its own address, drawn by today's recap
- * modal. The full-bleed recap of the design replaces it.
- */
+/** A season's recap at its own address. 0 is the Founder's Season. */
 export function SeasonRecap() {
   const { season } = useParams<{ season: string }>();
   const navigate = useNavigate();
