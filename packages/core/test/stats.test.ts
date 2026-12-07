@@ -135,6 +135,21 @@ describe('bracketReasonRows', () => {
     expect(combos?.counted).toBe(false);
   });
 
+  it('knows the combos were counted from the estimate\'s own name for them', () => {
+    const rows = bracketReasonRows(
+      bracket({
+        reasons: ['two_card_combos'],
+        combos: [{ cards: ['Thassa\'s Oracle', 'Demonic Consultation'], two_card: true, results: [] }],
+        counts: { game_changers: 2, extra_turns: 1, mass_land_denial: 0, tutors: 0, combos: 1 },
+      }),
+    );
+    expect(rows.map((row) => [row.key, row.counted])).toEqual([
+      ['game_changers', false],
+      ['combos', true],
+      ['extra_turns', false],
+    ]);
+  });
+
   it('keeps the counts of a hidden list, without its cards', () => {
     const rows = bracketReasonRows(bracket({ cards_hidden: true, game_changers: [], extra_turns: [] }));
     expect(rows.map((row) => [row.key, row.count, row.groups])).toEqual([
@@ -613,7 +628,13 @@ describe('rivals', () => {
   };
 
   it('orders the players by how they do against everyone', () => {
-    expect(statsMatrix(data).players.map((player) => player.name)).toEqual(['Jess', 'Nathan', 'Owen', 'Kai']);
+    expect(statsMatrix(data).players.map((player) => player.name)).toEqual(['Jess', 'Nathan', 'Owen']);
+  });
+
+  it('leaves out a player short of the games needed with everybody, keeping their records', () => {
+    const matrix = statsMatrix(data);
+    expect(matrix.players.some((player) => player.id === 'kai')).toBe(false);
+    expect(matrix.cells.kai.jess).toEqual({ wins: 0, losses: 1, games: 1, percent: null });
   });
 
   it('gives each pairing the row player\'s share of the games one of the two won', () => {
@@ -631,6 +652,7 @@ describe('rivals', () => {
     const undecided = statsMatrix({ players: data.players.slice(0, 2), matchups: { owen: { jess: { wins: 0, losses: 0, games: 6 } } } });
     expect(undecided.cells.owen.jess.percent).toBeNull();
     expect(undecided.cells.jess.owen).toEqual({ wins: 0, losses: 0, games: 0, percent: null });
+    expect(undecided.players).toEqual([]);
   });
 
   it('is empty for a pod with no games', () => {
@@ -670,7 +692,8 @@ describe('rivals', () => {
 describe('insights', () => {
   it('maps the API\'s icon names onto the icon set', () => {
     expect(statsInsightIcon({ icon: 'flame' })).toBe('bolt');
-    expect(statsInsightIcon({ icon: 'trending-up' })).toBe('arrow');
+    expect(statsInsightIcon({ icon: 'trending-up' })).toBe('stats');
+    expect(statsInsightIcon({ icon: 'snowflake' })).toBe('pause');
     expect(statsInsightIcon({ icon: 'crown' })).toBe('crown');
     expect(statsInsightIcon({ icon: 'clock' })).toBe('timer');
     expect(statsInsightIcon({ icon: 'something-new' })).toBe('stats');

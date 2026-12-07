@@ -118,7 +118,10 @@ export function bracketReasonRows(bracket: DeckBracket | null | undefined): Brac
     }
     const listed = key === 'combos' ? groups.length : (groups[0]?.length ?? 0);
     const count = whole(bracket.counts?.[key]) || listed;
-    if (count > 0) rows.push({ key, title, count, counted: (bracket.reasons ?? []).includes(key), groups });
+    // The estimate names its combo reason after the two-card combos it counts
+    const reasons = bracket.reasons ?? [];
+    const counted = reasons.includes(key) || (key === 'combos' && reasons.includes('two_card_combos'));
+    if (count > 0) rows.push({ key, title, count, counted, groups });
   }
   return rows;
 }
@@ -752,9 +755,12 @@ export interface StatsMatrixCell {
 }
 
 export interface StatsMatrix {
-  /** Best overall first: rows and columns both follow this order. */
+  /**
+   * The players the matrix has a rate for, best overall first: rows and columns both follow
+   * this order. Someone short of the games needed with everybody is left out until they have them.
+   */
   players: { id: string; name: string }[];
-  /** `cells[row][column]`; a player against themselves has no cell. */
+  /** `cells[row][column]`, for every player of the answer; a player against themselves has no cell. */
   cells: Record<string, Record<string, StatsMatrixCell>>;
 }
 
@@ -793,8 +799,9 @@ export function statsMatrix(data: StatsMatrixInput | null | undefined): StatsMat
     const tally = overall.get(id);
     return tally && tally.decided > 0 ? tally.wins / tally.decided : -1;
   };
-  players.sort((a, b) => share(b.id) - share(a.id) || a.name.localeCompare(b.name));
-  return { players, cells };
+  const rated = players.filter((player) => Object.values(cells[player.id]).some((cell) => cell.percent != null));
+  rated.sort((a, b) => share(b.id) - share(a.id) || a.name.localeCompare(b.name));
+  return { players: rated, cells };
 }
 
 /**
@@ -848,12 +855,12 @@ export function statsHeadToHeads(partners: readonly StatsPartnerInput[] | null |
 // ---------------------------------------------------------------------------------------------
 
 /** The icons of the set an insight can wear. */
-export type StatsInsightIcon = 'bolt' | 'pause' | 'arrow' | 'medal' | 'crown' | 'swords' | 'timer' | 'stats';
+export type StatsInsightIcon = 'bolt' | 'pause' | 'medal' | 'crown' | 'swords' | 'timer' | 'stats';
 
 const INSIGHT_ICONS: Record<string, StatsInsightIcon> = {
   flame: 'bolt',
   snowflake: 'pause',
-  'trending-up': 'arrow',
+  'trending-up': 'stats',
   star: 'medal',
   crown: 'crown',
   swords: 'swords',
