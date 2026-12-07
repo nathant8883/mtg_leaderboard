@@ -3,8 +3,7 @@ import { deckStandings, winRateOf } from '@podpal/core';
 import { useAuth } from '../contexts/AuthContext';
 import { routes } from '../routes';
 import type { DeckLeaderboardEntry } from '../services/api';
-import { Button, DeckGrid, DeckTile, EmptyState } from '../ui';
-import { LoadFailed } from './me/LoadFailed';
+import { Button, DeckGrid, DeckTile, EmptyState, LoadFailed, Loading } from '../ui';
 
 interface DeckLeaderboardProps {
   decks: DeckLeaderboardEntry[];
@@ -20,9 +19,7 @@ function DeckLeaderboard({ decks, loading = false, failed = false, onRetry }: De
 
   if (loading && decks.length === 0) {
     return (
-      <div className="grid place-items-center py-16">
-        <span className="pp-spinner" role="status" aria-label="Loading" />
-      </div>
+      <Loading className="min-h-0 py-16" />
     );
   }
 

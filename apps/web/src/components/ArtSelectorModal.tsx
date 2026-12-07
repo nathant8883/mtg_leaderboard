@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 
 import { scryfallApi, type CommanderPrinting } from '../services/api';
-import { CardFace, EmptyState, Sheet } from '../ui';
+import { CardFace, EmptyState, Loading, Sheet } from '../ui';
 
 interface ArtSelectorModalProps {
   commanderName: string;
@@ -43,9 +43,7 @@ function ArtSelectorModal({ commanderName, currentImageUrl, onSelect, onClose }:
   return (
     <Sheet open={open} onClose={close} title="Art">
       {printings == null ? (
-        <div className="grid place-items-center py-10">
-          <span className="pp-spinner" role="status" aria-label="Loading" />
-        </div>
+        <Loading className="min-h-0 py-10" />
       ) : printings.length === 0 ? (
         <EmptyState icon="deck" title="No other art" />
       ) : (

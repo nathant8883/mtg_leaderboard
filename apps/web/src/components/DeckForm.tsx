@@ -1,15 +1,13 @@
 import { suggestDeckName } from '@podpal/core';
 import { isAxiosError } from 'axios';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 
 import { useAuth } from '../contexts/AuthContext';
 import { deckApi, decklistApi, type Deck, type Decklist, type Player } from '../services/api';
-import { ArtThumb, Button, Field, Input, ManaPips, Segmented, Sheet, TextField } from '../ui';
+import { ArtThumb, Button, Field, Input, ManaPips, Segmented, Select, Sheet, TextField, useConfirm } from '../ui';
 import ArtSelectorModal from './ArtSelectorModal';
 import CommanderAutocomplete from './CommanderAutocomplete';
 import { forgetBracket } from './me/caches';
-import { useConfirm } from './me/ConfirmSheet';
-import { Select } from './me/Select';
 
 interface DeckFormProps {
   open: boolean;
@@ -61,17 +59,11 @@ function DeckFields({ onClose, deck, gamesPlayed, hasList, players = [], showPla
   const [nameError, setNameError] = useState('');
   const [linkError, setLinkError] = useState('');
   const [choosingArt, setChoosingArt] = useState(false);
-  const search = useRef<HTMLDivElement>(null);
 
   const editing = saved != null;
   // The list belongs to the deck's owner; the admin panel edits other people's decks without it
   const ownsList = !showPlayerSelector && (!saved || saved.player_id === currentPlayer?.id);
   const deckId = saved?.id;
-
-  // Adding starts in the search
-  useEffect(() => {
-    if (!deck) search.current?.querySelector('input')?.focus({ preventScroll: true });
-  }, [deck]);
 
   // The list of the deck the sheet opened on; a deck added here has none yet
   const mayHaveList = deck != null && hasList !== false;
@@ -216,10 +208,8 @@ function DeckFields({ onClose, deck, gamesPlayed, hasList, players = [], showPla
 
   return (
     <form onSubmit={submit} noValidate>
-      <div ref={search}>
-        {/* The field is for searching: once a commander is chosen it empties, and the row under it shows who */}
-        <CommanderAutocomplete key={commander} value="" onChange={pickCommander} disabled={working} inline />
-      </div>
+      {/* The field is for searching: once a commander is chosen it empties, and the row under it shows who. Adding starts in it */}
+      <CommanderAutocomplete value="" onChange={pickCommander} disabled={working} inline autoFocus={!deck} clearOnPick />
 
       {chosen && (
         <div className="mt-3.5 flex items-center gap-3">

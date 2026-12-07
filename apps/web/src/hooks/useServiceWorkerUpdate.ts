@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-// @ts-ignore - Virtual module from vite-plugin-pwa
+// @ts-expect-error - Virtual module from vite-plugin-pwa
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import offlineQueue from '../services/offlineQueue';
 

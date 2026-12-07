@@ -1,10 +1,9 @@
 import { useId, useState, type FormEvent } from 'react';
 
 import { podApi, type Pod } from '../services/api';
-import { Button, Field, Sheet, showToast, TextField } from '../ui';
+import { Button, Field, Sheet, showToast, Textarea, TextField } from '../ui';
 import { apiDetail } from './home/apiDetail';
 import { useEnterPod } from './home/useEnterPod';
-import { holdFocus } from './pod/holdFocus';
 import { PodPictureField } from './pod/PodPictureField';
 
 interface CreatePodModalProps {
@@ -28,7 +27,6 @@ export function CreatePodModal({ onClose, onSubmit, initialData }: CreatePodModa
     event.preventDefault();
     const trimmed = name.trim();
     if (!trimmed || saving) return;
-    const release = holdFocus(event.currentTarget as Element);
     try {
       setSaving(true);
       if (onSubmit) {
@@ -51,7 +49,6 @@ export function CreatePodModal({ onClose, onSubmit, initialData }: CreatePodModa
       showToast(apiDetail(error) ?? (initialData ? "Couldn't update the pod" : "Couldn't create the pod"));
     } finally {
       setSaving(false);
-      release();
     }
   };
 
@@ -60,9 +57,8 @@ export function CreatePodModal({ onClose, onSubmit, initialData }: CreatePodModa
       <form className="home-form" onSubmit={submit}>
         <TextField label="Pod name" value={name} onChange={(event) => setName(event.target.value)} maxLength={50} disabled={saving} data-autofocus />
         <Field label="Description" htmlFor={descriptionId}>
-          <textarea
+          <Textarea
             id={descriptionId}
-            className="home-textarea"
             value={description}
             onChange={(event) => setDescription(event.target.value)}
             maxLength={200}

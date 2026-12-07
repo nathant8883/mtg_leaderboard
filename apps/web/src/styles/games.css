@@ -120,25 +120,12 @@
     color: var(--color-signal-warn);
   }
 
-  .games-loading {
-    display: grid;
-    place-items: center;
-    min-height: 120px;
-  }
-
   /* ---------- A game's page ---------- */
 
   /* Where the place numeral would be, for a player whose place was not recorded. */
   .games-noplace {
     flex: none;
     width: 22px;
-  }
-
-  /* The two buttons of a confirming sheet. */
-  .games-confirm {
-    display: grid;
-    gap: var(--space-3);
-    padding-top: var(--space-2);
   }
 
   /* ---------- Record and edit a game ---------- */
@@ -187,39 +174,6 @@
   }
   .games-form__actions > * {
     flex: 1;
-  }
-
-  /* A native select in the kit's input box. */
-  .games-select {
-    position: relative;
-  }
-  .games-select > select {
-    width: 100%;
-    height: 48px;
-    padding: 0 44px 0 14px;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: var(--color-bg-sunken);
-    box-shadow: inset 0 0 0 1px var(--color-line-subtle);
-    color: var(--color-text-primary);
-    font: var(--type-body);
-    appearance: none;
-    text-overflow: ellipsis;
-  }
-  .games-select > select:focus-visible {
-    outline: none;
-    box-shadow: inset 0 0 0 1.5px var(--color-focus);
-  }
-  .games-select > select:disabled {
-    opacity: 0.38;
-  }
-  .games-select > svg {
-    position: absolute;
-    top: 50%;
-    right: 14px;
-    translate: 0 -50%;
-    color: var(--color-text-tertiary);
-    pointer-events: none;
   }
 
   /* ---------- Event card ---------- */
@@ -337,16 +291,6 @@
     color: var(--color-text-tertiary);
   }
 
-  /* The live mark: an event, or a pod, that is being played right now. */
-  .games-live-dot {
-    flex: none;
-    width: 10px;
-    height: 10px;
-    border-radius: var(--radius-full);
-    background: var(--color-signal-gain);
-    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-signal-gain) 18%, transparent);
-  }
-
   /* ---------- An event's page ---------- */
 
   .games-event-head {
@@ -412,13 +356,11 @@
   .games-pods--one > .games-pod--pair {
     grid-template-columns: 1fr 1fr;
   }
-  /* On art, so it sits on a dark disc to be seen over any picture. */
   .games-pod__live {
     position: absolute;
     top: var(--space-2);
     right: var(--space-2);
     z-index: 2;
-    box-shadow: 0 0 0 4px var(--color-bg-canvas);
   }
 
   .games-seat {
@@ -858,10 +800,6 @@
   .games-tv-pod--live {
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-signal-gain) 40%, transparent);
   }
-
-  .games-live-dot--beat {
-    animation: games-pulse 2s ease-in-out infinite;
-  }
   /* The five colours take turns to swell while the room waits for the event to start. */
   .games-tv-mana {
     display: inline-flex;
@@ -1107,7 +1045,6 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .games-live-dot--beat,
     .games-tv-mana,
     .games-tv-waiting,
     .games-cine-scan::after,

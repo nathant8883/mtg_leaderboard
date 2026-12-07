@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 
 import { routes } from '../../routes';
-import { Avatar, Icon, SeasonLine } from '../../ui';
+import { Avatar, Icon, Knot, SeasonLine } from '../../ui';
 
 export interface HomeHeaderProps {
   /** The pod's name. A guest has none: the app's name stands in. */
@@ -46,7 +46,7 @@ export function HomeHeader({ name, onPods, invites = 0, season, me }: HomeHeader
   return (
     <header ref={head} className="home-head">
       <div className="home-head__bar">
-        <img className="home-head__knot" src="/logo.png" alt="" />
+        <Knot size={38} />
         <div className="home-head__main">
           <h1 className="flex min-w-0">
             {onPods ? (

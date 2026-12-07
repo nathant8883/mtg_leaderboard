@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Button, IconButton } from '../ui';
+import { Button, IconButton, Knot } from '../ui';
 
 /** Chrome's install event: held until the Install button is pressed */
 interface InstallEvent extends Event {
@@ -82,7 +82,7 @@ function InstallPrompt() {
 
   return (
     <div className="play-install" role="dialog" aria-label="Install PodPal">
-      <span className="play-knot play-install__knot" />
+      <Knot size={36} />
       <div className="play-install__words">
         <h3>Install PodPal</h3>
         {/* iOS has no install prompt of its own: this is where to find it */}

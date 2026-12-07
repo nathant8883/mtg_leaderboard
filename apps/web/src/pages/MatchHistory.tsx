@@ -16,7 +16,7 @@ import { usePod } from '../contexts/PodContext';
 import { routes } from '../routes';
 import { matchApi } from '../services/api';
 import offlineQueue from '../services/offlineQueue';
-import { Button, Chip, EmptyState, Group, TopBar } from '../ui';
+import { Button, Chip, EmptyState, Group, Loading, TopBar } from '../ui';
 
 const PAGE = 100;
 
@@ -142,9 +142,7 @@ export function MatchHistory() {
       )}
 
       {loading && (
-        <div className="games-loading" role="status" aria-label="Loading">
-          <span className="pp-spinner" />
-        </div>
+        <Loading />
       )}
 
       {nothing && !failed && (

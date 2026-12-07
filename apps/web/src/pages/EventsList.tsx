@@ -7,7 +7,7 @@ import { usePod } from '../contexts/PodContext';
 import { routes } from '../routes';
 import type { Deck, TournamentEvent } from '../services/api';
 import { deckApi, eventApi } from '../services/api';
-import { Button, EmptyState, IconButton, TopBar } from '../ui';
+import { Button, EmptyState, IconButton, Loading, TopBar } from '../ui';
 
 /** Events: the pod's tournaments and drafts as cards, newest first, and the way to make one. */
 export function EventsList() {
@@ -78,9 +78,7 @@ export function EventsList() {
       />
 
       {loading && (
-        <div className="games-loading" role="status" aria-label="Loading">
-          <span className="pp-spinner" />
-        </div>
+        <Loading />
       )}
 
       {failed && events === null && (

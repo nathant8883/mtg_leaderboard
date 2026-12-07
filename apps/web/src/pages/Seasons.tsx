@@ -2,13 +2,12 @@ import { monthLabel, seasonChampion, seasonProgress, seasonTag } from '@podpal/c
 import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 
-import { LoadFailed } from '../components/me/LoadFailed';
 import { useAuth } from '../contexts/AuthContext';
 import { usePod } from '../contexts/PodContext';
 import { useSeason } from '../contexts/SeasonContext';
 import { routes } from '../routes';
 import { seasonApi, type HallOfFameSeason, type SeasonStandings } from '../services/api';
-import { Avatar, Button, Elo, EmptyState, Group, Icon, ManaPips, Row, Section, SectionHead, TopBar, avatarSrc } from '../ui';
+import { Avatar, avatarSrc, Button, Elo, EmptyState, Group, Icon, LoadFailed, Loading, ManaPips, Row, Section, SectionHead, TopBar } from '../ui';
 
 /** The current season: how far along it is, and who leads it. */
 function CurrentSeason({ standings, myId }: { standings: SeasonStandings; myId: string | undefined }) {
@@ -128,9 +127,7 @@ export function Seasons() {
     <>
       <TopBar title="Seasons" />
       {loading ? (
-        <div className="grid place-items-center py-16">
-          <span className="pp-spinner" role="status" aria-label="Loading" />
-        </div>
+        <Loading className="min-h-0 py-16" />
       ) : !live && history.length === 0 && failed ? (
         <LoadFailed onRetry={() => setAttempt((count) => count + 1)} className="mt-10" />
       ) : !live && history.length === 0 ? (

@@ -39,12 +39,15 @@ export interface HeadToHeadBarProps extends Omit<HTMLAttributes<HTMLSpanElement>
   right: number;
   /** The word after each number. Default "wins". */
   word?: string;
+  /** The word after a 1. Default "win" with the default word; otherwise `word` itself. */
+  singular?: string;
 }
 
 /** Two records against each other: a split bar with each side's wins under its end. The leader is in the accent. */
-export function HeadToHeadBar({ left, right, word = 'wins', className, ...rest }: HeadToHeadBarProps) {
+export function HeadToHeadBar({ left, right, word = 'wins', singular, className, ...rest }: HeadToHeadBarProps) {
   const a = count(left);
   const b = count(right);
+  const one = singular ?? (word === 'wins' ? 'win' : word);
   return (
     <span className={cx('pp-h2h__body', className)} {...rest}>
       <span className="pp-h2h__bar" aria-hidden="true">
@@ -60,11 +63,11 @@ export function HeadToHeadBar({ left, right, word = 'wins', className, ...rest }
       <span className="pp-h2h__nums">
         <span>
           {a}
-          <span className="pp-h2h__word">{word}</span>
+          <span className="pp-h2h__word">{a === 1 ? one : word}</span>
         </span>
         <span>
           {b}
-          <span className="pp-h2h__word">{word}</span>
+          <span className="pp-h2h__word">{b === 1 ? one : word}</span>
         </span>
       </span>
     </span>
@@ -76,14 +79,16 @@ export interface HeadToHeadProps extends PressTarget, Omit<HTMLAttributes<HTMLEl
   right: HeadToHeadSide;
   /** The word after each number. Default "wins". */
   word?: string;
+  /** The word after a 1. Default "win" with the default word; otherwise `word` itself. */
+  singular?: string;
 }
 
 /** A head-to-head panel: one player at each end, the split bar and their wins between them. */
-export function HeadToHead({ left, right, word, className, ...rest }: HeadToHeadProps) {
+export function HeadToHead({ left, right, word, singular, className, ...rest }: HeadToHeadProps) {
   return (
     <Pressable className={cx('pp-h2h', className)} {...rest}>
       <Avatar name={left.name} src={left.src} me={left.me} />
-      <HeadToHeadBar left={left.wins} right={right.wins} word={word} />
+      <HeadToHeadBar left={left.wins} right={right.wins} word={word} singular={singular} />
       <Avatar name={right.name} src={right.src} me={right.me} />
     </Pressable>
   );

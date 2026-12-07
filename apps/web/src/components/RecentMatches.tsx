@@ -2,7 +2,7 @@ import { gameWinner, type Game, type PendingMatch } from '@podpal/core';
 
 import { routes } from '../routes';
 import type { Deck, EloHistoryPoint, Match, TournamentEvent } from '../services/api';
-import { Button, EmptyState, Group, Section } from '../ui';
+import { Button, EmptyState, Group, Loading, Section } from '../ui';
 import { GameSummaryRow, WaitingGameRow } from './GameRows';
 
 interface RecentMatchesProps {
@@ -42,9 +42,7 @@ function RecentMatches({ matches, deckMap, loading = false, onViewAll }: RecentM
   return (
     <Section title="Games" link={onViewAll ? { onClick: onViewAll, ariaLabel: 'All games' } : undefined}>
       {loading ? (
-        <div className="games-loading" role="status" aria-label="Loading">
-          <span className="pp-spinner" />
-        </div>
+        <Loading />
       ) : matches.length === 0 ? (
         <EmptyState icon="dice" title="No games yet">
           <Button size="s" to={routes.matchTracker()}>

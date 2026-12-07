@@ -2,9 +2,9 @@ import { deckGames } from '@podpal/core';
 
 import { useSeason } from '../../contexts/SeasonContext';
 import { routes } from '../../routes';
-import { Group, Row, Section } from '../../ui';
+import { Group, LoadFailed, Loading, Row, Section } from '../../ui';
 import { podGamesSince } from '../pod-dynamics/games';
-import { LoadFailed, Loading, NoGames } from '../pod-dynamics/shared';
+import { NoGames } from '../pod-dynamics/shared';
 import { useLoad } from '../pod-dynamics/useLoad';
 
 interface DeckGamesProps {
@@ -23,7 +23,7 @@ export function DeckGames({ deckId, ownerId, showEmpty = true }: DeckGamesProps)
   const end = season === 'all' ? null : (selectedSeason?.end ?? null);
   const { data, loading, failed, retry } = useLoad(() => podGamesSince(start), [deckId, start]);
 
-  if (loading) return <Loading />;
+  if (loading) return <Loading className="min-h-0 py-10" />;
   if (failed || !data) return <LoadFailed onRetry={retry} className="mt-5" />;
 
   const inSeason = data.filter((match) => {

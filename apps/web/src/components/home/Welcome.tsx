@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { usePod } from '../../contexts/PodContext';
 import { routes } from '../../routes';
 import { podApi } from '../../services/api';
-import { Button, Group, IconButton, Input, showToast } from '../../ui';
+import { Button, Group, IconButton, Input, Knot, showToast } from '../../ui';
 import { CreatePodModal } from '../CreatePodModal';
 import { apiDetail, apiStatus } from './apiDetail';
 import { PodInviteRows } from './PodsSheet';
@@ -55,7 +55,7 @@ export function Welcome() {
     <div className="home-welcome">
       <IconButton className="home-welcome__settings" icon="sliders" label="Settings" variant="plain" to={routes.settings()} />
       <div className="home-welcome__top">
-        <img className="home-welcome__knot" src="/logo.png" alt="PodPal" />
+        <Knot className="home-welcome__knot" label="PodPal" />
       </div>
 
       <div className="home-welcome__actions">

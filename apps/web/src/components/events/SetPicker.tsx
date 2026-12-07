@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 
 import { eventApi } from '../../services/api';
 import type { DraftSet } from '../../services/api';
-import { Chip, Input, Row } from '../../ui';
+import { Chip, Input, Row, Spinner } from '../../ui';
 
 interface SetPickerProps {
   selectedSets: DraftSet[];
@@ -112,7 +112,7 @@ function SetPicker({ selectedSets, onChange, maxSets = 4 }: SetPickerProps) {
         onKeyDown={handleKeyDown}
         disabled={isAtMax}
         autoComplete="off"
-        trailing={isLoading ? <span className="pp-spinner" /> : undefined}
+        trailing={isLoading ? <Spinner label={null} /> : undefined}
       />
 
       {showSuggestions && suggestions.length > 0 && (

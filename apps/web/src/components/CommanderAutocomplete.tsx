@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
 
 import { scryfallApi, type CommanderCard } from '../services/api';
-import { ArtThumb, Input, ManaPips, Row } from '../ui';
+import { ArtThumb, Input, ManaPips, Row, Spinner } from '../ui';
 
 interface CommanderAutocompleteProps {
   value: string;
@@ -11,10 +11,22 @@ interface CommanderAutocompleteProps {
   dropdownDirection?: 'up' | 'down';
   /** Lists the matches under the field, in the flow of the page, instead of over it (a sheet built around the search). */
   inline?: boolean;
+  /** The field takes focus when it is first drawn. */
+  autoFocus?: boolean;
+  /** The field empties once a commander is picked: it is for searching, and the caller shows who was chosen. */
+  clearOnPick?: boolean;
 }
 
 /** Finds a commander by name: a search field, and the matches as rows of art, name and colours. */
-function CommanderAutocomplete({ value, onChange, disabled = false, dropdownDirection = 'down', inline = false }: CommanderAutocompleteProps) {
+function CommanderAutocomplete({
+  value,
+  onChange,
+  disabled = false,
+  dropdownDirection = 'down',
+  inline = false,
+  autoFocus = false,
+  clearOnPick = false,
+}: CommanderAutocompleteProps) {
   const [inputValue, setInputValue] = useState(value);
   const [suggestions, setSuggestions] = useState<CommanderCard[]>([]);
   const [isLoading, setIsLoading] = useState(false);
@@ -23,8 +35,8 @@ function CommanderAutocomplete({ value, onChange, disabled = false, dropdownDire
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  // Set when a suggestion is picked so the resulting inputValue change doesn't re-open the list
-  const skipNextSearch = useRef(false);
+  // Only what is typed is searched for: not the value the field starts with, nor a picked name
+  const typed = useRef(false);
   const listId = useId();
 
   // Close the list on a press outside
@@ -40,10 +52,7 @@ function CommanderAutocomplete({ value, onChange, disabled = false, dropdownDire
 
   // Debounced search
   useEffect(() => {
-    if (skipNextSearch.current) {
-      skipNextSearch.current = false;
-      return;
-    }
+    if (!typed.current) return;
 
     if (inputValue.length < 2) {
       setSuggestions([]);
@@ -78,6 +87,7 @@ function CommanderAutocomplete({ value, onChange, disabled = false, dropdownDire
   }, [inputValue]);
 
   const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
+    typed.current = true;
     setInputValue(e.target.value);
     setSelectedIndex(-1);
   };
@@ -86,9 +96,9 @@ function CommanderAutocomplete({ value, onChange, disabled = false, dropdownDire
     if (debounceTimer.current) {
       clearTimeout(debounceTimer.current);
     }
-    skipNextSearch.current = commander.name !== inputValue;
+    typed.current = false;
     setIsLoading(false);
-    setInputValue(commander.name);
+    setInputValue(clearOnPick ? '' : commander.name);
     onChange(commander.name, commander.image_art_crop || commander.image_normal, commander.color_identity);
     setShowSuggestions(false);
     setSuggestions([]);
@@ -142,8 +152,9 @@ function CommanderAutocomplete({ value, onChange, disabled = false, dropdownDire
         aria-autocomplete="list"
         aria-activedescendant={open && selectedIndex >= 0 ? `${listId}-${selectedIndex}` : undefined}
         disabled={disabled}
+        autoFocus={autoFocus}
         autoComplete="off"
-        trailing={isLoading ? <span className="pp-spinner" role="status" aria-label="Searching" /> : null}
+        trailing={isLoading ? <Spinner label="Searching" /> : null}
       />
 
       {open && (

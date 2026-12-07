@@ -1,6 +1,6 @@
 import { useState, useEffect, type FormEvent } from 'react';
 import { deckApi, type Deck } from '../services/api';
-import { ArtThumb, Button, Field, IconButton, Input, ManaPips, TextField } from '../ui';
+import { ArtThumb, Button, Field, IconButton, Input, ManaPips, SheetActions, TextField } from '../ui';
 import CommanderAutocomplete from './CommanderAutocomplete';
 
 // Detect if we're in landscape mobile mode
@@ -155,14 +155,14 @@ function QuickDeckForm({ targetPlayerId, targetPlayerName, onSubmit, onCancel }:
           </div>
         ) : null}
 
-        <div className="play-sheet-actions">
+        <SheetActions>
           <Button variant="secondary" onClick={onCancel} disabled={isSubmitting}>
             Cancel
           </Button>
           <Button type="submit" disabled={isSubmitting}>
             Create
           </Button>
-        </div>
+        </SheetActions>
       </form>
     </div>
   );

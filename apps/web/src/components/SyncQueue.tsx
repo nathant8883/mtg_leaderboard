@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import offlineQueue, { ERROR_STRATEGIES } from '../services/offlineQueue';
 import type { QueuedMatch } from '@podpal/core';
-import { Button, EmptyState, Sheet } from '../ui';
+import { Button, EmptyState, Sheet, SheetActions, Spinner } from '../ui';
 
 interface SyncQueueProps {
   onClose: () => void;
@@ -135,7 +135,7 @@ function SyncQueue({ onClose, onEditMatch, onReauth }: SyncQueueProps) {
   return (
     <Sheet open onClose={onClose} title="Unsynced games">
       {loading ? (
-        <span className="pp-spinner play-queue__wait" role="status" aria-label="Loading" />
+        <Spinner size="m" className="mx-auto my-6" />
       ) : queuedMatches.length === 0 ? (
         <EmptyState icon="check" title="All synced" />
       ) : (
@@ -191,12 +191,12 @@ function SyncQueue({ onClose, onEditMatch, onReauth }: SyncQueueProps) {
             })}
           </div>
 
-          <div className="play-sheet-actions">
+          <SheetActions>
             <Button onClick={handleRetryAll}>Sync all</Button>
             <Button variant="danger" onClick={handleDeleteAll}>
               Delete all
             </Button>
-          </div>
+          </SheetActions>
         </>
       )}
     </Sheet>

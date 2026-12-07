@@ -10,13 +10,12 @@ import { DeckCurve } from '../components/deck/DeckCurve';
 import { DeckGames } from '../components/deck/DeckGames';
 import { DeckHistory } from '../components/deck/DeckHistory';
 import { DeckListSheet, type ListSheetFace } from '../components/deck/DeckListSheet';
-import { LoadFailed, Loading } from '../components/pod-dynamics/shared';
 import { useLoad } from '../components/pod-dynamics/useLoad';
 import { useAuth } from '../contexts/AuthContext';
 import { useSeason } from '../contexts/SeasonContext';
 import { DECK_TABS, routes, tabFrom, type DeckTab } from '../routes';
 import { deckApi, decklistApi, playerApi } from '../services/api';
-import { ArtHero, Button, EmptyState, Figures, IconButton, ManaPips, Segmented, TopBar, showToast } from '../ui';
+import { ArtHero, Button, EmptyState, Figures, IconButton, LoadFailed, Loading, ManaPips, Segmented, showToast, TopBar } from '../ui';
 import { NotFound } from './NotFound';
 
 const TAB_LABELS: Record<DeckTab, string> = { list: 'List', stats: 'Stats', bracket: 'Bracket', history: 'History' };
@@ -122,7 +121,7 @@ export function DeckPage() {
     return (
       <>
         <TopBar onBack={leave} />
-        <Loading />
+        <Loading className="min-h-0 py-10" />
       </>
     );
   }
@@ -234,7 +233,7 @@ export function DeckPage() {
       {full ? <Figures className="mt-[18px]" items={figures} /> : null}
 
       {!settled ? (
-        <Loading />
+        <Loading className="min-h-0 py-10" />
       ) : list.status === 'failed' || (!listed && bracket.failed) ? (
         <LoadFailed onRetry={() => setAttempt((count) => count + 1)} className="mt-5" />
       ) : tab ? (
@@ -254,7 +253,7 @@ export function DeckPage() {
             {tab === 'stats' ? <DeckCurve deckId={deckId} version={version} /> : null}
             {tab === 'bracket' ? (
               bracket.loading ? (
-                <Loading />
+                <Loading className="min-h-0 py-10" />
               ) : bracket.data ? (
                 <DeckBracket bracket={bracket.data} cards={decklist?.cards} sourceUrl={decklist?.url} />
               ) : (

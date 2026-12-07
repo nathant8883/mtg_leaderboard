@@ -1,20 +1,24 @@
 import { useCallback, useRef, useState, type ReactNode } from 'react';
 
-import { Button, Sheet } from '../../ui';
+import type { ButtonVariant } from './Button';
+import { ConfirmSheet } from './Confirm';
 
 export interface ConfirmOptions {
   /** The question: "Delete Ninja Tax?" */
   title: string;
-  /** The word on the button that goes ahead: "Delete" */
+  /** The word on the button that goes ahead: "Delete". */
   action: string;
+  cancel?: string;
+  variant?: ButtonVariant;
 }
 
 /**
- * Asks before something that cannot be taken back. `confirm(…)` resolves true when the action
- * is pressed and false when the sheet is closed any other way. Draw `sheet` once in the page.
+ * `ConfirmSheet` as a question you can await. `confirm(…)` resolves true when the action is
+ * pressed and false when the sheet is closed any other way. Draw `sheet` once in the page.
  */
 export function useConfirm(): { confirm: (options: ConfirmOptions) => Promise<boolean>; sheet: ReactNode } {
   const [asking, setAsking] = useState<ConfirmOptions | null>(null);
+  // What was asked last stays drawn while the sheet slides away
   const [shown, setShown] = useState<ConfirmOptions | null>(null);
   const answer = useRef<((value: boolean) => void) | null>(null);
 
@@ -35,16 +39,15 @@ export function useConfirm(): { confirm: (options: ConfirmOptions) => Promise<bo
   }, []);
 
   const sheet = (
-    <Sheet open={asking != null} onClose={() => settle(false)} title={shown?.title}>
-      <div className="mt-4 flex gap-3">
-        <Button variant="secondary" block onClick={() => settle(false)}>
-          Cancel
-        </Button>
-        <Button variant="danger" block data-autofocus onClick={() => settle(true)}>
-          {shown?.action}
-        </Button>
-      </div>
-    </Sheet>
+    <ConfirmSheet
+      open={asking != null}
+      title={shown?.title}
+      action={shown?.action ?? ''}
+      cancel={shown?.cancel}
+      variant={shown?.variant}
+      onConfirm={() => settle(true)}
+      onClose={() => settle(false)}
+    />
   );
 
   return { confirm, sheet };

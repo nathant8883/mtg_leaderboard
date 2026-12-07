@@ -99,14 +99,25 @@ export interface RowProps extends PressTarget, Omit<HTMLAttributes<HTMLElement>,
   value?: ReactNode;
   /** A chevron at the end: the row opens something. */
   chevron?: boolean;
+  /** No side padding and a hairline the full width: a row straight on the canvas or in a sheet. */
+  flush?: boolean;
+  /** The sub line may run to more than one line; everything else sits at the top of the row. */
+  wrap?: boolean;
+  /**
+   * Buttons at the end of a row that is not itself pressed: an edit button and a Delete. With
+   * them the row is plain content, and `to`, `href` and `onClick` are ignored.
+   */
+  actions?: ReactNode;
   /** Replaces the name and sub line with your own content. */
   children?: ReactNode;
 }
 
 /** One line of a `Group`. A link with `to` or `href`, a button with `onClick`. */
-export function Row({ rank, rankVariant, leading, title, sub, plain, card, trailing, value, chevron, className, children, ...rest }: RowProps) {
+export function Row({ rank, rankVariant, leading, title, sub, plain, card, trailing, value, chevron, flush, wrap, actions, className, children, ...rest }: RowProps) {
+  // Buttons inside a link or a button are not allowed: a row with actions is never pressed itself
+  const press: PressTarget = actions != null ? { to: undefined, href: undefined, onClick: undefined } : {};
   return (
-    <Pressable className={cx('pp-row', className)} {...rest}>
+    <Pressable className={cx('pp-row', flush && 'pp-row--flush', wrap && 'pp-row--wrap', className)} {...rest} {...press}>
       {rank != null ? <Rank place={rank} variant={rankVariant} /> : null}
       {leading}
       <span className="pp-row__body">
@@ -120,6 +131,7 @@ export function Row({ rank, rankVariant, leading, title, sub, plain, card, trail
       {trailing}
       {value != null ? <span className="pp-row__value">{value}</span> : null}
       {chevron ? <Icon name="next" size={18} className="pp-row__chevron" /> : null}
+      {actions != null ? <span className="pp-row__actions">{actions}</span> : null}
     </Pressable>
   );
 }

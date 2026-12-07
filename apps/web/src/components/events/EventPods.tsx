@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 
 import { routes } from '../../routes';
 import type { EventRound, PodAssignment, TournamentEvent } from '../../services/api';
-import { Icon } from '../../ui';
+import { Icon, LiveDot } from '../../ui';
 import { EventArt } from './EventArt';
 
 /** One player's tile in a pod: their deck's art, the crown if they won, their name. */
@@ -39,7 +39,7 @@ function PodTile({ event, round, pod }: PodTileProps) {
       {seats.map((seat) => (
         <SeatTile key={seat.player_id} seat={seat} />
       ))}
-      {live ? <span className="games-live-dot games-pod__live" role="img" aria-label="Live" data-theme="night" /> : null}
+      {live ? <LiveDot onArt className="games-pod__live" /> : null}
     </>
   );
   const className = seats.length <= 2 ? 'games-pod games-pod--pair' : 'games-pod';

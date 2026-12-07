@@ -1,7 +1,7 @@
 import { shortDate, toLocalDateString } from '@podpal/core';
 
 import type { Pod } from '../services/api';
-import { Avatar, Button, EmptyState, Group, IconButton, Row } from '../ui';
+import { Avatar, Button, EmptyState, Group, IconButton, Loading, Row } from '../ui';
 
 interface PodsListProps {
   pods: Pod[];
@@ -15,9 +15,7 @@ interface PodsListProps {
 function PodsList({ pods, onEdit, onDelete, onAdd, isLoading = false }: PodsListProps) {
   if (isLoading && pods.length === 0) {
     return (
-      <div className="grid place-items-center py-16">
-        <span className="pp-spinner" role="status" aria-label="Loading" />
-      </div>
+      <Loading className="min-h-0 py-16" />
     );
   }
 

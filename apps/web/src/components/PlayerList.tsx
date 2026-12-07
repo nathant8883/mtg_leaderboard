@@ -1,5 +1,5 @@
 import type { Player } from '../services/api';
-import { Avatar, Button, EmptyState, Group, IconButton, Row, avatarSrc } from '../ui';
+import { Avatar, avatarSrc, Button, EmptyState, Group, IconButton, Loading, Row } from '../ui';
 
 interface PlayerListProps {
   players: Player[];
@@ -13,9 +13,7 @@ interface PlayerListProps {
 function PlayerList({ players, onEdit, onDelete, onAdd, isLoading = false }: PlayerListProps) {
   if (isLoading && players.length === 0) {
     return (
-      <div className="grid place-items-center py-16">
-        <span className="pp-spinner" role="status" aria-label="Loading" />
-      </div>
+      <Loading className="min-h-0 py-16" />
     );
   }
 

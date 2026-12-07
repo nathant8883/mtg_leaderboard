@@ -1,8 +1,8 @@
 import { cardTypeCounts, manaCurve, type ManaKey } from '@podpal/core';
 
 import { decklistApi } from '../../services/api';
-import { Button, EmptyState, Group, ManaPips, Row, SectionHead } from '../../ui';
-import { LoadFailed, Loading } from '../pod-dynamics/shared';
+import { Button, EmptyState, Group, LoadFailed, Loading, ManaPips, Row, SectionHead } from '../../ui';
+
 import { useLoad } from '../pod-dynamics/useLoad';
 
 interface DeckCurveProps {
@@ -28,7 +28,7 @@ const TALLEST = 72;
 export function DeckCurve({ deckId, version }: DeckCurveProps) {
   const { data: stats, loading, failed, retry } = useLoad(() => decklistApi.stats(deckId), [deckId, version]);
 
-  if (loading) return <Loading />;
+  if (loading) return <Loading className="min-h-0 py-10" />;
   if (failed) return <LoadFailed onRetry={retry} className="mt-5" />;
   if (!stats) {
     return (

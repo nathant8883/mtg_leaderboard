@@ -27,41 +27,6 @@
     min-height: min(640px, 76dvh);
   }
 
-  /* A native select in the look of the kit's input box, with the set's chevron over it */
-  .me-select {
-    position: relative;
-    display: block;
-  }
-  .me-select > select {
-    display: block;
-    width: 100%;
-    height: 48px;
-    padding: 0 var(--space-10) 0 14px;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: var(--color-bg-sunken);
-    box-shadow: inset 0 0 0 1px var(--color-line-subtle);
-    font: var(--type-body);
-    color: var(--color-text-primary);
-    appearance: none;
-    -webkit-appearance: none;
-  }
-  .me-select > select:focus-visible {
-    outline: none;
-    box-shadow: inset 0 0 0 1.5px var(--color-focus);
-  }
-  .me-select > select:disabled {
-    opacity: 0.38;
-  }
-  .me-select > svg {
-    position: absolute;
-    top: 50%;
-    right: 14px;
-    translate: 0 -50%;
-    color: var(--color-text-tertiary);
-    pointer-events: none;
-  }
-
   /* ---------- Leaderboard: the players yet to rank ---------- */
 
   .me-prov {
@@ -76,14 +41,6 @@
   .me-prov__group {
     display: flex;
     align-items: center;
-  }
-  .me-prov__faces {
-    display: flex;
-    gap: 2px;
-  }
-  .me-prov__faces > a {
-    display: block;
-    border-radius: var(--radius-full);
   }
   /* Games played of the games it takes to rank */
   .me-prov__dots {
@@ -257,14 +214,5 @@
   }
   [data-theme='night'] .me-date {
     color-scheme: dark;
-  }
-
-  /* A row's line that may run to more than one */
-  .me-admin-seats {
-    display: block;
-    margin-top: 2px;
-    font: var(--type-caption);
-    color: var(--color-text-secondary);
-    white-space: normal;
   }
 }

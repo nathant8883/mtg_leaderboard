@@ -10,7 +10,7 @@
 //   maskable-192x192.png, maskable-512x512.png  the same with the knot inside the safe zone
 //   apple-touch-icon.png                        180px, for an iPhone's home screen
 // and rewrites the knot that apps/web/index.html carries inline for the launch screen
-// (the --play-knot line between the "knot:start" and "knot:end" marks).
+// (the --pp-knot line between the "knot:start" and "knot:end" marks).
 // Needs Chrome at /usr/bin/google-chrome (set CHROME for another) and the repo's playwright-core.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -110,7 +110,7 @@ try {
   const index = readFileSync(indexPath, 'utf8');
   const marks = /(\/\* knot:start \*\/)[\s\S]*?(\/\* knot:end \*\/)/;
   if (!marks.test(index)) throw new Error('apps/web/index.html has no knot:start / knot:end marks');
-  writeFileSync(indexPath, index.replace(marks, `$1 --play-knot: url(${made.launch}); $2`));
+  writeFileSync(indexPath, index.replace(marks, `$1 --pp-knot: url(${made.launch}); $2`));
   console.log(`index.html launch knot  ${made.launch.length} characters (${LAUNCH_PX}px webp)`);
   console.log(`knot box in its picture: ${JSON.stringify(made.box)}; graphite ${graphite}`);
 } finally {

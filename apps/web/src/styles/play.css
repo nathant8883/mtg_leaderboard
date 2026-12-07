@@ -2,10 +2,10 @@
 @layer components {
   /* ---------- The knot ---------- */
 
-  /* The mark, from the picture index.html carries (--play-knot), so it is there at first paint */
+  /* The mark, from the picture index.html carries (--pp-knot), so it is there at first paint */
   .play-knot {
     display: block;
-    background: var(--play-knot) center / contain no-repeat;
+    background: var(--pp-knot) center / contain no-repeat;
   }
 
   /* ---------- Loading, and the launch screen in index.html ---------- */
@@ -48,7 +48,7 @@
   .play-loading__petal {
     position: absolute;
     inset: 0;
-    background: var(--play-knot) center / contain no-repeat;
+    background: var(--pp-knot) center / contain no-repeat;
     transform-origin: 50% 50%;
   }
   .play-loading__petal:nth-of-type(2) {
@@ -256,11 +256,6 @@
       transform: translateY(calc(var(--space-3) * -1));
     }
   }
-  .play-install__knot {
-    flex: none;
-    width: 36px;
-    height: 36px;
-  }
   .play-install__words {
     flex: 1;
     min-width: 0;
@@ -280,11 +275,6 @@
   .play-queue {
     display: grid;
     gap: var(--space-3);
-  }
-  .play-queue__wait {
-    width: var(--space-8);
-    height: var(--space-8);
-    margin: var(--space-6) auto;
   }
   .play-queue__game {
     display: grid;

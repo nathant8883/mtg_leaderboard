@@ -6,8 +6,8 @@ import { useSeason } from '../../contexts/SeasonContext';
 import { routes } from '../../routes';
 import { podDynamicsApi } from '../../services/api';
 import { useTheme } from '../../theme';
-import { Avatar, HeadToHead, IconFigures, Sheet } from '../../ui';
-import { LoadFailed, Loading, NoGames } from './shared';
+import { Avatar, HeadToHead, IconFigures, LoadFailed, Loading, Sheet } from '../../ui';
+import { NoGames } from './shared';
 import { useLoad } from './useLoad';
 
 interface RivalsTabProps {
@@ -31,7 +31,7 @@ export function RivalsTab({ playerId, playerName, playerSrc }: RivalsTabProps) {
     [playerId, season, currentPod?.id],
   );
 
-  if (loading) return <Loading />;
+  if (loading) return <Loading className="min-h-0 py-10" />;
   if (failed || !data) return <LoadFailed onRetry={retry} className="mt-5" />;
 
   const [matchups, together] = data;
