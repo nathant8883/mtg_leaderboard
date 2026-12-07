@@ -90,7 +90,7 @@ cmd_up() {
       export LD_LIBRARY_PATH="$ANDROID_HOME/emulator/lib64:$ANDROID_HOME/emulator/lib64/qt/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
       exec setsid bash -c 'echo $$ > "$0"; exec "$@"' "$PID_FILE.new" \
         "$ANDROID_HOME/emulator/emulator" -avd "$AVD_NAME" -port "$EMULATOR_PORT" \
-        -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu swiftshader_indirect \
+        -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics -gpu "${V2_ANDROID_GPU:-swangle_indirect}" \
         > "$LOG_FILE" 2>&1 < /dev/null
     ) &
     for _ in $(seq 50); do [[ -s "$PID_FILE.new" ]] && break; sleep 0.1; done

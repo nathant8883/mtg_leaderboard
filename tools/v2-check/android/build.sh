@@ -2,6 +2,7 @@
 # A debug APK of PodPal for the emulator, built in a copy of the worktree outside the repo.
 #
 #   build.sh --slot <n> [worktree] [--clean]             the API is that stack slot's backend
+#   build.sh --slot <n> --mock [worktree]                 the API is mock-proxy.mjs in front of it, for entries with "api"
 #   build.sh --api-url http://10.0.2.2:7851 [worktree]    or any origin, as the emulator sees it
 #
 # The worktree defaults to the one this script is in. What it does:
@@ -15,6 +16,7 @@
 # EXPO_PUBLIC_API_URL and EXPO_PUBLIC_DEV_LOGIN=1 are fixed when the bundle is made.
 #
 #   --slot <n>       backend port from the slot stack.sh brought up, or 7900 + n
+#   --mock           with --slot: talk to port 6900 + n, where shots.mjs runs mock-proxy.mjs in front of the backend
 #   --api-url <url>  the API origin (10.0.2.2 is the host as the emulator sees it)
 #   --name <name>    the build copy's folder (default: the worktree's folder name)
 #   --clean          throw the copy's node_modules and android folder away first
@@ -24,9 +26,9 @@ set -euo pipefail
 
 source "$(dirname "${BASH_SOURCE[0]}")/common.sh"
 
-usage() { sed -n '2,22p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+usage() { sed -n '2,24p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 
-WORKTREE="" SLOT="" API_URL="" NAME="" CLEAN=0
+WORKTREE="" SLOT="" API_URL="" NAME="" CLEAN=0 MOCK=0
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --slot) SLOT="${2:-}"; shift 2 ;;
@@ -36,6 +38,7 @@ while [[ $# -gt 0 ]]; do
     --name) NAME="${2:-}"; shift 2 ;;
     --name=*) NAME="${1#*=}"; shift ;;
     --clean) CLEAN=1; shift ;;
+    --mock) MOCK=1; shift ;;
     -h|--help|help) usage 0 ;;
     -*) die "unknown option $1" ;;
     *) [[ -z "$WORKTREE" ]] || die "one worktree at a time"; WORKTREE="$1"; shift ;;
@@ -47,6 +50,9 @@ if [[ -z "$API_URL" ]]; then
   state="${V2_STATE_DIR:-/tmp/podpal-v2-check}/slot-$SLOT/slot.env"
   port="$(sed -n 's/^backend_port=//p' "$state" 2>/dev/null | head -n 1)"
   API_URL="http://10.0.2.2:${port:-${V2_BACKEND_PORT:-$((7900 + SLOT))}}"
+  [[ "$MOCK" == 0 ]] || API_URL="http://10.0.2.2:$((6900 + SLOT))"
+elif [[ "$MOCK" == 1 ]]; then
+  die "--mock goes with --slot (with --api-url, give the proxy's own address)"
 fi
 API_URL="${API_URL%/}"
 

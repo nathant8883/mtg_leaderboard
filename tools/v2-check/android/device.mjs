@@ -105,8 +105,11 @@ export function nodes() {
 export async function drawn({ ceiling = 30000 } = {}) {
   const started = Date.now();
   for (;;) {
+    // Not while Android's own splash window is still up: the app's loading screen moves behind it, and a
+    // link opened as the splash is taken down has killed the emulator (its log ends "Failed to find ColorBuffer")
+    const splash = /Splash Screen /.test(sh(`dumpsys window windows | grep -E 'Window #.*Splash Screen ${APP_ID}' || true`));
     try {
-      if (nodes().some((node) => node.app && (node.text || node.label))) return true;
+      if (!splash && nodes().some((node) => node.app && (node.text || node.label))) return true;
     } catch {
       return true;
     }
