@@ -1,12 +1,12 @@
 /**
  * "How it went": a finished game as a short list of steps, built only from
- * what the match records. Who went first, each knockout in the order it
- * happened with who did it (or that the player scooped) and the place they
- * finished in, then the winner. No times, nothing inferred: a step whose facts
- * were not recorded is left out, so an older match with no knockout details is
- * just its first player and its winner. A player whose exit has a place but no
- * kill or scoop recorded has no step; their place stays on the seat for the
- * standings list.
+ * what the match records. Who went first, each exit in the order it happened
+ * with who did it (or that the player scooped) and the place they finished in,
+ * then the winner. No times, nothing inferred: a step whose facts were not
+ * recorded is left out, so an older match with nothing but a winner is just
+ * its winner. A player whose exit has a place but no kill or scoop recorded
+ * (games saved before knockouts were tracked) is a step with their name and
+ * their place only.
  */
 import { ordinal } from '../utils/rarity';
 
@@ -40,7 +40,11 @@ export interface StoryPlayer {
   art: string | null;
 }
 
-export type StoryStepKind = 'first' | 'knockout' | 'scoop' | 'win';
+/**
+ * `out` is an exit with a place and no recorded cause: the name and the place,
+ * no words about how.
+ */
+export type StoryStepKind = 'first' | 'knockout' | 'scoop' | 'out' | 'win';
 
 export interface StoryStep {
   kind: StoryStepKind;
@@ -48,7 +52,7 @@ export interface StoryStep {
   player: StoryPlayer;
   /** knockout: who did it, when the match says and they were at the table */
   by?: StoryPlayer;
-  /** knockout, scoop: the place they finished in, when recorded */
+  /** knockout, scoop: the place they finished in, when recorded. out: always. */
   place?: number;
   /**
    * win: how many players the winner knocked out. Left out when the match
@@ -94,9 +98,14 @@ export function buildStory(match: StoryMatch | null | undefined): StoryStep[] {
   const others = seats.filter((seat) => seat !== winner);
 
   // First out first: the highest place number. A knockout with no place recorded
-  // can't be put in order, so it leads, in seat order.
+  // can't be put in order, so it leads, in seat order. An exit with a place and
+  // no recorded cause is a step too; one with neither was not recorded at all.
   const outs = others
-    .map((seat, index) => ({ seat, index, kind: eliminationOf(seat), place: placeOf(seat) }))
+    .map((seat, index) => {
+      const place = placeOf(seat);
+      const kind: StoryStepKind | null = eliminationOf(seat) ?? (place !== undefined ? 'out' : null);
+      return { seat, index, kind, place };
+    })
     .filter((out) => out.kind !== null)
     .sort((a, b) => (b.place ?? Infinity) - (a.place ?? Infinity) || a.index - b.index);
 
@@ -138,7 +147,7 @@ export function knockoutsLabel(count: number): string {
 export interface StoryLabels {
   /** The step's main line: a name, or "Jess wins" */
   title: string;
-  /** The line under it: "Went first", "Out to Jess", "Scooped", "1 knockout" */
+  /** The line under it: "Went first", "Out to Jess", "Scooped", "1 knockout". None for a place-only exit. */
   detail?: string;
   /** The place at the end of the row: "3rd" */
   tag?: string;
@@ -154,6 +163,8 @@ export function storyLabels(step: StoryStep): StoryLabels {
       return { title: step.player.name, detail: step.by ? `Out to ${step.by.name}` : 'Knocked out', tag };
     case 'scoop':
       return { title: step.player.name, detail: 'Scooped', tag };
+    case 'out':
+      return { title: step.player.name, tag };
     case 'win':
       return {
         title: `${step.player.name} wins`,

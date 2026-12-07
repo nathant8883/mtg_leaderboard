@@ -110,7 +110,7 @@ describe('buildStory', () => {
     expect(summary(buildStory(match))).toEqual([['win', 'Jess', null, null, null]]);
   });
 
-  it('places without how they went out are not story steps', () => {
+  it('an exit with a place but no recorded cause is a step with the name and the place only', () => {
     // Games recorded before knockouts were tracked: finishing order only
     const match: StoryMatch = {
       winner_player_id: 'jess',
@@ -121,10 +121,70 @@ describe('buildStory', () => {
         seat('owen', 'Owen', { elimination_order: 3 }),
       ],
     };
-    expect(summary(buildStory(match))).toEqual([
-      ['first', 'Nathan', null, null, null],
-      ['win', 'Jess', null, null, null],
+    const story = buildStory(match);
+    expect(story).toEqual([
+      { kind: 'first', player: person('nathan', 'Nathan') },
+      { kind: 'out', player: person('owen', 'Owen'), place: 3 },
+      { kind: 'out', player: person('nathan', 'Nathan'), place: 2 },
+      // How they went out is unknown, so no knockout count is claimed for the winner
+      { kind: 'win', player: person('jess', 'Jess') },
     ]);
+    expect(story.map(storyLabels)).toEqual([
+      { title: 'Nathan', detail: 'Went first' },
+      { title: 'Owen', tag: '3rd' },
+      { title: 'Nathan', tag: '2nd' },
+      { title: 'Jess wins', detail: undefined },
+    ]);
+  });
+
+  it('place-only exits take their turn among the recorded ones', () => {
+    const match: StoryMatch = {
+      winner_player_id: 'a',
+      players: [
+        seat('a', 'Ana', { elimination_order: 1, is_winner: true }),
+        seat('b', 'Ben', { elimination_order: 3 }),
+        seat('c', 'Cal', { elimination_order: 4, elimination_type: 'kill', eliminated_by_player_id: 'a' }),
+        seat('d', 'Dee', { elimination_order: 2, elimination_type: 'scoop' }),
+      ],
+    };
+    expect(summary(buildStory(match))).toEqual([
+      ['knockout', 'Cal', 'Ana', 4, null],
+      ['out', 'Ben', null, 3, null],
+      ['scoop', 'Dee', null, 2, null],
+      // One knockout is known to be Ana's; Ben's exit is unaccounted for, which does not take it away
+      ['win', 'Ana', null, null, 1],
+    ]);
+  });
+
+  it('a place-only exit never claims "No knockouts" for the winner', () => {
+    const match: StoryMatch = {
+      winner_player_id: 'a',
+      players: [
+        seat('a', 'Ana', { elimination_order: 1, is_winner: true }),
+        seat('b', 'Ben', { elimination_order: 3, elimination_type: 'scoop' }),
+        seat('c', 'Cal', { elimination_order: 2 }),
+      ],
+    };
+    const story = buildStory(match);
+    expect(summary(story)).toEqual([
+      ['scoop', 'Ben', null, 3, null],
+      ['out', 'Cal', null, 2, null],
+      ['win', 'Ana', null, null, null],
+    ]);
+    expect(storyLabels(story[2])).toEqual({ title: 'Ana wins', detail: undefined });
+  });
+
+  it('a place that is not a whole number from 1 up is not a place', () => {
+    const match: StoryMatch = {
+      winner_player_id: 'a',
+      players: [
+        seat('a', 'Ana', { is_winner: true }),
+        seat('b', 'Ben', { elimination_order: 0 }),
+        seat('c', 'Cal', { elimination_order: 2.5 }),
+        seat('d', 'Dee', { elimination_order: -1 }),
+      ],
+    };
+    expect(summary(buildStory(match))).toEqual([['win', 'Ana', null, null, null]]);
   });
 
   it('keeps the exits that were recorded when others were not', () => {
@@ -310,6 +370,7 @@ describe('storyLabels', () => {
     expect(storyLabels({ kind: 'first', player: owen })).toEqual({ title: 'Owen', detail: 'Went first' });
     expect(storyLabels({ kind: 'knockout', player: owen, by: jess, place: 3 })).toEqual({ title: 'Owen', detail: 'Out to Jess', tag: '3rd' });
     expect(storyLabels({ kind: 'scoop', player: owen, place: 2 })).toEqual({ title: 'Owen', detail: 'Scooped', tag: '2nd' });
+    expect(storyLabels({ kind: 'out', player: owen, place: 4 })).toEqual({ title: 'Owen', tag: '4th' });
     expect(storyLabels({ kind: 'win', player: jess, knockouts: 1 })).toEqual({ title: 'Jess wins', detail: '1 knockout' });
   });
 

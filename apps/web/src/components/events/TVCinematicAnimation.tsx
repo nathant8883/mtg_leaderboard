@@ -1,7 +1,9 @@
-import type { TournamentEvent, StandingsEntry } from '../../services/api';
+import { MotionConfig } from 'framer-motion';
+
+import type { StandingsEntry, TournamentEvent } from '../../services/api';
+import { CinematicClosing } from './CinematicClosing';
 import { CinematicOpening } from './CinematicOpening';
 import { CinematicReseed } from './CinematicReseed';
-import { CinematicClosing } from './CinematicClosing';
 
 interface TVCinematicAnimationProps {
   event: TournamentEvent;
@@ -10,36 +12,20 @@ interface TVCinematicAnimationProps {
   onComplete: () => void;
 }
 
-export function TVCinematicAnimation({
-  event,
-  animationType,
-  previousStandings,
-  onComplete,
-}: TVCinematicAnimationProps) {
-  if (animationType === 'closing') {
-    return (
-      <CinematicClosing
-        event={event}
-        previousStandings={previousStandings}
-        onComplete={onComplete}
-      />
-    );
-  }
-
-  if (animationType === 'reseed' && previousStandings) {
-    return (
-      <CinematicReseed
-        event={event}
-        previousStandings={previousStandings}
-        onComplete={onComplete}
-      />
-    );
-  }
-
+/**
+ * The live view's cinematic for a change in the event: it starts, a round is seeded, it ends.
+ * With reduced motion asked for, things fade in place instead of flying.
+ */
+export function TVCinematicAnimation({ event, animationType, previousStandings, onComplete }: TVCinematicAnimationProps) {
   return (
-    <CinematicOpening
-      event={event}
-      onComplete={onComplete}
-    />
+    <MotionConfig reducedMotion="user">
+      {animationType === 'closing' ? (
+        <CinematicClosing event={event} previousStandings={previousStandings} onComplete={onComplete} />
+      ) : animationType === 'reseed' && previousStandings ? (
+        <CinematicReseed event={event} previousStandings={previousStandings} onComplete={onComplete} />
+      ) : (
+        <CinematicOpening event={event} onComplete={onComplete} />
+      )}
+    </MotionConfig>
   );
 }
