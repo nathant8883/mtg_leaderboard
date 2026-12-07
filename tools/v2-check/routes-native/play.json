@@ -1,24 +1,429 @@
 [
-  { "name": "setup", "path": "/tracker", "landscape": true },
-  { "name": "quick-play", "path": "/tracker?mode=quick", "landscape": true, "as": "nobody" },
+  {
+    "name": "setup",
+    "path": "/tracker",
+    "landscape": true
+  },
+  {
+    "name": "setup-6-outward",
+    "path": "/tracker",
+    "landscape": true,
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "6"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Outward"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "20"
+        }
+      }
+    ]
+  },
+  {
+    "name": "setup-5-oneway",
+    "path": "/tracker",
+    "landscape": true,
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "5"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "One way"
+        }
+      }
+    ]
+  },
+  {
+    "name": "setup-other",
+    "path": "/tracker",
+    "landscape": true,
+    "steps": [
+      {
+        "type": "25",
+        "into": {
+          "selector": "input[aria-label='Other life']"
+        }
+      }
+    ]
+  },
+  {
+    "name": "quick-play",
+    "path": "/tracker?mode=quick",
+    "landscape": true,
+    "as": "nobody"
+  },
+  {
+    "name": "same-table",
+    "path": "/tracker",
+    "landscape": true,
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Same table"
+        }
+      }
+    ]
+  },
+  {
+    "name": "seats-empty",
+    "path": "/tracker",
+    "landscape": true,
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Choose seats"
+        }
+      }
+    ]
+  },
   {
     "name": "seats",
     "path": "/tracker",
     "landscape": true,
     "steps": [
-      { "click": "Next" },
-      { "click": { "role": "button", "name": "Seat 1" } },
-      { "click": "Theo" },
-      { "click": "Hasty Fatties" },
-      { "click": { "role": "button", "name": "Seat 2" } },
-      { "click": "Nathan" },
-      { "click": "Ninja Tax" },
-      { "click": { "role": "button", "name": "Seat 3" } },
-      { "click": "Jess" },
-      { "click": "Death Taxes Twice" },
-      { "click": { "role": "button", "name": "Seat 4" } },
-      { "click": "Priya" },
-      { "click": "Zur Thing" }
+      {
+        "click": {
+          "role": "button",
+          "name": "Choose seats"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Seat 1"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Theo"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Hasty Fatties"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Seat 2"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Nathan"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Ninja Tax"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Seat 3"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Jess"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Death Taxes Twice"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Seat 4"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Priya"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Zur Thing"
+        }
+      }
+    ]
+  },
+  {
+    "name": "seats-outward",
+    "path": "/tracker",
+    "landscape": true,
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Outward"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Choose seats"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Seat 1"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Theo"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Hasty Fatties"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Seat 2"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Nathan"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Ninja Tax"
+        }
+      }
+    ]
+  },
+  {
+    "name": "seat-player",
+    "path": "/tracker",
+    "landscape": true,
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Choose seats"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Seat 1"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Theo"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Hasty Fatties"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Seat 3"
+        }
+      }
+    ]
+  },
+  {
+    "name": "seat-player-far",
+    "path": "/tracker",
+    "landscape": true,
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Choose seats"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Seat 1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "seat-player-end",
+    "path": "/tracker",
+    "landscape": true,
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Outward"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Choose seats"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Seat 1"
+        }
+      }
+    ]
+  },
+  {
+    "name": "seat-deck",
+    "path": "/tracker",
+    "landscape": true,
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Choose seats"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Seat 3"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Nathan"
+        }
+      }
+    ]
+  },
+  {
+    "name": "seat-guest",
+    "path": "/tracker",
+    "landscape": true,
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Choose seats"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Seat 3"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Guest"
+        }
+      }
+    ]
+  },
+  {
+    "name": "seat-quick-deck",
+    "path": "/tracker",
+    "landscape": true,
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Choose seats"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Seat 3"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Nathan"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Quick add"
+        }
+      }
+    ]
+  },
+  {
+    "name": "seat-borrow",
+    "path": "/tracker",
+    "landscape": true,
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Choose seats"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Seat 3"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Nathan"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Borrow"
+        }
+      }
     ]
   },
   {
@@ -27,21 +432,105 @@
     "landscape": true,
     "as": "nobody",
     "steps": [
-      { "click": "Start Game" },
-      { "click": { "role": "button", "name": "Go first" } },
-      { "click": { "role": "button", "name": "Life down", "nth": 0 } },
-      { "click": { "role": "button", "name": "Life down", "nth": 0 } },
-      { "click": { "role": "button", "name": "Life up", "nth": 1 } },
-      { "click": { "role": "button", "name": "Life up", "nth": 1 } },
-      { "click": { "role": "button", "name": "Life down", "nth": 2 } },
-      { "click": { "role": "button", "name": "Life down", "nth": 2 } },
-      { "click": { "role": "button", "name": "Life down", "nth": 2 } },
-      { "click": { "role": "button", "name": "Life down", "nth": 2 } },
-      { "click": { "role": "button", "name": "Life down", "nth": 2 } },
-      { "click": { "role": "button", "name": "Life down", "nth": 2 } },
-      { "click": { "role": "button", "name": "Life down", "nth": 2 } },
-      { "click": { "role": "button", "name": "Life down", "nth": 3 } },
-      { "wait": 3000 }
+      {
+        "click": {
+          "role": "button",
+          "name": "Start"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Go first"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Life down",
+          "nth": 0
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Life down",
+          "nth": 0
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Life up",
+          "nth": 1
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Life up",
+          "nth": 1
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Life down",
+          "nth": 2
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Life down",
+          "nth": 2
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Life down",
+          "nth": 2
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Life down",
+          "nth": 2
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Life down",
+          "nth": 2
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Life down",
+          "nth": 2
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Life down",
+          "nth": 2
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Life down",
+          "nth": 3
+        }
+      },
+      {
+        "wait": 3000
+      }
     ]
   },
   {
@@ -49,26 +538,177 @@
     "path": "/tracker",
     "landscape": true,
     "steps": [
-      { "click": "Next" },
-      { "click": { "role": "button", "name": "Seat 1" } },
-      { "click": "Theo" },
-      { "click": "Hasty Fatties" },
-      { "click": { "role": "button", "name": "Seat 2" } },
-      { "click": "Nathan" },
-      { "click": "Ninja Tax" },
-      { "click": { "role": "button", "name": "Seat 3" } },
-      { "click": "Jess" },
-      { "click": "Death Taxes Twice" },
-      { "click": { "role": "button", "name": "Seat 4" } },
-      { "click": "Priya" },
-      { "click": "Zur Thing" },
-      { "click": { "role": "button", "name": "Start game" } },
-      { "click": { "role": "button", "name": "Go first" } },
-      { "click": { "role": "button", "name": "Menu" } },
-      { "click": "End Game" },
-      { "click": { "selector": "[role='button']:has-text('Hasty Fatties')" } }
+      {
+        "click": {
+          "role": "button",
+          "name": "Choose seats"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Seat 1"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Theo"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Hasty Fatties"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Seat 2"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Nathan"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Ninja Tax"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Seat 3"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Jess"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Death Taxes Twice"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Seat 4"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Priya"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Zur Thing"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Start game"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Go first"
+        }
+      },
+      {
+        "click": "Priya"
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Eliminate player"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Eliminate"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Scooped"
+        }
+      },
+      {
+        "click": "Jess"
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Eliminate player"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Eliminate"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Nathan",
+          "nth": 1
+        }
+      },
+      {
+        "click": "Nathan"
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Eliminate player"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Eliminate"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Theo",
+          "nth": 1
+        }
+      },
+      {
+        "wait": "Save and rematch"
+      }
     ]
   },
-  { "name": "loading", "path": "/", "mock": { "**/api/v1/auth/me": "hold" }, "pending": true },
-  { "name": "login", "path": "/login", "as": "nobody" }
+  {
+    "name": "loading",
+    "path": "/",
+    "mock": {
+      "**/api/v1/auth/me": "hold"
+    },
+    "at": 2100
+  },
+  {
+    "name": "login",
+    "path": "/login",
+    "as": "nobody"
+  }
 ]
