@@ -24,6 +24,8 @@ function Leaderboard() {
   const [decks, setDecks] = useState<DeckLeaderboardEntry[]>([]);
   const [loadingPlayers, setLoadingPlayers] = useState(true);
   const [loadingDecks, setLoadingDecks] = useState(true);
+  const [failedPlayers, setFailedPlayers] = useState(false);
+  const [failedDecks, setFailedDecks] = useState(false);
 
   const tab = tabFrom(location.search, LEADERBOARD_TABS);
 
@@ -31,14 +33,26 @@ function Leaderboard() {
     setLoadingPlayers(true);
     leaderboardApi
       .getPlayerLeaderboard(season)
-      .then(setPlayers)
-      .catch((err) => console.error('Error loading player leaderboard:', err))
+      .then((data) => {
+        setPlayers(data);
+        setFailedPlayers(false);
+      })
+      .catch((err) => {
+        console.error('Error loading player leaderboard:', err);
+        setFailedPlayers(true);
+      })
       .finally(() => setLoadingPlayers(false));
     setLoadingDecks(true);
     leaderboardApi
       .getDeckLeaderboard(season)
-      .then(setDecks)
-      .catch((err) => console.error('Error loading deck leaderboard:', err))
+      .then((data) => {
+        setDecks(data);
+        setFailedDecks(false);
+      })
+      .catch((err) => {
+        console.error('Error loading deck leaderboard:', err);
+        setFailedDecks(true);
+      })
       .finally(() => setLoadingDecks(false));
   }, [season]);
 
@@ -68,7 +82,11 @@ function Leaderboard() {
         onChange={(next) => navigate(routes.leaderboard(next), { replace: true })}
       />
       <div className="mt-4" role="tabpanel" id={`leaderboard-panel-${tab}`} aria-labelledby={`leaderboard-tab-${tab}`}>
-        {tab === 'players' ? <PlayerLeaderboard players={players} loading={loadingPlayers} /> : <DeckLeaderboard decks={decks} loading={loadingDecks} />}
+        {tab === 'players' ? (
+          <PlayerLeaderboard players={players} loading={loadingPlayers} failed={failedPlayers} onRetry={load} />
+        ) : (
+          <DeckLeaderboard decks={decks} loading={loadingDecks} failed={failedDecks} onRetry={load} />
+        )}
       </div>
     </>
   );

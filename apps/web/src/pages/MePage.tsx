@@ -16,7 +16,7 @@ import { usePendingDecks } from '../contexts/PendingDecksContext';
 import { usePod } from '../contexts/PodContext';
 import { useSeason } from '../contexts/SeasonContext';
 import { routes, tabFrom } from '../routes';
-import { deckApi, playerApi, podDynamicsApi, type Deck, type PlayerDeckStats, type PlayerDetail } from '../services/api';
+import { deckApi, playerApi, podDynamicsApi, type Deck, type DeckMatchCounts, type PlayerDeckStats, type PlayerDetail } from '../services/api';
 import { AddDeckTile, ArtThumb, Avatar, Chip, DeckGrid, DeckTile, Figures, Group, IconButton, Row, Segmented, Sheet, TopBar, avatarSrc, showToast } from '../ui';
 import { NotFound } from './NotFound';
 
@@ -44,6 +44,8 @@ function Profile() {
   const pending = usePendingDecks();
   const [detail, setDetail] = useState<PlayerDetail | null>(null);
   const [allTimeElo, setAllTimeElo] = useState<number | null>(null);
+  // Games each deck has ever played: the figures on the page are the season's
+  const [everPlayed, setEverPlayed] = useState<DeckMatchCounts | null>(null);
   const [listStamp, setListStamp] = useState(0);
   const [managing, setManaging] = useState(false);
   const [editingProfile, setEditingProfile] = useState(false);
@@ -53,6 +55,12 @@ function Profile() {
   const deckParam = new URLSearchParams(location.search).get(DECK_PARAM);
 
   const load = useCallback(async () => {
+    deckApi
+      .getMatchCounts()
+      .then(setEverPlayed)
+      .catch(() => {
+        // Unknown: no deck is offered for deletion
+      });
     try {
       setDetail(await playerApi.getDetail(playerId, season));
     } catch (err) {
@@ -225,7 +233,11 @@ function Profile() {
             sub={deck.commander}
             value={deck.disabled ? 'Disabled' : undefined}
             chevron
-            onClick={() => navigate(here({ deck: deck.deck_id }))}
+            onClick={() => {
+              // The list gives way to the deck's sheet: its place in history becomes the sheet's
+              setManaging(false);
+              navigate(here({ deck: deck.deck_id }), { replace: true });
+            }}
           />
         ))}
       </Sheet>
@@ -234,7 +246,8 @@ function Profile() {
         open={sheetOpen}
         closeOnBack={false}
         deck={editing}
-        gamesPlayed={editingStats?.games_played}
+        gamesPlayed={editing?.id && everPlayed ? (everPlayed[editing.id] ?? 0) : undefined}
+        hasList={editingStats?.has_deck_stats}
         onClose={closeDeckSheet}
         onChanged={decksChanged}
         onDeleted={() => {

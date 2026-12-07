@@ -18,6 +18,8 @@ interface DeckFormProps {
   deck?: Deck | null;
   /** Games the deck has played. One that has played cannot be deleted, only disabled. Unknown offers no delete. */
   gamesPlayed?: number | null;
+  /** Whether the deck has a list linked, when that is known: false saves asking for one. */
+  hasList?: boolean;
   /** Admin: the deck's owner can be chosen, from these. */
   players?: Player[];
   showPlayerSelector?: boolean;
@@ -39,7 +41,7 @@ function detailOf(err: unknown, fallback: string): string {
 type FormProps = Omit<DeckFormProps, 'open' | 'closeOnBack'>;
 
 /** The fields of the sheet. Mounted fresh each time the sheet opens, so it starts from the deck it is given. */
-function DeckFields({ onClose, deck, gamesPlayed, players = [], showPlayerSelector = false, onChanged, onDeleted }: FormProps) {
+function DeckFields({ onClose, deck, gamesPlayed, hasList, players = [], showPlayerSelector = false, onChanged, onDeleted }: FormProps) {
   const { currentPlayer } = useAuth();
   const { confirm, sheet: confirmSheet } = useConfirm();
   // A deck added here is edited from then on: pressing the button again does not add it twice
@@ -71,8 +73,10 @@ function DeckFields({ onClose, deck, gamesPlayed, players = [], showPlayerSelect
     if (!deck) search.current?.querySelector('input')?.focus({ preventScroll: true });
   }, [deck]);
 
+  // The list of the deck the sheet opened on; a deck added here has none yet
+  const mayHaveList = deck != null && hasList !== false;
   useEffect(() => {
-    if (!deckId || !ownsList) return;
+    if (!deckId || !ownsList || !mayHaveList) return;
     let stale = false;
     decklistApi
       .get(deckId)
@@ -87,7 +91,7 @@ function DeckFields({ onClose, deck, gamesPlayed, players = [], showPlayerSelect
     return () => {
       stale = true;
     };
-  }, [deckId, ownsList]);
+  }, [deckId, ownsList, mayHaveList]);
 
   const pickCommander = (commanderName: string, imageUrl?: string, colorIdentity?: string[]) => {
     setCommander(commanderName);
@@ -247,7 +251,12 @@ function DeckFields({ onClose, deck, gamesPlayed, players = [], showPlayerSelect
 
       {showPlayerSelector && (
         <Field className="mt-3.5" label="Player" htmlFor="deck-form-player">
-          <Select id="deck-form-player" value={playerId} onChange={(event) => setPlayerId(event.target.value)} disabled={working || editing}>
+          <Select id="deck-form-player" value={playerId} onChange={(event) => {
+              setPlayerId(event.target.value);
+              setError('');
+            }}
+            disabled={working || editing}
+          >
             <option value="">Choose</option>
             {players.map((player) => (
               <option key={player.id} value={player.id}>
@@ -356,14 +365,15 @@ function DeckForm({ open, closeOnBack, ...form }: DeckFormProps) {
     if (open) setOpening((count) => count + 1);
   }
 
-  // While it slides away the sheet keeps the deck it was opened on
-  const [held, setHeld] = useState<Deck | null>(form.deck ?? null);
-  if (open && (form.deck?.id ?? null) !== (held?.id ?? null)) setHeld(form.deck ?? null);
-  const deck = open ? form.deck : held;
+  // While it slides away the sheet keeps the deck it was opened on, and what was known about it
+  const now = { deck: form.deck ?? null, gamesPlayed: form.gamesPlayed, hasList: form.hasList };
+  const [held, setHeld] = useState(now);
+  if (open && (held.deck?.id !== now.deck?.id || held.gamesPlayed !== now.gamesPlayed || held.hasList !== now.hasList)) setHeld(now);
+  const shown = open ? now : held;
 
   return (
-    <Sheet open={open} onClose={form.onClose} closeOnBack={closeOnBack} label={deck ? 'Edit deck' : 'Add deck'} className="me-deck-sheet">
-      <DeckFields key={`${deck?.id ?? 'new'}:${opening}`} {...form} deck={deck} />
+    <Sheet open={open} onClose={form.onClose} closeOnBack={closeOnBack} label={shown.deck ? 'Edit deck' : 'Add deck'} className="me-deck-sheet">
+      <DeckFields key={`${shown.deck?.id ?? 'new'}:${opening}`} {...form} {...shown} />
     </Sheet>
   );
 }

@@ -8,14 +8,18 @@ import { routes } from '../routes';
 import type { PlayerLeaderboardEntry } from '../services/api';
 import { Avatar, Button, Elo, EmptyState, Group, Row, Sparkline, WinLossBar, avatarSrc } from '../ui';
 import { useEloSeries } from './me/caches';
+import { LoadFailed } from './me/LoadFailed';
 
 interface PlayerLeaderboardProps {
   players: PlayerLeaderboardEntry[];
   loading?: boolean;
+  /** The request failed: with nothing from before, the list offers to ask again. */
+  failed?: boolean;
+  onRetry?: () => void;
 }
 
 /** The pod's standings: ranked players as rows, and those yet to rank as a strip of faces under them. */
-function PlayerLeaderboard({ players, loading = false }: PlayerLeaderboardProps) {
+function PlayerLeaderboard({ players, loading = false, failed = false, onRetry }: PlayerLeaderboardProps) {
   const { currentPlayer } = useAuth();
   const { currentPod } = usePod();
   const { selected: season } = useSeason();
@@ -33,6 +37,8 @@ function PlayerLeaderboard({ players, loading = false }: PlayerLeaderboardProps)
       </div>
     );
   }
+
+  if (players.length === 0 && failed && onRetry) return <LoadFailed onRetry={onRetry} className="mt-10" />;
 
   if (players.length === 0) {
     return (

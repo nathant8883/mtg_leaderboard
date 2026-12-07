@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { routes } from '../../routes';
 import { matchApi } from '../../services/api';
 import { ArtThumb, Button, EloDelta, EmptyState, Group, Row } from '../../ui';
+import { LoadFailed } from './LoadFailed';
 
 interface ProfileGamesProps {
   playerId: string;
@@ -12,6 +13,8 @@ interface ProfileGamesProps {
 /** A player's recent games: the deck they played, how it went, the day and what it did to their Elo. */
 export function ProfileGames({ playerId }: ProfileGamesProps) {
   const [games, setGames] = useState<ProfileGame[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let stale = false;
@@ -19,11 +22,15 @@ export function ProfileGames({ playerId }: ProfileGamesProps) {
       matchApi
         .getAll()
         .then((matches) => {
-          if (!stale) setGames(playerGames(matches, playerId));
+          if (stale) return;
+          setGames(playerGames(matches, playerId));
+          setFailed(false);
         })
         .catch((err) => {
           console.error('Error loading games:', err);
-          if (!stale) setGames((before) => before ?? []);
+          if (stale) return;
+          setGames((before) => before ?? []);
+          setFailed(true);
         });
     load();
     window.addEventListener('refreshMatches', load);
@@ -33,7 +40,7 @@ export function ProfileGames({ playerId }: ProfileGamesProps) {
       window.removeEventListener('refreshMatches', load);
       window.removeEventListener('podSwitched', load);
     };
-  }, [playerId]);
+  }, [playerId, attempt]);
 
   if (games == null) {
     return (
@@ -42,6 +49,8 @@ export function ProfileGames({ playerId }: ProfileGamesProps) {
       </div>
     );
   }
+
+  if (games.length === 0 && failed) return <LoadFailed onRetry={() => setAttempt((count) => count + 1)} />;
 
   if (games.length === 0) {
     return (

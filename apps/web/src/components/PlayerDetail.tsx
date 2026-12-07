@@ -1,4 +1,5 @@
 import { bestDeck, headToHead, rarityForPlace, winRateOf, type HeadToHeadRecord } from '@podpal/core';
+import { isAxiosError } from 'axios';
 import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
 
@@ -8,6 +9,7 @@ import { useSeason } from '../contexts/SeasonContext';
 import { routes } from '../routes';
 import { playerApi, podDynamicsApi, type PlayerDetail as PlayerDetailType } from '../services/api';
 import { ArtHero, Avatar, Button, DeckRail, DeckTile, EmptyState, HeadToHead, IconFigures, avatarSrc } from '../ui';
+import { LoadFailed } from './me/LoadFailed';
 import { ProfileBadges } from './me/ProfileBadges';
 
 /** Another player's page: their best deck's art, their figures, you against them, their decks and badges. */
@@ -17,7 +19,8 @@ function PlayerDetail() {
   const { currentPod, loading: podLoading } = usePod();
   const { selected: season } = useSeason();
   const [detail, setDetail] = useState<PlayerDetailType | null>(null);
-  const [missing, setMissing] = useState(false);
+  // 'missing' when there is no such player, 'failed' when the request did not get through
+  const [problem, setProblem] = useState<'missing' | 'failed' | null>(null);
   const [allTimeElo, setAllTimeElo] = useState<number | null>(null);
   const [versus, setVersus] = useState<HeadToHeadRecord | null>(null);
 
@@ -28,10 +31,10 @@ function PlayerDetail() {
     if (!playerId) return;
     try {
       setDetail(await playerApi.getDetail(playerId, season));
-      setMissing(false);
+      setProblem(null);
     } catch (err) {
       console.error('Error loading player:', err);
-      setMissing(true);
+      setProblem(isAxiosError(err) && err.response ? 'missing' : 'failed');
     }
   }, [playerId, season]);
 
@@ -86,7 +89,8 @@ function PlayerDetail() {
   if (me && !currentPod && !podLoading) return <Navigate to={routes.home()} replace />;
 
   if (!loaded) {
-    if (!missing) return null;
+    if (!problem) return null;
+    if (problem === 'failed') return <LoadFailed onRetry={load} className="mt-16" />;
     return (
       <EmptyState icon="profile" title="Player not found" className="mt-16">
         <Button size="s" to={routes.home()}>

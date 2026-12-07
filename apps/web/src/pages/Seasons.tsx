@@ -2,6 +2,7 @@ import { monthLabel, seasonChampion, seasonProgress, seasonTag } from '@podpal/c
 import { useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 
+import { LoadFailed } from '../components/me/LoadFailed';
 import { useAuth } from '../contexts/AuthContext';
 import { usePod } from '../contexts/PodContext';
 import { useSeason } from '../contexts/SeasonContext';
@@ -93,6 +94,8 @@ export function Seasons() {
   const [history, setHistory] = useState<HallOfFameSeason[]>([]);
   const [live, setLive] = useState<SeasonStandings | null>(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   const podId = currentPod?.id;
   const seasonNumber = currentSeason?.number;
@@ -107,13 +110,14 @@ export function Seasons() {
         else console.error('Error loading seasons:', hall.reason);
         if (standings.status === 'fulfilled') setLive(standings.value);
         else console.error('Error loading standings:', standings.reason);
+        setFailed(hall.status === 'rejected' || standings.status === 'rejected');
         setLoading(false);
       },
     );
     return () => {
       stale = true;
     };
-  }, [podId, seasonNumber]);
+  }, [podId, seasonNumber, attempt]);
 
   const signedIn = !isGuest && !!currentPlayer;
 
@@ -127,6 +131,8 @@ export function Seasons() {
         <div className="grid place-items-center py-16">
           <span className="pp-spinner" role="status" aria-label="Loading" />
         </div>
+      ) : !live && history.length === 0 && failed ? (
+        <LoadFailed onRetry={() => setAttempt((count) => count + 1)} className="mt-10" />
       ) : !live && history.length === 0 ? (
         <EmptyState icon="crown" title="No seasons yet" className="mt-10">
           <Button size="s" to={routes.matchTracker()}>

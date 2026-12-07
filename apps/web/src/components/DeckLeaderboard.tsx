@@ -4,14 +4,18 @@ import { useAuth } from '../contexts/AuthContext';
 import { routes } from '../routes';
 import type { DeckLeaderboardEntry } from '../services/api';
 import { Button, DeckGrid, DeckTile, EmptyState } from '../ui';
+import { LoadFailed } from './me/LoadFailed';
 
 interface DeckLeaderboardProps {
   decks: DeckLeaderboardEntry[];
   loading?: boolean;
+  /** The request failed: with nothing from before, the list offers to ask again. */
+  failed?: boolean;
+  onRetry?: () => void;
 }
 
 /** The pod's decks by win rate, as tiles: place, owner, win rate and record. */
-function DeckLeaderboard({ decks, loading = false }: DeckLeaderboardProps) {
+function DeckLeaderboard({ decks, loading = false, failed = false, onRetry }: DeckLeaderboardProps) {
   const { isGuest } = useAuth();
 
   if (loading && decks.length === 0) {
@@ -21,6 +25,8 @@ function DeckLeaderboard({ decks, loading = false }: DeckLeaderboardProps) {
       </div>
     );
   }
+
+  if (decks.length === 0 && failed && onRetry) return <LoadFailed onRetry={onRetry} className="mt-10" />;
 
   if (decks.length === 0) {
     return (

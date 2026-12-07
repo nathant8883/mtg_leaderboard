@@ -5,6 +5,7 @@ import { useSeason } from '../../contexts/SeasonContext';
 import { routes } from '../../routes';
 import { playerApi, podDynamicsApi, type Player } from '../../services/api';
 import { Button, EmptyState, HeadToHead, avatarSrc } from '../../ui';
+import { LoadFailed } from './LoadFailed';
 
 interface ProfileRivalsProps {
   playerId: string;
@@ -16,6 +17,8 @@ interface ProfileRivalsProps {
 export function ProfileRivals({ playerId, playerName, playerPhoto }: ProfileRivalsProps) {
   const { selected: season } = useSeason();
   const [list, setList] = useState<Rival[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [faces, setFaces] = useState<Record<string, string | null>>({});
 
   useEffect(() => {
@@ -24,11 +27,15 @@ export function ProfileRivals({ playerId, playerName, playerPhoto }: ProfileRiva
       podDynamicsApi
         .getMatchups(season)
         .then((data) => {
-          if (!stale) setList(rivals(data, playerId));
+          if (stale) return;
+          setList(rivals(data, playerId));
+          setFailed(false);
         })
         .catch((err) => {
           console.error('Error loading matchups:', err);
-          if (!stale) setList((before) => before ?? []);
+          if (stale) return;
+          setList((before) => before ?? []);
+          setFailed(true);
         });
     load();
     window.addEventListener('podSwitched', load);
@@ -36,7 +43,7 @@ export function ProfileRivals({ playerId, playerName, playerPhoto }: ProfileRiva
       stale = true;
       window.removeEventListener('podSwitched', load);
     };
-  }, [playerId, season]);
+  }, [playerId, season, attempt]);
 
   // The matchups carry names only: photos come from the pod's players
   useEffect(() => {
@@ -66,6 +73,8 @@ export function ProfileRivals({ playerId, playerName, playerPhoto }: ProfileRiva
       </div>
     );
   }
+
+  if (list.length === 0 && failed) return <LoadFailed onRetry={() => setAttempt((count) => count + 1)} />;
 
   if (list.length === 0) {
     return (
