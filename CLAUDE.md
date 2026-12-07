@@ -51,7 +51,7 @@ Pod Pal - A full-stack web application for tracking Magic: The Gathering Command
    - Access the app at http://localhost:5173
 
 **Development Tips:**
-- CSS changes in `apps/web/src/App.css` will hot-reload instantly
+- CSS changes in `apps/web/src/index.css` and `apps/web/src/styles/*.css` will hot-reload instantly
 - React component changes will hot-reload without full page refresh
 - Backend API changes will auto-reload the server
 - MongoDB data persists between restarts
@@ -169,26 +169,13 @@ await player.delete()                     # Delete document
 
 ### Frontend Architecture
 
-**Component Structure:**
-- `App.tsx` - Main component with view state management (dashboard/leaderboard/admin/player-detail)
-  - Handles custom events for cross-component navigation
-  - Conditional admin menu rendering based on superuser status
-- `App.css` - Dark theme styling with extensive CSS classes
-- `contexts/AuthContext.tsx` - Global authentication state management
-  - Stores current player, JWT token (localStorage)
-  - Provides login/logout/refreshPlayer functions
-- `pages/Login.tsx` - Google OAuth login + dev login bypass
-- `components/`:
-  - `ProfileDropdown.tsx` - User profile menu with avatar fallback logic
-  - `PlayerDetail.tsx` - Player profile page with deck list and stats
-  - `DeckForm.tsx` - Deck creation/edit form with Scryfall autocomplete
-  - `AdminPanel.tsx` - Admin interface (players and decks tabs)
-  - `Leaderboard.tsx` - Player rankings table
-  - `TopPlayers.tsx`, `TopDecks.tsx` - Dashboard widgets
-  - `StatsCards.tsx` - Dashboard statistics cards
-  - `RecentMatches.tsx` - Recent match history
-  - `MatchForm.tsx` - Match recording interface
-  - `ColorPips.tsx` - MTG mana symbol renderer
+**Component Structure** (`apps/web/src`):
+- `main.tsx` - Providers and the route table; `routes.ts` holds every path and says which tab a path lights
+- `components/MainLayout.tsx` - The shell: banners, the page, the five-destination tab bar (Pod, Stats, the play disc, Events, Me)
+- `ui/` - The v2 kit (see Styling below); `styles/` - the kit's and each screen area's CSS; `theme/` - night and day
+- `contexts/` - `AuthContext` (current player, JWT in localStorage, login/logout/refreshPlayer), `PodContext`, `SeasonContext`, `PendingDecksContext`
+- `pages/` - One file per route: `Dashboard` (home), `PodPage`, `PodDynamics` (Stats), `DeckPage`, `MePage`, `Seasons`, `SeasonRecap`, `MatchHistory`, `EventsList`, `EventCreate`, `EventDashboard`, `EventLiveView`, `MatchTracker`, `EventMatchTracker`, `Settings`, `Login`, `Legal`, `NotFound`, `KitGallery` (`/kit`, dev builds only)
+- `components/` - Screen parts by area: `home/`, `pod/`, `pod-dynamics/`, `deck/`, `me/`, `events/`, `match-tracker/`, plus shared forms and pages (`DeckForm` with `CommanderAutocomplete`, `MatchForm`, `EditMatchForm`, `MatchDetail`, `PlayerDetail`, `Leaderboard`, `AdminPanel`, `SyncQueue`)
 
 **Authentication Flow:**
 1. User clicks "Login with Google" → redirects to Google OAuth
@@ -202,77 +189,32 @@ await player.delete()                     # Delete document
 - Vite dev server proxies `/api` requests to `http://localhost:7777` (configured in `vite.config.ts`)
 - Production: Nginx proxies `/api` to backend service
 
-**Styling Conventions:**
-- Dark theme: Background `#141517`, Cards `#1A1B1E`, Borders `#2C2E33`
-- Primary gradient: `linear-gradient(135deg, #667eea 0%, #764ba2 100%)`
-- Component classes follow BEM-like naming (`.header`, `.nav-btn`, `.stat-card`)
-- Responsive design with grid layouts
+**Styling (v2, "Command Zone", Graphite):**
+- **Tokens** are `packages/tokens` (`src/index.ts` is the source; `tokens.css` and `tailwind.css` are generated with `npm run generate -w @podpal/tokens`, never edited by hand). See `packages/tokens/README.md`.
+- **Theme:** night and day, picked by `data-theme` on `<html>` (set in `index.html` before first paint; `useTheme()` in `apps/web/src/theme` reads and sets System, Night or Day). Every colour is a token, so a screen follows the theme by itself.
+- **Colours:** graphite with one orange accent; 1st mythic, 2nd rare, 3rd uncommon; mana colours for identity. Utilities read `bg-bg-surface`, `text-text-primary`, `border-line-subtle`, `text-accent`, `text-rarity-mythic`, `bg-mana-w`; in CSS `var(--color-bg-surface)`. No hex colours, no purple, and no gradients except scrims over art.
+- **Fonts:** Eczar (names, titles, big numbers) and Archivo (everything else, condensed for figures), self-hosted woff2 in `apps/web/public/fonts` (`src/theme/fonts.css`). One class per text style: `type-display-l`, `type-title`, `type-body`, `type-label`, `type-caption`, `type-stat-m`.
+- **Rounded scale:** `rounded-xs` 4, `rounded-sm` 8, `rounded-md` 14, `rounded-sheet` 24 are the token radii.
+- **Icons:** `<Icon name="…" />` from the kit, drawn from `packages/tokens/src/icons.ts` (24 grid, 1.75 stroke). No emoji as icons and no icon library outside the live game.
+- **Kit:** `apps/web/src/ui` (one entry per component in its `README.md`; styles in `src/styles/kit.css`; all of it on show at `/kit` in a dev build). Screens are built from the kit. A screen area's own pieces live in `src/styles/{home,stats,me,games,play}.css` under that area's prefix (`home-`, `stats-`, `me-`, `games-`, `play-`).
+- **Layout:** one phone-width column (`pp-shell`, 560 at most) at every screen size, so no `md:` or `lg:` variants. The event's live view, made for a TV, widens with a media query in `games.css`.
+- **Copy:** titles, labels and button words only.
 
-**Tailwind CSS v4 Integration:**
+**Tailwind CSS v4:**
+- CSS-first: no `tailwind.config.js`. `apps/web/src/index.css` imports `tailwindcss`, the tokens, the fonts and the style files; the Vite plugin is `@tailwindcss/vite`.
+- Universal resets stay inside `@layer base`, and kit and area styles inside `@layer components`, so a utility in `className` always beats them.
+- Spacing is Tailwind's own 4px scale (`p-4`, `gap-3`). Arbitrary values are for sizes the tokens do not name (`w-[120px]`), never for colours.
 
-The application uses **Tailwind CSS v4** with a hybrid approach:
-- **Tailwind utilities** for simple styles (spacing, colors, flexbox, typography)
-- **Custom CSS classes** for complex patterns (gradients, tier system, MTG-specific styling)
-- **CSS variables** for design tokens (like `--tier-color`)
-
-**Configuration:**
-- **CSS-first approach**: No `tailwind.config.js` file
-- Configuration in `apps/web/src/index.css` using `@import "tailwindcss"`
-- Vite plugin: `@tailwindcss/vite` configured in `vite.config.ts`
-
-**CSS Layer Organization (`apps/web/src/index.css`):**
-```css
-@import "tailwindcss";
-
-@layer base {
-  /* Base styles - universal resets, CSS variables */
-  * { box-sizing: border-box; }
-  :root {
-    --accent-cyan: #33D9B2;
-    --accent-purple: #667eea;
-  }
-}
-
-@layer components {
-  /* Custom component classes */
-  .bg-gradient-card {
-    background: linear-gradient(135deg, #1A1B1E 0%, #1C1D21 100%);
-  }
-  .s-tier {
-    --tier-color: #FFD700;
-    --tier-color-light: #FFA500;
-  }
-  .text-tier-s { color: #FFD700; }
-}
-```
-
-**Critical Rules:**
-1. **Never use universal resets outside `@layer base`** - CSS loaded after `index.css` will override ALL Tailwind utilities
-2. **Use arbitrary values for custom values**: `rounded-[12px]`, `text-[#667eea]`, `border-[#2C2E33]`
-3. **Invalid utilities don't exist**: `rounded-12` is invalid, use `rounded-[12px]` instead
-4. **Complex patterns stay as custom classes**: Multi-color gradients, CSS variable-based tier colors, animations
-
-**Common Patterns:**
 ```tsx
-// Spacing - use Tailwind utilities
-<div className="p-6 gap-3">  // padding: 24px, gap: 12px
-
-// Custom colors - use arbitrary values
-<div className="border border-[#2C2E33] text-[#667eea]">
-
-// Responsive design
-<div className="hidden md:block">  // Desktop only
-<div className="flex flex-col md:hidden">  // Mobile only
-
-// Dynamic tier classes
-const tier = getWinRateTier(winRate);
-<div className={`text-lg font-bold ${tier.color}`}>  // tier.color = 'text-tier-s'
-
-// Hybrid approach - Tailwind + custom classes
-<div className="inline-flex items-center gap-3 px-3 py-2 rounded-[8px] bg-gradient-card">
+<div className="rounded-md bg-bg-surface p-4">
+  <h2 className="type-title text-text-primary">Decks</h2>
+  <Button icon="plus" size="s" onClick={addDeck}>Add deck</Button>
+</div>
 ```
 
-**Reference:** See `/apps/web/TAILWIND_MIGRATION_GUIDE.md` for detailed migration patterns, common issues, and complete examples.
+**The live game is fenced.** The life tracking screen (`components/match-tracker/ActiveGame.tsx` and everything from `LIVE GAME FENCE` down in `index.css`) keeps its v1 look, with its own hex colours, gradients, system font and lucide icons, in both themes. Do not restyle it or move it onto tokens; `tools/v2-check/live-game.mjs` proves it has not changed.
+
+**Reference:** `apps/web/TAILWIND_MIGRATION_GUIDE.md` (how to style a screen), `apps/web/src/ui/README.md` (the kit), `packages/tokens/README.md` (the tokens).
 
 ### Database Relationships
 
@@ -375,7 +317,7 @@ app.include_router(new_router.router, prefix="/api/endpoint", tags=["tag"])
 
 **Rotation Implementation:**
 
-1. **CSS-based Auto-rotation** (lines 913-959 in `index.css`):
+1. **CSS-based Auto-rotation** (`ROTATION TRANSFORMS` in `index.css`):
    - Top-row players automatically rotated 180° via nth-child selectors
    - Example for 4 players:
      ```css
@@ -391,23 +333,23 @@ app.include_router(new_router.router, prefix="/api/endpoint", tags=["tag"])
    - This preserves readability for players on the opposite side
 
 3. **Position-based Logic** (Components):
-   - `PlayerAssignment.tsx:180-184` and `ActiveGame.tsx:570-581` calculate which positions are top row
+   - `PlayerAssignment.tsx` and `ActiveGame.tsx` calculate which positions are top row
    - For 3-4 players: positions 1-2 are top row (rotated)
    - For 5-6 players: positions 1-3 are top row (rotated)
    - Components apply inline styles: `style={{ transform: 'rotate(180deg)' }}`
 
 4. **Animation Preservation**:
    - Special `@keyframes` variants maintain rotation during animations
-   - `shakeRotated` keyframes (lines 1218-1222): Includes `rotate(180deg)` in all transform states
-   - `swipeTransitionRotated` keyframes (lines 1259-1271): For commander damage mode transitions
+   - `shakeRotated` keyframes: Includes `rotate(180deg)` in all transform states
+   - `swipeTransitionRotated` keyframes: For commander damage mode transitions
    - Applied via CSS selectors targeting specific player positions
 
-5. **Button Positioning Compensation** (lines 1401-1417):
+5. **Button Positioning Compensation**:
    - Buttons in rotated cards have flipped positioning
    - Example: Revive button moves from `top-right` to `bottom-left` for rotated positions
    - Ensures buttons appear in correct visual corner for opposite-side players
 
-6. **Flex-direction Reversal** (lines 961-973, 1651-1663):
+6. **Flex-direction Reversal**:
    - Vertical stacks (`vertical-stack` class) use `flex-direction: column-reverse` for rotated positions
    - Prevents content from appearing upside-down within rotated containers
 
@@ -419,10 +361,10 @@ app.include_router(new_router.router, prefix="/api/endpoint", tags=["tag"])
 - Remember: rotation is position-based (top vs bottom row), not player-based
 
 **Files to Reference:**
-- CSS: `apps/web/src/index.css` (lines 880-1663)
+- CSS: `apps/web/src/index.css`
 - Components:
-  - `apps/web/src/components/match-tracker/PlayerAssignment.tsx` (lines 175-213)
-  - `apps/web/src/components/match-tracker/ActiveGame.tsx` (lines 570-660)
+  - `apps/web/src/components/match-tracker/PlayerAssignment.tsx`
+  - `apps/web/src/components/match-tracker/ActiveGame.tsx`
 
 ### API Response Formats
 
@@ -465,7 +407,7 @@ app.include_router(new_router.router, prefix="/api/endpoint", tags=["tag"])
   - Denormalized match data for historical accuracy
 
 - ✅ **UI/UX**
-  - Dark theme with purple gradient accents
+  - v2 design ("Command Zone", Graphite): night and day themes, one orange accent
   - Responsive grid layouts
   - Loading states and empty states
   - Modal forms with validation
