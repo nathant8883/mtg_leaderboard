@@ -1,9 +1,8 @@
 /**
- * Settings, under Me: the theme, your profile and pods, games still to sync, your account,
- * the legal pages, the version, sign out. The route is `src/app/(tabs)/me/settings.tsx`.
+ * Settings, under Me: the theme, your profile, games still to sync, your data, the legal
+ * pages, the version, sign out and delete account. Pods and invites are on home's header. The route is `src/app/(tabs)/me/settings.tsx`.
  */
-import { podsGetUserPodsOptions } from '@podpal/api-client/query';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
@@ -11,7 +10,6 @@ import { Alert, View } from 'react-native';
 import { UnsyncedGamesSheet, useUnsyncedGames } from '@/components/shell/UnsyncedGames';
 import { apiErrorMessage } from '@/features/manage/apiError';
 import { shareAccountExport } from '@/features/manage/exportAccount';
-import { usePendingCounts } from '@/features/manage/queries';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { API_URL, APP_VERSION } from '@/lib/config';
 import { makeStyles, useTheme, type ThemePreference } from '@/theme';
@@ -26,16 +24,12 @@ const THEMES: { value: ThemePreference; label: string }[] = [
 export function SettingsScreen() {
   const styles = useStyles();
   const { preference, setPreference } = useTheme();
-  const { player, signOut, deleteAccount } = useAuth();
+  const { signOut, deleteAccount } = useAuth();
   const queryClient = useQueryClient();
-  const pods = useQuery(podsGetUserPodsOptions());
-  const { pendingInvites } = usePendingCounts();
   const queue = useUnsyncedGames();
   const [showUnsynced, setShowUnsynced] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [exporting, setExporting] = useState(false);
-
-  const currentPod = pods.data?.find((pod) => pod.id === player?.current_pod_id);
 
   const exportData = async () => {
     setExporting(true);
@@ -75,8 +69,6 @@ export function SettingsScreen() {
 
       <Group>
         <Row plain title="Edit profile" chevron href="/me/profile" />
-        <Row plain title="Pods" value={currentPod?.name} chevron href="/pods" />
-        {pendingInvites > 0 ? <Row plain title="Invites" value={pendingInvites} chevron href="/invites" /> : null}
       </Group>
 
       <Group>

@@ -299,7 +299,7 @@ export function EventMatchSession({ eventId, podIndex, onClose }: { eventId: str
           winnerPosition={match.winnerPosition}
           saving={saving}
           error={saveError}
-          saveLabel="Save & Complete"
+          saveLabel="Save"
           altWin={isDraft(event) ? undefined : { value: isAltWin, onChange: setAltWin }}
           onDiscard={() => confirmLeave('Discard match?')}
           onSave={() => void save()}

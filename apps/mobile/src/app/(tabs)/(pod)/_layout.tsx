@@ -11,8 +11,7 @@ export default function PodLayout() {
     <PageStack home="/">
       {/* Home draws its own top */}
       <Stack.Screen name="index" options={{ headerShown: false }} />
-      {/* These two were tabs and still write their own title: the header is only their way back */}
-      <Stack.Screen name="pods" options={{ title: '' }} />
+      {/* This one was a tab and still writes its own title: the header is only its way back */}
       <Stack.Screen name="leaderboard" options={{ title: '' }} />
     </PageStack>
   );

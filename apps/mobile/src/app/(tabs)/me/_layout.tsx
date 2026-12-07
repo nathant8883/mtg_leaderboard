@@ -1,6 +1,6 @@
 import { Stack } from 'expo-router';
 
-import { IconButton, PageStack } from '@/ui';
+import { PageStack } from '@/ui';
 
 export const unstable_settings = { anchor: 'index' };
 
@@ -8,11 +8,8 @@ export const unstable_settings = { anchor: 'index' };
 export default function MeLayout() {
   return (
     <PageStack home="/me">
-      {/* The profile writes its own name; the header holds the way into settings */}
-      <Stack.Screen
-        name="index"
-        options={{ title: '', headerRight: () => <IconButton icon="sliders" label="Settings" variant="plain" href="/me/settings" /> }}
-      />
+      {/* The profile draws its own top bar, with the way into settings */}
+      <Stack.Screen name="index" options={{ headerShown: false }} />
       <Stack.Screen name="settings" options={{ title: 'Settings' }} />
     </PageStack>
   );
