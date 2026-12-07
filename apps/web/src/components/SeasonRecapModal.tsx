@@ -55,6 +55,15 @@ function SeasonRecapModal({ recap, onClose }: SeasonRecapModalProps) {
     return () => window.removeEventListener('keydown', onKey);
   }, [onClose]);
 
+  // The recap takes the keyboard when it arrives and gives it back when it goes
+  useEffect(() => {
+    const before = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    root.current?.focus({ preventScroll: true });
+    return () => {
+      if (before && before.isConnected) before.focus({ preventScroll: true });
+    };
+  }, []);
+
   // The page behind does not scroll
   useEffect(() => {
     const { body } = document;
@@ -92,7 +101,7 @@ function SeasonRecapModal({ recap, onClose }: SeasonRecapModalProps) {
   ];
 
   return createPortal(
-    <div ref={root} className="me-recap" role="dialog" aria-modal="true" aria-label={`${recap.season.label} recap`} data-theme="night">
+    <div ref={root} className="me-recap" role="dialog" aria-modal="true" aria-label={`${recap.season.label} recap`} tabIndex={-1} data-theme="night">
       <div className="me-recap__art">{deck?.commander_image_url && <img src={deck.commander_image_url} alt="" decoding="async" draggable={false} />}</div>
       <IconButton className="me-recap__close" icon="close" label="Close" variant="scrim" onClick={onClose} />
 

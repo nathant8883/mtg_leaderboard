@@ -57,21 +57,22 @@ function PlayerLeaderboard({ players, loading = false, failed = false, onRetry }
           {ranked.map(({ rank, entry }) => (
             <Row
               key={entry.player_id}
-              className="min-h-[68px]"
+              // On a row too narrow for both, the name keeps its room and the sparkline goes
+              className="@container min-h-[68px]"
               rank={rank}
               leading={
                 <Avatar name={entry.player_name} src={avatarSrc(entry.custom_avatar, entry.picture)} me={entry.player_id === currentPlayer?.id} decorative />
               }
               trailing={
                 <>
-                  <Sparkline values={series[entry.player_id] ?? []} />
+                  <Sparkline values={series[entry.player_id] ?? []} className="@max-[300px]:hidden" />
                   <Elo className="w-14" value={entry.elo ?? '—'} delta={entry.elo_change} />
                 </>
               }
               to={routes.player(entry.player_id)}
             >
               <span className="block truncate type-title">{entry.player_name}</span>
-              <WinLossBar wins={entry.wins} losses={entry.losses} className="mt-2 w-[120px]" />
+              <WinLossBar wins={entry.wins} losses={entry.losses} className="mt-2 w-[120px] @max-[300px]:max-w-full" />
             </Row>
           ))}
         </Group>

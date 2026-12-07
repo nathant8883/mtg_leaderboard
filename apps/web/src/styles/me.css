@@ -171,9 +171,15 @@
     width: 100%;
     max-width: var(--pp-column);
     margin-inline: auto;
+    display: flex;
+    flex-direction: column;
     background: var(--color-bg-canvas);
     color: var(--color-text-primary);
-    overflow: hidden;
+    /* On a screen too short for it, the words scroll over the art */
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    outline: none;
     animation: me-recap-in var(--motion-base) var(--ease-standard) both;
   }
   @keyframes me-recap-in {
@@ -216,12 +222,12 @@
     right: var(--space-4);
     z-index: 5;
   }
+  /* Sits at the foot of the screen, clear of the close button when there is no room above it */
   .me-recap__body {
-    position: absolute;
-    left: var(--space-6);
-    right: var(--space-6);
-    bottom: max(var(--space-6), calc(var(--pp-safe-bottom) + 10px));
+    position: relative;
     z-index: 2;
+    margin-top: auto;
+    padding: calc(var(--pp-safe-top) + var(--space-12) + var(--space-5)) var(--space-6) max(var(--space-6), calc(var(--pp-safe-bottom) + 10px));
   }
   .me-recap__place {
     display: flex;
@@ -244,6 +250,14 @@
   }
 
   /* ---------- Admin ---------- */
+
+  /* A date field's own picker follows the theme */
+  .me-date {
+    color-scheme: light;
+  }
+  [data-theme='night'] .me-date {
+    color-scheme: dark;
+  }
 
   /* A row's line that may run to more than one */
   .me-admin-seats {

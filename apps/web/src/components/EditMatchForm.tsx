@@ -89,7 +89,7 @@ function EditMatchForm({ onSubmit, onCancel, players, decks, initialData }: Edit
                     <div className="mb-1.5 flex items-center gap-2">
                       <Avatar name={name} src={avatarSrc(player?.custom_avatar, player?.picture)} size="s" decorative />
                       <span className="min-w-0 flex-1 truncate type-title">{name}</span>
-                      <Chip variant="accent" icon={winnerId === playerId ? 'crown' : undefined} on={winnerId === playerId} onClick={() => setWinnerId(playerId)}>
+                      <Chip icon={winnerId === playerId ? 'crown' : undefined} on={winnerId === playerId} onClick={() => setWinnerId(playerId)}>
                         Winner
                       </Chip>
                     </div>
@@ -116,6 +116,7 @@ function EditMatchForm({ onSubmit, onCancel, players, decks, initialData }: Edit
         {enough && (
           <TextField
             fieldClassName="mt-6"
+            className="me-date"
             label="Date"
             type="date"
             value={matchDate}
