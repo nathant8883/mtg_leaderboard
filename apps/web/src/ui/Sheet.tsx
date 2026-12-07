@@ -103,8 +103,9 @@ function focusLost(): boolean {
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+/** What Tab stops at inside `root`, in order. A choice that is not the chosen one of its set (tabindex -1) is not a stop. */
 function focusable(root: HTMLElement): HTMLElement[] {
-  return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((node) => node.getClientRects().length > 0);
+  return [...root.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((node) => node.tabIndex >= 0 && node.getClientRects().length > 0);
 }
 
 /** A sheet does not outlive its page: following a link inside it closes it. */
