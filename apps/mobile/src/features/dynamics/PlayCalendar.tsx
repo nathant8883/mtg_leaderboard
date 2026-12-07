@@ -1,173 +1,135 @@
 import type { CalendarResponse } from '@podpal/api-client';
-import { legacyColors as colors, legacySpacing as spacing } from '@podpal/tokens';
-import { Calendar, Clock, Gamepad2, Pause, TrendingUp, Trophy } from 'lucide-react-native';
-import { useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View, type ScrollViewInstance } from 'react-native';
+import { statsCalendar, statsCalendarLevel, statsLastGame, statsMonth } from '@podpal/core';
+import { useRef, type ComponentRef } from 'react';
+import { ScrollView, View } from 'react-native';
 
-import { StatTile, TileRow } from './parts';
-import {
-  buildCalendarGrid,
-  formatDayLabel,
-  formatDaysAgo,
-  formatMonthKey,
-  type CalendarCell,
-  type CalendarLevel,
-} from './shape';
+import { makeStyles, useTheme } from '@/theme';
+import { Figures, Group, Row, Text } from '@/ui';
 
-const CELL = 12;
-const GAP = 3;
-const STEP = CELL + GAP;
-const WEEKDAY_W = 26;
+import { mix } from './parts';
+
+// The backend's weeks start on a Monday
 const WEEKDAYS = ['Mon', '', 'Wed', '', 'Fri', '', 'Sun'];
+const LEVELS = [0, 1, 2, 3, 4] as const;
+/** How much of the accent a day of each level is drawn with. */
+const LEVEL_SHARE = [0, 0.25, 0.45, 0.7, 1] as const;
 
-/** One hue, more games = more opaque */
-const LEVEL_COLORS: Record<CalendarLevel, string> = {
-  0: colors.surfaceRaised,
-  1: 'rgba(51,217,178,0.25)',
-  2: 'rgba(51,217,178,0.45)',
-  3: 'rgba(51,217,178,0.65)',
-  4: 'rgba(51,217,178,0.95)',
-};
+const DAY = 12;
+const GAP = 2;
+const WEEK = DAY + GAP;
 
-/**
- * A year of play as a week-by-weekday heatmap. Weekday labels stay pinned
- * while the weeks scroll; it opens scrolled to today.
- */
+/** A year of game nights as a grid of days, with when the pod plays. */
 export function PlayCalendar({ data }: { data: CalendarResponse }) {
-  const grid = buildCalendarGrid(data.calendar);
-  const scroll = useRef<ScrollViewInstance>(null);
-  const [picked, setPicked] = useState<CalendarCell | null>(null);
-  const { stats } = data;
-  const lastDay = data.calendar[data.calendar.length - 1];
-  const readout = picked ?? (lastDay ? { date: lastDay.date, count: lastDay.count } : null);
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const stats = {
+    days: data.stats.total_days_played ?? 0,
+    games: data.stats.total_games ?? 0,
+    session: data.stats.avg_games_per_play_day ?? 0,
+    bestDay: data.stats.best_weekday ?? null,
+    bestDayGames: data.stats.best_weekday_count ?? 0,
+    busiestMonth: data.stats.busiest_month ?? null,
+    busiestMonthGames: data.stats.busiest_month_count ?? 0,
+    longestBreak: data.stats.longest_gap_days ?? 0,
+  };
+  const calendar = statsCalendar(data.calendar);
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+
+  const fill = (level: 0 | 1 | 2 | 3 | 4) => (level === 0 ? colors.bgSurface : mix(colors.accent, colors.bgSurface, LEVEL_SHARE[level]));
+  const days = `${stats.days} ${stats.days === 1 ? 'day' : 'days'}`;
+  const games = `${stats.games} ${stats.games === 1 ? 'game' : 'games'}`;
+  const count = (value: number) => `${value} ${value === 1 ? 'game' : 'games'}`;
 
   return (
-    <View style={styles.root}>
-      {readout && (
-        <Text style={styles.readout}>
-          <Text style={styles.readoutDate}>{formatDayLabel(readout.date)}</Text>
-          {'  '}
-          {readout.count} {readout.count === 1 ? 'game' : 'games'}
-        </Text>
-      )}
-      <View style={styles.heatmap}>
-        <View style={styles.weekdays}>
-          {WEEKDAYS.map((day, i) => (
-            <Text key={i} style={styles.weekday}>
+    <>
+      <View style={styles.calendar}>
+        <View style={styles.weekdays} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {WEEKDAYS.map((day, index) => (
+            <Text key={index} style={styles.small}>
               {day}
             </Text>
           ))}
         </View>
         <ScrollView
-          ref={scroll}
+          ref={scroller}
           horizontal
           showsHorizontalScrollIndicator={false}
-          onContentSizeChange={() => scroll.current?.scrollToEnd({ animated: false })}
+          style={styles.scroll}
+          // The newest weeks are at the far end: start there
+          onContentSizeChange={() => scroller.current?.scrollToEnd({ animated: false })}
+          accessible
+          accessibilityRole="image"
+          accessibilityLabel={`${games} on ${days} in the last year`}
         >
           <View>
-            <View style={[styles.months, { width: grid.weeks.length * STEP }]}>
-              {grid.months.map((m) => (
-                <Text key={`${m.label}-${m.week}`} style={[styles.month, { left: m.week * STEP }]}>
-                  {m.label}
+            <View style={[styles.months, { width: calendar.weeks.length * WEEK - GAP }]}>
+              {calendar.months.map((month, index) => (
+                <Text key={index} style={[styles.small, styles.month, { left: month.week * WEEK }]}>
+                  {month.label}
                 </Text>
               ))}
             </View>
-            <View style={styles.weeks}>
-              {grid.weeks.map((week, w) => (
-                <View key={w} style={styles.week}>
-                  {week.map((cell, d) =>
-                    cell ? (
-                      <Pressable
-                        key={cell.date}
-                        onPress={() => setPicked(cell)}
-                        hitSlop={1}
-                        accessibilityLabel={`${formatDayLabel(cell.date)}: ${cell.count}`}
-                        style={[
-                          styles.cell,
-                          { backgroundColor: LEVEL_COLORS[cell.level] },
-                          picked?.date === cell.date && styles.cellPicked,
-                        ]}
-                      />
-                    ) : (
-                      <View key={`pad-${d}`} style={styles.cell} />
-                    ),
-                  )}
+            <View style={styles.grid}>
+              {calendar.weeks.map((week, index) => (
+                <View key={index} style={styles.week}>
+                  {week.map((day) => (
+                    <View key={day.date} style={[styles.day, { backgroundColor: fill(statsCalendarLevel(day.count, calendar.max)) }]} />
+                  ))}
                 </View>
               ))}
             </View>
           </View>
         </ScrollView>
       </View>
-
-      <View style={styles.scale}>
-        <Text style={styles.scaleLabel}>0</Text>
-        {([0, 1, 2, 3, 4] as const).map((level) => (
-          <View key={level} style={[styles.cell, { backgroundColor: LEVEL_COLORS[level] }]} />
-        ))}
-        <Text style={styles.scaleLabel}>{grid.max}</Text>
+      <View style={styles.legend} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <Text variant="caption" color="textTertiary">
+          Less
+        </Text>
+        <View style={styles.levels}>
+          {LEVELS.map((level) => (
+            <View key={level} style={[styles.day, { backgroundColor: fill(level) }]} />
+          ))}
+        </View>
+        <Text variant="caption" color="textTertiary">
+          More
+        </Text>
       </View>
 
-      <TileRow>
-        <StatTile inset size="sm" label="Days Played" icon={Calendar} value={stats.total_days_played ?? 0} />
-        <StatTile
-          inset
-          size="sm"
-          label="Per Session"
-          icon={Gamepad2}
-          value={stats.avg_games_per_play_day ? String(stats.avg_games_per_play_day) : 'N/A'}
-        />
-      </TileRow>
-      <TileRow>
-        <StatTile
-          inset
-          size="sm"
-          label="Best Day"
-          icon={TrendingUp}
-          value={stats.best_weekday ?? 'N/A'}
-          detail={stats.best_weekday_count ? `${stats.best_weekday_count}g` : undefined}
-        />
-        <StatTile
-          inset
-          size="sm"
-          label="Last Game"
-          icon={Clock}
-          value={stats.days_since_last_game == null ? 'N/A' : formatDaysAgo(stats.days_since_last_game)}
-        />
-      </TileRow>
-      {((stats.longest_gap_days ?? 0) > 7 || stats.busiest_month) && (
-        <TileRow>
-          {(stats.longest_gap_days ?? 0) > 7 && (
-            <StatTile inset size="sm" label="Longest Break" icon={Pause} value={`${stats.longest_gap_days}d`} />
-          )}
-          {stats.busiest_month && (
-            <StatTile
-              inset
-              size="sm"
-              label="Busiest Month"
-              icon={Trophy}
-              value={formatMonthKey(stats.busiest_month)}
-              detail={stats.busiest_month_count ? `${stats.busiest_month_count}g` : undefined}
-            />
-          )}
-        </TileRow>
-      )}
-    </View>
+      <Figures
+        style={styles.figures}
+        columns={3}
+        items={[
+          { key: 'days', value: stats.days, label: 'Days played' },
+          { key: 'session', value: stats.session > 0 ? stats.session : '—', label: 'Games a session' },
+          { key: 'last', value: statsLastGame(data.stats.days_since_last_game), label: 'Last game' },
+        ]}
+      />
+
+      {stats.bestDay || stats.busiestMonth || stats.longestBreak > 7 ? (
+        <Group style={styles.rows}>
+          {stats.bestDay ? <Row minHeight={44} plain title="Best day" value={`${stats.bestDay} · ${count(stats.bestDayGames)}`} /> : null}
+          {stats.busiestMonth ? (
+            <Row minHeight={44} plain title="Busiest month" value={`${statsMonth(stats.busiestMonth) || stats.busiestMonth} · ${count(stats.busiestMonthGames)}`} />
+          ) : null}
+          {stats.longestBreak > 7 ? <Row minHeight={44} plain title="Longest break" value={`${stats.longestBreak} days`} /> : null}
+        </Group>
+      ) : null}
+    </>
   );
 }
 
-const styles = StyleSheet.create({
-  root: { gap: spacing.md },
-  readout: { color: colors.text, fontSize: 13, fontWeight: '600' },
-  readoutDate: { color: colors.textMuted, fontWeight: '400' },
-  heatmap: { flexDirection: 'row' },
-  weekdays: { width: WEEKDAY_W, paddingTop: 16, gap: GAP },
-  weekday: { height: CELL, lineHeight: CELL, fontSize: 9, color: colors.textMuted },
-  months: { height: 16 },
-  month: { position: 'absolute', top: 0, fontSize: 10, color: colors.textMuted },
-  weeks: { flexDirection: 'row', gap: GAP },
+const useStyles = makeStyles(({ colors, space, type }) => ({
+  calendar: { flexDirection: 'row', gap: 6 },
+  weekdays: { gap: GAP, marginTop: 18 },
+  small: { fontFamily: type.caption.fontFamily, fontSize: 10, lineHeight: DAY, height: DAY, color: colors.textTertiary },
+  scroll: { flex: 1 },
+  months: { height: 14, marginBottom: space[1] },
+  month: { position: 'absolute', top: 1 },
+  grid: { flexDirection: 'row', gap: GAP },
   week: { gap: GAP },
-  cell: { width: CELL, height: CELL, borderRadius: 2 },
-  cellPicked: { borderWidth: 1, borderColor: colors.text },
-  scale: { flexDirection: 'row', alignItems: 'center', gap: GAP, alignSelf: 'flex-end' },
-  scaleLabel: { color: colors.textMuted, fontSize: 11, marginHorizontal: 2 },
-});
+  day: { width: DAY, height: DAY, borderRadius: 2 },
+  legend: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10 },
+  levels: { flexDirection: 'row', gap: GAP },
+  figures: { marginTop: space[5] },
+  rows: { marginTop: space[4] },
+}));
