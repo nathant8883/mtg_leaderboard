@@ -5,7 +5,7 @@ import { seatGeometry, seatGridTracks, seatRotation, type Facing } from '@podpal
 import { SmashPlayerSelect, SmashDeckSelect } from './smash-select';
 import { seatScreen, seatTile } from './seatLayout';
 import { getCachedPodMemberIds } from '../../contexts/PodContext';
-import { Button, Chip, Icon, IconButton, Input, ManaPips, TextField, showToast } from '../../ui';
+import { Button, Icon, IconButton, Input, ManaPips, TextField, showToast } from '../../ui';
 
 const DRAFT_COLORS = ['W', 'U', 'B', 'R', 'G'] as const;
 const COLOR_NAMES: Record<(typeof DRAFT_COLORS)[number], string> = { W: 'White', U: 'Blue', B: 'Black', R: 'Red', G: 'Green' };
@@ -39,6 +39,7 @@ function PlayerAssignment({ playerCount, players: initialPlayers, facing = 'acro
   const [players, setPlayers] = useState<PlayerSlot[]>(initialPlayers);
   const [selectionPhase, setSelectionPhase] = useState<SelectionPhase>({ type: 'grid' });
   const [availablePlayers, setAvailablePlayers] = useState<Player[]>([]);
+  const [playersLoaded, setPlayersLoaded] = useState(false);
   const [guestName, setGuestName] = useState('');
   const [creatingGuest, setCreatingGuest] = useState(false);
 
@@ -86,6 +87,7 @@ function PlayerAssignment({ playerCount, players: initialPlayers, facing = 'acro
       }
 
       setAvailablePlayers(filtered);
+      setPlayersLoaded(true);
 
       // Preload commander images for faster deck selection
       const allDecks = await deckApi.getAll();
@@ -95,6 +97,8 @@ function PlayerAssignment({ playerCount, players: initialPlayers, facing = 'acro
       preloadImages(imageUrls);
     } catch (err) {
       console.error('[PlayerAssignment] Error loading players:', err);
+    } finally {
+      setPlayersLoaded(true);
     }
   };
 
@@ -372,11 +376,10 @@ function PlayerAssignment({ playerCount, players: initialPlayers, facing = 'acro
                     </div>
                   ) : (
                     <>
-                      <div className="play-seat__deck">{slot.deckName}</div>
+                      <div className="play-seat__deck">{slot.isGuest ? 'Guest' : slot.deckName}</div>
                       {slot.borrowedFromPlayerName && (
                         <div className="play-seat__note">Borrowed from {slot.borrowedFromPlayerName}</div>
                       )}
-                      {slot.isGuest && <Chip className="mt-1">Guest</Chip>}
                     </>
                   )}
                 </>
@@ -397,6 +400,7 @@ function PlayerAssignment({ playerCount, players: initialPlayers, facing = 'acro
           seatNumber={selectionPhase.position}
           rotation={getRotationForPosition(selectionPhase.position)}
           availablePlayers={availablePlayers}
+          loading={!playersLoaded}
           assignedPlayers={players}
           onSelect={handlePlayerSelect}
           onGuestClick={handleGuestClick}

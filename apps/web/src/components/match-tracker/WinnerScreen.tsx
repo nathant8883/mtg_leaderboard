@@ -37,7 +37,7 @@ function WinnerScreen({ players, gameState, winnerPosition, onSave, onDiscard, o
               <span>{formatGameLength(gameState?.elapsedSeconds ?? 0)}</span>
             </span>
             <h1>{winner.playerName}</h1>
-            <p>{winner.deckName}</p>
+            <p>{winner.isGuest ? 'Guest' : winner.deckName}</p>
           </div>
         ) : null}
       </div>
@@ -47,11 +47,12 @@ function WinnerScreen({ players, gameState, winnerPosition, onSave, onDiscard, o
           {others.map(({ place, player }, index) => (
             <Row
               key={player.position}
-              className={index > 0 ? 'min-h-[52px] px-0 py-2 before:left-0' : 'min-h-[52px] px-0 py-2'}
+              // Past three, the rows close up so a table of five still fits a phone on its side
+              className={`${others.length > 3 ? 'min-h-[44px] py-1' : 'min-h-[52px] py-2'} px-0${index > 0 ? ' before:left-0' : ''}`}
               rank={place ?? ''}
               rankVariant="place"
               title={player.playerName}
-              sub={player.deckName}
+              sub={player.isGuest ? 'Guest' : player.deckName}
             />
           ))}
         </div>
