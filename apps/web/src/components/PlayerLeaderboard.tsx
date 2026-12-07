@@ -1,14 +1,12 @@
 import { playerStandings } from '@podpal/core';
-import { Link } from 'react-router-dom';
 
 import { useAuth } from '../contexts/AuthContext';
 import { usePod } from '../contexts/PodContext';
 import { useSeason } from '../contexts/SeasonContext';
 import { routes } from '../routes';
 import type { PlayerLeaderboardEntry } from '../services/api';
-import { Avatar, Button, Elo, EmptyState, Group, Row, Sparkline, WinLossBar, avatarSrc } from '../ui';
+import { Avatar, avatarSrc, AvatarStack, Button, Elo, EmptyState, Group, LoadFailed, Loading, Row, Sparkline, WinLossBar } from '../ui';
 import { useEloSeries } from './me/caches';
-import { LoadFailed } from './me/LoadFailed';
 
 interface PlayerLeaderboardProps {
   players: PlayerLeaderboardEntry[];
@@ -30,9 +28,7 @@ function PlayerLeaderboard({ players, loading = false, failed = false, onRetry }
 
   if (loading && players.length === 0) {
     return (
-      <div className="grid place-items-center py-16">
-        <span className="pp-spinner" role="status" aria-label="Loading" />
-      </div>
+      <Loading className="min-h-0 py-16" />
     );
   }
 
@@ -80,13 +76,15 @@ function PlayerLeaderboard({ players, loading = false, failed = false, onRetry }
         <div className="me-prov">
           {provisional.map((group) => (
             <div key={group.played} className="me-prov__group">
-              <span className="me-prov__faces">
-                {group.entries.map((entry) => (
-                  <Link key={entry.player_id} to={routes.player(entry.player_id)} aria-label={entry.player_name}>
-                    <Avatar name={entry.player_name} src={avatarSrc(entry.custom_avatar, entry.picture)} size="s" decorative />
-                  </Link>
-                ))}
-              </span>
+              <AvatarStack
+                apart
+                people={group.entries.map((entry) => ({
+                  key: entry.player_id,
+                  name: entry.player_name,
+                  src: avatarSrc(entry.custom_avatar, entry.picture),
+                  to: routes.player(entry.player_id),
+                }))}
+              />
               <span className="me-prov__dots" role="img" aria-label={`${group.played} of ${group.needed} games`}>
                 {Array.from({ length: group.needed }, (_, index) => (
                   <i key={index} className={index < group.played ? 'me-prov__dot me-prov__dot--on' : 'me-prov__dot'} />

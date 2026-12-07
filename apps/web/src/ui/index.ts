@@ -7,7 +7,20 @@ export { Icon, type IconName } from './Icon';
 export { Button, IconButton, type ButtonProps, type ButtonSize, type ButtonVariant, type IconButtonProps, type IconButtonVariant } from './Button';
 export { Chip, PlaceChip, type ChipProps, type PlaceChipProps } from './Chip';
 export { Segmented, Tabs, type ChoiceOption, type SegmentedProps, type TabsProps } from './Choices';
-export { Field, Input, TextField, type FieldProps, type InputProps, type TextFieldProps } from './Field';
+export {
+  Field,
+  Input,
+  Select,
+  Switch,
+  Textarea,
+  TextField,
+  type FieldProps,
+  type InputProps,
+  type SelectProps,
+  type SwitchProps,
+  type TextareaProps,
+  type TextFieldProps,
+} from './Field';
 export {
   Elo,
   EloDelta,
@@ -41,7 +54,9 @@ export { Avatar, AvatarStack, type AvatarProps, type AvatarSize, type AvatarStac
 export { Figures, IconFigures, type Figure, type FiguresProps, type IconFigure, type IconFiguresProps } from './Figures';
 export { Award, AwardCoin, BadgeShelf, type AwardCoinProps, type AwardProps, type BadgeShelfProps, type CoinTone } from './Award';
 export { GameStory, Story, StoryItem, type GameStoryProps, type StoryItemProps, type StoryProps } from './Story';
-export { Sheet, type SheetProps } from './Sheet';
+export { Sheet, SheetActions, type SheetActionsProps, type SheetProps } from './Sheet';
+export { ConfirmSheet, type ConfirmSheetProps } from './Confirm';
+export { useConfirm, type ConfirmOptions } from './useConfirm';
 export { TabBar, type TabBarKey, type TabBarProps, type TabKey } from './TabBar';
 export {
   PulseCard,
@@ -61,7 +76,24 @@ export {
 export { Podium, type PodiumPlace, type PodiumProps } from './Podium';
 export { Gem, IdentityBar, ManaPips, type GemProps, type IdentityBarProps, type ManaPipsProps } from './Mana';
 export { ArtHero, ArtThumb, type ArtHeroProps, type ArtThumbProps } from './Art';
-export { EmptyState, SeasonLine, TopBar, type EmptyStateProps, type SeasonLineProps, type TopBarProps } from './Page';
+export {
+  EmptyState,
+  Knot,
+  LiveDot,
+  LoadFailed,
+  Loading,
+  SeasonLine,
+  Spinner,
+  TopBar,
+  type EmptyStateProps,
+  type KnotProps,
+  type LiveDotProps,
+  type LoadFailedProps,
+  type LoadingProps,
+  type SeasonLineProps,
+  type SpinnerProps,
+  type TopBarProps,
+} from './Page';
 export {
   HeadToHead,
   HeadToHeadBar,
@@ -79,4 +111,5 @@ export { Toasts } from './Toasts';
 export { dismissToast, showToast, type ShowToastOptions } from './showToast';
 export { avatarSrc, manaColorNames, type ManaColors } from './helpers';
 export { badgeCoinProps, storyItemProps } from './fromCore';
+export { useReducedMotion } from './internal/motion';
 export type { PressTarget } from './internal/Pressable';

@@ -766,7 +766,7 @@ export const scryfallApi = {
     try {
       const response = await api.get(`/scryfall/commanders/${encodeURIComponent(name)}`);
       return response.data;
-    } catch (error) {
+    } catch {
       return null;
     }
   },

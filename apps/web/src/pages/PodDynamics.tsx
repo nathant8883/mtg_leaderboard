@@ -4,13 +4,12 @@ import { CombatTab } from '../components/pod-dynamics/CombatTab';
 import { DecksTab } from '../components/pod-dynamics/DecksTab';
 import { InsightsTab } from '../components/pod-dynamics/InsightsTab';
 import { RivalsTab } from '../components/pod-dynamics/RivalsTab';
-import { Loading } from '../components/pod-dynamics/shared';
 import { TrendsTab } from '../components/pod-dynamics/TrendsTab';
 import SeasonSelector from '../components/SeasonSelector';
 import { useAuth } from '../contexts/AuthContext';
 import { usePod } from '../contexts/PodContext';
 import { STATS_TABS, routes, tabFrom, type StatsTab } from '../routes';
-import { Button, EmptyState, Tabs, TopBar, avatarSrc } from '../ui';
+import { avatarSrc, Button, EmptyState, Loading, Tabs, TopBar } from '../ui';
 
 const TAB_LABELS: Record<StatsTab, string> = {
   trends: 'Trends',
@@ -50,7 +49,7 @@ export function PodDynamics() {
     return (
       <>
         <TopBar title="Stats" />
-        <Loading />
+        <Loading className="min-h-0 py-10" />
       </>
     );
   }

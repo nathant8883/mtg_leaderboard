@@ -3,9 +3,9 @@ import { statsInsightIcon, statsVarietyWord } from '@podpal/core';
 import { usePod } from '../../contexts/PodContext';
 import { useSeason } from '../../contexts/SeasonContext';
 import { podDynamicsApi } from '../../services/api';
-import { Figures, Group, Icon, Row, Section } from '../../ui';
+import { Figures, Group, Icon, LoadFailed, Loading, Row, Section } from '../../ui';
 import { PlayCalendar } from './PlayCalendar';
-import { LoadFailed, Loading, NoGames } from './shared';
+import { NoGames } from './shared';
 import { useLoad } from './useLoad';
 
 /** What the pod has been up to: notable runs, how varied its winners are, and when it plays. */
@@ -18,7 +18,7 @@ export function InsightsTab() {
     [season, currentPod?.id],
   );
 
-  if (loading) return <Loading />;
+  if (loading) return <Loading className="min-h-0 py-10" />;
   if (failed || !data) return <LoadFailed onRetry={retry} className="mt-5" />;
 
   const [insights, calendar] = data;

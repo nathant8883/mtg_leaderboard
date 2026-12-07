@@ -8,8 +8,7 @@ import { usePod } from '../contexts/PodContext';
 import { useSeason } from '../contexts/SeasonContext';
 import { routes } from '../routes';
 import { playerApi, podDynamicsApi, type PlayerDetail as PlayerDetailType } from '../services/api';
-import { ArtHero, Avatar, Button, DeckRail, DeckTile, EmptyState, HeadToHead, IconFigures, avatarSrc } from '../ui';
-import { LoadFailed } from './me/LoadFailed';
+import { ArtHero, Avatar, avatarSrc, Button, DeckRail, DeckTile, EmptyState, HeadToHead, IconFigures, LoadFailed } from '../ui';
 import { ProfileBadges } from './me/ProfileBadges';
 
 /** Another player's page: their best deck's art, their figures, you against them, their decks and badges. */

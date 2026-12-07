@@ -1,7 +1,7 @@
 import { shortDate, toLocalDateString } from '@podpal/core';
 
 import type { Match } from '../services/api';
-import { Button, EmptyState, Group, IconButton, Row } from '../ui';
+import { Button, EmptyState, Group, IconButton, Loading, Row } from '../ui';
 
 interface MatchListProps {
   matches: Match[];
@@ -15,9 +15,7 @@ interface MatchListProps {
 function MatchList({ matches, onEdit, onDelete, onAdd, isLoading = false }: MatchListProps) {
   if (isLoading && matches.length === 0) {
     return (
-      <div className="grid place-items-center py-16">
-        <span className="pp-spinner" role="status" aria-label="Loading" />
-      </div>
+      <Loading className="min-h-0 py-16" />
     );
   }
 
@@ -41,20 +39,23 @@ function MatchList({ matches, onEdit, onDelete, onAdd, isLoading = false }: Matc
         return (
           <Row
             key={match.id}
-            className="items-start"
-            trailing={
-              <span className="flex flex-none items-center gap-1">
+            wrap
+            title={date}
+            sub={
+              <>
+                {winner && <span className="block">{winner.player_name} won</span>}
+                <span className="mt-0.5 block type-caption">{match.players.map((player) => `${player.player_name}, ${player.deck_name}`).join(' · ')}</span>
+              </>
+            }
+            actions={
+              <>
                 <IconButton icon="edit" label={`Edit the game of ${date}`} variant="plain" size="s" onClick={() => onEdit(match)} />
                 <Button variant="danger" size="s" onClick={() => onDelete(match)}>
                   Delete
                 </Button>
-              </span>
+              </>
             }
-          >
-            <span className="block type-title">{date}</span>
-            {winner && <span className="block type-body-s text-text-secondary">{winner.player_name} won</span>}
-            <span className="me-admin-seats">{match.players.map((player) => `${player.player_name}, ${player.deck_name}`).join(' · ')}</span>
-          </Row>
+          />
         );
       })}
     </Group>

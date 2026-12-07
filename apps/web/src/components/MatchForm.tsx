@@ -2,7 +2,7 @@ import { buildMatchEdit, gameWinner, toLocalDateString, type Game } from '@podpa
 import { useId, useMemo, useState, type FormEvent } from 'react';
 
 import type { CreateMatchRequest, Deck, Player } from '../services/api';
-import { Avatar, Button, Chip, EmptyState, Field, Icon, Sheet, TextField, avatarSrc } from '../ui';
+import { Avatar, avatarSrc, Button, Chip, EmptyState, Field, Select, Sheet, TextField } from '../ui';
 
 const MIN_PLAYERS = 2;
 const MAX_PLAYERS = 6;
@@ -82,7 +82,7 @@ function MatchForm(props: MatchFormProps) {
   const togglePlayer = (playerId: string) => {
     if (selected.includes(playerId)) {
       setSelected(selected.filter((id) => id !== playerId));
-      setDeckOf(({ [playerId]: _dropped, ...rest }) => rest);
+      setDeckOf((before) => Object.fromEntries(Object.entries(before).filter(([id]) => id !== playerId)));
       if (winnerId === playerId) setWinnerId('');
     } else if (!full) {
       setSelected([...selected, playerId]);
@@ -176,22 +176,19 @@ function MatchForm(props: MatchFormProps) {
                         Winner
                       </Chip>
                     </div>
-                    <div className="games-select">
-                      <select
-                        id={selectId}
-                        value={deckOf[playerId] ?? ''}
-                        onChange={(event) => setDeckOf({ ...deckOf, [playerId]: event.target.value })}
-                        disabled={submitting || options.length === 0}
-                      >
-                        <option value="">{options.length === 0 ? 'No decks' : 'Deck'}</option>
-                        {options.map((deck) => (
-                          <option key={deck.id} value={deck.id}>
-                            {deck.label}
-                          </option>
-                        ))}
-                      </select>
-                      <Icon name="chevron" size={18} />
-                    </div>
+                    <Select
+                      id={selectId}
+                      value={deckOf[playerId] ?? ''}
+                      onChange={(event) => setDeckOf({ ...deckOf, [playerId]: event.target.value })}
+                      disabled={submitting || options.length === 0}
+                    >
+                      <option value="">{options.length === 0 ? 'No decks' : 'Deck'}</option>
+                      {options.map((deck) => (
+                        <option key={deck.id} value={deck.id}>
+                          {deck.label}
+                        </option>
+                      ))}
+                    </Select>
                   </div>
                 );
               })}

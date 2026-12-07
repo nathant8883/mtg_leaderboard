@@ -4,9 +4,9 @@ import { useEffect, useState } from 'react';
 import { usePod } from '../../contexts/PodContext';
 import { useSeason } from '../../contexts/SeasonContext';
 import { podDynamicsApi } from '../../services/api';
-import { Avatar, Group, Row } from '../../ui';
+import { Avatar, Group, LoadFailed, Loading, Row } from '../../ui';
 import { podGamesSince } from './games';
-import { LoadFailed, Loading, NoGames } from './shared';
+import { NoGames } from './shared';
 import { useLoad } from './useLoad';
 
 interface CombatTabProps {
@@ -39,7 +39,7 @@ export function CombatTab({ playerId }: CombatTabProps) {
     };
   }, [start, end, podId]);
 
-  if (loading) return <Loading />;
+  if (loading) return <Loading className="min-h-0 py-10" />;
   if (failed || !data) return <LoadFailed onRetry={retry} className="mt-[18px]" />;
 
   const rows = statsKnockouts(data.kill_leaders);

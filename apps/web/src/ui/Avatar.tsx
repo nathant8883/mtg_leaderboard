@@ -3,6 +3,7 @@ import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
 
 import { FillImage } from './internal/art';
 import { cx } from './internal/cx';
+import { Pressable, type PressTarget } from './internal/Pressable';
 import { useImage } from './internal/useImage';
 
 export type AvatarSize = 's' | 'm' | 'l' | number;
@@ -44,7 +45,7 @@ export function Avatar({ name, src, size = 'm', me, ring, decorative, className,
   );
 }
 
-export interface AvatarStackPerson {
+export interface AvatarStackPerson extends PressTarget {
   name: string;
   src?: string | null;
   me?: boolean;
@@ -61,20 +62,36 @@ export interface AvatarStackProps {
   size?: AvatarSize;
   /** What the stack sits on, so the gap between faces matches it. */
   on?: 'surface' | 'canvas' | 'raised';
+  /** Faces side by side with a hair between them, not overlapping. */
+  apart?: boolean;
   className?: string;
 }
 
-/** Overlapping faces with a "+N" for the rest. */
-export function AvatarStack({ people, max, more = 0, size = 's', on = 'surface', className }: AvatarStackProps) {
+/**
+ * Overlapping faces with a "+N" for the rest. A person with `to`, `href` or `onClick` is a face
+ * that can be pressed, named for screen readers; with none of them the stack is one picture.
+ */
+export function AvatarStack({ people, max, more = 0, size = 's', on = 'surface', apart, className }: AvatarStackProps) {
   const shown = max != null ? people.slice(0, Math.max(0, max)) : people;
   const rest = people.length - shown.length + more;
   const names = people.map((person) => person.name).join(', ');
+  const pressed = shown.some((person) => person.to != null || person.href != null || person.onClick != null);
 
   return (
-    <span className={cx('pp-stack', on !== 'surface' && `pp-stack--${on}`, className)} role="img" aria-label={rest > 0 ? `${names} +${rest}` : names}>
-      {shown.map((person, index) => (
-        <Avatar key={person.key ?? `${person.name}-${index}`} name={person.name} src={person.src} me={person.me} size={size} decorative />
-      ))}
+    <span
+      className={cx('pp-stack', on !== 'surface' && `pp-stack--${on}`, apart && 'pp-stack--apart', className)}
+      role={pressed ? undefined : 'img'}
+      aria-label={pressed ? undefined : rest > 0 ? `${names} +${rest}` : names}
+    >
+      {shown.map(({ name, src, me, key, ...press }, index) => {
+        const face = <Avatar key={key ?? `${name}-${index}`} name={name} src={src} me={me} size={size} decorative />;
+        if (!pressed) return face;
+        return (
+          <Pressable key={key ?? `${name}-${index}`} as="span" className="pp-stack__face" aria-label={name} {...press}>
+            <Avatar name={name} src={src} me={me} size={size} decorative />
+          </Pressable>
+        );
+      })}
       {rest > 0 ? <span className="pp-stack__more">+{rest}</span> : null}
     </span>
   );

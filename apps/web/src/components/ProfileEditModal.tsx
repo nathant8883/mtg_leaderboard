@@ -5,8 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { routes } from '../routes';
 import { accountApi, playerApi } from '../services/api';
-import { Avatar, Button, Group, IconButton, Input, Row, Section, Sheet, TextField } from '../ui';
-import { useConfirm } from './me/ConfirmSheet';
+import { Avatar, Button, Group, IconButton, Input, Row, Section, Sheet, TextField, useConfirm } from '../ui';
 
 const MAX_KILL_MESSAGES = 5;
 const MAX_MESSAGE_LENGTH = 50;
@@ -192,7 +191,7 @@ function ProfileEditModal({ currentName, currentPicture, currentCustomAvatar, cu
                   title={message}
                   trailing={
                     <IconButton
-                      icon="close"
+                      icon="bin"
                       label={`Remove ${message}`}
                       variant="plain"
                       size="s"

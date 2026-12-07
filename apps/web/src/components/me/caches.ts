@@ -2,6 +2,7 @@
 import { createRequestCache, eloSeries, type RequestCache } from '@podpal/core';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
+import { DECKLIST_CHANGED } from '../deck/addresses';
 import { decklistApi, eventApi, podDynamicsApi, type SeasonParam, type StandingsEntry } from '../../services/api';
 
 /** A deck's bracket, 1 to 5. Null when its list gives none. */
@@ -14,6 +15,14 @@ const brackets = createRequestCache<number | null>(async (deckId) => {
 export function forgetBracket(deckId: string) {
   brackets.delete(deckId);
 }
+
+// A list linked, refreshed, hidden or unlinked on the deck's page: the tile's chip is read again
+// the next time the profile draws it
+window.addEventListener(DECKLIST_CHANGED, (event) => {
+  const deckId = (event as CustomEvent<{ deckId?: string }>).detail?.deckId;
+  if (deckId) forgetBracket(deckId);
+  else brackets.clear();
+});
 
 const SEPARATOR = '|';
 

@@ -1,8 +1,7 @@
 import { useState, type FormEvent } from 'react';
 
 import type { CreateMatchRequest, Deck, Match, Player } from '../services/api';
-import { Avatar, Button, Chip, Section, Sheet, TextField, avatarSrc } from '../ui';
-import { Select } from './me/Select';
+import { Avatar, avatarSrc, Button, Chip, Section, Select, Sheet, TextField } from '../ui';
 
 interface EditMatchFormProps {
   onSubmit: (match: Partial<CreateMatchRequest>) => Promise<void>;

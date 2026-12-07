@@ -19,17 +19,19 @@ import {
   Button,
   Elo,
   EmptyState,
+  type Figure,
   Figures,
   GameStory,
   Group,
   Icon,
   IconButton,
+  Loading,
   Row,
   Section,
   Sheet,
-  TopBar,
+  SheetActions,
   showToast,
-  type Figure,
+  TopBar,
 } from '../ui';
 import { useBack } from './events/useBack';
 import MatchForm from './MatchForm';
@@ -145,9 +147,7 @@ function MatchDetail() {
     return (
       <>
         <TopBar onBack={back} />
-        <div className="games-loading" role="status" aria-label="Loading">
-          <span className="pp-spinner" />
-        </div>
+        <Loading />
       </>
     );
   }
@@ -228,18 +228,18 @@ function MatchDetail() {
 
       <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title={confirming ? 'Delete this game?' : undefined} label="Game">
         {confirming ? (
-          <div className="games-confirm">
-            <Button variant="danger" block onClick={deleteGame} disabled={deleting}>
-              Delete game
-            </Button>
-            <Button variant="secondary" block onClick={() => setMenuOpen(false)} disabled={deleting}>
+          <SheetActions>
+            <Button variant="secondary" onClick={() => setMenuOpen(false)} disabled={deleting}>
               Cancel
             </Button>
-          </div>
+            <Button variant="danger" onClick={deleteGame} disabled={deleting}>
+              Delete game
+            </Button>
+          </SheetActions>
         ) : (
           <>
             <Row className="pl-0" plain leading={<Icon name="edit" size={20} />} title="Edit" onClick={startEdit} />
-            <Row className="pl-0" plain leading={<Icon name="close" size={20} />} title="Delete" onClick={() => setConfirming(true)} />
+            <Row className="pl-0" plain leading={<Icon name="bin" size={20} />} title="Delete" onClick={() => setConfirming(true)} />
           </>
         )}
       </Sheet>

@@ -7,7 +7,7 @@ import { usePod } from '../contexts/PodContext';
 import { routes } from '../routes';
 import { eventApi, podApi } from '../services/api';
 import type { CreateEventRequest, DraftSet, PodMember } from '../services/api';
-import { ArtThumb, Avatar, Button, EmptyState, Field, Icon, Segmented, TextField, TopBar, avatarSrc, showToast } from '../ui';
+import { ArtThumb, Avatar, avatarSrc, Button, EmptyState, Field, Icon, Loading, Segmented, showToast, TextField, TopBar } from '../ui';
 
 type EventType = 'tournament' | 'draft';
 type GameMode = 'commander' | 'limited';
@@ -177,9 +177,7 @@ export function EventCreate() {
     return (
       <>
         <TopBar title="New event" onBack={back} />
-        <div className="games-loading" role="status" aria-label="Loading">
-          <span className="pp-spinner" />
-        </div>
+        <Loading />
       </>
     );
   }
@@ -290,9 +288,7 @@ export function EventCreate() {
           error={selectedCount > 0 && !validPlayerCount ? (draft ? 'An even number of players, 4 to 12' : '4, 8 or 12 players') : undefined}
         >
           {loadingMembers ? (
-            <div className="games-loading" role="status" aria-label="Loading">
-              <span className="pp-spinner" />
-            </div>
+            <Loading />
           ) : members.length === 0 ? (
             <EmptyState icon="users" title="Nobody in this pod yet">
               <Button size="s" to={routes.pod()}>

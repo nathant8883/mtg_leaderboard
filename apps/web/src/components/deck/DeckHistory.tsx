@@ -2,8 +2,8 @@ import { boardTitle, versionSummary, type DecklistChange } from '@podpal/core';
 import { Fragment, useState } from 'react';
 
 import { decklistApi } from '../../services/api';
-import { Button, EmptyState, Group, Icon, Row } from '../../ui';
-import { LoadFailed, Loading } from '../pod-dynamics/shared';
+import { Button, EmptyState, Group, Icon, LoadFailed, Loading, Row } from '../../ui';
+
 import { useLoad } from '../pod-dynamics/useLoad';
 import { formatListDate } from './dates';
 
@@ -32,7 +32,7 @@ export function DeckHistory({ deckId, version }: DeckHistoryProps) {
   // Undefined until a version is chosen: the newest starts open
   const [chosen, setChosen] = useState<number | null | undefined>(undefined);
 
-  if (loading) return <Loading />;
+  if (loading) return <Loading className="min-h-0 py-10" />;
   if (failed || !versions) return <LoadFailed onRetry={retry} className="mt-5" />;
   if (versions.length === 0) {
     return (

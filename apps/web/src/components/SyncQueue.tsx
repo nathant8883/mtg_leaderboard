@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import offlineQueue, { ERROR_STRATEGIES } from '../services/offlineQueue';
 import type { QueuedMatch } from '@podpal/core';
-import { Button, EmptyState, Sheet } from '../ui';
+import { Button, EmptyState, Icon, type IconName, Sheet, SheetActions, Spinner } from '../ui';
 
 interface SyncQueueProps {
   onClose: () => void;
@@ -13,6 +13,12 @@ const STATUS_WORDS: Record<QueuedMatch['status'], string> = {
   pending: 'Waiting',
   syncing: 'Syncing',
   error: 'Failed',
+};
+
+const STATUS_ICONS: Record<QueuedMatch['status'], IconName> = {
+  pending: 'timer',
+  syncing: 'refresh',
+  error: 'warning',
 };
 
 /**
@@ -135,7 +141,7 @@ function SyncQueue({ onClose, onEditMatch, onReauth }: SyncQueueProps) {
   return (
     <Sheet open onClose={onClose} title="Unsynced games">
       {loading ? (
-        <span className="pp-spinner play-queue__wait" role="status" aria-label="Loading" />
+        <Spinner size="m" className="mx-auto my-6" />
       ) : queuedMatches.length === 0 ? (
         <EmptyState icon="check" title="All synced" />
       ) : (
@@ -163,6 +169,7 @@ function SyncQueue({ onClose, onEditMatch, onReauth }: SyncQueueProps) {
                     </div>
                     <div className="play-queue__when">
                       <div className={`play-queue__status play-queue__status--${syncing ? 'syncing' : match.status}`}>
+                        <Icon name={STATUS_ICONS[syncing ? 'syncing' : match.status]} size={14} />
                         {STATUS_WORDS[syncing ? 'syncing' : match.status]}
                       </div>
                       <div>{formatDate(match.metadata.queuedAt)}</div>
@@ -191,12 +198,12 @@ function SyncQueue({ onClose, onEditMatch, onReauth }: SyncQueueProps) {
             })}
           </div>
 
-          <div className="play-sheet-actions">
+          <SheetActions>
             <Button onClick={handleRetryAll}>Sync all</Button>
             <Button variant="danger" onClick={handleDeleteAll}>
               Delete all
             </Button>
-          </div>
+          </SheetActions>
         </>
       )}
     </Sheet>

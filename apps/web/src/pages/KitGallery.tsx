@@ -1,3 +1,4 @@
+import { iconNames } from '@podpal/tokens/icons';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 
 import { useTheme } from '../theme';
@@ -15,12 +16,14 @@ import {
   Button,
   CardFace,
   Chip,
+  ConfirmSheet,
   DeckGrid,
   DeckRail,
   DeckTile,
   Elo,
   EloDelta,
   EmptyState,
+  Field,
   Figures,
   Gem,
   Group,
@@ -30,27 +33,36 @@ import {
   IconFigures,
   IdentityBar,
   Input,
+  Knot,
+  LiveDot,
+  LoadFailed,
+  Loading,
   ManaPips,
   PlaceChip,
   Podium,
+  type PulseCardData,
   PulseStrip,
   Row,
   SeasonLine,
   Section,
   SectionHead,
   Segmented,
+  Select,
   Sheet,
+  SheetActions,
+  showToast,
   Sparkline,
+  Spinner,
   Story,
   StoryItem,
+  Switch,
   TabBar,
   Tabs,
+  Textarea,
   TextField,
   Toast,
   TopBar,
   WinLossBar,
-  showToast,
-  type PulseCardData,
 } from '../ui';
 
 /* The demo pod's commander art, as the seed has it (tools/v2-check/seed/pod.json). */
@@ -163,6 +175,9 @@ export function KitGallery() {
   const [board, setBoard] = useState('Players');
   const [sheet, setSheet] = useState(false);
   const [name, setName] = useState('');
+  const [format, setFormat] = useState('draft');
+  const [altWin, setAltWin] = useState(true);
+  const [asking, setAsking] = useState(false);
 
   return (
     <div className="relative mx-auto w-full max-w-[780px] px-9 pt-10 pb-14 text-text-primary" data-kit-gallery="">
@@ -652,6 +667,102 @@ export function KitGallery() {
           <CardFace name="Time Warp" className="w-[104px]" />
         </Line>
         <Input icon="search" placeholder="Commander" aria-label="Commander" />
+      </div>
+
+      <H3>Select, text area, switch</H3>
+      <div className="grid w-[350px] gap-4">
+        <Field label="Format" htmlFor="kit-format">
+          <Select id="kit-format" value={format} onChange={(event) => setFormat(event.target.value)}>
+            <option value="draft">Draft</option>
+            <option value="tournament">Tournament</option>
+          </Select>
+        </Field>
+        <Field label="Description" htmlFor="kit-description">
+          <Textarea id="kit-description" rows={2} defaultValue="Thursdays at Theo's" />
+        </Field>
+        <Switch label="Alternative win" checked={altWin} onChange={setAltWin} />
+      </div>
+
+      <H3>Sheet actions and confirm</H3>
+      <div className="grid grid-cols-2 gap-4">
+        <div className="relative h-[190px] overflow-hidden rounded-md bg-bg-canvas shadow-[inset_0_0_0_1px_var(--color-line-subtle)]">
+          <Sheet inline open onClose={() => {}} title="Exit game?" style={HOME_INDICATOR}>
+            <SheetActions>
+              <Button variant="secondary">Cancel</Button>
+              <Button variant="danger">Exit game</Button>
+            </SheetActions>
+          </Sheet>
+        </div>
+        <div className="relative h-[250px] overflow-hidden rounded-md bg-bg-canvas shadow-[inset_0_0_0_1px_var(--color-line-subtle)]">
+          <Sheet inline open onClose={() => {}} title="Priya" style={HOME_INDICATOR}>
+            <SheetActions stacked>
+              <Button variant="secondary">Make admin</Button>
+              <Button variant="danger">Remove from pod</Button>
+            </SheetActions>
+          </Sheet>
+        </div>
+      </div>
+      <Line className="mt-3">
+        <Button variant="secondary" onClick={() => setAsking(true)}>
+          Open confirm
+        </Button>
+      </Line>
+      <ConfirmSheet open={asking} title="Delete Ninja Tax?" action="Delete" onConfirm={() => setAsking(false)} onClose={() => setAsking(false)} />
+
+      <H3>Loading, failed, live, knot</H3>
+      <div className="grid w-[350px] gap-4">
+        <Line>
+          <Spinner />
+          <Spinner size="m" />
+          <LiveDot />
+          <LiveDot beat />
+          <span className="relative block h-11 w-16 overflow-hidden rounded-xs">
+            <ArtThumb src={ART.narset} width={64} height={44} />
+            <LiveDot onArt className="absolute top-2 right-2" />
+          </span>
+          <Knot size={38} />
+          <Knot size={84} label="PodPal" />
+        </Line>
+        <Loading className="rounded-sm bg-bg-surface" />
+        <LoadFailed onRetry={() => {}} />
+      </div>
+
+      <H3>Rows with actions, faces you can press, a deck switched off</H3>
+      <div className="grid w-[350px] gap-4">
+        <Group>
+          <Row
+            wrap
+            title="Today"
+            sub="Jess won · Jess, Death Taxes Twice · Nathan, Ninja Tax · Owen, Artifact Storm"
+            actions={
+              <>
+                <IconButton icon="edit" label="Edit" variant="plain" size="s" onClick={() => {}} />
+                <Button variant="danger" size="s" icon="bin">
+                  Delete
+                </Button>
+              </>
+            }
+          />
+          <Row flush title="Flush" sub="No side padding" />
+          <Row flush title="Flush" sub="The hairline runs the full width" />
+        </Group>
+        <Line>
+          <AvatarStack people={[{ name: 'Jess' }, { name: 'Priya' }, { name: 'Theo' }]} on="canvas" />
+          <AvatarStack apart on="canvas" people={[{ name: 'Kai', to: '/kit' }, { name: 'Owen', to: '/kit' }]} />
+        </Line>
+        <div className="w-[160px]">
+          <DeckTile name="Ninja Tax" sub="Yuriko, the Tiger's Shadow" art={ART.yuriko} colors="UB" winRate={18} wins={2} losses={9} bracket={4} off="Disabled" />
+        </div>
+      </div>
+
+      <H3>Icons</H3>
+      <div className="grid grid-cols-8 gap-3">
+        {iconNames.map((icon) => (
+          <div key={icon} className="grid justify-items-center gap-1.5 rounded-sm bg-bg-surface py-3 type-caption text-text-secondary">
+            <Icon name={icon} className="text-text-primary" />
+            {icon}
+          </div>
+        ))}
       </div>
     </div>
   );

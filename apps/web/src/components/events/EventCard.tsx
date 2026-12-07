@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 
 import { routes } from '../../routes';
 import type { TournamentEvent } from '../../services/api';
-import { AvatarStack, Icon } from '../../ui';
+import { AvatarStack, Icon, LiveDot } from '../../ui';
 import { EventArt } from './EventArt';
 
 export interface EventCardProps {
@@ -79,7 +79,7 @@ export function EventCard({ event, myId, fallbackArt, compact }: EventCardProps)
             />
           )}
         </span>
-        {live ? <span className="games-live-dot" role="img" aria-label="Live" /> : null}
+        {live ? <LiveDot /> : null}
       </span>
     </Link>
   );

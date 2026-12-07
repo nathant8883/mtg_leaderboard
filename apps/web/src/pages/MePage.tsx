@@ -17,7 +17,7 @@ import { usePod } from '../contexts/PodContext';
 import { useSeason } from '../contexts/SeasonContext';
 import { routes, tabFrom } from '../routes';
 import { deckApi, playerApi, podDynamicsApi, type Deck, type DeckMatchCounts, type PlayerDeckStats, type PlayerDetail } from '../services/api';
-import { AddDeckTile, ArtThumb, Avatar, Chip, DeckGrid, DeckTile, Figures, Group, IconButton, Row, Segmented, Sheet, TopBar, avatarSrc, showToast } from '../ui';
+import { AddDeckTile, ArtThumb, Avatar, DeckGrid, DeckTile, Figures, Group, IconButton, Row, Segmented, Sheet, TopBar, avatarSrc, showToast } from '../ui';
 import { NotFound } from './NotFound';
 
 const TAB_LABELS: Record<MeTab, string> = { decks: 'Decks', games: 'Games', rivals: 'Rivals' };
@@ -192,23 +192,21 @@ function Profile() {
             />
             <DeckGrid>
               {decks.map((deck) => (
-                <div key={deck.deck_id} className="relative min-w-0">
-                  <DeckTile
-                    large
-                    name={deck.deck_name}
-                    sub={deck.commander}
-                    art={deck.commander_image_url}
-                    colors={deck.colors}
-                    commander={deck.commander}
-                    winRate={winRateOf(deck.wins, deck.games_played)}
-                    wins={deck.wins}
-                    losses={deck.losses}
-                    bracket={brackets[deck.deck_id]}
-                    className={deck.disabled ? 'opacity-55 grayscale' : undefined}
-                    to={routes.deck(deck.deck_id)}
-                  />
-                  {deck.disabled && <Chip className="pointer-events-none absolute top-2 left-2 z-[3]">Disabled</Chip>}
-                </div>
+                <DeckTile
+                  key={deck.deck_id}
+                  large
+                  name={deck.deck_name}
+                  sub={deck.commander}
+                  art={deck.commander_image_url}
+                  colors={deck.colors}
+                  commander={deck.commander}
+                  winRate={winRateOf(deck.wins, deck.games_played)}
+                  wins={deck.wins}
+                  losses={deck.losses}
+                  bracket={brackets[deck.deck_id]}
+                  off={deck.disabled ? 'Disabled' : undefined}
+                  to={routes.deck(deck.deck_id)}
+                />
               ))}
               <AddDeckTile onClick={() => navigate(here({ deck: NEW_DECK }))} />
             </DeckGrid>
@@ -234,11 +232,7 @@ function Profile() {
             sub={deck.commander}
             value={deck.disabled ? 'Disabled' : undefined}
             chevron
-            onClick={() => {
-              // The list gives way to the deck's sheet: its place in history becomes the sheet's
-              setManaging(false);
-              navigate(here({ deck: deck.deck_id }), { replace: true });
-            }}
+            to={here({ deck: deck.deck_id })}
           />
         ))}
       </Sheet>

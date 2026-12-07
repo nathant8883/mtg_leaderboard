@@ -1,4 +1,13 @@
-import { useId, useRef, type InputHTMLAttributes, type MouseEvent, type ReactNode, type Ref } from 'react';
+import {
+  useId,
+  useRef,
+  type InputHTMLAttributes,
+  type MouseEvent,
+  type ReactNode,
+  type Ref,
+  type SelectHTMLAttributes,
+  type TextareaHTMLAttributes,
+} from 'react';
 
 import { Icon, type IconName } from './Icon';
 import { cx } from './internal/cx';
@@ -84,5 +93,54 @@ export function TextField({ label, error, fieldClassName, id, ...input }: TextFi
     <Field label={label} htmlFor={inputId} error={error} errorId={errorId} className={fieldClassName}>
       <Input {...input} id={inputId} invalid={Boolean(error) || input.invalid} aria-describedby={error ? errorId : input['aria-describedby']} />
     </Field>
+  );
+}
+
+export interface SelectProps extends Omit<SelectHTMLAttributes<HTMLSelectElement>, 'size'> {
+  /** Draws the error outline. */
+  invalid?: boolean;
+  ref?: Ref<HTMLSelectElement>;
+}
+
+/** A native select in the input's box, with the set's chevron. `className` styles the box; the rest goes to the `<select>`. */
+export function Select({ invalid, className, children, ref, ...rest }: SelectProps) {
+  return (
+    <span className={cx('pp-select', invalid && 'pp-select--error', className)}>
+      <select ref={ref} aria-invalid={invalid || undefined} {...rest}>
+        {children}
+      </select>
+      <Icon name="chevron" size={18} />
+    </span>
+  );
+}
+
+export interface TextareaProps extends TextareaHTMLAttributes<HTMLTextAreaElement> {
+  /** Draws the error outline. */
+  invalid?: boolean;
+  ref?: Ref<HTMLTextAreaElement>;
+}
+
+/** A text area in the input's look, for a few lines. */
+export function Textarea({ invalid, className, ref, ...rest }: TextareaProps) {
+  return <textarea ref={ref} className={cx('pp-textarea', invalid && 'pp-textarea--error', className)} aria-invalid={invalid || undefined} {...rest} />;
+}
+
+export interface SwitchProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'onChange' | 'checked' | 'children' | 'className'> {
+  /** What the switch turns on, written before it. */
+  label: ReactNode;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
+  className?: string;
+  ref?: Ref<HTMLInputElement>;
+}
+
+/** A labelled on/off switch: the whole line can be pressed. */
+export function Switch({ label, checked, onChange, className, disabled, ref, ...rest }: SwitchProps) {
+  return (
+    <label className={cx('pp-switch', disabled && 'pp-switch--disabled', className)}>
+      <span>{label}</span>
+      <input ref={ref} type="checkbox" role="switch" checked={checked} disabled={disabled} onChange={(event) => onChange(event.target.checked)} {...rest} />
+      <i aria-hidden="true" />
+    </label>
   );
 }

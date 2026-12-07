@@ -5,8 +5,8 @@ import { usePod } from '../../contexts/PodContext';
 import { useSeason } from '../../contexts/SeasonContext';
 import { routes } from '../../routes';
 import { leaderboardApi, podDynamicsApi, type DeckLeaderboardEntry } from '../../services/api';
-import { ArtThumb, Figures, Gem, ManaPips } from '../../ui';
-import { LoadFailed, Loading, NoGames } from './shared';
+import { ArtThumb, Figures, Gem, LoadFailed, Loading, ManaPips } from '../../ui';
+import { NoGames } from './shared';
 import { useLoad } from './useLoad';
 
 const ART = 48;
@@ -52,7 +52,7 @@ export function DecksTab() {
     [season, currentPod?.id],
   );
 
-  if (loading) return <Loading />;
+  if (loading) return <Loading className="min-h-0 py-10" />;
   if (failed || !data) return <LoadFailed onRetry={retry} className="mt-5" />;
 
   const [deckStats, colorStats, board] = data;

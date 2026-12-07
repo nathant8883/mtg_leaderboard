@@ -17,6 +17,8 @@ export interface ButtonProps extends PressTarget, Omit<HTMLAttributes<HTMLElemen
   icon?: IconName;
   /** Icon after the words. */
   iconAfter?: IconName;
+  /** Size of the icons in px. Default 18, or 16 at size `s`. */
+  iconSize?: number;
   type?: 'button' | 'submit' | 'reset';
   name?: string;
   value?: string;
@@ -26,8 +28,8 @@ export interface ButtonProps extends PressTarget, Omit<HTMLAttributes<HTMLElemen
 }
 
 /** The app's button. A link when it has `to` or `href`. */
-export function Button({ variant = 'primary', size = 'm', block, icon, iconAfter, className, children, ...rest }: ButtonProps) {
-  const iconSize = size === 's' ? 16 : 18;
+export function Button({ variant = 'primary', size = 'm', block, icon, iconAfter, iconSize: iconSizeProp, className, children, ...rest }: ButtonProps) {
+  const iconSize = iconSizeProp ?? (size === 's' ? 16 : 18);
   return (
     <Pressable
       as="button"

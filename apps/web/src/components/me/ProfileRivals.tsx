@@ -4,8 +4,7 @@ import { useEffect, useState } from 'react';
 import { useSeason } from '../../contexts/SeasonContext';
 import { routes } from '../../routes';
 import { playerApi, podDynamicsApi, type Player } from '../../services/api';
-import { Button, EmptyState, HeadToHead, avatarSrc } from '../../ui';
-import { LoadFailed } from './LoadFailed';
+import { avatarSrc, Button, EmptyState, HeadToHead, LoadFailed, Loading } from '../../ui';
 
 interface ProfileRivalsProps {
   playerId: string;
@@ -68,9 +67,7 @@ export function ProfileRivals({ playerId, playerName, playerPhoto }: ProfileRiva
 
   if (list == null) {
     return (
-      <div className="grid place-items-center py-10">
-        <span className="pp-spinner" role="status" aria-label="Loading" />
-      </div>
+      <Loading className="min-h-0 py-10" />
     );
   }
 

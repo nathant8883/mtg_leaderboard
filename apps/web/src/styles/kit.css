@@ -427,6 +427,38 @@
   .pp-stack--raised {
     --pp-stack-gap: var(--color-bg-raised);
   }
+  /* Faces that can be pressed */
+  .pp-stack__face {
+    display: block;
+    flex: none;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-full);
+    background: none;
+    margin-right: -6px;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .pp-stack__face > .pp-avatar {
+    display: grid;
+    box-shadow: 0 0 0 2px var(--pp-stack-gap, var(--color-bg-surface));
+  }
+  .pp-stack__face:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  /* Side by side, a hair apart */
+  .pp-stack--apart {
+    gap: 2px;
+  }
+  .pp-stack--apart > .pp-avatar,
+  .pp-stack--apart > .pp-stack__face {
+    margin-right: 0;
+  }
+  .pp-stack--apart > .pp-avatar,
+  .pp-stack--apart > .pp-stack__face > .pp-avatar {
+    box-shadow: none;
+  }
   .pp-stack__more {
     margin-left: 12px;
     font: 600 12px/28px var(--font-ui);
@@ -631,6 +663,27 @@
     flex: none;
     color: var(--color-text-tertiary);
   }
+  /* Straight on the canvas or in a sheet: no side padding, the hairline the full width */
+  .pp-row--flush {
+    padding-inline: 0;
+  }
+  .pp-row + .pp-row--flush::before {
+    left: 0;
+  }
+  /* A sub line that may run on, with everything at the top */
+  .pp-row--wrap {
+    align-items: flex-start;
+  }
+  .pp-row--wrap .pp-row__sub {
+    white-space: normal;
+    overflow: visible;
+  }
+  .pp-row__actions {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
   .pp-rank {
     flex: none;
     width: 16px;
@@ -811,6 +864,30 @@
   }
   .pp-tile__listed > svg {
     color: color-mix(in srgb, var(--color-text-primary) 70%, transparent);
+  }
+  /* A deck that is switched off: the face fades as one, the word stays clear */
+  .pp-tile--off {
+    overflow: visible;
+    background: none;
+    box-shadow: none;
+  }
+  .pp-tile__fade {
+    position: absolute;
+    inset: 0;
+    display: block;
+    border-radius: inherit;
+    overflow: hidden;
+    background: var(--color-bg-raised);
+    box-shadow: var(--elevation-2);
+    opacity: 0.55;
+    filter: grayscale(1);
+  }
+  .pp-tile__off {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    z-index: 3;
+    pointer-events: none;
   }
   .pp-tile--add {
     display: grid;
@@ -1012,6 +1089,144 @@
   .pp-input__icon {
     flex: none;
     color: var(--color-text-tertiary);
+  }
+
+  /* A native select in the input's box, with the set's chevron over it */
+  .pp-select {
+    position: relative;
+    display: block;
+  }
+  .pp-select > select {
+    display: block;
+    width: 100%;
+    height: 48px;
+    padding: 0 var(--space-10) 0 14px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-sunken);
+    box-shadow: inset 0 0 0 1px var(--color-line-subtle);
+    font: var(--type-body);
+    color: var(--color-text-primary);
+    appearance: none;
+    -webkit-appearance: none;
+    text-overflow: ellipsis;
+  }
+  .pp-select > select:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 1.5px var(--color-focus);
+  }
+  .pp-select--error > select,
+  .pp-select--error > select:focus-visible {
+    box-shadow: inset 0 0 0 1.5px var(--color-signal-loss);
+  }
+  .pp-select > select:disabled {
+    opacity: 0.38;
+  }
+  .pp-select > svg {
+    position: absolute;
+    top: 50%;
+    right: 14px;
+    translate: 0 -50%;
+    color: var(--color-text-tertiary);
+    pointer-events: none;
+  }
+  /* The browser's own date picker and option list take the app's theme, not the system's */
+  [data-theme='night'] :where(.pp-select > select, .pp-input__control, .pp-textarea) {
+    color-scheme: dark;
+  }
+  [data-theme='day'] :where(.pp-select > select, .pp-input__control, .pp-textarea) {
+    color-scheme: light;
+  }
+
+  /* A text area in the input's look */
+  .pp-textarea {
+    display: block;
+    width: 100%;
+    min-height: 88px;
+    padding: var(--space-3) 14px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-sunken);
+    box-shadow: inset 0 0 0 1px var(--color-line-subtle);
+    font: var(--type-body);
+    color: var(--color-text-primary);
+    caret-color: var(--color-focus);
+    resize: vertical;
+    outline: none;
+  }
+  .pp-textarea:focus {
+    box-shadow: inset 0 0 0 1.5px var(--color-focus);
+  }
+  .pp-textarea--error,
+  .pp-textarea--error:focus {
+    box-shadow: inset 0 0 0 1.5px var(--color-signal-loss);
+  }
+  .pp-textarea::placeholder {
+    color: var(--color-text-tertiary);
+    opacity: 1;
+  }
+  .pp-textarea:disabled {
+    opacity: 0.38;
+  }
+
+  /* A labelled on/off switch */
+  .pp-switch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: var(--size-touch);
+    font: var(--type-title);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .pp-switch--disabled {
+    opacity: 0.38;
+    cursor: default;
+  }
+  .pp-switch input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    opacity: 0;
+  }
+  .pp-switch i {
+    position: relative;
+    flex: none;
+    width: 48px;
+    height: 28px;
+    border-radius: var(--radius-full);
+    background: var(--color-bg-sunken);
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+    transition: background-color var(--motion-quick) var(--ease-standard);
+  }
+  .pp-switch i::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 22px;
+    height: 22px;
+    border-radius: var(--radius-full);
+    background: var(--color-text-secondary);
+    transition:
+      transform var(--motion-quick) var(--ease-standard),
+      background-color var(--motion-quick) var(--ease-standard);
+  }
+  .pp-switch input:checked + i {
+    background: var(--color-accent);
+    box-shadow: none;
+  }
+  .pp-switch input:checked + i::after {
+    transform: translateX(20px);
+    background: var(--color-text-inverse);
+  }
+  .pp-switch input:focus-visible + i {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
   }
 
   /* ---------- Figures: a number with its word ---------- */
@@ -1886,6 +2101,24 @@
     /* 6 above the home indicator, as the mocks have it; never less than space-6 */
     padding: 0 var(--gutter) max(var(--space-6), calc(var(--pp-safe-bottom) + 6px));
   }
+  /* The buttons at the foot of a sheet: two answers side by side, or a short column */
+  .pp-sheet-actions {
+    display: flex;
+    gap: 10px;
+    padding-top: var(--space-3);
+  }
+  .pp-sheet-actions > * {
+    flex: 1;
+    min-width: 0;
+  }
+  .pp-sheet-actions--stacked {
+    flex-direction: column;
+    gap: var(--space-2);
+  }
+  .pp-sheet-actions--stacked > * {
+    flex: none;
+    width: 100%;
+  }
   .pp-sheet--closing {
     animation: pp-sheet-out var(--motion-quick) var(--ease-exit) both;
   }
@@ -1933,8 +2166,8 @@
   .pp-spinner {
     flex: none;
     display: block;
-    width: var(--size-icon-s);
-    height: var(--size-icon-s);
+    width: var(--pp-spinner-size, var(--size-icon-s));
+    height: var(--pp-spinner-size, var(--size-icon-s));
     border: 2px solid var(--color-line-strong);
     border-top-color: var(--color-text-secondary);
     border-radius: var(--radius-full);
@@ -1946,12 +2179,57 @@
     }
   }
 
+  /* A block that holds a list's place while it loads */
+  .pp-loading {
+    display: grid;
+    place-items: center;
+    min-height: 120px;
+  }
+
+  /* ---------- Live mark ---------- */
+
+  .pp-live {
+    flex: none;
+    display: block;
+    width: 10px;
+    height: 10px;
+    border-radius: var(--radius-full);
+    background: var(--color-signal-gain);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-signal-gain) 18%, transparent);
+  }
+  /* On art it sits on a dark disc, to be seen over any picture */
+  .pp-live--on-art {
+    box-shadow: 0 0 0 4px var(--color-bg-canvas);
+  }
+  .pp-live--beat {
+    animation: pp-live-beat 2s ease-in-out infinite;
+  }
+  @keyframes pp-live-beat {
+    50% {
+      opacity: 0.6;
+    }
+  }
+
+  /* ---------- The knot ---------- */
+
+  /* The mark, from the picture index.html carries (--pp-knot), so it is there at first paint */
+  .pp-knot {
+    flex: none;
+    display: block;
+    background: var(--pp-knot) center / contain no-repeat;
+  }
+
   /* ---------- Reduced motion: nothing scales under a press ---------- */
 
   @media (prefers-reduced-motion: reduce) {
     .pp-page-enter,
-    .pp-spinner {
+    .pp-spinner,
+    .pp-live--beat {
       animation: none;
+    }
+    .pp-switch i,
+    .pp-switch i::after {
+      transition: none;
     }
     .pp-btn,
     .pp-tile,

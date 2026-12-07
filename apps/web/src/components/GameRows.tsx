@@ -12,7 +12,7 @@ import {
 import { useState } from 'react';
 
 import { routes } from '../routes';
-import { ArtThumb, Icon, Row } from '../ui';
+import { ArtThumb, Icon, Row, Spinner } from '../ui';
 
 /** A piece of commander art that covers its box, and leaves the box plain when it will not load. */
 function Art({ src }: { src: string | null }) {
@@ -110,7 +110,7 @@ export function WaitingGameRow({ game, onOpen, compact }: { game: WaitingGame; o
       onClick={onOpen}
       leading={
         <span className={compact ? 'games-waiting games-waiting--square' : 'games-waiting'} aria-hidden="true">
-          {status === 'syncing' ? <span className="pp-spinner" /> : <Icon name="timer" size={20} />}
+          {status === 'syncing' ? <Spinner label={null} /> : <Icon name={status === 'error' ? 'warning' : 'timer'} size={20} />}
         </span>
       }
       title={game.winnerName}

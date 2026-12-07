@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { loadingKnotAfterLaunch } from '@podpal/core';
-import { useReducedMotion } from './match-tracker/useReducedMotion';
+import { useReducedMotion } from '../ui';
 
 /**
  * The loading screen: the knot's four drops bloom in turn, then the wordmark and the orange

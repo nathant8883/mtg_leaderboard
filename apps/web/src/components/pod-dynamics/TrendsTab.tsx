@@ -4,9 +4,9 @@ import type { CSSProperties } from 'react';
 import { usePod } from '../../contexts/PodContext';
 import { useSeason } from '../../contexts/SeasonContext';
 import { podDynamicsApi } from '../../services/api';
-import { Avatar, EloDelta, Figures } from '../../ui';
+import { Avatar, EloDelta, Figures, LoadFailed, Loading } from '../../ui';
 import { EloChart } from './EloChart';
-import { LoadFailed, Loading, NoGames } from './shared';
+import { NoGames } from './shared';
 import { useLoad } from './useLoad';
 
 interface TrendsTabProps {
@@ -30,7 +30,7 @@ export function TrendsTab({ playerId, playerName, playerSrc }: TrendsTabProps) {
     [playerId, season, currentPod?.id],
   );
 
-  if (loading) return <Loading />;
+  if (loading) return <Loading className="min-h-0 py-10" />;
   if (failed || !data) return <LoadFailed onRetry={retry} className="mt-5" />;
 
   const [overview, elo, trends] = data;

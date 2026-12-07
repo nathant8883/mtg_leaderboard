@@ -3,8 +3,7 @@ import { useEffect, useState } from 'react';
 
 import { routes } from '../../routes';
 import { matchApi } from '../../services/api';
-import { ArtThumb, Button, EloDelta, EmptyState, Group, Row } from '../../ui';
-import { LoadFailed } from './LoadFailed';
+import { ArtThumb, Button, EloDelta, EmptyState, Group, LoadFailed, Loading, Row } from '../../ui';
 
 interface ProfileGamesProps {
   playerId: string;
@@ -44,9 +43,7 @@ export function ProfileGames({ playerId }: ProfileGamesProps) {
 
   if (games == null) {
     return (
-      <div className="grid place-items-center py-10">
-        <span className="pp-spinner" role="status" aria-label="Loading" />
-      </div>
+      <Loading className="min-h-0 py-10" />
     );
   }
 

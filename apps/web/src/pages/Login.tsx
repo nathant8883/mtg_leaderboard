@@ -6,7 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { authService } from '../services/auth';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { routes } from '../routes';
-import { Button } from '../ui';
+import { Button, Knot } from '../ui';
 import teysa from './login-art/teysa-karlov.jpg';
 import xenagos from './login-art/xenagos-god-of-revels.jpg';
 import zur from './login-art/zur-the-enchanter.jpg';
@@ -111,14 +111,14 @@ export const Login: React.FC = () => {
 
         <div className="play-login__foot">
           <div className="play-login__brand">
-            <span className="play-knot play-login__logo" />
+            <Knot className="play-login__logo" />
             <h1>PodPal</h1>
           </div>
 
           <div className="play-login__actions">
             {isOnline ? (
               <>
-                <Button block icon="google" onClick={handleGoogleLogin}>
+                <Button block icon="google" iconSize={20} onClick={handleGoogleLogin}>
                   Continue with Google
                 </Button>
                 {/* Only in a development environment */}

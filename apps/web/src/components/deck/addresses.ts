@@ -1,11 +1,8 @@
-import { routes } from '../../routes';
+import { meAddress } from '../me/addresses';
 
-/**
- * Where a deck is edited: the profile, with the deck sheet open on it. The sheet is the Me
- * area's; the two areas meet at this address (`?deck=<id>`, `DECK_PARAM` in components/me).
- */
+/** Where a deck is edited: the profile, with the deck sheet open on it (`meAddress` in components/me). */
 export function editDeckAddress(deckId: string): string {
-  return `${routes.me()}?deck=${encodeURIComponent(deckId)}`;
+  return meAddress({ deck: deckId });
 }
 
 /** Tells the rest of the app a deck's list was linked, refreshed, hidden, shown or unlinked. */

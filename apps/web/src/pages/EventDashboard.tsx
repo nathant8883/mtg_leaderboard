@@ -31,13 +31,15 @@ import {
   Group,
   Icon,
   IconButton,
+  Loading,
   Podium,
   Row,
   Section,
   Segmented,
   Sheet,
-  TopBar,
+  SheetActions,
   showToast,
+  TopBar,
 } from '../ui';
 
 /** What the page is waiting on the server for, so its buttons hold still meanwhile. */
@@ -132,9 +134,7 @@ export function EventDashboard() {
     return (
       <>
         <TopBar onBack={back} />
-        <div className="games-loading" role="status" aria-label="Loading">
-          <span className="pp-spinner" />
-        </div>
+        <Loading />
       </>
     );
   }
@@ -429,25 +429,25 @@ export function EventDashboard() {
         {menuFace === 'actions' ? (
           <>
             {event.status === 'active' ? (
-              <Row className="pl-0" plain leading={<Icon name="pause" size={20} />} title="Cancel event" onClick={() => setMenuFace('cancel')} />
+              <Row className="pl-0" plain leading={<Icon name="stop" size={20} />} title="Cancel event" onClick={() => setMenuFace('cancel')} />
             ) : null}
-            <Row className="pl-0" plain leading={<Icon name="close" size={20} />} title="Delete event" onClick={() => setMenuFace('delete')} />
+            <Row className="pl-0" plain leading={<Icon name="bin" size={20} />} title="Delete event" onClick={() => setMenuFace('delete')} />
           </>
         ) : (
-          <div className="games-confirm">
+          <SheetActions>
+            <Button variant="secondary" onClick={() => setMenuOpen(false)} disabled={busy !== null}>
+              {menuFace === 'delete' ? 'Cancel' : 'Keep event'}
+            </Button>
             {menuFace === 'delete' ? (
-              <Button variant="danger" block onClick={deleteEvent} disabled={busy !== null}>
+              <Button variant="danger" onClick={deleteEvent} disabled={busy !== null}>
                 Delete event
               </Button>
             ) : (
-              <Button variant="danger" block onClick={cancelEvent} disabled={busy !== null}>
+              <Button variant="danger" onClick={cancelEvent} disabled={busy !== null}>
                 Cancel event
               </Button>
             )}
-            <Button variant="secondary" block onClick={() => setMenuOpen(false)} disabled={busy !== null}>
-              {menuFace === 'delete' ? 'Cancel' : 'Keep event'}
-            </Button>
-          </div>
+          </SheetActions>
         )}
       </Sheet>
 

@@ -1,4 +1,4 @@
-import { identityColors, initial } from '@podpal/core';
+import { bracketTag, identityColors, initial } from '@podpal/core';
 import type { HTMLAttributes, ReactNode } from 'react';
 
 import { PlaceChip } from './Chip';
@@ -35,6 +35,11 @@ export interface DeckTileProps extends PressTarget, Omit<HTMLAttributes<HTMLElem
   bracket?: number | null;
   /** The larger name of the profile grid. */
   large?: boolean;
+  /**
+   * The deck is switched off: drawn faded and grey with this word on the art ("Disabled").
+   * It can still be pressed; `disabled` is what stops that.
+   */
+  off?: ReactNode;
 }
 
 function percent(rate: number | null | undefined): string {
@@ -42,13 +47,15 @@ function percent(rate: number | null | undefined): string {
 }
 
 /** A deck as a card: 63:88 with card corners, its art under a scrim, its record and its colours. */
-export function DeckTile({ name, sub, art, colors, commander, winRate, wins, losses, place, listed, bracket, large, className, ...rest }: DeckTileProps) {
+export function DeckTile({ name, sub, art, colors, commander, winRate, wins, losses, place, listed, bracket, large, off, className, ...rest }: DeckTileProps) {
   const image = useImage(art);
   const hasRecord = wins != null || losses != null;
+  const tag = bracketTag(bracket);
   const showListed = listed || bracket != null;
+  const isOff = off != null && off !== false;
 
-  return (
-    <Pressable as="article" className={cx('pp-tile', large && 'pp-tile--l', className)} {...rest}>
+  const face = (
+    <>
       {image.shown && art ? (
         <span className="pp-tile__art">
           <FillImage src={art} onError={image.onError} />
@@ -69,8 +76,8 @@ export function DeckTile({ name, sub, art, colors, commander, winRate, wins, los
       {place != null ? <PlaceChip place={place} className="pp-tile__place" /> : null}
       {showListed ? (
         <span className="pp-tile__listed" data-theme="night">
-          <Icon name="list" size={12} title={bracket != null ? 'Bracket' : 'List'} />
-          {bracket != null ? `B${bracket}` : null}
+          <Icon name="list" size={12} title={tag ? 'Bracket' : 'List'} />
+          {tag || null}
         </span>
       ) : null}
       <span className="pp-tile__meta" data-theme="night">
@@ -92,6 +99,20 @@ export function DeckTile({ name, sub, art, colors, commander, winRate, wins, los
         </span>
       </span>
       <IdentityBar colors={colors} flush className="pp-tile__identity" />
+    </>
+  );
+
+  return (
+    <Pressable as="article" className={cx('pp-tile', large && 'pp-tile--l', isOff && 'pp-tile--off', className)} {...rest}>
+      {isOff ? (
+        <>
+          {/* The whole face fades as one; the word on it does not */}
+          <span className="pp-tile__fade">{face}</span>
+          <span className="pp-chip pp-tile__off">{off}</span>
+        </>
+      ) : (
+        face
+      )}
     </Pressable>
   );
 }

@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 
 import { playerApi, type Player } from '../services/api';
-import { Avatar, avatarSrc, Input, Row } from '../ui';
+import { Avatar, avatarSrc, Input, Row, Spinner } from '../ui';
 
 interface PlayerAutocompleteProps {
   /** A player was picked, or (null) the search was changed after one was. */
@@ -96,7 +96,7 @@ function PlayerAutocomplete({ onSelect, placeholder = 'Player', disabled = false
         onKeyDown={onKeyDown}
         disabled={disabled}
         autoComplete="off"
-        trailing={searching ? <span className="pp-spinner" aria-hidden="true" /> : null}
+        trailing={searching ? <Spinner label={null} /> : null}
       />
       <div id={listId} role="listbox" aria-label={placeholder} className={matches.length > 0 ? 'home-search__results' : undefined}>
         {matches.map((player, index) => (

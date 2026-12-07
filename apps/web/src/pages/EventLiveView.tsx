@@ -7,7 +7,7 @@ import { byPoints, draftRecord, plural, rankColor } from '../components/events/r
 import { TVCinematicAnimation } from '../components/events/TVCinematicAnimation';
 import { eventApi } from '../services/api';
 import type { EventRound, PodAssignment, StandingsEntry, TournamentEvent } from '../services/api';
-import { Avatar, Icon, IdentityBar, ManaPips } from '../ui';
+import { Avatar, Icon, IdentityBar, Knot, LiveDot, ManaPips, Spinner } from '../ui';
 
 /*
  * The live view: an event on a TV, for the room to watch. Public, outside the shell, and read
@@ -43,7 +43,7 @@ function podsInProgress(event: TournamentEvent): { round: EventRound; pod: PodAs
 function LiveBadge({ className = '' }: { className?: string }) {
   return (
     <span className={`games-tv-chip ${className}`}>
-      <span className="games-live-dot games-live-dot--beat" />
+      <LiveDot beat label={null} />
       Live
     </span>
   );
@@ -140,7 +140,7 @@ function LiveHeader({ event }: { event: TournamentEvent }) {
           </span>
         )}
         <RoundProgress event={event} />
-        {active ? <span className="games-live-dot games-live-dot--beat" role="img" aria-label="Live" /> : <span className="size-3 rounded-full bg-line-strong" />}
+        {active ? <LiveDot beat /> : <span className="size-3 rounded-full bg-line-strong" />}
       </div>
     </header>
   );
@@ -355,7 +355,7 @@ function LivePodCard({ event, pod }: { event: TournamentEvent; pod: PodAssignmen
             {state.eliminated ? (
               <Icon name="skull" size={16} className="flex-shrink-0 text-text-tertiary" title="Out" />
             ) : (
-              <span className="games-live-dot flex-shrink-0" role="img" aria-label="Playing" />
+              <LiveDot label="Playing" />
             )}
 
             <Avatar name={name} src={photoOf(event, playerId)} size={32} decorative className={state.eliminated ? 'flex-shrink-0 grayscale' : 'flex-shrink-0'} />
@@ -546,7 +546,7 @@ function TVSplashScreen({ event }: { event: TournamentEvent }) {
       <p className="games-tv-name games-tv-waiting text-2xl text-text-tertiary">Starting soon</p>
 
       <div className="absolute bottom-8 flex items-center gap-2 text-text-secondary">
-        <img src="/logo.png" alt="" className="size-8 object-contain" />
+        <Knot size={32} />
         <span className="games-tv-name text-sm">PodPal</span>
       </div>
     </div>
@@ -619,7 +619,7 @@ export function EventLiveView() {
   if (initialLoad) {
     return (
       <div className="games-tv flex min-h-screen items-center justify-center" role="status" aria-label="Loading">
-        <span className="pp-spinner size-12" />
+        <Spinner size={48} label={null} />
       </div>
     );
   }
@@ -665,8 +665,8 @@ export function EventLiveView() {
       <SetBanner event={event} />
 
       {/* Standings beside the rounds on a wide screen; stacked on a phone */}
-      <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden md:grid-cols-[35%_1fr]">
-        <div className="flex flex-col overflow-hidden border-b border-line-subtle md:border-b-0 md:border-r">
+      <div className="games-tv-split grid min-h-0 flex-1 overflow-hidden">
+        <div className="games-tv-split__side flex flex-col overflow-hidden">
           <div className="games-tv-scroll min-h-0 flex-1 overflow-y-auto">
             <StandingsPanel event={event} standings={standings} />
           </div>

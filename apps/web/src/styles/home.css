@@ -22,12 +22,6 @@
     gap: var(--space-3);
     min-height: 48px;
   }
-  .home-head__knot {
-    flex: none;
-    width: 38px;
-    height: 38px;
-    object-fit: contain;
-  }
   .home-head__main {
     flex: 1;
     min-width: 0;
@@ -472,37 +466,6 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
-  }
-  /* A text area in the look of the kit's input */
-  .home-textarea {
-    display: block;
-    width: 100%;
-    min-height: 88px;
-    padding: var(--space-3) 14px;
-    border: 0;
-    border-radius: var(--radius-sm);
-    background: var(--color-bg-sunken);
-    box-shadow: inset 0 0 0 1px var(--color-line-subtle);
-    font: var(--type-body);
-    color: var(--color-text-primary);
-    caret-color: var(--color-focus);
-    resize: vertical;
-    outline: none;
-  }
-  .home-textarea:focus {
-    box-shadow: inset 0 0 0 1.5px var(--color-focus);
-  }
-  .home-textarea::placeholder {
-    color: var(--color-text-tertiary);
-    opacity: 1;
-  }
-  .home-textarea:disabled {
-    opacity: 0.38;
-  }
-  .home-confirm {
-    display: grid;
-    gap: var(--space-2);
-    margin-top: var(--space-3);
   }
   .home-search__results {
     margin-top: var(--space-2);
