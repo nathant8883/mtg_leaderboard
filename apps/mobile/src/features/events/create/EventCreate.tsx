@@ -17,13 +17,12 @@ import {
   type EventType,
   type GameMode,
 } from '@/features/events/eventLogic';
-import { LoadingBlock } from '@/features/events/parts';
 import { useEventMutations } from '@/features/events/queries';
 import { apiErrorMessage } from '@/features/manage/apiError';
 import { ImageTooLargeError, pickPodImage } from '@/features/manage/pickImage';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { makeStyles, useTheme } from '@/theme';
-import { ArtThumb, Avatar, avatarSrc, Button, EmptyState, Field, Icon, IconButton, Screen, Segmented, showToast, Text, TextField } from '@/ui';
+import { ArtThumb, Avatar, avatarSrc, Button, EmptyState, Field, Icon, IconButton, LoadingBlock, Screen, Segmented, showToast, Text, TextField } from '@/ui';
 
 const TYPES = [
   { value: 'tournament', label: 'Tournament' },

@@ -5,12 +5,11 @@ import { Stack } from 'expo-router';
 import { useMemo } from 'react';
 
 import { EventCard } from '@/features/events/EventCard';
-import { LoadingBlock } from '@/features/events/parts';
 import { usePodEvents } from '@/features/events/queries';
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { makeStyles } from '@/theme';
-import { Button, EmptyState, IconButton, Screen } from '@/ui';
+import { Button, EmptyState, IconButton, LoadingBlock, Screen } from '@/ui';
 
 export function EventsList() {
   const styles = useStyles();

@@ -8,10 +8,10 @@ import { useQuery } from '@tanstack/react-query';
 import { View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme';
-import { Avatar, EloDelta, Figures, Text } from '@/ui';
+import { Avatar, EloDelta, Figures, LoadFailed, LoadingBlock, Text } from '@/ui';
 
 import { EloChart } from './EloChart';
-import { LoadFailed, Loading, NoGames, Panel, loadState } from './parts';
+import { loadState, NoGames, Panel, STATE_GAP } from './parts';
 
 interface TrendsTabProps {
   playerId: string;
@@ -30,10 +30,10 @@ export function TrendsTab({ playerId, playerName, playerSrc, season }: TrendsTab
   const trends = useQuery(podDynamicsGetPlayerTrendsOptions({ query: { player_id: playerId, season } }));
 
   const state = loadState([overview, elo, trends]);
-  if (state === 'loading') return <Loading />;
+  if (state === 'loading') return <LoadingBlock />;
   if (state === 'failed' || !overview.data || !elo.data || !trends.data) {
     return (
-      <LoadFailed
+      <LoadFailed style={STATE_GAP}
         onRetry={() => {
           void overview.refetch();
           void elo.refetch();

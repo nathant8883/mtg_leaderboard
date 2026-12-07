@@ -4,9 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { View } from 'react-native';
 
-import { ListLoading, LoadFailed } from '@/features/stats/LoadFailed';
 import { makeStyles } from '@/theme';
-import { ArtThumb, Button, EloDelta, EmptyState, Group, Row, Text } from '@/ui';
+import { ArtThumb, Button, EloDelta, EmptyState, Group, LoadFailed, LoadingBlock, Row, Text } from '@/ui';
 
 /** A player's recent games: the deck they played, how it went, the day and what it did to their Elo. */
 export function ProfileGames({ playerId }: { playerId: string }) {
@@ -14,7 +13,7 @@ export function ProfileGames({ playerId }: { playerId: string }) {
   const matches = useQuery(matchesGetAllMatchesOptions());
   const games = useMemo(() => playerGames(matches.data, playerId), [matches.data, playerId]);
 
-  if (matches.isPending) return <ListLoading />;
+  if (matches.isPending) return <LoadingBlock />;
   if (games.length === 0 && matches.isError) return <LoadFailed onRetry={() => void matches.refetch()} />;
 
   if (games.length === 0) {
@@ -45,7 +44,7 @@ export function ProfileGames({ playerId }: { playerId: string }) {
               </Text>
               {game.eloChange != null && (
                 <View style={styles.elo}>
-                  <EloDelta value={Math.round(game.eloChange)} />
+                  <EloDelta value={game.eloChange} />
                   <Text variant="caption" color="textSecondary">
                     Elo
                   </Text>

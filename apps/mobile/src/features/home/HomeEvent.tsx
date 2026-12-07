@@ -7,9 +7,8 @@ import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { startCompletionAutoRetry, usePendingCompletions } from '@/features/events/completion/completionStore';
 import { isRecent, type SavedEventMatch } from '@/features/events/match/savedEventMatch';
 import { loadSavedEventMatch } from '@/features/events/match/savedEventMatchStore';
-import { cardLift, onArt, Tap, tint } from '@/features/home/parts';
 import { makeStyles, useTheme } from '@/theme';
-import { Art, AvatarStack, avatarSrc, Group, Icon, Row, Section, Text } from '@/ui';
+import { Art, artInk, avatarSrc, AvatarStack, elevationStyle, Group, Icon, LiveMark, Press, Row, Section, Text } from '@/ui';
 
 /** How many faces the card shows before it counts the rest. */
 const FACES = 5;
@@ -68,11 +67,12 @@ export function HomeEvent({ events, decks, standings, meId, style }: HomeEventPr
       aside={syncing > 0 ? `${syncing} syncing` : undefined}
       link={{ href: '/events', accessibilityLabel: 'Events' }}
     >
-      <Tap
+      <Press
+        scale={0.98}
         href={{ pathname: '/events/[eventId]', params: { eventId: event.id } }}
         label={said}
         testID="home-event"
-        style={[styles.card, cardLift(theme)]}
+        style={[styles.card, elevationStyle(theme, 1)]}
       >
         {art.length > 0 ? (
           <View style={styles.mosaic}>
@@ -108,14 +108,12 @@ export function HomeEvent({ events, decks, standings, meId, style }: HomeEventPr
             </View>
           </View>
           {state === 'live' ? (
-            <View style={styles.liveHalo} accessibilityRole="image" accessibilityLabel="Live">
-              <View style={styles.live} />
-            </View>
+            <LiveMark style={styles.live} />
           ) : (
             <Icon name="next" size={18} color={colors.textTertiary} />
           )}
         </View>
-      </Tap>
+      </Press>
     </Section>
   );
 }
@@ -156,7 +154,7 @@ const useStyles = makeStyles(({ colors, radius, size, space, type }) => ({
   card: { overflow: 'hidden', borderRadius: radius.md, backgroundColor: colors.bgSurface },
   mosaic: { flexDirection: 'row', gap: 2, height: 92 },
   tile: { flex: 1, minWidth: 0 },
-  dim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: onArt.veil, opacity: 0.2 },
+  dim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: artInk.canvas, opacity: 0.2 },
   body: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingTop: space[3], paddingHorizontal: 14, paddingBottom: 14 },
   date: { width: 46, alignItems: 'center' },
   day: { fontFamily: type.displayM.fontFamily, fontSize: 28, lineHeight: 32, color: colors.textPrimary, fontVariant: ['lining-nums'] },
@@ -164,6 +162,5 @@ const useStyles = makeStyles(({ colors, radius, size, space, type }) => ({
   main: { flex: 1, minWidth: 0 },
   under: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6, minHeight: size.avatarS },
   // Being played now
-  liveHalo: { width: 18, height: 18, borderRadius: 9, marginRight: space[1], alignItems: 'center', justifyContent: 'center', backgroundColor: tint(colors.signalGain, 0.18) },
-  live: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.signalGain },
+  live: { marginRight: space[1] },
 }));

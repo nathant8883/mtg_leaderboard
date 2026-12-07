@@ -1,8 +1,8 @@
 import { Image } from 'expo-image';
 import { StyleSheet, View } from 'react-native';
 
-import { tint } from '@/features/tracker/parts';
 import { makeStyles, useTheme } from '@/theme';
+import { alpha } from '@/ui';
 
 /** The wall's pictures, three to a row, in the design's order (assets/images/login-art) */
 const WALL: number[] = [
@@ -30,7 +30,7 @@ export function ArtWall() {
   const { colors } = useTheme();
   const rows = [0, 1, 2, 3].map((row) => WALL.slice(row * 3, row * 3 + 3));
   // The page's own colour over the wall: a wash at the top, the page itself from 72% down
-  const scrim = `linear-gradient(180deg, ${tint(colors.bgCanvas, 0.2)} 0%, ${tint(colors.bgCanvas, 0.55)} 45%, ${colors.bgCanvas} 72%)`;
+  const scrim = `linear-gradient(180deg, ${alpha(colors.bgCanvas, 0.2)} 0%, ${alpha(colors.bgCanvas, 0.55)} 45%, ${colors.bgCanvas} 72%)`;
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none" accessible={false} importantForAccessibility="no-hide-descendants">
       <View style={styles.wall}>

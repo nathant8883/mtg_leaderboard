@@ -6,12 +6,11 @@ import { useQuery } from '@tanstack/react-query';
 import { Redirect, router, Stack } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
-import { ListLoading, LoadFailed } from '@/features/stats/LoadFailed';
 import { useSeason } from '@/features/stats/season';
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { makeStyles } from '@/theme';
-import { Art, Avatar, avatarSrc, Button, Elo, EmptyState, Group, Icon, ManaPips, Row, Screen, Section, SectionHead, Text, TopBar } from '@/ui';
+import { Art, Avatar, avatarSrc, Button, Elo, EmptyState, Group, Icon, LoadFailed, LoadingBlock, ManaPips, Row, Screen, Section, SectionHead, Text, TopBar } from '@/ui';
 
 /** A night colour at an opacity: what sits over art is dark in both themes */
 function veil(hex: string, opacity: number): string {
@@ -55,7 +54,7 @@ function CurrentSeason({ standings, myId }: { standings: SeasonStandingsResponse
               rank={index + 1}
               leading={<Avatar name={player.player_name} src={avatarSrc(player.custom_avatar, player.picture)} me={player.player_id === myId} decorative />}
               title={player.player_name}
-              trailing={<Elo value={player.elo != null ? Math.round(player.elo) : '—'} size="m" />}
+              trailing={<Elo value={player.elo ?? '—'} size="m" />}
               accessibilityLabel={`${index + 1}, ${player.player_name}, ${player.elo ?? 'no'} Elo`}
               href={{ pathname: '/players/[playerId]', params: { playerId: player.player_id } }}
             />
@@ -138,7 +137,7 @@ export default function SeasonsScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <TopBar title="Seasons" />
       {loading ? (
-        <ListLoading style={styles.state} />
+        <LoadingBlock style={styles.state} />
       ) : !live && history.length === 0 && failed ? (
         <LoadFailed onRetry={retry} style={styles.state} />
       ) : !live && history.length === 0 ? (

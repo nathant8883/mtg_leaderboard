@@ -4,9 +4,8 @@ import { webElevation } from '@podpal/tokens';
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { alpha, ART_SHADE, LiveDot } from '@/features/events/parts';
 import { makeStyles, useTheme } from '@/theme';
-import { Art, AvatarStack, Icon, Text } from '@/ui';
+import { alpha, Art, artInk, AvatarStack, Icon, LiveMark, Text } from '@/ui';
 
 export interface EventCardProps {
   event: EventResponse;
@@ -93,7 +92,7 @@ export function EventCard({ event, myId, fallbackArt, compact = false }: EventCa
             />
           )}
         </View>
-        {live ? <LiveDot /> : null}
+        {live ? <LiveMark /> : null}
       </View>
     </Pressable>
   );
@@ -107,7 +106,7 @@ const useStyles = makeStyles(({ colors, radius, space, type }) => ({
   pictureCompact: { height: 92 },
   mosaicRow: { flex: 1, flexDirection: 'row', gap: 2 },
   tile: { flex: 1 },
-  dim: { backgroundColor: alpha(ART_SHADE, 0.2) },
+  dim: { backgroundColor: alpha(artInk.sunken, 0.2) },
   body: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingTop: space[3], paddingHorizontal: 14, paddingBottom: 14 },
   date: { width: 46, alignItems: 'center', flexShrink: 0 },
   day: { fontFamily: type.displayM.fontFamily, fontSize: 28, lineHeight: 30, color: colors.textPrimary },

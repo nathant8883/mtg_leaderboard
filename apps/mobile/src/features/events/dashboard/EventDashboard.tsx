@@ -36,7 +36,7 @@ import { EventPods } from '@/features/events/dashboard/EventPods';
 import { startConflictMessage } from '@/features/events/eventLogic';
 import type { SavedEventMatch } from '@/features/events/match/savedEventMatch';
 import { clearSavedEventMatch, loadSavedEventMatch } from '@/features/events/match/savedEventMatchStore';
-import { ConfirmButtons, LoadingBlock, SetIcon } from '@/features/events/parts';
+import { SetIcon } from '@/features/events/parts';
 import { EventMissingError, useEvent, useEventMutations } from '@/features/events/queries';
 import { shareLiveView } from '@/features/events/shareLiveView';
 import { apiErrorMessage } from '@/features/manage/apiError';
@@ -55,12 +55,14 @@ import {
   Group,
   Icon,
   IconButton,
+  LoadingBlock,
   Podium,
   Row,
   Screen,
   Section,
   Segmented,
   Sheet,
+  SheetActions,
   showToast,
   Text,
   TopBar,
@@ -507,7 +509,7 @@ function EventPage({
             <Row flush plain leading={<Icon name="close" size={20} />} title="Delete event" onPress={() => setMenuFace('delete')} />
           </Group>
         ) : (
-          <ConfirmButtons>
+          <SheetActions stacked>
             {menuFace === 'delete' ? (
               <Button variant="danger" block onPress={remove} loading={mutations.remove.isPending} disabled={busy}>
                 Delete event
@@ -520,7 +522,7 @@ function EventPage({
             <Button variant="secondary" block onPress={() => setMenuOpen(false)} disabled={busy}>
               {menuFace === 'delete' ? 'Cancel' : 'Keep event'}
             </Button>
-          </ConfirmButtons>
+          </SheetActions>
         )}
       </Sheet>
     </Screen>

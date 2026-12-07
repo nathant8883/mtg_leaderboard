@@ -6,7 +6,6 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { ConfirmButtons, LoadingBlock } from '@/features/events/parts';
 import { apiErrorMessage } from '@/features/manage/apiError';
 import { GameEditSheet } from '@/features/stats/GameEditSheet';
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
@@ -18,18 +17,20 @@ import {
   Button,
   Elo,
   EmptyState,
+  type Figure,
   Figures,
   GameStory,
   Group,
   Icon,
   IconButton,
+  LoadingBlock,
   Row,
   Screen,
   Section,
   Sheet,
+  SheetActions,
   showToast,
   TopBar,
-  type Figure,
 } from '@/ui';
 
 function goBack() {
@@ -197,14 +198,14 @@ function GamePage({ match, refreshing, onRefresh }: { match: MatchResponse; refr
 
       <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title={confirming ? 'Delete this game?' : undefined} label="Game">
         {confirming ? (
-          <ConfirmButtons>
+          <SheetActions stacked>
             <Button variant="danger" block onPress={() => void deleteGame()} loading={deleting}>
               Delete game
             </Button>
             <Button variant="secondary" block onPress={() => setMenuOpen(false)} disabled={deleting}>
               Cancel
             </Button>
-          </ConfirmButtons>
+          </SheetActions>
         ) : (
           <Group plain>
             <Row

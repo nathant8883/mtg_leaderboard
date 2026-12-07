@@ -6,11 +6,10 @@ import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ArtWall } from '@/features/launch/ArtWall';
-import { Knot } from '@/features/launch/Knot';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { API_URL, DEV_LOGIN_ENABLED } from '@/lib/config';
 import { makeStyles, useTheme } from '@/theme';
-import { Button, showToast, Text } from '@/ui';
+import { Button, Knot, showToast, Text } from '@/ui';
 
 export default function LoginScreen() {
   const styles = useStyles();

@@ -4,9 +4,9 @@ import { useQuery } from '@tanstack/react-query';
 import { View } from 'react-native';
 
 import { makeStyles, useTheme, type ThemeColors } from '@/theme';
-import { Button, EmptyState, Group, ManaSymbol, Row, SectionHead, Text } from '@/ui';
+import { Button, EmptyState, Group, LoadFailed, LoadingBlock, ManaSymbol, Row, SectionHead, Text } from '@/ui';
 
-import { LoadFailed, Loading, loadState } from '../parts';
+import { loadState, STATE_GAP } from '../parts';
 import { deckPageKeys, fetchStats } from './requests';
 
 const COLOUR_NAMES: Record<ManaKey, string> = {
@@ -35,8 +35,8 @@ export function DeckCurve({ deckId }: { deckId: string }) {
   const stats = useQuery({ queryKey: deckPageKeys.stats(deckId), queryFn: () => fetchStats(deckId) });
 
   const state = loadState([stats]);
-  if (state === 'loading') return <Loading />;
-  if (state === 'failed') return <LoadFailed icon="deck" onRetry={() => void stats.refetch()} />;
+  if (state === 'loading') return <LoadingBlock />;
+  if (state === 'failed') return <LoadFailed style={STATE_GAP} onRetry={() => void stats.refetch()} />;
   if (!stats.data) {
     return (
       <EmptyState icon="deck" title="No stats" style={styles.state}>

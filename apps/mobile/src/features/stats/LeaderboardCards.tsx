@@ -1,13 +1,11 @@
 import type { DeckLeaderboardEntry, PlayerLeaderboardEntry } from '@podpal/api-client';
 import { deckStandings, playerStandings, winRateOf } from '@podpal/core';
-import { router } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
-import { ListLoading, LoadFailed } from '@/features/stats/LoadFailed';
 import { useEloSeries } from '@/features/stats/meData';
 import { makeStyles } from '@/theme';
-import { ArtThumb, Avatar, avatarSrc, Button, DeckGrid, DeckTile, Elo, EmptyState, Group, Row, Sparkline, Text, WinLossBar } from '@/ui';
+import { Avatar, avatarSrc, AvatarStack, Button, DeckGrid, DeckTile, Elo, EmptyState, Group, LoadFailed, LoadingBlock, Row, Sparkline, Text, WinLossBar } from '@/ui';
 
 const newGame = { pathname: '/tracker', params: { mode: 'new' } } as const;
 
@@ -31,7 +29,7 @@ export function PlayerStandingsList({ entries, loading, failed, onRetry, season,
   // On a row too narrow for both, the name keeps its room and the sparkline goes
   const [narrow, setNarrow] = useState(false);
 
-  if (loading && players.length === 0) return <ListLoading style={styles.state} />;
+  if (loading && players.length === 0) return <LoadingBlock style={styles.state} />;
   if (players.length === 0 && failed) return <LoadFailed onRetry={onRetry} style={styles.state} />;
   if (players.length === 0) {
     return (
@@ -56,7 +54,7 @@ export function PlayerStandingsList({ entries, loading, failed, onRetry, season,
               trailing={
                 <>
                   {!narrow && <Sparkline values={series[entry.player_id] ?? []} />}
-                  <Elo style={styles.elo} value={entry.elo != null ? Math.round(entry.elo) : '—'} delta={entry.elo_change != null ? Math.round(entry.elo_change) : null} />
+                  <Elo style={styles.elo} value={entry.elo ?? '—'} delta={entry.elo_change} />
                 </>
               }
               accessibilityLabel={`${rank}, ${entry.player_name}, ${entry.elo ?? 'no'} Elo, ${entry.wins} wins, ${entry.losses} losses`}
@@ -75,20 +73,16 @@ export function PlayerStandingsList({ entries, loading, failed, onRetry, season,
         <View style={styles.prov}>
           {provisional.map((group) => (
             <View key={group.played} style={styles.provGroup}>
-              <View style={styles.provFaces}>
-                {group.entries.map((entry) => (
-                  <Pressable
-                    key={entry.player_id}
-                    style={styles.provFace}
-                    accessibilityRole="link"
-                    accessibilityLabel={entry.player_name}
-                    hitSlop={8}
-                    onPress={() => router.push({ pathname: '/players/[playerId]', params: { playerId: entry.player_id } })}
-                  >
-                    <Avatar name={entry.player_name} src={avatarSrc(entry.custom_avatar, entry.picture)} size="s" decorative />
-                  </Pressable>
-                ))}
-              </View>
+              <AvatarStack
+                gap={2}
+                max={group.entries.length}
+                people={group.entries.map((entry) => ({
+                  key: entry.player_id,
+                  name: entry.player_name,
+                  src: avatarSrc(entry.custom_avatar, entry.picture),
+                  href: { pathname: '/players/[playerId]', params: { playerId: entry.player_id } },
+                }))}
+              />
               <View style={styles.provDots} accessible accessibilityRole="image" accessibilityLabel={`${group.played} of ${group.needed} games`}>
                 {Array.from({ length: group.needed }, (_, index) => (
                   <View key={index} style={[styles.provDot, index < group.played && styles.provDotOn]} />
@@ -107,7 +101,7 @@ export function DeckStandingsGrid({ entries, loading, failed, onRetry }: ListPro
   const styles = useStyles();
   const decks = entries ?? [];
 
-  if (loading && decks.length === 0) return <ListLoading style={styles.state} />;
+  if (loading && decks.length === 0) return <LoadingBlock style={styles.state} />;
   if (decks.length === 0 && failed) return <LoadFailed onRetry={onRetry} style={styles.state} />;
   if (decks.length === 0) {
     return (
@@ -144,42 +138,6 @@ export function DeckStandingsGrid({ entries, loading, failed, onRetry }: ListPro
 // The rows today's home screen still draws its top three with, until it has its podium
 // ---------------------------------------------------------------------------
 
-/** Elos of ranked players */
-export function rankedElos(players: PlayerLeaderboardEntry[]): number[] {
-  return players.filter((p) => p.ranked && p.elo).map((p) => p.elo as number);
-}
-
-/** A top player as a row: rank, face, name, record, Elo and last change */
-export function TopPlayerRow({ player, rank, onPress }: { player: PlayerLeaderboardEntry; rank: number; elos?: number[]; onPress: () => void }) {
-  return (
-    <Row
-      rank={rank}
-      leading={<Avatar name={player.player_name} src={avatarSrc(player.custom_avatar, player.picture)} decorative />}
-      title={player.player_name}
-      sub={`${player.wins}–${player.losses}`}
-      trailing={<Elo value={player.elo != null ? Math.round(player.elo) : '—'} delta={player.elo_change != null ? Math.round(player.elo_change) : null} />}
-      onPress={onPress}
-    />
-  );
-}
-
-/** A top deck as a row: rank, art, name, owner, win rate with its record */
-export function TopDeckRow({ deck, rank, onPress }: { deck: DeckLeaderboardEntry; rank: number; onPress: () => void }) {
-  const rate = winRateOf(deck.wins, deck.games_played);
-  return (
-    <Row
-      rank={rank}
-      card
-      leading={<ArtThumb src={deck.commander_image_url} />}
-      title={deck.deck_name}
-      sub={deck.player_name}
-      trailing={<Elo value={rate != null ? `${Math.round(rate)}%` : '—'} />}
-      value={`${deck.wins}–${deck.losses}`}
-      onPress={onPress}
-    />
-  );
-}
-
 const useStyles = makeStyles(({ colors, radius, space }) => ({
   state: { marginTop: space[10] },
   elo: { width: 56 },
@@ -187,8 +145,6 @@ const useStyles = makeStyles(({ colors, radius, space }) => ({
   // The players yet to rank
   prov: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space[6], rowGap: space[2], minHeight: 60, padding: space[1], opacity: 0.7 },
   provGroup: { flexDirection: 'row', alignItems: 'center' },
-  provFaces: { flexDirection: 'row', gap: 2 },
-  provFace: { borderRadius: radius.full },
   // Games played of the games it takes to rank
   provDots: { flexDirection: 'row', gap: space[1], marginLeft: 18 },
   provDot: { width: 8, height: 8, borderRadius: radius.full, borderWidth: 1.5, borderColor: colors.lineStrong },

@@ -6,9 +6,9 @@ import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme';
-import { Art, Gem, ManaSymbol, Text } from '@/ui';
+import { Art, Gem, LoadFailed, LoadingBlock, ManaSymbol, Text } from '@/ui';
 
-import { LoadFailed, Loading, NoGames, StackedFigures, StatsTitle, loadState } from './parts';
+import { loadState, NoGames, StackedFigures, STATE_GAP, StatsTitle } from './parts';
 
 const ART = 48;
 
@@ -56,10 +56,10 @@ export function DecksTab({ season }: { season: string }) {
   const board = useQuery(leaderboardGetDeckLeaderboardOptions({ query: { season } }));
 
   const state = loadState([deckStats, colorStats]);
-  if (state === 'loading' || (board.isPending && state === 'ready')) return <Loading />;
+  if (state === 'loading' || (board.isPending && state === 'ready')) return <LoadingBlock />;
   if (state === 'failed' || !deckStats.data || !colorStats.data) {
     return (
-      <LoadFailed
+      <LoadFailed style={STATE_GAP}
         onRetry={() => {
           void deckStats.refetch();
           void colorStats.refetch();

@@ -4,9 +4,9 @@ import { useQuery } from '@tanstack/react-query';
 import { View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme';
-import { Group, Icon, Row, Section, Text } from '@/ui';
+import { Group, Icon, LoadFailed, LoadingBlock, Row, Section, Text } from '@/ui';
 
-import { LoadFailed, Loading, Meter, NoGames, StackedFigures, loadState } from './parts';
+import { loadState, Meter, NoGames, StackedFigures, STATE_GAP } from './parts';
 import { PlayCalendar } from './PlayCalendar';
 
 /** What the pod has been up to: notable runs, how varied its winners are, and when it plays. */
@@ -18,10 +18,10 @@ export function InsightsTab({ season }: { season: string }) {
   const calendar = useQuery(podDynamicsGetPlayFrequencyCalendarOptions());
 
   const state = loadState([insights, calendar]);
-  if (state === 'loading') return <Loading />;
+  if (state === 'loading') return <LoadingBlock />;
   if (state === 'failed' || !insights.data || !calendar.data) {
     return (
-      <LoadFailed
+      <LoadFailed style={STATE_GAP}
         onRetry={() => {
           void insights.refetch();
           void calendar.refetch();

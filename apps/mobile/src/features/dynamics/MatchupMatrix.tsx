@@ -4,9 +4,8 @@ import { Pressable, ScrollView, View } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
 
 import { makeStyles, useTheme } from '@/theme';
-import { Avatar, Text } from '@/ui';
+import { alpha, Avatar, Text } from '@/ui';
 
-import { alpha } from './parts';
 
 interface MatchupMatrixProps {
   matrix: StatsMatrix;

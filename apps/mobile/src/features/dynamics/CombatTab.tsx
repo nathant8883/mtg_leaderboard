@@ -5,10 +5,10 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 
 import { makeStyles } from '@/theme';
-import { Avatar, Group, Row, Text } from '@/ui';
+import { Avatar, Group, LoadFailed, LoadingBlock, Row, Text } from '@/ui';
 
 import { useSeasonGames } from './games';
-import { LoadFailed, Loading, Meter, NoGames, loadState, photo } from './parts';
+import { loadState, Meter, NoGames, photo } from './parts';
 
 /** The knockout list: each player's count against the leader's, and who they knock out most. */
 export function CombatTab({ playerId, season }: { playerId: string; season: string }) {
@@ -20,7 +20,7 @@ export function CombatTab({ playerId, season }: { playerId: string; season: stri
   const targets = useMemo(() => statsKnockoutTargets(games.data ?? [], { start, end }), [games.data, start, end]);
 
   const state = loadState([stats]);
-  if (state === 'loading') return <Loading />;
+  if (state === 'loading') return <LoadingBlock />;
   if (state === 'failed' || !stats.data) return <LoadFailed onRetry={() => void stats.refetch()} style={styles.state} />;
 
   const rows = statsKnockouts(stats.data.kill_leaders);

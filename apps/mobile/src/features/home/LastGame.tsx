@@ -2,9 +2,8 @@ import type { MatchResponse } from '@podpal/api-client';
 import { homeKnockoutsWord, homeLastGame } from '@podpal/core';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { cardLift, onArt, Tap } from '@/features/home/parts';
 import { makeStyles, useTheme } from '@/theme';
-import { Art, Icon, IconFigures, Section, Text, type IconFigure } from '@/ui';
+import { Art, artInk, elevationStyle, Icon, type IconFigure, IconFigures, Press, Section, Text } from '@/ui';
 
 export interface LastGameProps {
   game: MatchResponse;
@@ -41,7 +40,7 @@ export function LastGame({ game, style }: LastGameProps) {
 
   return (
     <Section style={style} title="Last game" link={href ? { href, accessibilityLabel: 'Last game' } : undefined}>
-      <Tap href={href} label={said} testID="home-last-game" style={[styles.card, cardLift(theme)]}>
+      <Press scale={0.98} href={href} label={said} testID="home-last-game" style={[styles.card, elevationStyle(theme, 1)]}>
         <View style={styles.strip}>
           {last.winner ? (
             <Art src={last.winner.commander_image_url} style={styles.win}>
@@ -52,7 +51,7 @@ export function LastGame({ game, style }: LastGameProps) {
                 {last.winner.player_name}
               </Text>
               {last.change != null ? (
-                <Text style={[styles.delta, { color: last.change > 0 ? onArt.gain : onArt.loss }]}>
+                <Text style={[styles.delta, { color: last.change > 0 ? artInk.gain : artInk.loss }]}>
                   {last.change > 0 ? `+${last.change}` : `${MINUS}${Math.abs(last.change)}`}
                 </Text>
               ) : null}
@@ -75,7 +74,7 @@ export function LastGame({ game, style }: LastGameProps) {
             </Text>
           ) : null}
         </View>
-      </Tap>
+      </Press>
     </Section>
   );
 }
@@ -86,7 +85,7 @@ const useStyles = makeStyles(({ colors, radius, space, type }) => ({
   win: { flex: 2.1, minWidth: 0 },
   seat: { flex: 1, minWidth: 0 },
   // The decks that lost stand back from the one that won
-  dim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: onArt.veil, opacity: 0.58 },
+  dim: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, backgroundColor: artInk.canvas, opacity: 0.58 },
   crown: { position: 'absolute', left: 9, top: 9 },
   name: {
     position: 'absolute',
@@ -96,8 +95,8 @@ const useStyles = makeStyles(({ colors, radius, space, type }) => ({
     fontFamily: type.title.fontFamily,
     fontSize: 13,
     lineHeight: 15,
-    color: onArt.text,
-    textShadowColor: onArt.shade,
+    color: artInk.text,
+    textShadowColor: artInk.overlay,
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 3,
   },
@@ -109,8 +108,8 @@ const useStyles = makeStyles(({ colors, radius, space, type }) => ({
     fontFamily: type.displayM.fontFamily,
     fontSize: 20,
     lineHeight: 24,
-    color: onArt.text,
-    textShadowColor: onArt.shade,
+    color: artInk.text,
+    textShadowColor: artInk.overlay,
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 3,
   },
@@ -123,7 +122,7 @@ const useStyles = makeStyles(({ colors, radius, space, type }) => ({
     fontSize: 12,
     lineHeight: 14,
     fontVariant: ['tabular-nums'],
-    textShadowColor: onArt.shade,
+    textShadowColor: artInk.overlay,
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 3,
   },

@@ -4,9 +4,8 @@ import { nightColors } from '@podpal/tokens';
 import { router } from 'expo-router';
 import { Pressable, View } from 'react-native';
 
-import { ART_SHADE, LiveDot, ON_ART } from '@/features/events/parts';
 import { makeStyles, useTheme } from '@/theme';
-import { Art, Icon, Text } from '@/ui';
+import { Art, artInk, Icon, LiveMark, Text } from '@/ui';
 
 /** One player's tile in a pod: their deck's art, the crown if they won, their name. */
 function SeatTile({ seat }: { seat: EventPodSeat }) {
@@ -70,7 +69,7 @@ function PodTile({ event, round, pod, alone }: PodTileProps) {
           {row.map((seat, column) => (seat ? <SeatTile key={seat.player_id} seat={seat} /> : <View key={`empty-${column}`} style={styles.seat} />))}
         </View>
       ))}
-      {live ? <LiveDot onArt style={styles.live} /> : null}
+      {live ? <LiveMark onArt style={styles.live} /> : null}
     </>
   );
   const shape = [styles.pod, pair || alone ? styles.podWide : styles.podSquare];
@@ -137,8 +136,8 @@ const useStyles = makeStyles(({ radius, space, type }) => ({
     fontFamily: type.title.fontFamily,
     fontSize: 11,
     lineHeight: 14,
-    color: ON_ART,
-    textShadowColor: ART_SHADE,
+    color: artInk.text,
+    textShadowColor: artInk.sunken,
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 2,
   },

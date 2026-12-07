@@ -13,7 +13,6 @@ import { HomeHeader } from '@/features/home/HomeHeader';
 import { HomeRecap } from '@/features/home/HomeRecap';
 import { HomeStandings } from '@/features/home/HomeStandings';
 import { LastGame } from '@/features/home/LastGame';
-import { cardLift } from '@/features/home/parts';
 import { useHomeData } from '@/features/home/useHomeData';
 import { usePendingCounts } from '@/features/manage/queries';
 import { NewPodSheet } from '@/features/manage/pods/PodForm';
@@ -21,7 +20,7 @@ import { PodsSheet } from '@/features/manage/pods/PodsList';
 import { useSeason } from '@/features/stats/season';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { makeStyles, useTheme } from '@/theme';
-import { avatarSrc, Button, EmptyState, PulseStrip, Screen } from '@/ui';
+import { avatarSrc, Button, elevationStyle, EmptyState, PulseStrip, Screen } from '@/ui';
 
 /**
  * Home, the Pod tab: the header, the stats strip, the podium, the last game, the games, the
@@ -77,11 +76,11 @@ function Home() {
     body = (
       <View style={styles.wait} accessibilityState={{ busy: true }}>
         <View style={styles.waitCards}>
-          <View style={[styles.waitCard, cardLift(theme)]} />
-          <View style={[styles.waitCard, cardLift(theme)]} />
-          <View style={[styles.waitCard, cardLift(theme)]} />
+          <View style={[styles.waitCard, elevationStyle(theme, 1)]} />
+          <View style={[styles.waitCard, elevationStyle(theme, 1)]} />
+          <View style={[styles.waitCard, elevationStyle(theme, 1)]} />
         </View>
-        <View style={[styles.waitBlock, cardLift(theme)]} />
+        <View style={[styles.waitBlock, elevationStyle(theme, 1)]} />
       </View>
     );
   } else if (status === 'failed') {

@@ -4,9 +4,9 @@ import { StyleSheet } from 'react-native';
 import Animated, { FadeOut } from 'react-native-reanimated';
 
 import { LoadingScreen } from '@/features/launch/LoadingScreen';
-import { useReducedMotion } from '@/features/tracker/parts';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { useTheme } from '@/theme';
+import { useReducedMotion } from '@/ui';
 
 /**
  * The loading screen over the app until the session is known, then it fades away and the

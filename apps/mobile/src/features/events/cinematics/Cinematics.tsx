@@ -49,9 +49,9 @@ import {
   standingsBeforeRound,
   topMover,
 } from '@/features/events/eventLogic';
-import { alpha, useRankColor } from '@/features/events/parts';
+import { useRankColor } from '@/features/events/parts';
 import { makeStyles, useTheme } from '@/theme';
-import { Avatar, Icon, Text } from '@/ui';
+import { alpha, Avatar, Icon, Text } from '@/ui';
 
 export function EventCinematic({ kind, event, onDone }: { kind: CinematicKind; event: EventResponse; onDone: () => void }) {
   switch (kind) {

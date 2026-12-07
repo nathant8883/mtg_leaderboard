@@ -5,10 +5,10 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { makeStyles } from '@/theme';
-import { HeadToHead, IconFigures, Sheet } from '@/ui';
+import { HeadToHead, IconFigures, LoadFailed, LoadingBlock, Sheet } from '@/ui';
 
 import { MatchupMatrix } from './MatchupMatrix';
-import { LoadFailed, Loading, NoGames, StatsTitle, loadState, photo } from './parts';
+import { loadState, NoGames, photo, STATE_GAP, StatsTitle } from './parts';
 
 interface RivalsTabProps {
   playerId: string;
@@ -28,10 +28,10 @@ export function RivalsTab({ playerId, playerName, playerSrc, season }: RivalsTab
   const together = useQuery(podDynamicsGetGamesTogetherStatsOptions({ query: { player_id: playerId, season } }));
 
   const state = loadState([matchups, together]);
-  if (state === 'loading') return <Loading />;
+  if (state === 'loading') return <LoadingBlock />;
   if (state === 'failed' || !matchups.data || !together.data) {
     return (
-      <LoadFailed
+      <LoadFailed style={STATE_GAP}
         onRetry={() => {
           void matchups.refetch();
           void together.refetch();

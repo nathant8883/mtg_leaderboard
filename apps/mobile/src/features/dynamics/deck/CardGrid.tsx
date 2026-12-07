@@ -3,9 +3,8 @@ import { nightColors } from '@podpal/tokens';
 import { Linking, View, useWindowDimensions } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme';
-import { CardFace, Gem, Text } from '@/ui';
+import { alpha, CardFace, Gem, Text } from '@/ui';
 
-import { alpha } from '../parts';
 
 export interface GridCard {
   key: string;

@@ -24,9 +24,9 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { isDraft, tableLabel } from '@/features/events/eventLogic';
-import { alpha, useRankColor } from '@/features/events/parts';
+import { useRankColor } from '@/features/events/parts';
 import { makeStyles, useTheme } from '@/theme';
-import { Avatar, Icon, Text } from '@/ui';
+import { alpha, Avatar, Icon, Text } from '@/ui';
 
 /** One phase's wrapper: fades in and out as phases change */
 export function Phase({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {

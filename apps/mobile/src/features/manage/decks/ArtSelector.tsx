@@ -5,9 +5,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { ListLoading, LoadFailed } from '@/features/stats/LoadFailed';
 import { makeStyles, useTheme } from '@/theme';
-import { CardFace, EmptyState, Icon, Sheet, Text } from '@/ui';
+import { CardFace, EmptyState, Icon, LoadFailed, LoadingBlock, Sheet, Text } from '@/ui';
 
 const COLUMNS = 3;
 const GAP = 8;
@@ -45,7 +44,7 @@ export function ArtSelector({
   return (
     <Sheet open={visible} onClose={onClose} title={commander}>
       {printings.isPending ? (
-        <ListLoading />
+        <LoadingBlock />
       ) : printings.isError ? (
         <LoadFailed onRetry={() => void printings.refetch()} />
       ) : list.length === 0 ? (

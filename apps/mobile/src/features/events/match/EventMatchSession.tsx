@@ -30,7 +30,6 @@ import { draftDeckId, findPod, isDraft, isLimited, startingLifeFor } from '@/fea
 import { isResumable } from '@/features/events/match/savedEventMatch';
 import { clearSavedEventMatch, loadSavedEventMatch, saveEventMatch } from '@/features/events/match/savedEventMatchStore';
 import { useLiveGamePush } from '@/features/events/match/useLiveGamePush';
-import { LoadingBlock } from '@/features/events/parts';
 import { AssignmentStep, type AssignmentEventOptions } from '@/features/tracker/assign/AssignmentStep';
 import type { Player } from '@/features/tracker/assign/podData';
 import { ActiveGame } from '@/features/tracker/game/ActiveGame';
@@ -40,7 +39,7 @@ import { HttpStatusError, unwrap } from '@/features/tracker/queue/queueHttp';
 import { useLandscape } from '@/features/tracker/TrackerSession';
 import { WinnerStep } from '@/features/tracker/winner/WinnerStep';
 import { makeStyles } from '@/theme';
-import { Button, Text } from '@/ui';
+import { Button, LoadingBlock, Text } from '@/ui';
 
 type Setup = { type: 'loading' } | { type: 'ready'; round: number } | { type: 'blocked'; title: string };
 
