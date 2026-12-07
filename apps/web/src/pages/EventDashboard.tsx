@@ -14,6 +14,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 
 import { EventPods } from '../components/events/EventPods';
 import { shareLink } from '../components/events/share';
+import { useBack } from '../components/events/useBack';
 import { ShuffleAnimation } from '../components/events/ShuffleAnimation';
 import { useAuth } from '../contexts/AuthContext';
 import { routes } from '../routes';
@@ -84,6 +85,7 @@ export function EventDashboard() {
   const [busy, setBusy] = useState<Busy>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuFace, setMenuFace] = useState<MenuFace>('actions');
+  const back = useBack(routes.events());
 
   const myId = currentPlayer?.id;
   const isCreator = Boolean(event && myId && event.creator_id === myId);
@@ -121,13 +123,6 @@ export function EventDashboard() {
     return () => clearInterval(interval);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [event?.id, event?.status, event?.current_round, event?.rounds]);
-
-  // Back to where the event was opened from; opened cold, to the events list
-  const back = useCallback(() => {
-    const index = (window.history.state as { idx?: number } | null)?.idx ?? 0;
-    if (index > 0) navigate(-1);
-    else navigate(routes.events(), { replace: true });
-  }, [navigate]);
 
   if (loading) {
     return (

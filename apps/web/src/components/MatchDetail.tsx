@@ -7,7 +7,7 @@ import {
   type CreateMatchRequest,
   type RecordedGame,
 } from '@podpal/core';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { useAuth } from '../contexts/AuthContext';
@@ -31,6 +31,7 @@ import {
   showToast,
   type Figure,
 } from '../ui';
+import { useBack } from './events/useBack';
 import MatchForm from './MatchForm';
 
 const errorDetail = (err: unknown): string | null => {
@@ -51,6 +52,7 @@ function MatchDetail() {
   const [deleting, setDeleting] = useState(false);
   const [editWith, setEditWith] = useState<{ players: Player[]; decks: Deck[] } | null>(null);
   const today = useMemo(() => new Date(), []);
+  const back = useBack(routes.matches());
 
   // Editing and deleting a game are an admin's, as they are in the admin panel
   const canManage = !isGuest && Boolean(currentPlayer?.is_superuser);
@@ -75,13 +77,6 @@ function MatchDetail() {
       stale = true;
     };
   }, [matchId]);
-
-  // Back to where the game was opened from; opened cold, to the games list
-  const back = useCallback(() => {
-    const index = (window.history.state as { idx?: number } | null)?.idx ?? 0;
-    if (index > 0) navigate(-1);
-    else navigate(routes.matches(), { replace: true });
-  }, [navigate]);
 
   const openMenu = () => {
     setConfirming(false);
