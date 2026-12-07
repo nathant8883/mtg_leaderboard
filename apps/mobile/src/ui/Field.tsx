@@ -37,6 +37,7 @@ export function Input({ ref, icon, trailing, invalid = false, held, style, input
         placeholderTextColor={colors.textTertiary}
         selectionColor={colors.focus}
         cursorColor={colors.focus}
+        selectionHandleColor={colors.focus}
         underlineColorAndroid="transparent"
         {...rest}
         onFocus={(event) => {

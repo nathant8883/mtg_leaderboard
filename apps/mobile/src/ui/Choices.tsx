@@ -103,6 +103,7 @@ export function Tabs<T extends string | number>({ tabs, value, onChange, label, 
               state={{ selected: on }}
               label={tab.accessibilityLabel ?? tab.label}
               focusRing="inside"
+              hitSlop={{ top: 4, bottom: 4, left: 10, right: 10 }}
               style={[styles.tab, on && styles.tabOn]}
               disabledStyle={styles.disabled}
             >
