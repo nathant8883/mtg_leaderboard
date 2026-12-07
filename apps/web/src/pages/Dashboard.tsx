@@ -75,7 +75,7 @@ export function Dashboard() {
     body = (
       <>
         {games}
-        <EmptyState className="mt-8" icon="dice" title="Couldn't load the pod">
+        <EmptyState className="mt-8" title="Couldn't load the pod">
           <Button size="s" onClick={reload}>
             Try again
           </Button>

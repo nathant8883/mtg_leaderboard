@@ -20,7 +20,8 @@ export function PodPage() {
   const { currentPlayer } = useAuth();
   const { currentPod, loading } = usePod();
   const [members, setMembers] = useState<PodMember[] | null>(null);
-  const [games, setGames] = useState<number | null>(null);
+  // undefined while it loads, null when it could not be loaded
+  const [games, setGames] = useState<number | null | undefined>(undefined);
   const [code, setCode] = useState<string | null>(null);
   const [managing, setManaging] = useState(false);
   const [inviting, setInviting] = useState(false);
@@ -40,7 +41,7 @@ export function PodPage() {
 
   useEffect(() => {
     setMembers(null);
-    setGames(null);
+    setGames(undefined);
     setCode(null);
     if (!podId) return;
     let stale = false;
@@ -51,7 +52,10 @@ export function PodPage() {
       .then((stats) => {
         if (!stale) setGames(stats.total_games);
       })
-      .catch((error) => console.error('Error loading pod games:', error));
+      .catch((error) => {
+        console.error('Error loading pod games:', error);
+        if (!stale) setGames(null);
+      });
     // The code is the admins' to read: a member who is not one has no code row
     if (isAdmin) {
       podApi
@@ -104,7 +108,8 @@ export function PodPage() {
       <div className="home-pod__head">
         <Avatar name={currentPod.name} src={currentPod.custom_image} size={96} decorative className="text-[40px]" />
         <h1 className="home-pod__title">{currentPod.name}</h1>
-        <IconFigures className="mt-2.5 justify-center" items={figures} />
+        {/* Both counts arrive together, so neither moves the other */}
+        <IconFigures className="mt-2.5 min-h-5 justify-center" items={games === undefined ? [] : figures} />
       </div>
 
       <div className="home-pod__members">

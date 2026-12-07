@@ -1,6 +1,5 @@
 import { useId, useState, type FormEvent } from 'react';
 
-import { usePod } from '../contexts/PodContext';
 import { podApi, type Pod } from '../services/api';
 import { Button, Field, Sheet, showToast, TextField } from '../ui';
 import { apiDetail } from './home/apiDetail';
@@ -18,7 +17,6 @@ interface CreatePodModalProps {
 
 /** New pod: its name, a description and a picture, in a sheet. */
 export function CreatePodModal({ onClose, onSubmit, initialData }: CreatePodModalProps) {
-  const { createPod } = usePod();
   const enterPod = useEnterPod();
   const descriptionId = useId();
   const [name, setName] = useState(initialData?.name ?? '');
@@ -36,7 +34,9 @@ export function CreatePodModal({ onClose, onSubmit, initialData }: CreatePodModa
       if (onSubmit) {
         await onSubmit(trimmed, description.trim() || undefined, picture || undefined);
       } else {
-        const pod = await createPod(trimmed, description.trim() || undefined);
+        // Straight to the API, then into the pod once the list holds it: the pod context's own
+        // createPod switches before its list has the new pod, which leaves the old one on screen
+        const pod = await podApi.create(trimmed, description.trim() || undefined);
         if (pod.id) {
           // Creating takes a name and a description; the picture is set on the new pod
           if (picture) await podApi.update(pod.id, undefined, undefined, picture);
