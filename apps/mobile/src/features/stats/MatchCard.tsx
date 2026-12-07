@@ -1,5 +1,4 @@
 /** The rows a recorded game is drawn as: on the games list, and under "Games" on home. */
-import type { MatchResponse } from '@podpal/api-client';
 import {
   formatGameLength,
   gameArts,
@@ -12,9 +11,8 @@ import {
 } from '@podpal/core';
 import { ActivityIndicator, View } from 'react-native';
 
-import type { MatchExtras } from '@/features/stats/useMatchEnrichment';
 import { makeStyles, useTheme } from '@/theme';
-import { Art, ArtThumb, Group, Icon, Row, Text } from '@/ui';
+import { Art, ArtThumb, Icon, Row, Text } from '@/ui';
 
 /** A game at a glance: the winner's commander wide and in colour, the rest of the table beside it. */
 export function GameThumb({ arts }: { arts: readonly (string | null)[] }) {
@@ -131,18 +129,6 @@ export function WaitingGameRow({ game, onOpen }: { game: WaitingGame; onOpen: ()
         </Text>
       }
     />
-  );
-}
-
-/**
- * A recent game as home lists it today: one summary row in a panel of its own. Home's rebuild
- * lists `GameSummaryRow`s in a `Group` instead.
- */
-export function MatchCard({ match, onPress }: { match: MatchResponse; extras?: MatchExtras; onPress: () => void }) {
-  return (
-    <Group>
-      <GameSummaryRow game={match} onPress={onPress} />
-    </Group>
   );
 }
 

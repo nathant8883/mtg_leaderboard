@@ -10,7 +10,6 @@ import type {
   EventStandingsEntry,
 } from '@podpal/api-client';
 
-export type EventStatus = EventResponse['status'];
 export type EventType = 'tournament' | 'draft';
 export type GameMode = 'commander' | 'limited';
 
@@ -47,13 +46,6 @@ export function eventKindLabel(event: Pick<EventResponse, 'event_type' | 'game_m
 export function roundsLabel(event: Pick<EventResponse, 'status' | 'current_round' | 'round_count'>): string {
   if (event.status === 'active') return `Round ${event.current_round}/${event.round_count}`;
   return event.round_count === 1 ? '1 round' : `${event.round_count} rounds`;
-}
-
-/** The API sends a date (YYYY-MM-DD); show it without a timezone shift */
-export function formatEventDate(date: string): string {
-  const [y, m, d] = date.slice(0, 10).split('-').map(Number);
-  if (!y || !m || !d) return date;
-  return new Date(y, m - 1, d).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
 // ---------------------------------------------------------------------------
@@ -94,10 +86,6 @@ export function canCreateEvent(input: { name: string; type: EventType; playerCou
 
 export function playerName(event: Pick<EventResponse, 'players'>, playerId: string): string {
   return event.players.find((p) => p.player_id === playerId)?.player_name ?? 'Unknown';
-}
-
-export function playerAvatar(event: Pick<EventResponse, 'players'>, playerId: string): string | null {
-  return event.players.find((p) => p.player_id === playerId)?.avatar ?? null;
 }
 
 /** "Pod 1" for tournaments, "Match 1" for drafts' 1v1 pairings */
@@ -141,11 +129,6 @@ export function podWinner(round: EventRound, pod: EventPodAssignment): { playerI
   return { playerId: best.player_id, points: best.total };
 }
 
-export function pointsInRound(round: EventRound, playerId: string): number | null {
-  const result = round.results.find((r) => r.player_id === playerId);
-  return result ? result.total : null;
-}
-
 export function allPodsCompleted(event: Pick<EventResponse, 'rounds' | 'current_round'>): boolean {
   const round = currentRound(event);
   return !!round && round.pods.length > 0 && round.pods.every((p) => p.match_status === 'completed');
@@ -162,10 +145,6 @@ export type OrganizerStep = 'advance' | 'complete' | 'waiting';
 export function organizerStep(event: Pick<EventResponse, 'rounds' | 'current_round' | 'round_count'>): OrganizerStep {
   if (!allPodsCompleted(event)) return 'waiting';
   return event.current_round >= event.round_count ? 'complete' : 'advance';
-}
-
-export function isParticipant(event: Pick<EventResponse, 'players'>, playerId: string | undefined): boolean {
-  return !!playerId && event.players.some((p) => p.player_id === playerId);
 }
 
 /** The current round's table the player sits at, if any */
