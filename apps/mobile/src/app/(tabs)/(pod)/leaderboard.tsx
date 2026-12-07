@@ -1,9 +1,10 @@
 import { leaderboardGetDeckLeaderboardOptions, leaderboardGetPlayerLeaderboardOptions } from '@podpal/api-client/query';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
 import { SeasonSelector } from '@/components/display/SeasonSelector';
+import { invalidateEndpoints } from '@/features/manage/queries';
 import { DeckStandingsGrid, PlayerStandingsList } from '@/features/stats/LeaderboardCards';
 import { useSeason } from '@/features/stats/season';
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
@@ -33,7 +34,10 @@ function Leaderboard({ myId }: { myId: string }) {
   const seasonQuery = { query: { season: seasonParam } };
   const players = useQuery(leaderboardGetPlayerLeaderboardOptions(seasonQuery));
   const decks = useQuery(leaderboardGetDeckLeaderboardOptions(seasonQuery));
-  const { refreshing, onRefresh } = usePullToRefresh([players, decks]);
+  // The sparklines are read again with the standings
+  const queryClient = useQueryClient();
+  const lines = { refetch: () => invalidateEndpoints(queryClient, ['podDynamicsGetEloHistory']) };
+  const { refreshing, onRefresh } = usePullToRefresh([players, decks, lines]);
 
   return (
     <Screen refreshing={refreshing} onRefresh={onRefresh}>

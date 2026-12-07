@@ -1,7 +1,7 @@
 import type { PlayerDeckStats } from '@podpal/api-client';
 import { decksGetDeckMatchCountsOptions, decksGetPendingDecksOptions, playersGetPlayerDetailOptions } from '@podpal/api-client/query';
 import { profileFigures, winRateOf } from '@podpal/core';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -9,6 +9,7 @@ import { Pressable, View } from 'react-native';
 import { SeasonSelector } from '@/components/display/SeasonSelector';
 import { DeckSheet, type EditableDeck } from '@/features/manage/decks/DeckForm';
 import { PendingDecks } from '@/features/manage/decks/PendingDecks';
+import { invalidateEndpoints } from '@/features/manage/queries';
 import { ProfileBadges } from '@/features/stats/Badges';
 import { useAllTimeElo, useBadges, useBrackets, useCurrentPod } from '@/features/stats/meData';
 import { ProfileGames } from '@/features/stats/ProfileGames';
@@ -63,7 +64,12 @@ export default function MeScreen() {
   // Games each deck has ever played: the figures on the page are the season's
   const everPlayed = useQuery(decksGetDeckMatchCountsOptions());
   const { queries: badgeQueries } = useBadges(playerId);
-  const { refreshing, onRefresh } = usePullToRefresh([detail, pending, everPlayed, ...badgeQueries]);
+  // The tabs keep their own lists: a pull reads them again too
+  const queryClient = useQueryClient();
+  const lists = {
+    refetch: () => invalidateEndpoints(queryClient, ['matchesGetAllMatches', 'podDynamicsGetHeadToHeadMatchups', 'decklistsGetBracket']),
+  };
+  const { refreshing, onRefresh } = usePullToRefresh([detail, pending, everPlayed, ...badgeQueries, lists]);
 
   // Outside a season the figures are all time, and so is the Elo
   const seasonal = detail.data?.season != null;

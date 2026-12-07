@@ -36,8 +36,8 @@ export function useBrackets(deckIds: readonly string[]): Record<string, number> 
 export function useEloSeries(playerIds: readonly string[], season: string): Record<string, number[]> {
   const results = useQueries({
     queries: playerIds.map((playerId) => ({
+      // As fresh as the standings beside it, so a saved game moves the line with the Elo
       ...podDynamicsGetEloHistoryOptions({ query: { player_id: playerId, season } }),
-      staleTime: LONG,
       retry: false,
     })),
   });
