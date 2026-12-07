@@ -1,11 +1,14 @@
-import { useState, useEffect } from 'react';
-import { X, ArrowLeft } from 'lucide-react';
+import { useState, useEffect, type KeyboardEvent } from 'react';
 import { playerApi, deckApi, eventApi, type Player, type Deck, type DraftDeck } from '../../services/api';
 import type { PlayerSlot, LayoutType } from '../../pages/MatchTracker';
-import { isSideways, seatGeometry, seatRotation, type Facing } from '@podpal/core';
+import { seatGeometry, seatGridTracks, seatRotation, type Facing } from '@podpal/core';
 import { SmashPlayerSelect, SmashDeckSelect } from './smash-select';
-import { seatPanel, seatScreen, seatTable } from './seatLayout';
+import { seatScreen, seatTile } from './seatLayout';
 import { getCachedPodMemberIds } from '../../contexts/PodContext';
+import { Button, Chip, Icon, IconButton, Input, ManaPips, TextField, showToast } from '../../ui';
+
+const DRAFT_COLORS = ['W', 'U', 'B', 'R', 'G'] as const;
+const COLOR_NAMES: Record<(typeof DRAFT_COLORS)[number], string> = { W: 'White', U: 'Blue', B: 'Black', R: 'Red', G: 'Green' };
 
 interface PlayerAssignmentProps {
   playerCount: number;
@@ -32,13 +35,12 @@ type SelectionPhase =
   | { type: 'guest-name'; position: number }
   | { type: 'deck-select'; position: number; playerId: string; playerName: string; killMessages?: string[] };
 
-function PlayerAssignment({ playerCount, players: initialPlayers, layout, facing = 'across', onComplete, onBack, allowedPlayerIds, hideGuestOption, onDeckSelected, isDraft, eventId, draftDecks, onDraftDeckRegistered }: PlayerAssignmentProps) {
+function PlayerAssignment({ playerCount, players: initialPlayers, facing = 'across', onComplete, onBack, allowedPlayerIds, hideGuestOption, onDeckSelected, isDraft, eventId, draftDecks, onDraftDeckRegistered }: PlayerAssignmentProps) {
   const [players, setPlayers] = useState<PlayerSlot[]>(initialPlayers);
   const [selectionPhase, setSelectionPhase] = useState<SelectionPhase>({ type: 'grid' });
   const [availablePlayers, setAvailablePlayers] = useState<Player[]>([]);
   const [guestName, setGuestName] = useState('');
   const [creatingGuest, setCreatingGuest] = useState(false);
-  const [menuState, setMenuState] = useState<'closed' | 'spinning' | 'open' | 'closing'>('closed');
 
   // Draft deck state
   const [draftDeckNames, setDraftDeckNames] = useState<Record<string, string>>({});
@@ -58,31 +60,11 @@ function PlayerAssignment({ playerCount, players: initialPlayers, layout, facing
     }
   }, [draftDecks]);
 
-  // Handle menu button click with spin animation
-  const handleMenuButtonClick = () => {
-    if (menuState === 'closed') {
-      setMenuState('spinning');
-      setTimeout(() => setMenuState('open'), 350);
-    } else if (menuState === 'open') {
-      setMenuState('closing');
-      setTimeout(() => setMenuState('closed'), 250);
-    }
-  };
-
-  // Helper to close menu
-  const closeMenu = () => {
-    setMenuState('closing');
-    setTimeout(() => setMenuState('closed'), 250);
-  };
-
-  // Which way each seat is turned. Facing across that is the top row at 180°:
-  // 2 players: position 1; 3-4 players: positions 1-2; 5-6 players: positions 1-3
+  // The table, laid out from seatGeometry at every facing: each seat is placed and turned as
+  // one piece, so it reads upright from where its player sits. Facing across that is the top
+  // row at 180° (2 players: position 1; 3-4 players: positions 1-2; 5-6 players: positions 1-3).
   const geometry = seatGeometry(playerCount, facing);
   const getRotationForPosition = (position: number) => seatRotation(geometry, position);
-
-  // Outward and one way: the table laid out from seatGeometry, each slot turned as one piece.
-  // Null when facing across, which keeps its own grid and rotation rules (index.css).
-  const table = seatTable(playerCount, facing, initialPlayers.map(p => p.position));
 
   useEffect(() => {
     loadPlayers();
@@ -104,7 +86,6 @@ function PlayerAssignment({ playerCount, players: initialPlayers, layout, facing
       }
 
       setAvailablePlayers(filtered);
-      console.log(`[PlayerAssignment] Loaded ${filtered.length} players${allowedPlayerIds ? ` (event-filtered from ${data.length})` : cachedMemberIds ? ` (pod-filtered from ${data.length})` : ''}`);
 
       // Preload commander images for faster deck selection
       const allDecks = await deckApi.getAll();
@@ -200,7 +181,7 @@ function PlayerAssignment({ playerCount, players: initialPlayers, layout, facing
       setSelectionPhase({ type: 'grid' });
     } catch (err) {
       console.error('Error creating guest:', err);
-      alert('Failed to create guest player');
+      showToast("Couldn't add the guest");
     } finally {
       setCreatingGuest(false);
     }
@@ -304,151 +285,113 @@ function PlayerAssignment({ playerCount, players: initialPlayers, layout, facing
     .filter(p => p.deckId && p.position !== editingPosition)
     .map(p => p.deckId!);
 
-  const allSlotsFilled = players.filter(p => p.playerId !== null).length >= playerCount;
+  const filledCount = players.filter(p => p.playerId !== null).length;
+  const allSlotsFilled = filledCount >= playerCount;
+
+  const pressSeat = (position: number) => (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.target !== event.currentTarget) return;
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      handleSlotClick(position);
+    }
+  };
 
   return (
-    <div className="h-screen flex flex-col bg-[#141517] relative">
-      {/* Menu Backdrop */}
-      {(menuState === 'open' || menuState === 'closing') && (
-        <div
-          className="radial-menu-backdrop"
-          onClick={closeMenu}
-        />
-      )}
-
-      {/* Radial Pill Menu */}
-      <div className={`radial-menu ${menuState === 'open' ? 'open' : ''} ${menuState === 'closing' ? 'closing' : ''}`}>
-        {/* Back - Top */}
-        <button
-          className="radial-pill"
-          onClick={() => {
-            closeMenu();
-            onBack();
-          }}
-          style={{ display: 'flex', alignItems: 'center', gap: '6px' }}
-        >
-          <ArrowLeft className="w-4 h-4" /> Back
-        </button>
+    <div className="play-seats">
+      {/* The middle of the table: back to New game, and GO once every seat is taken */}
+      <div className="play-hub">
+        <IconButton icon="back" label="Back" size="s" className="play-hub__back" onClick={onBack} />
+        {allSlotsFilled ? (
+          <button type="button" className="play-hub__disc play-hub__disc--go" onClick={handleStartGame}>
+            GO
+          </button>
+        ) : (
+          <span className="play-hub__disc">
+            <span className="play-knot" />
+          </span>
+        )}
       </div>
 
-      {/* Centered Menu/GO Button */}
-      <div className="floating-menu-btn-wrapper">
-        <button
-          className={`floating-menu-btn ${allSlotsFilled ? 'ready-to-start' : ''} ${menuState === 'spinning' ? 'spinning' : ''} ${menuState === 'open' || menuState === 'closing' ? 'menu-open' : ''}`}
-          onClick={() => allSlotsFilled ? handleStartGame() : handleMenuButtonClick()}
-        >
-          {allSlotsFilled ? (
-            <span className="go-text">GO</span>
-          ) : (
-            <>
-              <img src="/logo.png" alt="" className="menu-logo" />
-              <X className="w-8 h-8 menu-close-icon" />
-            </>
-          )}
-        </button>
-      </div>
-
-      {/* Player Slots in Game Layout */}
-      <div
-        className={table ? table.className : `players-grid layout-${layout} players-${playerCount}`}
-        style={table?.style}
-      >
+      {/* The seats, laid out as the game will have them */}
+      <div className="play-table" style={{ gridTemplateColumns: seatGridTracks(geometry) }}>
         {players.map((slot) => {
-          const filledCount = players.filter(p => p.playerId !== null).length;
-          const isDisabled = !slot.playerId && filledCount >= playerCount;
-
-          // Determine if this slot should be rotated (top row)
-          // For 2 players: position 1 is top (rotated), position 2 is bottom
-          // For 3 players with 4 slots: positions 1, 2 are top row (rotated)
-          // For 5 players with 6 slots: positions 1, 2, 3 are top row (rotated)
-          const slotsPerRow = playerCount === 2 ? 1 : playerCount <= 4 ? 2 : 3;
-          const isTopRow = slot.position <= slotsPerRow;
-
-          // Outward and one way: the slot is placed and turned as one piece, nothing inside it is rotated
-          const seat = table?.seatOf(slot.position);
-          const panel = table && seat ? seatPanel(table, seat) : null;
+          const place = geometry.slots.find((seat) => seat.position === slot.position);
+          if (!place) return null;
+          // Once every player has a seat the spare slot of an odd table stays empty
+          const isDisabled = !slot.playerId && allSlotsFilled;
 
           return (
             <div
               key={slot.position}
-              className={`player-slot ${slot.playerId ? '' : 'empty'} ${isDisabled ? 'disabled' : ''}${panel ? ` ${panel.className}` : ''}`}
-              style={panel ? panel.style : isTopRow ? { transform: 'rotate(180deg)' } : undefined}
+              className={`play-seat${slot.playerId ? ' play-seat--taken' : ''}${isDisabled ? ' play-seat--off' : ''}`}
+              style={seatTile(geometry, place)}
+              role="button"
+              tabIndex={isDisabled ? -1 : 0}
+              aria-disabled={isDisabled || undefined}
+              aria-label={slot.playerId ? undefined : `Seat ${slot.position}: add player`}
               onClick={() => handleSlotClick(slot.position)}
+              onKeyDown={pressSeat(slot.position)}
             >
-              <div
-                className="relative z-[2] text-center w-full"
-                style={!panel && isTopRow && !isDraft ? { transform: 'rotate(180deg)' } : undefined}
-              >
-                {slot.playerId ? (
-                  <>
-                    <div className="text-[26px] font-extrabold mb-1 [text-shadow:0_2px_6px_rgba(0,0,0,0.4)]">{slot.playerName}</div>
-                    {isDraft && slot.playerId ? (
-                      <div
-                        className="mt-1 px-3 max-w-[280px] mx-auto"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <input
-                          type="text"
-                          value={draftDeckNames[slot.playerId] || ''}
-                          onChange={(e) => setDraftDeckNames(prev => ({ ...prev, [slot.playerId!]: e.target.value }))}
-                          placeholder="Deck name"
-                          className="w-full bg-[#25262B] text-white rounded-[6px] border border-[#2C2E33] px-2.5 py-1.5 text-xs focus:outline-none focus:border-[#667eea]"
-                        />
-                        <div className="flex gap-2 mt-1.5 justify-center">
-                          {(['W', 'U', 'B', 'R', 'G'] as const).map(color => {
-                            const manaClass = color === 'W' ? 'ms-w' : color === 'U' ? 'ms-u' : color === 'B' ? 'ms-b' : color === 'R' ? 'ms-r' : 'ms-g';
-                            const isSelected = (draftDeckColors[slot.playerId!] || []).includes(color);
-                            return (
-                              <button
-                                key={color}
-                                type="button"
-                                onClick={() => {
-                                  setDraftDeckColors(prev => {
-                                    const current = prev[slot.playerId!] || [];
-                                    return {
-                                      ...prev,
-                                      [slot.playerId!]: current.includes(color) ? current.filter(c => c !== color) : [...current, color]
-                                    };
-                                  });
-                                }}
-                                className={`flex items-center justify-center transition-all ${
-                                  isSelected
-                                    ? 'ring-2 ring-[#667eea] ring-offset-1 ring-offset-[#1A1B1E] rounded-full'
-                                    : 'opacity-40'
-                                }`}
-                                style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}
-                              >
-                                <i className={`ms ${manaClass} ms-cost ms-shadow`} style={{ fontSize: '1.4rem' }} />
-                              </button>
-                            );
-                          })}
-                        </div>
+              {slot.playerId ? (
+                <>
+                  <div className="play-seat__name">{slot.playerName}</div>
+                  {isDraft ? (
+                    <div className="play-seat__draft" onClick={(e) => e.stopPropagation()}>
+                      <Input
+                        className="h-9"
+                        aria-label="Deck name"
+                        placeholder="Deck name"
+                        value={draftDeckNames[slot.playerId] || ''}
+                        onChange={(e) => setDraftDeckNames(prev => ({ ...prev, [slot.playerId!]: e.target.value }))}
+                      />
+                      <div className="play-seat__colors">
+                        {DRAFT_COLORS.map(color => {
+                          const isSelected = (draftDeckColors[slot.playerId!] || []).includes(color);
+                          return (
+                            <button
+                              key={color}
+                              type="button"
+                              className="play-seat__color"
+                              aria-label={COLOR_NAMES[color]}
+                              aria-pressed={isSelected}
+                              onClick={() => {
+                                setDraftDeckColors(prev => {
+                                  const current = prev[slot.playerId!] || [];
+                                  return {
+                                    ...prev,
+                                    [slot.playerId!]: current.includes(color) ? current.filter(c => c !== color) : [...current, color]
+                                  };
+                                });
+                              }}
+                            >
+                              <ManaPips colors={[color]} size={22} />
+                            </button>
+                          );
+                        })}
                       </div>
-                    ) : (
-                      <>
-                        <div className="text-[13px] opacity-85 [text-shadow:0_1px_3px_rgba(0,0,0,0.4)]">{slot.deckName}</div>
-                        {slot.borrowedFromPlayerName && (
-                          <div className="text-[10px] text-amber-400/80 truncate">
-                            Borrowed from {slot.borrowedFromPlayerName}
-                          </div>
-                        )}
-                        {slot.isGuest && <div className="inline-block py-1 px-2 bg-black/30 rounded-[6px] text-[11px] mt-1">Guest</div>}
-                      </>
-                    )}
-                  </>
-                ) : (
-                  <>
-                    <div className="text-5xl mb-2 opacity-80">+</div>
-                    <div className="text-sm opacity-90 font-semibold">Tap to add player</div>
-                  </>
-                )}
-              </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="play-seat__deck">{slot.deckName}</div>
+                      {slot.borrowedFromPlayerName && (
+                        <div className="play-seat__note">Borrowed from {slot.borrowedFromPlayerName}</div>
+                      )}
+                      {slot.isGuest && <Chip className="mt-1">Guest</Chip>}
+                    </>
+                  )}
+                </>
+              ) : (
+                <>
+                  <Icon name="plus" size={28} />
+                  <div className="play-seat__add">Add player</div>
+                </>
+              )}
             </div>
           );
         })}
       </div>
 
-      {/* Smash Player Selection Screen */}
+      {/* Player picker */}
       {selectionPhase.type === 'player-select' && (
         <SmashPlayerSelect
           seatNumber={selectionPhase.position}
@@ -462,7 +405,7 @@ function PlayerAssignment({ playerCount, players: initialPlayers, layout, facing
         />
       )}
 
-      {/* Smash Deck Selection Screen */}
+      {/* Deck picker */}
       {selectionPhase.type === 'deck-select' && (
         <SmashDeckSelect
           seatNumber={selectionPhase.position}
@@ -476,63 +419,40 @@ function PlayerAssignment({ playerCount, players: initialPlayers, layout, facing
         />
       )}
 
-      {/* Guest Name Modal (kept as modal for simple text input) */}
+      {/* A guest's name, turned to the seat it is for */}
       {selectionPhase.type === 'guest-name' && (() => {
-        const turn = getRotationForPosition(selectionPhase.position);
-        const card = (
-          <div className="bg-[#1a1b1e] border border-[#2c2e33] rounded-xl p-6 max-w-[400px] w-full">
-            <h2 className="text-xl font-semibold my-0 mb-4">Add Guest Player</h2>
-            <p className="text-[#9ca3af] my-0 mb-4 text-sm">Enter the guest player's name</p>
-            <input
-              type="text"
-              className="w-full py-3 px-4 bg-[#2c2e33] border border-[#3c3e43] rounded-lg text-white text-sm outline-none transition-[border-color] duration-200 placeholder:text-[#6b7280] focus:border-[#667eea]"
-              placeholder="Guest name"
-              value={guestName}
-              onChange={(e) => setGuestName(e.target.value)}
-              autoFocus
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  handleGuestCreate(selectionPhase.position);
-                }
-              }}
-            />
-            <div className="flex gap-3 mt-6">
-              <button
-                className="flex-1 py-3 px-6 border-none rounded-lg text-sm font-semibold cursor-pointer transition-all duration-200 bg-[#2c2e33] text-white border border-[#3c3e43] hover:bg-[#3c3e43]"
-                onClick={() => setSelectionPhase({ type: 'player-select', position: selectionPhase.position })}
-              >
-                Back
-              </button>
-              <button
-                className="flex-1 py-3 px-6 border-none rounded-lg text-sm font-semibold cursor-pointer transition-all duration-200 bg-[linear-gradient(135deg,#667eea_0%,#764ba2_100%)] text-white disabled:opacity-50 disabled:cursor-not-allowed hover:shadow-[0_4px_12px_rgba(102,126,234,0.4)] hover:-translate-y-0.5 disabled:hover:-translate-y-0 disabled:hover:shadow-none"
-                onClick={() => handleGuestCreate(selectionPhase.position)}
-                disabled={!guestName.trim() || creatingGuest}
-              >
-                {creatingGuest ? 'Creating...' : 'Continue'}
-              </button>
-            </div>
-          </div>
-        );
-        if (isSideways(turn)) {
-          // A short-side seat: the same modal on a screen stood on its end
-          const screen = seatScreen(turn);
-          return (
-            <div className={`fixed inset-0 bg-black/80 z-[1000] ${screen.host}`}>
-              <div
-                className={`${screen.content.className} flex items-center justify-center p-4`}
-                style={screen.content.style}
-              >
-                {card}
-              </div>
-            </div>
-          );
-        }
+        const screen = seatScreen(getRotationForPosition(selectionPhase.position));
         return (
-          <div
-            className="fixed inset-0 bg-black/80 flex items-center justify-center z-[1000] p-4"
-            style={{ transform: `rotate(${turn}deg)` }}
-          >
-            {card}
+          <div className={`play-dialog ${screen.host}`}>
+            <div className={`play-dialog__turn ${screen.content.className}`} style={screen.content.style}>
+              <form
+                className="play-dialog__card"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  handleGuestCreate(selectionPhase.position);
+                }}
+              >
+                <h2>Guest</h2>
+                <TextField
+                  label="Name"
+                  value={guestName}
+                  onChange={(e) => setGuestName(e.target.value)}
+                  autoFocus
+                  autoComplete="off"
+                />
+                <div className="play-sheet-actions">
+                  <Button
+                    variant="secondary"
+                    onClick={() => setSelectionPhase({ type: 'player-select', position: selectionPhase.position })}
+                  >
+                    Back
+                  </Button>
+                  <Button type="submit" disabled={!guestName.trim() || creatingGuest}>
+                    Continue
+                  </Button>
+                </div>
+              </form>
+            </div>
           </div>
         );
       })()}

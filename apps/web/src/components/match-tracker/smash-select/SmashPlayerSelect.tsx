@@ -38,35 +38,31 @@ function SmashPlayerSelect({
   });
 
   return (
-    <div className={`smash-screen smash-slide-in ${screen.host}`}>
+    <div className={`play-picker ${screen.host}`}>
       <div
-        className={`smash-screen-content ${screen.content.className}`}
+        className={`play-picker__screen ${screen.content.className}`}
         style={screen.content.style}
       >
         <SmashHeader
-          seatNumber={seatNumber}
-          title={`Player ${seatNumber}`}
-          subtitle="Tap to Select"
+          title={`Seat ${seatNumber}`}
           onBack={onBack}
           rightAction={hideGuestOption ? undefined : {
-            label: '+ Guest',
+            label: 'Guest',
             onClick: onGuestClick,
           }}
         />
 
-        <div className="smash-player-grid">
-          {availablePlayers.map((player, index) => {
+        <div className="play-people">
+          {availablePlayers.map((player) => {
             const assignedToSeat = player.id ? playerToSeat.get(player.id) : undefined;
-            const isDisabled = !!assignedToSeat;
 
             return (
               <PlayerTile
                 key={player.id}
                 player={player}
                 onSelect={onSelect}
-                isDisabled={isDisabled}
+                isDisabled={!!assignedToSeat}
                 assignedToSeat={assignedToSeat}
-                animationDelay={index * 30}
               />
             );
           })}

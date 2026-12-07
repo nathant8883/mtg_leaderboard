@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
 import { deckApi, playerApi, type Deck, type Player } from '../../../services/api';
 import { isSideways, type SeatRotation } from '@podpal/core';
+import { EmptyState } from '../../../ui';
 import { seatScreen } from '../seatLayout';
 import SmashHeader from './SmashHeader';
 import DeckTile from './DeckTile';
 import PlayerTile from './PlayerTile';
-import { getGridLayout } from './SmashDeckSelect';
+import { deckGridStyle, getGridLayout } from './SmashDeckSelect';
 
 interface BorrowDeckSelectProps {
   seatNumber: number;
@@ -22,7 +23,6 @@ interface DeckOwner {
 }
 
 function BorrowDeckSelect({
-  seatNumber,
   rotation,
   currentPlayerId,
   assignedDeckIds,
@@ -75,99 +75,52 @@ function BorrowDeckSelect({
 
   const renderOwnerStep = () => (
     <>
-      <SmashHeader
-        seatNumber={seatNumber}
-        title="Borrow a Deck"
-        subtitle="Whose deck?"
-        onBack={onBack}
-      />
+      <SmashHeader title="Borrow from" onBack={onBack} />
 
       {loading ? (
-        <div className="smash-deck-grid-container">
-          <div className="smash-loading">
-            <div className="smash-loading-spinner" />
-            <div className="smash-loading-text">Loading decks...</div>
-          </div>
+        <div className="play-picker__body">
+          <span className="pp-spinner play-picker__wait" role="status" aria-label="Loading" />
         </div>
       ) : owners.length === 0 ? (
-        <div className="smash-deck-grid-container">
-          <div className="smash-empty">
-            <div className="smash-empty-title">No decks available</div>
-            <div className="smash-empty-subtitle">
-              No other players have decks to borrow
-            </div>
-          </div>
+        <div className="play-picker__body">
+          <EmptyState icon="deck" title="No decks to borrow" className="play-picker__empty" />
         </div>
       ) : (
-        <div className="smash-player-grid">
-          {owners.map((owner, index) => (
-            <PlayerTile
-              key={owner.player.id}
-              player={owner.player}
-              onSelect={handleOwnerSelect}
-              animationDelay={index * 30}
-            />
+        <div className="play-people">
+          {owners.map((owner) => (
+            <PlayerTile key={owner.player.id} player={owner.player} onSelect={handleOwnerSelect} />
           ))}
         </div>
       )}
     </>
   );
 
-  const renderDeckStep = (owner: DeckOwner) => {
-    const gridLayout = getGridLayout(owner.decks.length, upright);
-    return (
-      <>
-        <SmashHeader
-          seatNumber={seatNumber}
-          title={`${owner.player.name}'s Decks`}
-          subtitle="Choose Deck to Borrow"
-          onBack={() => setSelectedOwner(null)}
-        />
+  const renderDeckStep = (owner: DeckOwner) => (
+    <>
+      <SmashHeader title={`${owner.player.name}'s decks`} onBack={() => setSelectedOwner(null)} />
 
-        <div className="smash-deck-grid-container">
-          <div
-            className="smash-deck-grid"
-            style={{
-              gridTemplateColumns: `repeat(${gridLayout.cols}, 1fr)`,
-              gridTemplateRows: `repeat(${gridLayout.rows}, 1fr)`,
-            }}
-          >
-            {owner.decks.map((deck, index) => {
-              const isAssigned = assignedDeckIds.includes(deck.id!);
-              return (
-                <div
-                  key={deck.id}
-                  className="smash-borrow-tile-wrap"
-                  style={{ opacity: isAssigned ? 0.3 : 1, pointerEvents: isAssigned ? 'none' : 'auto' }}
-                >
-                  <DeckTile
-                    deck={deck}
-                    onSelect={() => onSelect(deck, owner.player.id!, owner.player.name)}
-                    animationDelay={index * 50}
-                  />
-                </div>
-              );
-            })}
-          </div>
+      <div className="play-picker__body">
+        <div className="play-decks" style={deckGridStyle(getGridLayout(owner.decks.length, upright))}>
+          {owner.decks.map((deck) => (
+            <DeckTile
+              key={deck.id}
+              deck={deck}
+              onSelect={() => onSelect(deck, owner.player.id!, owner.player.name)}
+              taken={assignedDeckIds.includes(deck.id!)}
+            />
+          ))}
         </div>
-      </>
-    );
-  };
+      </div>
+    </>
+  );
 
   return (
-    <div className={`smash-screen smash-slide-in ${screen.host}`}>
+    <div className={`play-picker ${screen.host}`}>
       <div
-        className={`smash-screen-content ${screen.content.className}`}
+        className={`play-picker__screen ${screen.content.className}`}
         style={screen.content.style}
       >
-        {/* Slide-in lives on an inner wrapper: its transform keyframes would
-            otherwise override the rotation above */}
-        <div
-          key={selectedOwner ? selectedOwner.player.id : 'owners'}
-          className="smash-screen-content smash-slide-in"
-        >
-          {selectedOwner ? renderDeckStep(selectedOwner) : renderOwnerStep()}
-        </div>
+        {selectedOwner ? renderDeckStep(selectedOwner) : renderOwnerStep()}
       </div>
     </div>
   );
