@@ -1,0 +1,11 @@
+[
+  {"name": "home", "path": "/"},
+  {"name": "home-end", "path": "/", "mock": "home-full", "steps": [{"scroll": "bottom"}]},
+  {"name": "pods", "path": "/pods", "mock": null},
+  {"name": "pod", "path": "/pod/{pod}"},
+  {"name": "pod-edit", "path": "/pod/{pod}/edit", "mock": null},
+  {"name": "pod-invite", "path": "/pod/{pod}/invite", "mock": null, "settle": 2500},
+  {"name": "pod-new", "path": "/pod/new", "mock": null, "settle": 2500},
+  {"name": "invites", "path": "/invites", "mock": null},
+  {"name": "welcome", "path": "/welcome", "pending": true}
+]

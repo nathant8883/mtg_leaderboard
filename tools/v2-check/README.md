@@ -262,3 +262,235 @@ A path is the route file's path under `apps/mobile/src/app` without the `(group)
 - Two runs give the same pixels, with one exception: a control that pulses for ever is drawn from
   JavaScript and lands a few milliseconds apart each run. Today that is the ring around GO on
   `seats`. `pixeldiff.mjs` on that shot always finds the ring.
+
+Both need changes in `apps/mobile`. With those in, write tables in a `routes-native/` folder and run
+`node tools/v2-check/shots.mjs --slot <n> --base http://127.0.0.1:<6900 + n> --routes tools/v2-check/routes-native`.
+How a session is stored on the web will depend on the secure-store replacement, so entries will need
+`"as": "nobody"` and a first step that presses the app's own dev login.
+
+## Android on the emulator
+
+`android/` builds the native app, runs it on a headless emulator on this machine and shoots it route
+by route, night and day, for side-by-sides against the mocks. Nothing is written to the worktree: the
+build happens in a copy under `/mnt/hdisk1`.
+
+```bash
+tools/v2-check/stack.sh up 1                          # the seeded backend the app talks to
+tools/v2-check/android/emulator.sh up                 # boot the podpal-v2 emulator (creates it the first time)
+tools/v2-check/android/build.sh --slot 1 [worktree]   # a debug APK that talks to slot 1's backend
+node tools/v2-check/android/shots.mjs --slot 1        # install, sign in, every route, night and day
+node tools/v2-check/android/compare.mjs --slot 1      # mock beside app, and a sheet per area
+tools/v2-check/android/emulator.sh down
+tools/v2-check/stack.sh down 1
+```
+
+Pictures land in `tools/v2-check/out/slot-1/android/` (ignored by git), or in `<dir>/android/` with `--out <dir>`:
+
+| Path | What |
+|---|---|
+| `shots/<area>/<name>.<theme>.png` | the screen as the emulator shows it: 1080x2340 (393x851 dp at 2.75x), 2340x1080 for the tracker |
+| `shots/<area>/<name>.<theme>.failed.png` | what was on the screen when an entry failed |
+| `shots/manifest.json` | what was shot, from which link, with warnings and errors |
+| `compare/<area>/<name>.<theme>.jpg` | mock and app side by side, both drawn at the same size per dp |
+| `compare/<area>.jpg` | every pair of the area on one sheet |
+
+`shots.mjs` and `compare.mjs` take `--area`, `--only` and `--theme` like the web tools, and a partial
+run keeps the rest of the manifest. `shots.mjs` exits 1 when an entry failed. The whole table, both
+themes, takes about 26 minutes (70 shots): most entries 11 to 15 seconds, the tracker's 1 to 2.5 minutes.
+
+Needs the toolchain at `/mnt/hdisk1/toolchains` (JDK 17, Android SDK with platform 37, build-tools
+37.0.0, NDK 27.1, the API 35 `google_apis` x86_64 image, and the Gradle home), KVM, and for
+`compare.mjs` Chrome as the web tools use it. The scripts load `env.sh` themselves.
+
+### The emulator
+
+`emulator.sh up | down | status`. The AVD is `podpal-v2`: a Pixel 5 on Android 15 (API 35, Google APIs,
+x86_64), 1080x2340 at 440 dpi, in its own `ANDROID_AVD_HOME`, with no window, no sound and software
+graphics. It listens on console port 5580, so its serial is `emulator-5580`. It boots in 20 to 35
+seconds (40 the first time, when the AVD is made).
+
+- Every adb call in these tools names that serial. Nothing here lists, starts, stops or talks to another
+  emulator (`nexus-phone` belongs to another system), and nothing stops the adb server.
+- It runs with its own `XDG_RUNTIME_DIR`, `ANDROID_TMP` and `TMPDIR` (under `podpal-avd/run/`), so it has a
+  `netsimd` of its own. Emulators of one user otherwise share the first one's `netsimd`, the process
+  their Wi-Fi goes through: `podpal-v2` hung at boot on `nexus-phone`'s, and would have lent its own to
+  `nexus-phone` had it started first. Start it only through `emulator.sh`.
+- `down` stops only the process `up` recorded, and only while it is still that process.
+- Each `up` is a cold boot (no snapshot is loaded or saved); what is installed and signed in stays.
+- `up` waits until Android answers or the emulator has exited, however long that is, and says every
+  30 seconds that it is still waiting.
+- `V2_ANDROID_PORT` picks another even console port from 5580 to 5588. adb finds 5580 to 5584 by itself;
+  an emulator on 5586 or 5588 is only known to an adb server that was running when it booted.
+
+### The build
+
+`build.sh --slot <n> [worktree]` (or `--api-url http://10.0.2.2:<port>`; `10.0.2.2` is this machine as
+the emulator sees it). It prints the APK's path and how long it took. The steps, each skipped when its
+inputs have not changed:
+
+1. `rsync` the worktree to `/mnt/hdisk1/tmp/podpal-android/<worktree folder name>/`, without `.git`,
+   `node_modules`, `backend`, `docs`, `tools` or any `.env` file.
+2. `npm ci` there (when `package-lock.json` changed).
+3. `npx expo prebuild -p android` there, from nothing (when `app.json`, `package.json`, the lockfile or
+   anything under `apps/mobile/assets` changed). The `android/` folder only ever exists in the copy.
+4. `./gradlew :app:assembleDebug` for x86_64 with `EXPO_PUBLIC_API_URL` set to the slot's backend and
+   `EXPO_PUBLIC_DEV_LOGIN=1`.
+
+The APK is a **standalone debug build**, not a development client served by Metro:
+
+- The JS bundle (Hermes bytecode, `__DEV__` off) is built into the APK. `embed-bundle.init.gradle` empties
+  React Native's `debuggableVariants`, which is what makes a debug variant carry its bundle.
+- `expo-dev-client` is left out of the native build (autolinking `exclude`, written into the copy's
+  `package.json` only), so the app opens on its own first screen instead of the launcher.
+- It stays a debug variant because that one allows plain HTTP, which the stack's backend needs, and is
+  signed with the debug key with no setup.
+- A debug build still asks for Metro before using its own bundle. It is told to ask on port 8859, where
+  nothing listens, so another engineer's Metro on 8081 is never picked up. Do not start Metro on 8859.
+- Gradle re-makes the bundle only for files under `apps/mobile`. `build.sh` drops the old bundle itself
+  when `packages/*`, the lockfile or the API origin changed.
+
+Why: with a development client every shot depends on a Metro process staying up, on the launcher and
+its first-run sheet being tapped through, and on bundling finishing before the first frame; redboxes,
+the dev menu and warning toasts can land in a picture; and the screen can change under a run when a
+file is saved. The standalone APK is a fixed build of one commit that starts the same way every time.
+The price is a rebuild for every change, about a minute for JS.
+
+| Build | Time here |
+|---|---|
+| Cold: new copy, `npm ci`, prebuild, full Gradle build (Gradle's download cache already filled) | 4 to 5 min (0:15 to 0:23 `npm ci`, under 0:10 prebuild, 3:48 to 4:27 Gradle) |
+| Nothing changed | about 20 s |
+| JS under `apps/mobile`, a workspace package, or the API origin changed | 1 to 1.5 min |
+| `app.json` or an asset changed (prebuild again, the app module rebuilt) | about 2.5 min |
+| A dependency changed (`npm ci` again, then everything) | as cold |
+
+`--clean` throws the copy's `node_modules` and `android/` away first. `--name <name>` uses another
+copy folder (and APK name) for the same worktree.
+
+### Where things live
+
+| | |
+|---|---|
+| Toolchain | `/mnt/hdisk1/toolchains` (`env.sh`, `jdk-17`, `android-sdk`) |
+| Gradle home (download and build caches) | `/mnt/hdisk1/toolchains/gradle` |
+| AVD | `/mnt/hdisk1/toolchains/podpal-avd/podpal-v2.avd` (about 2 GB); its pid, log, runtime and temp folders in `podpal-avd/run/` |
+| Build copies | `/mnt/hdisk1/tmp/podpal-android/<name>/` (about 6 GB each, with `node_modules` and `apps/mobile/android`) |
+| Build logs and stamps | `<copy>/.v2-android/` (`npm-ci.log`, `prebuild.log`, `gradle.log`) |
+| APKs | `/mnt/hdisk1/tmp/podpal-android/apk/<name>-debug.apk`, and `<name>-debug.apk.json` saying what it was built from |
+| Metro's cache and Node's temp files | `/mnt/hdisk1/tmp/podpal-android/tmp/` |
+
+`V2_ANDROID_TOOLCHAIN`, `V2_ANDROID_AVD_HOME`, `V2_ANDROID_BUILD_ROOT` and `V2_ANDROID_PORT` move these
+(see `android/common.sh`). `shots.mjs` installs `apk/<folder name of the worktree it is run from>-debug.apk`;
+after building another worktree, pass `--apk <file>`.
+
+### How a shot is taken
+
+`shots.mjs` installs the APK (skipped when that very file is already on the device), puts the device in
+order (lock screen gone, upright, soft keyboard down, battery unplugged and full so Android has no
+charging chip to slide across the status bar, and a status bar that always reads 9:41 with Wi-Fi and a
+full battery), then for each theme
+sets Android's night mode (`cmd uimode night yes|no`; the app follows the system), clears the app's
+data, opens it and presses its dev login button. For each entry it stops the app, opens it on its first
+screen, opens the entry's route as a `podpal://` link on top of that, does the steps, waits until four
+screencaps in a row are the same picture, and saves the last one. The tracker turns the screen itself,
+so `landscape` in an entry only says what to expect.
+
+Words on screen are read with `uiautomator`, which needs the screen to hold still for a second. On a
+screen that keeps moving (the live game's open menu shows a running clock; the seats screen's start
+button pulses) words cannot be read, so those steps tap by position.
+
+### Android route tables
+
+`android/routes/<area>.json`, one file per area, the same areas as the web tables. An entry:
+
+```json
+{ "name": "games", "path": ["/matches", "/games"] }
+```
+
+| Field | |
+|---|---|
+| `name` | the mock's name where there is one; the shot is compared with `after/<name>.jpg` |
+| `path` | the route, opened as `podpal://<path>`. A list is tried in order and the first one the app has a screen for is used, so an entry can carry today's path and the one it is moving to |
+| `steps` | what to do once the screen is up, in order |
+| `landscape` | `true` when the screen should come out wide (the tracker) |
+| `mock` | another mock's name to compare with, or `null` for a screen that has no mock |
+| `as` | `"player"` (default, the dev login) or `"nobody"` (signed out, data cleared) |
+| `via` | what to open first (default `/`, the app's own start). `null` opens `path` as the first screen |
+| `settle` | milliseconds to wait in place of "until the screen stops changing", for a screen that never does (a blinking cursor, a running clock) |
+| `pending` | `true` for a screen the app does not have yet: skipped unless named with `--only` or `--pending` is given |
+
+Steps:
+
+| | |
+|---|---|
+| `{ "tap": "Decks" }` | a control or text with exactly those words (its text or its accessibility label) |
+| `{ "tap": ["Relationships", "Rivals"] }` | whichever of them is on screen |
+| `{ "tap": { "text": "Life down", "nth": 2 }, "times": 7 }` | the third match, seven times; `every` (ms, default 200) spaces the taps; `"exact": false` matches words it contains |
+| `{ "tap": { "x": 0.25, "y": 0.75 } }` | a point, as fractions of the screen as it is turned |
+| `{ "hold": { "x": 0.6, "y": 0.75 }, "ms": 800 }` | press and hold |
+| `{ "type": "Yuri", "into": "Search commanders" }` | type into the focused field, or tap `into` first (a field is found by its placeholder) |
+| `{ "wait": 2000 }`, `{ "wait": "Save Match" }`, `{ "wait": ["38", "42"] }` | let time pass, or until all of those words are on screen (the entry fails if they never are) |
+| `{ "scroll": 400 }`, `{ "scroll": "bottom" }`, `{ "scroll": "Top Decks" }` | by about that many dp (a drag carries on a little), to an end, or until the words are on screen |
+| `{ "swipe": { "from": { "x": 0.85, "y": 0.3 }, "to": { "x": 0.15, "y": 0.3 } } }` | a drag |
+| `{ "back": true }` | the back key |
+
+Placeholders are the web tools': `{me}`, `{pod}`, `{player:Jess}`, `{deck:Ninja Tax}`,
+`{event:Fall Brawl}`, `{match:1}`.
+
+#### Adding or re-pointing a route
+
+1. Edit the entry's `path` in the area's file (or add an entry). While a route is moving, list both
+   paths; drop the old one when it is gone.
+2. `node tools/v2-check/android/shots.mjs --slot <n> --only <name> --theme night && node tools/v2-check/android/compare.mjs --slot <n> --only <name>`
+3. Read `out/slot-<n>/android/compare/<area>/<name>.night.jpg`.
+
+A link the app has no screen for shows expo-router's "Unmatched Route" page; the entry then fails with
+"the app has no screen at …" rather than saving that page. If the app gets a not-found page of its own,
+add its words to `NO_ROUTE` at the top of `shots.mjs`. The dev login button is found by its words too
+(`SIGN_IN`, same place); if it cannot be pressed the run stops there.
+
+What the tables hold today:
+
+- Every route the app has, except `events/[eventId]/match/[podIndex]`: the seed has no event in play,
+  so that screen only says "Table not found".
+- The tracker beyond its route: `seats`, `live-game` (a fixed run of taps ending on 38, 42, 33, 29),
+  `live-game-menu`, `winner` (a 4-player game with seats filled, ended from the menu, not saved) and
+  `winner-quick` (Quick Play's own winner sheet).
+- Paths that the route plan moves (`/matches` to `/games`, `/dynamics` to `/stats`, `/decks` to
+  `/me/decks`, `/profile` to `/me/profile`, `/decks/<id>` to `/deck/<id>/edit`) carry both.
+- Mocks whose native screen does not exist yet are `pending`, with the planned paths: `welcome`,
+  `deck`, `deck-list`, `deck-bracket`, and `settings` (no mock). `recap`, `loading`, `profile-badge`
+  and `home-pulse` have no entry.
+
+### Known flakiness
+
+- **Card art comes from Scryfall over the internet**, and so do the commander search results in
+  `add-deck`. A picture is taken once the screen has been still for about a second and a half, so a
+  slow image can be missing from it. Shoot that entry again.
+- **A screen that never stops moving** is shot after 15 seconds with the warning "the screen was still
+  changing". Give the entry `settle`.
+- **Taps too close together are lost in the live game.** On this emulator its life buttons drop a tap
+  that lands within about 100 ms of the one before, so repeated taps are 200 ms apart. `live-game`
+  ends with a `wait` for the four totals it expects and fails if they are not there.
+- **Taps by position** are fractions of the screen and move if the layout does. **Taps by words** fail
+  with "never appeared" when a control is renamed; give the step both names while it changes.
+- **A failed entry signs in again** before the next one, which adds about 15 seconds.
+- **The emulator has no GPU.** It draws in software, so animations are slow and a first launch after an
+  install takes a few seconds longer.
+- Shots are not pixel-stable between runs the way the web ones are: the clock is not held, so anything
+  timed (a game clock, an animation's last frame) can differ.
+- The APK grows by a few MB after a re-bundle (140 MB fresh, 147 MB later): Gradle patches the old
+  file in place. `--clean` gives the small one back.
+
+### iOS
+
+No iOS build can run on this machine. What can be checked here, in a throwaway copy with `npm ci`
+(never in the worktree: prebuild writes `ios/` and rewrites two scripts in `package.json`):
+
+| | Here, at `249272a` |
+|---|---|
+| `npx expo prebuild -p ios` | succeeds in 2 seconds: `ios/Podfile`, `ios/PodPal.xcodeproj`, `ios/PodPal/Info.plist` with the eight fonts in `UIAppFonts` and `UIUserInterfaceStyle` Automatic. It ends with "Skipped installing CocoaPods because operating system is not on macOS" |
+| `npx expo export -p ios` | succeeds in 37 seconds: one Hermes bundle of 8.9 MB (4,744 modules) and 32 assets, the eight fonts among them |
+| `npx expo export -p android` | succeeds in 41 seconds: one Hermes bundle of 9.1 MB (4,840 modules) and 36 assets |
+
+Prebuild prints one notice: `orientation` is ignored because `ios.infoPlist.UISupportedInterfaceOrientations`
+is set in `app.json`.
