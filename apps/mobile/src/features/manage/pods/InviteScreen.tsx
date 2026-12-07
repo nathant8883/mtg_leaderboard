@@ -86,7 +86,7 @@ function PlayerSearch({
 
   return (
     <>
-      <Input icon="search" value={text} onChangeText={setText} placeholder="Player" accessibilityLabel="Player" autoCorrect={false} autoFocus />
+      <Input icon="search" value={text} onChangeText={setText} placeholder="Search players" accessibilityLabel="Search players" autoCorrect={false} autoFocus />
       {q.length < 2 ? null : search.isFetching && !search.data ? (
         <ActivityIndicator color={colors.textSecondary} />
       ) : results.length === 0 ? (
