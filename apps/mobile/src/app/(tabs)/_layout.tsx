@@ -19,7 +19,8 @@ export default function TabsLayout() {
   return (
     <>
       <Tabs
-        screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: colors.bgCanvas } }}
+        // On a form the keyboard gets the room the bar would take
+        screenOptions={{ headerShown: false, tabBarHideOnKeyboard: true, sceneStyle: { backgroundColor: colors.bgCanvas } }}
         tabBar={(props) => <RouterTabBar {...props} routes={ROUTES} onPlay={play.onPlay} />}
       >
         <Tabs.Screen name="(pod)" options={{ title: 'Pod', tabBarBadge: pendingInvites || undefined }} />

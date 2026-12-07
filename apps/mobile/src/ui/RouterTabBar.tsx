@@ -1,5 +1,6 @@
 import { BottomTabBarHeightCallbackContext, type BottomTabBarProps } from 'expo-router/js-tabs';
-import { use, useEffect } from 'react';
+import { use, useEffect, useState } from 'react';
+import { Keyboard, Platform } from 'react-native';
 
 import { useTheme } from '@/theme';
 import { TAB_KEYS, TabBar, tabBarHeight, type TabBarProps, type TabKey } from '@/ui/TabBar';
@@ -18,7 +19,8 @@ export interface RouterTabBarProps extends BottomTabBarProps, Pick<TabBarProps, 
  *
  * A tab press emits `tabPress` and moves to the tab unless a listener prevents it, as the
  * stock bar does. A route missing from the navigator (a `Tabs.Protected` guard that is
- * false) leaves its place in the bar empty.
+ * false) leaves its place in the bar empty. With `tabBarHideOnKeyboard` on the focused
+ * screen the bar steps aside while the keyboard is up, as the stock bar does.
  */
 export function RouterTabBar({ state, descriptors, emitter, navigateToTab, insets, routes, counts, ...rest }: RouterTabBarProps) {
   const { size } = useTheme();
@@ -34,12 +36,18 @@ export function RouterTabBar({ state, descriptors, emitter, navigateToTab, inset
     if (Number.isFinite(badge) && badge > 0) badges[tab] = badge;
   }
 
+  const focusedKey = state.routes[state.index]?.key;
+  const keyboardUp = useKeyboardUp();
+  const hidden = keyboardUp && !!focusedKey && !!descriptors[focusedKey]?.options.tabBarHideOnKeyboard;
+
   // Screens that ask for the bar's height (useBottomTabBarHeight) get the bar without the disc's rise
   const reportHeight = use(BottomTabBarHeightCallbackContext);
-  const height = tabBarHeight(size.tabBar, insets.bottom);
+  const height = hidden ? 0 : tabBarHeight(size.tabBar, insets.bottom);
   useEffect(() => {
     reportHeight?.(height);
   }, [reportHeight, height]);
+
+  if (hidden) return null;
 
   return (
     <TabBar
@@ -60,4 +68,19 @@ export function RouterTabBar({ state, descriptors, emitter, navigateToTab, inset
       }}
     />
   );
+}
+
+/** True while the keyboard is up. Android only reports it once it is; iOS says so as it starts to move. */
+function useKeyboardUp(): boolean {
+  const [up, setUp] = useState(false);
+  useEffect(() => {
+    const ios = Platform.OS === 'ios';
+    const show = Keyboard.addListener(ios ? 'keyboardWillShow' : 'keyboardDidShow', () => setUp(true));
+    const hide = Keyboard.addListener(ios ? 'keyboardWillHide' : 'keyboardDidHide', () => setUp(false));
+    return () => {
+      show.remove();
+      hide.remove();
+    };
+  }, []);
+  return up;
 }
