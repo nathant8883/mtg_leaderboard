@@ -1,8 +1,9 @@
 import { deckGames } from '@podpal/core';
 
+import { useSeason } from '../../contexts/SeasonContext';
 import { routes } from '../../routes';
-import { matchApi } from '../../services/api';
 import { Group, Row, Section } from '../../ui';
+import { podGamesSince } from '../pod-dynamics/games';
 import { LoadFailed, Loading, NoGames } from '../pod-dynamics/shared';
 import { useLoad } from '../pod-dynamics/useLoad';
 
@@ -14,17 +15,25 @@ interface DeckGamesProps {
   showEmpty?: boolean;
 }
 
-/** The deck's recent games: how each went, who was at the table, the day. */
+/** The deck's games over the chosen season, newest first: how each went, who was at the table, the day. */
 export function DeckGames({ deckId, ownerId, showEmpty = true }: DeckGamesProps) {
-  const { data, loading, failed, retry } = useLoad(() => matchApi.getAll(), [deckId]);
+  // The same span the figures above are counted over
+  const { selected: season, selectedSeason } = useSeason();
+  const start = season === 'all' ? null : (selectedSeason?.start ?? null);
+  const end = season === 'all' ? null : (selectedSeason?.end ?? null);
+  const { data, loading, failed, retry } = useLoad(() => podGamesSince(start), [deckId, start]);
 
   if (loading) return <Loading />;
   if (failed || !data) return <LoadFailed onRetry={retry} className="mt-5" />;
 
+  const inSeason = data.filter((match) => {
+    const day = match.match_date.slice(0, 10);
+    return (!start || day >= start) && (!end || day <= end);
+  });
   const borrowed = new Set(
-    data.flatMap((match) => match.players.filter((seat) => seat.deck_id === deckId && seat.player_id !== ownerId).map(() => match.id)),
+    inSeason.filter((match) => match.players.some((seat) => seat.deck_id === deckId && seat.player_id !== ownerId)).map((match) => match.id),
   );
-  const games = deckGames(data, deckId);
+  const games = deckGames(inSeason, deckId);
   if (games.length === 0) return showEmpty ? <NoGames className="mt-5" /> : null;
 
   return (

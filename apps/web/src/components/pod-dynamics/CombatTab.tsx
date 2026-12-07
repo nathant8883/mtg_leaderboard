@@ -1,30 +1,16 @@
-import { statsKnockoutTargets, statsKnockouts, type Match, type StatsKnockoutTarget } from '@podpal/core';
+import { statsKnockoutTargets, statsKnockouts, type StatsKnockoutTarget } from '@podpal/core';
 import { useEffect, useState } from 'react';
 
 import { usePod } from '../../contexts/PodContext';
 import { useSeason } from '../../contexts/SeasonContext';
-import { matchApi, podDynamicsApi } from '../../services/api';
+import { podDynamicsApi } from '../../services/api';
 import { Avatar, Group, Row } from '../../ui';
+import { podGamesSince } from './games';
 import { LoadFailed, Loading, NoGames } from './shared';
 import { useLoad } from './useLoad';
 
 interface CombatTabProps {
   playerId?: string;
-}
-
-const PAGE = 200;
-
-/** The pod's games, newest first, as far back as `start` (a `YYYY-MM-DD` day) or all of them. */
-async function gamesSince(start?: string | null): Promise<Match[]> {
-  const games: Match[] = [];
-  for (let skip = 0; ; skip += PAGE) {
-    const page = await matchApi.getAll(PAGE, skip);
-    games.push(...page);
-    if (page.length < PAGE) break;
-    // Newest first: once a page reaches back past the first day there is nothing more to want
-    if (start && page[page.length - 1].match_date < start) break;
-  }
-  return games;
 }
 
 /** The knockout list: each player's count against the leader's, and who they knock out most. */
@@ -41,7 +27,7 @@ export function CombatTab({ playerId }: CombatTabProps) {
   useEffect(() => {
     let stale = false;
     setTargets({});
-    gamesSince(start)
+    podGamesSince(start)
       .then((games) => {
         if (!stale) setTargets(statsKnockoutTargets(games, { start, end }));
       })

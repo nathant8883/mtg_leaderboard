@@ -204,11 +204,18 @@ export function DeckPage() {
     if (!failed) setSheetOpen(false);
   };
 
+  // The stats tab, and a deck with no tabs at all, open under the tall art with the commander's
+  // name and the figures; the list, bracket and history get the short art so the cards come sooner
+  const failedList = list.status === 'failed' || (!listed && bracket.failed);
+  // Until the list is in, the owner's record of the deck says which it will be, so the art does not jump
+  const expectsTabs = !record || Boolean(record.has_decklist || record.has_deck_stats);
+  const full = settled ? failedList || !tab || tab === 'stats' : wanted === 'stats' || !expectsTabs;
+
   return (
     <>
       <ArtHero
         art={found.commander_image_url}
-        height={300}
+        height={full ? 300 : 220}
         onBack={back}
         actions={
           <>
@@ -220,11 +227,11 @@ export function DeckPage() {
         sub={
           <>
             <ManaPips colors={found.colors} />
-            {found.commander}
+            {full ? found.commander : null}
           </>
         }
       />
-      <Figures className="mt-[18px]" items={figures} />
+      {full ? <Figures className="mt-[18px]" items={figures} /> : null}
 
       {!settled ? (
         <Loading />
@@ -233,7 +240,7 @@ export function DeckPage() {
       ) : tab ? (
         <>
           <Segmented
-            className="mt-5"
+            className={full ? 'mt-5' : 'mt-4'}
             kind="tabs"
             options={tabs.map((value) => ({ value, label: TAB_LABELS[value] }))}
             value={tab}
