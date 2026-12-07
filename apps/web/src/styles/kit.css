@@ -308,6 +308,15 @@
       var(--color-bg-canvas) 100%
     );
   }
+  /* Behind a player's face and name: the whole picture held back evenly */
+  .pp-hero--veiled > .pp-hero__art::after {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--color-bg-canvas) 20%, transparent) 0%,
+      color-mix(in srgb, var(--color-bg-canvas) 35%, transparent) 50%,
+      var(--color-bg-canvas) 100%
+    );
+  }
   .pp-hero__nav {
     position: absolute;
     top: calc(var(--pp-safe-top) + var(--space-2));
@@ -420,6 +429,12 @@
   .pp-stack > .pp-avatar {
     margin-right: -6px;
     box-shadow: 0 0 0 2px var(--pp-stack-gap, var(--color-bg-surface));
+  }
+  /* Overlapping faces all wear the plain ring: the next face would cut an accent ring short */
+  .pp-stack:not(.pp-stack--apart) > .pp-avatar,
+  .pp-stack:not(.pp-stack--apart) > .pp-stack__face > .pp-avatar {
+    --pp-ring: var(--color-line-strong);
+    --pp-ring-width: 1px;
   }
   .pp-stack--canvas {
     --pp-stack-gap: var(--color-bg-canvas);

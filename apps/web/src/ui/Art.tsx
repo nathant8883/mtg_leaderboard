@@ -45,16 +45,18 @@ export interface ArtHeroProps extends Omit<HTMLAttributes<HTMLElement>, 'title'>
   sub?: ReactNode;
   /** Stretches past the page gutter to the screen edges. Default true. */
   bleed?: boolean;
+  /** Holds the whole picture back evenly, for a player's page where it sits behind a face and a name. */
+  veiled?: boolean;
   /** More content in the title block, under the sub line. */
   children?: ReactNode;
 }
 
 /** The head of a deck, game or player page: art, back and action buttons, and a title block. */
-export function ArtHero({ art, height, onBack, backTo, actions, kicker, title, sub, bleed = true, className, style, children, ...rest }: ArtHeroProps) {
+export function ArtHero({ art, height, onBack, backTo, actions, kicker, title, sub, bleed = true, veiled, className, style, children, ...rest }: ArtHeroProps) {
   const image = useImage(art);
   const hasBack = onBack != null || backTo != null;
   return (
-    <header className={cx('pp-hero', bleed && 'pp-hero--bleed', className)} style={height != null ? { ...style, height } : style} {...rest}>
+    <header className={cx('pp-hero', bleed && 'pp-hero--bleed', veiled && 'pp-hero--veiled', className)} style={height != null ? { ...style, height } : style} {...rest}>
       <div className="pp-hero__art">{image.shown && art ? <FillImage src={art} onError={image.onError} /> : null}</div>
       {hasBack || actions ? (
         <div className="pp-hero__nav">

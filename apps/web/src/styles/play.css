@@ -497,6 +497,15 @@
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
+  /* The faces as the mock has them: bare discs, a little closer, and the words a full gap away */
+  .play-again .pp-stack > .pp-avatar {
+    --pp-ring: transparent;
+    margin-right: calc(var(--space-2) * -1);
+    font-size: 12px;
+  }
+  .play-again .pp-stack > .pp-avatar:last-child {
+    margin-right: 0;
+  }
   .play-again__words {
     white-space: nowrap;
   }
