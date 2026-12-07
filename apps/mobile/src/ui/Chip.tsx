@@ -1,6 +1,6 @@
 import { rarityForPlace, type Rarity } from '@podpal/core';
 import type { ReactNode } from 'react';
-import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme';
 import type { ManaColors } from '@/ui/helpers';
@@ -28,10 +28,12 @@ export interface ChipProps extends PressTarget {
   accessibilityLabel?: string;
   testID?: string;
   style?: StyleProp<ViewStyle>;
+  /** The words' style, for the rare chip whose words carry more weight (a tier's letter). */
+  labelStyle?: StyleProp<TextStyle>;
 }
 
 /** A small label, filter or picker. */
-export function Chip({ children, on = false, variant = 'default', icon, iconAfter, gem, pips, accessibilityLabel, testID, style, ...target }: ChipProps) {
+export function Chip({ children, on = false, variant = 'default', icon, iconAfter, gem, pips, accessibilityLabel, testID, style, labelStyle, ...target }: ChipProps) {
   const styles = useStyles();
   const { colors } = useTheme();
   const ink = on ? colors.actionPrimaryFg : variant === 'accent' ? colors.accent : colors.textSecondary;
@@ -50,7 +52,7 @@ export function Chip({ children, on = false, variant = 'default', icon, iconAfte
       {gem ? <Gem rarity={gem} /> : null}
       {pips ? <ManaPips colors={pips} /> : null}
       {children != null ? (
-        <Text variant="label" style={{ color: ink }} numberOfLines={1}>
+        <Text variant="label" style={[{ color: ink }, labelStyle]} numberOfLines={1}>
           {children}
         </Text>
       ) : null}

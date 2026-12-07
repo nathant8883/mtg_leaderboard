@@ -10,6 +10,8 @@ import { Text } from '@/ui/Text';
 export interface TopBarProps {
   /** The page's title. */
   title?: string;
+  /** `l` is a page's own big title (default); `m` shares the row with a back arrow. */
+  size?: 'l' | 'm';
   /** Draws the back button. */
   onBack?: () => void;
   /** Default "Back". */
@@ -22,7 +24,7 @@ export interface TopBarProps {
 }
 
 /** The bar at the top of a page: back, title, actions. */
-export function TopBar({ title, onBack, backLabel = 'Back', leading, actions, style }: TopBarProps) {
+export function TopBar({ title, size = 'l', onBack, backLabel = 'Back', leading, actions, style }: TopBarProps) {
   const styles = useStyles();
   return (
     <View style={[styles.topBar, style]}>
@@ -30,7 +32,7 @@ export function TopBar({ title, onBack, backLabel = 'Back', leading, actions, st
         {onBack ? <IconButton icon="back" label={backLabel} onPress={onBack} /> : null}
         {leading}
         {title ? (
-          <Text variant="displayL" accessibilityRole="header" numberOfLines={1} style={styles.topTitle}>
+          <Text variant={size === 'm' ? 'displayM' : 'displayL'} accessibilityRole="header" numberOfLines={1} style={styles.topTitle}>
             {title}
           </Text>
         ) : null}

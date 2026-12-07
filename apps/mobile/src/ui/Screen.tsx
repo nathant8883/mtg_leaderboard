@@ -3,12 +3,16 @@ import { RefreshControl, ScrollView, View, type RefreshControlProps, type Scroll
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { makeStyles, useTheme } from '@/theme';
+import { useUnderHeader } from '@/ui/StackHeader';
 
 export interface ScreenProps {
   children: ReactNode;
   /** The content scrolls. Default true. */
   scroll?: boolean;
-  /** Safe-area edges the screen keeps clear of. Default top, left, right. Leave out `top` under an `ArtHero`. */
+  /**
+   * Safe-area edges the screen keeps clear of. Default top, left, right; under a stack header,
+   * which has the top already, left and right. Leave out `top` under an `ArtHero`.
+   */
   edges?: readonly Edge[];
   /** The page gutter each side. Default true. */
   gutter?: boolean;
@@ -31,11 +35,17 @@ export interface ScreenProps {
   contentStyle?: StyleProp<ViewStyle>;
 }
 
+/** The themed colours of a pull-to-refresh spinner, for a `RefreshControl` of your own: spread them onto it. */
+export function useRefreshTint(): Pick<RefreshControlProps, 'tintColor' | 'colors' | 'progressBackgroundColor'> {
+  const { colors } = useTheme();
+  return { tintColor: colors.textSecondary, colors: [colors.accent], progressBackgroundColor: colors.bgRaised };
+}
+
 /** What every v2 screen sits in: the themed canvas, safe areas, the gutter, an optional scroll with pull to refresh. */
 export function Screen({
   children,
   scroll = true,
-  edges = ['top', 'left', 'right'],
+  edges,
   gutter = true,
   refreshing = false,
   onRefresh,
@@ -49,14 +59,12 @@ export function Screen({
   contentStyle,
 }: ScreenProps) {
   const styles = useStyles();
-  const { colors } = useTheme();
-  const refresh =
-    refreshControl ??
-    (onRefresh ? (
-      <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.textSecondary} colors={[colors.accent]} progressBackgroundColor={colors.bgRaised} />
-    ) : undefined);
+  const underHeader = useUnderHeader();
+  const keepClear = edges ?? (underHeader ? SIDE_EDGES : TOP_EDGES);
+  const tint = useRefreshTint();
+  const refresh = refreshControl ?? (onRefresh ? <RefreshControl refreshing={refreshing} onRefresh={onRefresh} {...tint} /> : undefined);
   return (
-    <SafeAreaView style={[styles.screen, style]} edges={edges} testID={testID}>
+    <SafeAreaView style={[styles.screen, style]} edges={keepClear} testID={testID}>
       {header}
       {scroll ? (
         <ScrollView
@@ -77,6 +85,9 @@ export function Screen({
     </SafeAreaView>
   );
 }
+
+const TOP_EDGES: readonly Edge[] = ['top', 'left', 'right'];
+const SIDE_EDGES: readonly Edge[] = ['left', 'right'];
 
 const useStyles = makeStyles(({ colors, space }) => ({
   screen: { flex: 1, backgroundColor: colors.bgCanvas },

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
+import { ActivityIndicator, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme';
 import { Icon, type IconName } from '@/ui/Icon';
@@ -26,6 +26,8 @@ export interface ButtonProps extends PressTarget {
   iconAfter?: IconName;
   /** Default 18. */
   iconSize?: number;
+  /** Busy: a spinner in place of the words, and it cannot be pressed. */
+  loading?: boolean;
   /** Read by screen readers in place of the words. */
   accessibilityLabel?: string;
   /** Holds it pressed or focused, for stills. */
@@ -45,6 +47,7 @@ export function Button({
   icon,
   iconAfter,
   iconSize,
+  loading = false,
   accessibilityLabel,
   held,
   testID,
@@ -59,20 +62,29 @@ export function Button({
   return (
     <Press
       {...target}
+      disabled={target.disabled || loading}
       held={held}
       scale={0.98}
-      label={accessibilityLabel}
+      label={accessibilityLabel ?? (loading && typeof children === 'string' ? children : undefined)}
+      state={loading ? { busy: true } : undefined}
       testID={testID}
       style={[styles.button, styles[variant], size === 's' && styles.small, variant === 'ghost' && styles.ghostPad, block && styles.block, style]}
       pressedStyle={variant === 'primary' && styles.primaryPressed}
-      disabledStyle={styles.disabled}
+      // A busy button keeps its full colour: only the spinner says it is waiting
+      disabledStyle={loading ? undefined : styles.disabled}
     >
       {outlined ? <Ring color={colors.lineStrong} radius={radius.sm} /> : null}
-      {icon ? <Icon name={icon} size={iconSize ?? sizes.iconS} color={ink} /> : null}
-      <Text style={[size === 's' ? styles.labelSmall : styles.label, { color: ink }, labelStyle]} numberOfLines={1}>
-        {children}
-      </Text>
-      {iconAfter ? <Icon name={iconAfter} size={iconSize ?? sizes.iconS} color={ink} /> : null}
+      {loading ? (
+        <ActivityIndicator color={ink} />
+      ) : (
+        <>
+          {icon ? <Icon name={icon} size={iconSize ?? sizes.iconS} color={ink} /> : null}
+          <Text style={[size === 's' ? styles.labelSmall : styles.label, { color: ink }, labelStyle]} numberOfLines={1}>
+            {children}
+          </Text>
+          {iconAfter ? <Icon name={iconAfter} size={iconSize ?? sizes.iconS} color={ink} /> : null}
+        </>
+      )}
     </Press>
   );
 }
