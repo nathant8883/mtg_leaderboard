@@ -1,334 +1,370 @@
-import { useRef, useState, type FormEvent } from 'react';
-import { createPortal } from 'react-dom';
-import type { Deck, Player } from '../services/api';
-import CommanderAutocomplete from './CommanderAutocomplete';
-import ColorPips from './ColorPips';
+import { suggestDeckName } from '@podpal/core';
+import { isAxiosError } from 'axios';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+
+import { useAuth } from '../contexts/AuthContext';
+import { deckApi, decklistApi, type Deck, type Decklist, type Player } from '../services/api';
+import { ArtThumb, Button, Field, Input, ManaPips, Segmented, Sheet, TextField } from '../ui';
 import ArtSelectorModal from './ArtSelectorModal';
+import CommanderAutocomplete from './CommanderAutocomplete';
+import { forgetBracket } from './me/caches';
+import { useConfirm } from './me/ConfirmSheet';
+import { Select } from './me/Select';
 
 interface DeckFormProps {
-  onSubmit: (deck: Omit<Deck, 'id' | 'created_at'>) => Promise<void>;
-  onCancel: () => void;
-  players?: Player[];  // Optional - only needed for admin panel
-  initialData?: Deck;
-  isEdit?: boolean;
-  showPlayerSelector?: boolean;  // Whether to show player selection (for admin panel)
+  open: boolean;
+  onClose: () => void;
+  /** The deck to edit. Without one the sheet adds a deck. */
+  deck?: Deck | null;
+  /** Games the deck has played. One that has played cannot be deleted, only disabled. Unknown offers no delete. */
+  gamesPlayed?: number | null;
+  /** Admin: the deck's owner can be chosen, from these. */
+  players?: Player[];
+  showPlayerSelector?: boolean;
+  /** Whether back closes the sheet. False when its address opened it, where back already leaves. */
+  closeOnBack?: boolean;
+  /** A deck was added or saved, or its list changed. */
+  onChanged?: () => void;
+  /** The deck was deleted. Without it, `onChanged` and `onClose` are called. */
+  onDeleted?: () => void;
 }
 
-function DeckForm({ onSubmit, onCancel, players = [], initialData, isEdit = false, showPlayerSelector = false }: DeckFormProps) {
-  const [name, setName] = useState(initialData?.name || '');
-  const [playerId, setPlayerId] = useState(initialData?.player_id || '');
-  const [commander, setCommander] = useState(initialData?.commander || '');
-  const [commanderImageUrl, setCommanderImageUrl] = useState(initialData?.commander_image_url || '');
-  const [colors, setColors] = useState<string[]>(initialData?.colors || []);
-  const [disabled, setDisabled] = useState(initialData?.disabled || false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+const SOURCE_NAMES: Record<string, string> = { moxfield: 'Moxfield', manabox: 'ManaBox' };
+
+function detailOf(err: unknown, fallback: string): string {
+  const detail = isAxiosError(err) ? err.response?.data?.detail : null;
+  return typeof detail === 'string' ? detail : fallback;
+}
+
+type FormProps = Omit<DeckFormProps, 'open' | 'closeOnBack'>;
+
+/** The fields of the sheet. Mounted fresh each time the sheet opens, so it starts from the deck it is given. */
+function DeckFields({ onClose, deck, gamesPlayed, players = [], showPlayerSelector = false, onChanged, onDeleted }: FormProps) {
+  const { currentPlayer } = useAuth();
+  const { confirm, sheet: confirmSheet } = useConfirm();
+  // A deck added here is edited from then on: pressing the button again does not add it twice
+  const [saved, setSaved] = useState<Deck | null>(deck ?? null);
+  const [name, setName] = useState(deck?.name ?? '');
+  // The name follows the commander until it is typed over
+  const [nameIsOwn, setNameIsOwn] = useState(Boolean(deck?.name));
+  const [playerId, setPlayerId] = useState(deck?.player_id ?? '');
+  const [commander, setCommander] = useState(deck?.commander ?? '');
+  const [art, setArt] = useState(deck?.commander_image_url ?? '');
+  const [colors, setColors] = useState<string[]>(deck?.colors ?? []);
+  const [disabled, setDisabled] = useState(deck?.disabled ?? false);
+  const [link, setLink] = useState('');
+  const [decklist, setDecklist] = useState<Decklist | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState('');
-  const [showArtSelector, setShowArtSelector] = useState(false);
-  // Only dismiss when the press both starts and ends on the backdrop itself
-  const backdropPressed = useRef(false);
+  const [nameError, setNameError] = useState('');
+  const [linkError, setLinkError] = useState('');
+  const [choosingArt, setChoosingArt] = useState(false);
+  const search = useRef<HTMLDivElement>(null);
 
-  const handleCommanderChange = (
-    commanderName: string,
-    imageUrl?: string,
-    colorIdentity?: string[]
-  ) => {
+  const editing = saved != null;
+  // The list belongs to the deck's owner; the admin panel edits other people's decks without it
+  const ownsList = !showPlayerSelector && (!saved || saved.player_id === currentPlayer?.id);
+  const deckId = saved?.id;
+
+  // Adding starts in the search
+  useEffect(() => {
+    if (!deck) search.current?.querySelector('input')?.focus({ preventScroll: true });
+  }, [deck]);
+
+  useEffect(() => {
+    if (!deckId || !ownsList) return;
+    let stale = false;
+    decklistApi
+      .get(deckId)
+      .then((data) => {
+        if (stale || !data) return;
+        setDecklist(data);
+        setLink((typed) => typed || data.url);
+      })
+      .catch(() => {
+        // Offline: the link field starts empty
+      });
+    return () => {
+      stale = true;
+    };
+  }, [deckId, ownsList]);
+
+  const pickCommander = (commanderName: string, imageUrl?: string, colorIdentity?: string[]) => {
     setCommander(commanderName);
-    if (imageUrl) setCommanderImageUrl(imageUrl);
+    if (imageUrl) setArt(imageUrl);
     if (colorIdentity) setColors(colorIdentity);
+    if (!nameIsOwn) setName(suggestDeckName(commanderName));
   };
 
-  const handleArtSelect = (imageUrl: string) => {
-    setCommanderImageUrl(imageUrl);
+  const listChanged = (next: Decklist | null) => {
+    setDecklist(next);
+    if (deckId) forgetBracket(deckId);
+    onChanged?.();
   };
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-
-    if (!name.trim()) {
-      setError('Deck name is required');
-      return;
+  /** Links the address in the field, unless it is already the deck's list. False when the link failed. */
+  const saveLink = async (id: string): Promise<boolean> => {
+    const address = link.trim();
+    if (!ownsList || !address || address === decklist?.url) return true;
+    try {
+      const next = await decklistApi.link(id, address);
+      setDecklist(next);
+      setLink(next.url);
+      forgetBracket(id);
+      return true;
+    } catch (err) {
+      setLinkError(detailOf(err, 'Could not link the list'));
+      return false;
     }
+  };
 
-    if (showPlayerSelector && !playerId) {
-      setError('Please select a player');
-      return;
-    }
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (busy) return;
+    setError('');
+    setNameError('');
+    setLinkError('');
 
     if (!commander.trim()) {
-      setError('Commander is required');
+      setError('Choose a commander');
+      return;
+    }
+    if (!name.trim()) {
+      setNameError('Name the deck');
+      return;
+    }
+    if (showPlayerSelector && !playerId) {
+      setError('Choose a player');
       return;
     }
 
-    setError('');
-    setIsSubmitting(true);
-
+    setBusy('save');
     try {
-      const deckData: any = {
-        name: name.trim(),
-        commander: commander.trim(),
-        commander_image_url: commanderImageUrl,
-        colors: colors,
-        disabled: disabled,
-      };
-
-      // Only include player_id if player selector is shown (admin panel)
-      if (showPlayerSelector && playerId) {
-        deckData.player_id = playerId;
+      const fields = { name: name.trim(), commander: commander.trim(), commander_image_url: art, colors, disabled };
+      let target: Deck;
+      if (saved?.id) {
+        target = await deckApi.update(saved.id, fields);
+      } else {
+        // Your own deck needs no owner; the admin panel names one
+        const owner = showPlayerSelector && playerId ? { player_id: playerId } : {};
+        target = await deckApi.create({ ...fields, ...owner } as Omit<Deck, 'id' | 'created_at'>);
       }
-
-      await onSubmit(deckData);
+      setSaved(target);
+      const linked = target.id ? await saveLink(target.id) : true;
+      onChanged?.();
+      if (linked) onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save deck');
-      setIsSubmitting(false);
+      setError(detailOf(err, 'Could not save the deck'));
+    } finally {
+      setBusy(null);
     }
   };
 
-  return createPortal(
-    <div
-      style={{
-        position: 'fixed',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        background: 'rgba(0, 0, 0, 0.7)',
-        display: 'flex',
-        alignItems: 'flex-start',
-        justifyContent: 'center',
-        paddingTop: '48px',
-        zIndex: 1000,
-        backdropFilter: 'blur(4px)',
-      }}
-      onMouseDown={(e) => { backdropPressed.current = e.target === e.currentTarget; }}
-      onClick={(e) => {
-        if (backdropPressed.current && e.target === e.currentTarget) onCancel();
-        backdropPressed.current = false;
-      }}
-    >
-      <div
-        style={{
-          background: '#1a1b1e',
-          border: '1px solid #2c2e33',
-          borderRadius: '16px',
-          width: '95%',
-          maxWidth: '500px',
-          display: 'flex',
-          flexDirection: 'column',
-          boxShadow: '0 8px 32px rgba(0, 0, 0, 0.5)',
-          maxHeight: 'calc(100vh - 48px)',
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '20px 24px',
-          borderBottom: '1px solid #2c2e33',
-        }}>
-          <h2 style={{ fontSize: '20px', fontWeight: 700, color: 'white', margin: 0 }}>
-            {isEdit ? 'Edit Deck' : 'Add New Deck'}
-          </h2>
-          <button
-            type="button"
-            style={{
-              background: 'none',
-              border: 'none',
-              color: '#9ca3af',
-              fontSize: '24px',
-              cursor: 'pointer',
-              padding: '4px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              lineHeight: 1,
-            }}
-            onClick={onCancel}
-            aria-label="Close"
-          >
-            ✕
-          </button>
-        </div>
+  /** Refresh, show or hide, unlink: each acts at once, as on the deck's page. */
+  const runOnList = async (label: string, action: () => Promise<Decklist | null>) => {
+    if (busy) return;
+    setBusy(label);
+    setLinkError('');
+    try {
+      const next = await action();
+      listChanged(next);
+      if (!next) setLink('');
+    } catch (err) {
+      setLinkError(detailOf(err, 'Something went wrong'));
+    } finally {
+      setBusy(null);
+    }
+  };
 
-        {/* Form Content */}
-        <form onSubmit={handleSubmit} style={{ padding: '24px', overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          <div className="mb-5">
-            <label className="text-[#C1C2C5] text-sm font-semibold block mb-2" htmlFor="deckName">
-              Deck Name *
-            </label>
-            <input
-              id="deckName"
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Enter deck name (e.g., Atraxa Superfriends)"
-              className="w-full p-3 rounded-[6px] bg-[#25262B] border border-[#2C2E33] text-[#C1C2C5] text-sm font-[inherit] transition-colors focus:outline-none focus:border-[#667eea] disabled:opacity-50 disabled:cursor-not-allowed"
-              disabled={isSubmitting}
-              autoFocus
-            />
-          </div>
+  const unlink = async () => {
+    if (!deckId) return;
+    if (!(await confirm({ title: `Unlink the list from ${saved?.name ?? name}?`, action: 'Unlink' }))) return;
+    await runOnList('unlink', async () => {
+      await decklistApi.unlink(deckId);
+      return null;
+    });
+  };
 
-          {showPlayerSelector && (
-            <div className="mb-5">
-              <label className="text-[#C1C2C5] text-sm font-semibold block mb-2" htmlFor="player">
-                Player *
-              </label>
-              <select
-                id="player"
-                value={playerId}
-                onChange={(e) => setPlayerId(e.target.value)}
-                className="w-full p-3 rounded-[6px] bg-[#25262B] border border-[#2C2E33] text-[#C1C2C5] text-sm font-[inherit] transition-colors focus:outline-none focus:border-[#667eea] disabled:opacity-50 disabled:cursor-not-allowed"
-                disabled={isSubmitting}
-              >
-                <option value="">Select a player...</option>
-                {players.map((player) => (
-                  <option key={player.id} value={player.id}>
-                    {player.avatar || ''} {player.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
+  const remove = async () => {
+    if (!deckId || busy) return;
+    if (!(await confirm({ title: `Delete ${saved?.name ?? name}?`, action: 'Delete' }))) return;
+    setBusy('delete');
+    setError('');
+    try {
+      await deckApi.delete(deckId);
+      forgetBracket(deckId);
+      if (onDeleted) {
+        onDeleted();
+      } else {
+        onChanged?.();
+        onClose();
+      }
+    } catch (err) {
+      setError(detailOf(err, 'Could not delete the deck'));
+      setBusy(null);
+    }
+  };
 
-          <div className="mb-5">
-            <label className="text-[#C1C2C5] text-sm font-semibold block mb-2" htmlFor="commander">
-              Commander *
-            </label>
-            <CommanderAutocomplete
-              value={commander}
-              onChange={handleCommanderChange}
-              disabled={isSubmitting}
-            />
-            <div className="text-[#909296] text-xs mt-1">
-              Start typing to search for commanders
-            </div>
-          </div>
+  const chosen = Boolean(commander);
+  const working = busy != null;
+  // What went wrong with the link just now, or the last time the list was refreshed
+  const listError = linkError || decklist?.last_error || '';
 
-          {commanderImageUrl && (
-            <div className="mb-5">
-              <label className="text-[#C1C2C5] text-sm font-semibold block mb-2">Commander Preview</label>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setShowArtSelector(true)}
-                  disabled={isSubmitting}
-                  className="relative group cursor-pointer bg-transparent border-none p-0 disabled:cursor-not-allowed disabled:opacity-50"
-                  title="Click to change artwork"
-                >
-                  <img
-                    src={commanderImageUrl}
-                    alt={commander}
-                    className="w-[100px] h-auto rounded-[8px] border-2 border-[#2C2E33] transition-all group-hover:border-[#667eea] group-hover:shadow-[0_0_12px_rgba(102,126,234,0.3)]"
-                  />
-                  <div className="absolute inset-0 rounded-[8px] bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                    <span className="text-white text-xs font-medium">Change Art</span>
-                  </div>
-                </button>
-                <div>
-                  <div className="text-white font-medium mb-1">
-                    {commander}
-                  </div>
-                  {colors.length > 0 && (
-                    <ColorPips colors={colors} />
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div className="mb-5">
-            <label className="text-[#C1C2C5] text-sm font-semibold block mb-2" htmlFor="disabled">
-              Deck Status
-            </label>
-            <div className="flex items-center gap-3">
-              <label className="toggle-switch">
-                <input
-                  type="checkbox"
-                  id="disabled"
-                  checked={disabled}
-                  onChange={(e) => setDisabled(e.target.checked)}
-                  disabled={isSubmitting}
-                />
-                <span className="toggle-slider"></span>
-              </label>
-              <span className="text-[#C1C2C5] text-sm font-medium">
-                {disabled ? 'Disabled (hidden from matches & stats)' : 'Active'}
-              </span>
-            </div>
-            {disabled && (
-              <div className="text-[#e74c3c] text-xs mt-2">
-                ⚠️ This deck will not appear in match selection or count towards statistics
-              </div>
-            )}
-          </div>
-
-          {error && (
-            <div className="bg-[rgba(255,107,107,0.1)] text-[#FF6B6B] p-3 rounded-[6px] text-sm mb-5">
-              {error}
-            </div>
-          )}
-        </form>
-
-        {/* Action Buttons */}
-        <div style={{
-          padding: '16px 24px',
-          borderTop: '1px solid #2c2e33',
-          display: 'flex',
-          justifyContent: 'flex-end',
-          gap: '12px',
-        }}>
-          <button
-            type="button"
-            style={{
-              padding: '10px 20px',
-              border: '1px solid rgba(239, 68, 68, 0.3)',
-              borderRadius: '8px',
-              fontSize: '14px',
-              fontWeight: 600,
-              cursor: isSubmitting ? 'not-allowed' : 'pointer',
-              background: 'rgba(239, 68, 68, 0.15)',
-              color: '#ef4444',
-              opacity: isSubmitting ? 0.5 : 1,
-            }}
-            onClick={onCancel}
-            disabled={isSubmitting}
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            onClick={handleSubmit}
-            style={{
-              padding: '10px 20px',
-              border: 'none',
-              borderRadius: '8px',
-              fontSize: '14px',
-              fontWeight: 600,
-              cursor: isSubmitting ? 'not-allowed' : 'pointer',
-              background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-              color: 'white',
-              boxShadow: '0 2px 8px rgba(102, 126, 234, 0.3)',
-              opacity: isSubmitting ? 0.5 : 1,
-            }}
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? 'Saving...' : (isEdit ? 'Update Deck' : 'Create Deck')}
-          </button>
-        </div>
+  return (
+    <form onSubmit={submit} noValidate>
+      <div ref={search}>
+        {/* The field is for searching: once a commander is chosen it empties, and the row under it shows who */}
+        <CommanderAutocomplete key={commander} value="" onChange={pickCommander} disabled={working} inline />
       </div>
 
-      {/* Art Selector Modal */}
-      {showArtSelector && commander && (
-        <ArtSelectorModal
-          commanderName={commander}
-          currentImageUrl={commanderImageUrl}
-          onSelect={handleArtSelect}
-          onClose={() => setShowArtSelector(false)}
+      {chosen && (
+        <div className="mt-3.5 flex items-center gap-3">
+          <ArtThumb src={art || null} width={64} height={46} />
+          <div className="min-w-0 flex-1">
+            <div className="truncate font-display text-[16px] leading-5 font-bold">{commander}</div>
+            {colors.length > 0 && <ManaPips colors={colors} className="mt-1" />}
+          </div>
+          <Button variant="secondary" size="s" onClick={() => setChoosingArt(true)} disabled={working}>
+            Art
+          </Button>
+        </div>
+      )}
+
+      {chosen && (
+        <TextField
+          fieldClassName="mt-3.5"
+          label="Name"
+          value={name}
+          onChange={(event) => {
+            setName(event.target.value);
+            setNameIsOwn(true);
+          }}
+          error={nameError || undefined}
+          disabled={working}
+          autoComplete="off"
         />
       )}
-    </div>,
-    document.body
+
+      {showPlayerSelector && (
+        <Field className="mt-3.5" label="Player" htmlFor="deck-form-player">
+          <Select id="deck-form-player" value={playerId} onChange={(event) => setPlayerId(event.target.value)} disabled={working || editing}>
+            <option value="">Choose</option>
+            {players.map((player) => (
+              <option key={player.id} value={player.id}>
+                {player.name}
+              </option>
+            ))}
+          </Select>
+        </Field>
+      )}
+
+      {ownsList && (
+        <div className="mt-3.5">
+          {decklist && <div className="mb-1.5 type-label text-text-secondary">{SOURCE_NAMES[decklist.source] ?? 'List'}</div>}
+          <Input
+            icon="link"
+            type="url"
+            inputMode="url"
+            placeholder="moxfield.com/decks/…"
+            aria-label="Moxfield or ManaBox link"
+            aria-describedby={listError ? 'deck-form-link-error' : undefined}
+            value={link}
+            onChange={(event) => setLink(event.target.value)}
+            invalid={Boolean(linkError)}
+            disabled={working}
+            autoComplete="off"
+          />
+          {listError && (
+            <p id="deck-form-link-error" className="mt-1.5 type-caption text-signal-loss" role="alert">
+              {listError}
+            </p>
+          )}
+        </div>
+      )}
+
+      {ownsList && decklist && (
+        <div className="mt-2 flex items-center gap-2">
+          <Segmented
+            className="flex-1"
+            label="List"
+            options={[
+              { value: 'shown', label: 'Shown' },
+              { value: 'hidden', label: 'Hidden' },
+            ]}
+            value={decklist.visibility}
+            onChange={(visibility) => deckId && runOnList('visibility', () => decklistApi.setVisibility(deckId, visibility))}
+          />
+          <Button variant="secondary" size="s" onClick={() => deckId && runOnList('refresh', () => decklistApi.refresh(deckId))} disabled={working}>
+            Refresh
+          </Button>
+          <Button variant="danger" size="s" onClick={unlink} disabled={working}>
+            Unlink
+          </Button>
+        </div>
+      )}
+
+      {(editing || showPlayerSelector) && chosen && (
+        <Field className="mt-3.5" label="Status">
+          <Segmented
+            label="Status"
+            options={[
+              { value: 'active', label: 'Active' },
+              { value: 'disabled', label: 'Disabled' },
+            ]}
+            value={disabled ? 'disabled' : 'active'}
+            onChange={(value) => setDisabled(value === 'disabled')}
+          />
+        </Field>
+      )}
+
+      {error && (
+        <p className="mt-3.5 type-body-s text-signal-loss" role="alert">
+          {error}
+        </p>
+      )}
+
+      {chosen && (
+        <Button type="submit" block className="mt-5" disabled={working}>
+          {editing ? 'Save' : 'Add deck'}
+        </Button>
+      )}
+
+      {editing && gamesPlayed === 0 && (
+        <Button variant="danger" block className="mt-3" onClick={remove} disabled={working}>
+          Delete
+        </Button>
+      )}
+
+      {choosingArt && commander && (
+        <ArtSelectorModal commanderName={commander} currentImageUrl={art} onSelect={setArt} onClose={() => setChoosingArt(false)} />
+      )}
+      {confirmSheet}
+    </form>
+  );
+}
+
+/**
+ * Adds a deck or edits one, in a sheet: the commander search, the deck's name, its Moxfield or
+ * ManaBox link, and for a deck that exists its art, its list's controls, its status and delete.
+ */
+function DeckForm({ open, closeOnBack, ...form }: DeckFormProps) {
+  // Each opening starts the fields afresh
+  const [opening, setOpening] = useState(0);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setOpening((count) => count + 1);
+  }
+
+  // While it slides away the sheet keeps the deck it was opened on
+  const [held, setHeld] = useState<Deck | null>(form.deck ?? null);
+  if (open && (form.deck?.id ?? null) !== (held?.id ?? null)) setHeld(form.deck ?? null);
+  const deck = open ? form.deck : held;
+
+  return (
+    <Sheet open={open} onClose={form.onClose} closeOnBack={closeOnBack} label={deck ? 'Edit deck' : 'Add deck'} className="me-deck-sheet">
+      <DeckFields key={`${deck?.id ?? 'new'}:${opening}`} {...form} deck={deck} />
+    </Sheet>
   );
 }
 
