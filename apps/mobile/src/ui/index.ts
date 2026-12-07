@@ -9,6 +9,7 @@ export { PageStack, StackHeader, useUnderHeader, type PageStackProps, type Stack
 
 export { Button, IconButton, type ButtonProps, type ButtonSize, type ButtonVariant, type IconButtonProps, type IconButtonVariant } from '@/ui/Button';
 export { Chip, PlaceChip, type ChipProps, type PlaceChipProps } from '@/ui/Chip';
+export { Select, Switch, type SelectOption, type SelectProps, type SwitchProps } from '@/ui/Controls';
 export { Segmented, Tabs, type ChoiceOption, type SegmentedProps, type TabsProps } from '@/ui/Choices';
 export { Field, Input, TextField, type FieldProps, type InputProps, type TextFieldProps } from '@/ui/Field';
 export {
@@ -46,6 +47,7 @@ export { Figures, IconFigures, type Figure, type FiguresProps, type IconFigure, 
 export { Award, AwardCoin, BadgeShelf, type AwardCoinProps, type AwardProps, type BadgeShelfProps, type CoinTone } from '@/ui/Award';
 export { GameStory, Story, StoryItem, type GameStoryProps, type StoryItemProps, type StoryProps } from '@/ui/Story';
 export { Sheet, type SheetProps } from '@/ui/Sheet';
+export { ConfirmSheet, SheetActions, type ConfirmSheetProps, type SheetActionsProps } from '@/ui/Confirm';
 export { TAB_KEYS, TabBar, tabBarHeight, type TabBarProps, type TabKey } from '@/ui/TabBar';
 export { RouterTabBar, type RouterTabBarProps } from '@/ui/RouterTabBar';
 export {
@@ -67,6 +69,8 @@ export { Podium, type PodiumPlace, type PodiumProps } from '@/ui/Podium';
 export { Gem, IdentityBar, ManaPips, ManaSymbol, rarityColor, type GemProps, type IdentityBarProps, type ManaPipsProps, type ManaSymbolProps } from '@/ui/Mana';
 export { Art, ArtHero, ArtThumb, useArt, type ArtHeroProps, type ArtPosition, type ArtProps, type ArtThumbProps } from '@/ui/Art';
 export { EmptyState, SeasonLine, TopBar, type EmptyStateProps, type SeasonLineProps, type TopBarProps } from '@/ui/Page';
+export { LiveMark, LoadFailed, LoadingBlock, type LiveMarkProps, type LoadFailedProps, type LoadingBlockProps } from '@/ui/States';
+export { Knot, type KnotProps } from '@/ui/Knot';
 export {
   HeadToHead,
   HeadToHeadBar,
@@ -81,4 +85,7 @@ export {
 export { dismissToast, showToast, Toast, Toasts, type ShowToastOptions, type ToastProps, type ToastsProps } from '@/ui/Toast';
 export { avatarSrc, manaColorNames, type ManaColors } from '@/ui/helpers';
 export { badgeCoinProps, storyItemProps } from '@/ui/fromCore';
-export type { HeldState, PressTarget } from '@/ui/internal/Press';
+export { Press, type HeldState, type PressProps, type PressTarget } from '@/ui/internal/Press';
+export { Ring } from '@/ui/internal/Ring';
+export { useReducedMotion } from '@/ui/internal/motion';
+export { alpha, artInk, artScrim, elevationStyle, mix } from '@/ui/internal/util';

@@ -1,4 +1,4 @@
-/** Small helpers the kit's components share. Not part of the kit's API. */
+/** Small helpers the kit's components share. `alpha`, `mix`, `artInk`, `elevationStyle` and `artScrim` are exported from the kit. */
 import { nightColors, scrims, webElevation, type ThemeName } from '@podpal/tokens';
 
 /** Text and icons on commander art stay light in both themes. */
@@ -17,6 +17,28 @@ export function alpha(hex: string, opacity: number): string {
   const value = parseInt(hex.replace('#', ''), 16);
   return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${opacity})`;
 }
+
+/** Two six-digit token colours mixed: `share` of the first over the second, as rgb(). */
+export function mix(hex: string, under: string, share: number): string {
+  const a = parseInt(hex.replace('#', ''), 16);
+  const b = parseInt(under.replace('#', ''), 16);
+  const channel = (shift: number) => Math.round(((a >> shift) & 255) * share + ((b >> shift) & 255) * (1 - share));
+  return `rgb(${channel(16)}, ${channel(8)}, ${channel(0)})`;
+}
+
+/** The colours of words, marks and shades on commander art: the night theme's, in night and in day. */
+export const artInk = {
+  text: nightColors.textPrimary,
+  secondary: nightColors.textSecondary,
+  inverse: nightColors.textInverse,
+  accent: nightColors.accent,
+  gain: nightColors.signalGain,
+  loss: nightColors.signalLoss,
+  canvas: nightColors.bgCanvas,
+  sunken: nightColors.bgSunken,
+  overlay: nightColors.bgOverlay,
+  line: nightColors.lineSubtle,
+} as const;
 
 /**
  * Elevation as a box shadow: the token values the web kit uses, which React Native draws

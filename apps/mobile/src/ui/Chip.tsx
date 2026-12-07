@@ -25,6 +25,10 @@ export interface ChipProps extends PressTarget {
   gem?: Rarity;
   /** Mana symbols before the words. */
   pips?: ManaColors;
+  /** Something of your own before the words: a set's symbol. */
+  leading?: ReactNode;
+  /** Something of your own after the words: a remove button. */
+  trailing?: ReactNode;
   accessibilityLabel?: string;
   testID?: string;
   style?: StyleProp<ViewStyle>;
@@ -33,7 +37,7 @@ export interface ChipProps extends PressTarget {
 }
 
 /** A small label, filter or picker. */
-export function Chip({ children, on = false, variant = 'default', icon, iconAfter, gem, pips, accessibilityLabel, testID, style, labelStyle, ...target }: ChipProps) {
+export function Chip({ children, on = false, variant = 'default', icon, iconAfter, gem, pips, leading, trailing, accessibilityLabel, testID, style, labelStyle, ...target }: ChipProps) {
   const styles = useStyles();
   const { colors } = useTheme();
   const ink = on ? colors.actionPrimaryFg : variant === 'accent' ? colors.accent : colors.textSecondary;
@@ -51,12 +55,14 @@ export function Chip({ children, on = false, variant = 'default', icon, iconAfte
       {icon ? <Icon name={icon} size={14} color={ink} /> : null}
       {gem ? <Gem rarity={gem} /> : null}
       {pips ? <ManaPips colors={pips} /> : null}
+      {leading}
       {children != null ? (
         <Text variant="label" style={[{ color: ink }, labelStyle]} numberOfLines={1}>
           {children}
         </Text>
       ) : null}
       {iconAfter ? <Icon name={iconAfter} size={14} color={ink} /> : null}
+      {trailing}
     </Press>
   );
 }

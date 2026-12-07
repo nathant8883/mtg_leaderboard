@@ -34,11 +34,19 @@ export interface HeadToHeadBarProps {
   right: number;
   /** The word after each count. Default "wins". */
   word?: string;
+  /** The word after a count of one. Default "win", or `word` when `word` is given without it. */
+  singular?: string;
   style?: StyleProp<ViewStyle>;
 }
 
+/** The word a count takes: "1 win", "2 wins". */
+function countWord(count: number, word: string | undefined, singular: string | undefined): string {
+  const many = word ?? 'wins';
+  return count === 1 ? (singular ?? (word === undefined ? 'win' : many)) : many;
+}
+
 /** A split bar with each side's count under its end. The leader is in the accent. */
-export function HeadToHeadBar({ left, right, word = 'wins', style }: HeadToHeadBarProps) {
+export function HeadToHeadBar({ left, right, word, singular, style }: HeadToHeadBarProps) {
   const styles = useStyles();
   const { colors } = useTheme();
   const none = left === 0 && right === 0;
@@ -54,7 +62,7 @@ export function HeadToHeadBar({ left, right, word = 'wins', style }: HeadToHeadB
           <View key={index} style={styles.h2hCount}>
             <Text style={styles.h2hValue}>{count}</Text>
             <Text variant="caption" color="textSecondary">
-              {word}
+              {countWord(count, word, singular)}
             </Text>
           </View>
         ))}
@@ -76,12 +84,14 @@ export interface HeadToHeadProps extends PressTarget {
   right: HeadToHeadSide;
   /** Default "wins". */
   word?: string;
+  /** The word after a count of one. Default "win", or `word` when `word` is given without it. */
+  singular?: string;
   testID?: string;
   style?: StyleProp<ViewStyle>;
 }
 
 /** A panel with a player at each end and a split bar between. */
-export function HeadToHead({ left, right, word = 'wins', testID, style, ...target }: HeadToHeadProps) {
+export function HeadToHead({ left, right, word, singular, testID, style, ...target }: HeadToHeadProps) {
   const styles = useStyles();
   const { name } = useTheme();
   return (
@@ -89,11 +99,11 @@ export function HeadToHead({ left, right, word = 'wins', testID, style, ...targe
       {...target}
       scale={0.98}
       testID={testID}
-      label={`${left.name} ${left.wins} ${word}, ${right.name} ${right.wins} ${word}`}
+      label={`${left.name} ${left.wins} ${countWord(left.wins, word, singular)}, ${right.name} ${right.wins} ${countWord(right.wins, word, singular)}`}
       style={[styles.h2h, elevationStyle(name, 1), style]}
     >
       <Avatar name={left.name} src={left.src} me={left.me} decorative />
-      <HeadToHeadBar left={left.wins} right={right.wins} word={word} style={styles.h2hGrow} />
+      <HeadToHeadBar left={left.wins} right={right.wins} word={word} singular={singular} style={styles.h2hGrow} />
       <Avatar name={right.name} src={right.src} me={right.me} decorative />
     </Press>
   );

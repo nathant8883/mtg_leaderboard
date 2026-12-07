@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme';
+import { Press, type PressTarget } from '@/ui/internal/Press';
 import { Ring } from '@/ui/internal/Ring';
 import { rarityColor } from '@/ui/Mana';
 import { Text } from '@/ui/Text';
@@ -82,8 +83,8 @@ export function Avatar({ name, src, size = 'm', me = false, ring, tone = 'defaul
   return <View style={[styles.cutout, { borderColor: surface, borderWidth: cutoutWidth, margin: -cutoutWidth }, style]}>{face}</View>;
 }
 
-/** One face in a stack. */
-export interface AvatarStackPerson {
+/** One face in a stack. With `onPress` or `href` the face can be pressed, and the stack is read face by face. */
+export interface AvatarStackPerson extends PressTarget {
   name: string;
   src?: string | readonly string[] | null;
   me?: boolean;
@@ -101,29 +102,52 @@ export interface AvatarStackProps {
   size?: AvatarSize;
   /** What the stack sits on: each face is cut out of it. Default `surface`. */
   on?: 'surface' | 'canvas' | 'raised';
+  /** Faces side by side, this far apart, in place of overlapping: a strip of faces to press. */
+  gap?: number;
   style?: StyleProp<ViewStyle>;
 }
 
 /** Overlapping faces with "+N" for the rest. */
-export function AvatarStack({ people, max = 5, more = 0, size = 's', on = 'surface', style }: AvatarStackProps) {
+export function AvatarStack({ people, max = 5, more = 0, size = 's', on = 'surface', gap, style }: AvatarStackProps) {
   const styles = useStyles();
   const shown = people.slice(0, max);
   const rest = people.length - shown.length + more;
   const label = [...shown.map((person) => person.name), rest > 0 ? `${rest} more` : null].filter(Boolean).join(', ');
+  const pressable = shown.some((person) => person.onPress || person.onLongPress || person.href);
+  const spread = gap != null;
   return (
-    <View style={[styles.stack, style]} accessible accessibilityLabel={label}>
-      {shown.map((person, index) => (
-        <Avatar
-          key={person.key ?? `${person.name}-${index}`}
-          name={person.name}
-          src={person.src}
-          me={person.me}
-          size={size}
-          cutout={on}
-          decorative
-          style={index > 0 && styles.stackOverlap}
-        />
-      ))}
+    <View style={[styles.stack, spread && { gap, flexWrap: 'wrap' }, style]} accessible={!pressable} accessibilityLabel={pressable ? undefined : label}>
+      {shown.map((person, index) => {
+        const key = person.key ?? `${person.name}-${index}`;
+        const overlap = !spread && index > 0 && styles.stackOverlap;
+        const face = (
+          <Avatar
+            key={key}
+            name={person.name}
+            src={person.src}
+            me={person.me}
+            size={size}
+            cutout={spread ? undefined : on}
+            decorative
+            style={pressable ? undefined : overlap}
+          />
+        );
+        if (!pressable) return face;
+        return (
+          <Press
+            key={key}
+            onPress={person.onPress}
+            onLongPress={person.onLongPress}
+            href={person.href}
+            disabled={person.disabled}
+            label={person.name}
+            plainRole="image"
+            style={[styles.stackFace, overlap]}
+          >
+            {face}
+          </Press>
+        );
+      })}
       {rest > 0 ? <Text style={styles.stackMore}>+{rest}</Text> : null}
     </View>
   );
@@ -143,6 +167,7 @@ const useStyles = makeStyles(({ colors, radius, type }) => ({
   initial: { fontFamily: type.displayM.fontFamily, color: colors.textPrimary, textAlign: 'center' },
   stack: { flexDirection: 'row', alignItems: 'center' },
   cutout: { borderRadius: radius.full },
+  stackFace: { borderRadius: radius.full },
   // Faces overlap by 6, as in the mocks: 2 of cut-out and 6 more
   stackOverlap: { marginLeft: -8 },
   stackMore: { marginLeft: 12, fontFamily: type.title.fontFamily, fontSize: 12, lineHeight: 16, color: colors.textTertiary },

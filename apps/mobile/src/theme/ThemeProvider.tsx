@@ -10,7 +10,7 @@ import { createContext, use, useCallback, useEffect, useMemo, useState, type Rea
 import { Appearance, useColorScheme } from 'react-native';
 
 import { loadPreference, savePreference } from '@/theme/preferenceStore';
-import { appThemes, resolveThemeName, type Theme, type ThemePreference } from '@/theme/theme';
+import { appThemes, resolveThemeName, type Theme, type ThemeName, type ThemePreference } from '@/theme/theme';
 
 export interface ThemeValue extends Theme {
   preference: ThemePreference;
@@ -68,6 +68,16 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
       </NavigationThemeProvider>
     </ThemeContext>
   );
+}
+
+/**
+ * Draws its children in one theme whatever the app is in: the season recap is night in both.
+ * Only what reads `useTheme()` follows (the kit, `makeStyles`); the status bar and navigation do not.
+ */
+export function ThemeScope({ theme, children }: { theme: ThemeName; children: ReactNode }) {
+  const outer = useTheme();
+  const value = useMemo<ThemeValue>(() => ({ ...outer, ...appThemes[theme] }), [outer, theme]);
+  return <ThemeContext value={value}>{children}</ThemeContext>;
 }
 
 /** { name, colors, type, space, radius, size, elevation, motion, preference, setPreference } */
