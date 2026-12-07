@@ -23,6 +23,6 @@
   {"name":"live-game-out-across-6","path":"/tracker","landscape":true,"mock":null,"steps":[{"tap":"6"},{"tap":"Across"},{"tap":"Skip seats"},{"tap":{"x":0.25,"y":0.75}},{"wait":2000},{"tap":{"text":"Life down","nth":1},"times":40,"every":160},{"tap":{"text":"Life down","nth":4},"times":40,"every":160},{"wait":1500}]},
   {"name":"winner","path":"/tracker","landscape":true,"steps":[{"tap":"Choose seats"},{"tap":"Seat 1"},{"tap":"Theo"},{"tap":"Hasty Fatties"},{"tap":"Seat 2"},{"tap":"Nathan"},{"tap":"Ninja Tax"},{"tap":"Seat 3"},{"tap":"Jess"},{"tap":"Death Taxes Twice"},{"tap":"Seat 4"},{"tap":"Priya"},{"tap":"Zur Thing"},{"tap":{"x":0.5,"y":0.5}},{"tap":{"x":0.25,"y":0.75}},{"wait":2500},{"tap":{"x":0.5,"y":0.5}},{"wait":1000},{"tap":{"x":0.29,"y":0.557}},{"tap":{"text":"Jess","nth":-1}},{"wait":"Save and rematch"}]},
   {"name":"select-winner","path":"/tracker","landscape":true,"mock":null,"steps":[{"tap":"Choose seats"},{"tap":"Seat 1"},{"tap":"Theo"},{"tap":"Hasty Fatties"},{"tap":"Seat 2"},{"tap":"Nathan"},{"tap":"Ninja Tax"},{"tap":"Seat 3"},{"tap":"Jess"},{"tap":"Death Taxes Twice"},{"tap":"Seat 4"},{"tap":"Priya"},{"tap":"Zur Thing"},{"tap":{"x":0.5,"y":0.5}},{"tap":{"x":0.25,"y":0.75}},{"wait":2500},{"tap":{"x":0.5,"y":0.5}},{"wait":1000},{"tap":{"x":0.29,"y":0.557}},{"wait":"Select Winner"}]},
-  {"name":"loading","path":"/","api":{"**/api/v1/auth/me":"hold"},"settle":2100,"via":null},
+  {"name":"loading","path":"/","api":{"**/api/v1/auth/me":"hold"},"settle":5000,"via":null},
   {"name":"login","path":"/login","as":"nobody"}
 ]
