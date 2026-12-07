@@ -1,6 +1,6 @@
 /** Small building blocks shared by the games and event screens. */
 import type { EventDraftSet } from '@podpal/api-client';
-import { nightColors } from '@podpal/tokens';
+import { nightColors, type } from '@podpal/tokens';
 import { Image } from 'expo-image';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
@@ -72,9 +72,9 @@ export function SetIcon({ set, size = 16 }: { set: Pick<EventDraftSet, 'icon_svg
 export const eventStyles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   grow: { flex: 1, minWidth: 0 },
-  name: { color: nightColors.textPrimary, fontFamily: 'Archivo-SemiBold', fontSize: 16 },
-  meta: { color: nightColors.textSecondary, fontFamily: 'Archivo-Regular', fontSize: 14 },
-  sectionLabel: { color: nightColors.textSecondary, fontFamily: 'Archivo-Medium', fontSize: 12 },
+  name: { color: nightColors.textPrimary, fontFamily: type.title.fontFamily, fontSize: 16 },
+  meta: { color: nightColors.textSecondary, fontFamily: type.bodyS.fontFamily, fontSize: 14 },
+  sectionLabel: { color: nightColors.textSecondary, fontFamily: type.label.fontFamily, fontSize: 12 },
 });
 
 const useStyles = makeStyles(({ colors, radius, space }) => ({

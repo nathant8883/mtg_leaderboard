@@ -3,7 +3,7 @@ import { matchesGetAllMatchesQueryKey } from '@podpal/api-client/query';
 import { filterGames, gameFilterChips, groupGamesByWeek, type GameFilter, type GameWeek, type QueuedMatch } from '@podpal/core';
 import { useQuery } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, RefreshControl, ScrollView, View } from 'react-native';
 
 import { UnsyncedGamesSheet, useUnsyncedGames } from '@/components/shell/UnsyncedGames';
@@ -60,6 +60,15 @@ export default function GamesScreen() {
   const [filter, setFilter] = useState<GameFilter>('all');
   const [queueOpen, setQueueOpen] = useState(false);
   const today = useMemo(() => new Date(), []);
+
+  // A game that leaves the queue has reached the server: ask for the list again
+  const waitingCount = queue.pending.length;
+  const lastWaiting = useRef(waitingCount);
+  const { refetch } = games;
+  useEffect(() => {
+    if (waitingCount < lastWaiting.current) void refetch();
+    lastWaiting.current = waitingCount;
+  }, [waitingCount, refetch]);
 
   const all = games.data;
   const waiting = useMemo(() => queue.pending.map(waitingGame), [queue.pending]);
