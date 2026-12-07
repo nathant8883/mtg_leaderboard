@@ -41,8 +41,8 @@ export function TopBar({ title, onBack, backLabel = 'Back', leading, actions, st
 }
 
 export interface SeasonLineProps {
-  /** "S1", "Season 1". */
-  name: string;
+  /** "S1", "Season 1". Leave it out when a heading beside the line already says it. */
+  name?: string;
   /** How far through the season today is, 0 to 1. */
   progress: number;
   /** What is left: "26d". */
@@ -61,10 +61,10 @@ export function SeasonLine({ name, progress, left, compact = false, style }: Sea
       style={[styles.season, compact && styles.seasonCompact, style]}
       accessible
       accessibilityRole="progressbar"
-      accessibilityLabel={[name, left ? `${left} left` : null].filter(Boolean).join(', ')}
+      accessibilityLabel={[name ?? 'Season', left ? `${left} left` : null].filter(Boolean).join(', ')}
       accessibilityValue={{ min: 0, max: 100, now: Math.round(filled * 100) }}
     >
-      {compact ? <Text style={styles.seasonNameCompact}>{name}</Text> : <Text style={styles.seasonName}>{name}</Text>}
+      {name ? <Text style={compact ? styles.seasonNameCompact : styles.seasonName}>{name}</Text> : null}
       <View style={[styles.track, compact ? styles.trackCompact : styles.trackFull]}>
         <View style={[styles.trackFill, { width: `${filled * 100}%` }]} />
       </View>

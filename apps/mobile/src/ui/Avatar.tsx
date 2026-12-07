@@ -24,6 +24,10 @@ export interface AvatarProps {
   ring?: Rarity;
   /** `accent` fills it with the accent (the chosen pod); `plain` has no fill (an icon in a ring). */
   tone?: 'default' | 'accent' | 'plain';
+  /** Cuts the avatar out of what it sits on with a ring of that surface: over art, or overlapping another face. */
+  cutout?: 'canvas' | 'surface' | 'raised';
+  /** Default 2. */
+  cutoutWidth?: number;
   /** Hidden from screen readers: the name is written beside it. */
   decorative?: boolean;
   /** Shown in place of the initial: an icon. */
@@ -32,7 +36,7 @@ export interface AvatarProps {
 }
 
 /** A person: their photo, or their initial in a ring. */
-export function Avatar({ name, src, size = 'm', me = false, ring, tone = 'default', decorative = false, children, style }: AvatarProps) {
+export function Avatar({ name, src, size = 'm', me = false, ring, tone = 'default', cutout, cutoutWidth = 2, decorative = false, children, style }: AvatarProps) {
   const styles = useStyles();
   const { colors, size: sizes, radius, motion } = useTheme();
   const [failed, setFailed] = useState<readonly string[]>([]);
@@ -44,9 +48,9 @@ export function Avatar({ name, src, size = 'm', me = false, ring, tone = 'defaul
   const ringColor = ring ? rarityColor(colors, ring) : me ? colors.accent : colors.lineStrong;
   const ringWidth = ring ? 2 : me ? 1.5 : 1;
 
-  return (
+  const face = (
     <View
-      style={[styles.avatar, { width: side, height: side }, tone === 'accent' && styles.accent, tone === 'plain' && styles.plain, style]}
+      style={[styles.avatar, { width: side, height: side }, tone === 'accent' && styles.accent, tone === 'plain' && styles.plain, !cutout && style]}
       accessible={!decorative}
       accessibilityRole={decorative ? undefined : 'image'}
       accessibilityLabel={decorative ? undefined : name}
@@ -72,6 +76,10 @@ export function Avatar({ name, src, size = 'm', me = false, ring, tone = 'defaul
       <Ring color={ringColor} width={ringWidth} radius={radius.full} />
     </View>
   );
+  if (!cutout) return face;
+  const surface = cutout === 'canvas' ? colors.bgCanvas : cutout === 'raised' ? colors.bgRaised : colors.bgSurface;
+  // The ring sits outside the face and takes no room, like the design's outer shadow
+  return <View style={[styles.cutout, { borderColor: surface, borderWidth: cutoutWidth, margin: -cutoutWidth }, style]}>{face}</View>;
 }
 
 /** One face in a stack. */
@@ -99,17 +107,22 @@ export interface AvatarStackProps {
 /** Overlapping faces with "+N" for the rest. */
 export function AvatarStack({ people, max = 5, more = 0, size = 's', on = 'surface', style }: AvatarStackProps) {
   const styles = useStyles();
-  const { colors } = useTheme();
   const shown = people.slice(0, max);
   const rest = people.length - shown.length + more;
-  const cut = on === 'canvas' ? colors.bgCanvas : on === 'raised' ? colors.bgRaised : colors.bgSurface;
   const label = [...shown.map((person) => person.name), rest > 0 ? `${rest} more` : null].filter(Boolean).join(', ');
   return (
     <View style={[styles.stack, style]} accessible accessibilityLabel={label}>
       {shown.map((person, index) => (
-        <View key={person.key ?? `${person.name}-${index}`} style={[styles.stackFace, { borderColor: cut }, index > 0 && styles.stackOverlap]}>
-          <Avatar name={person.name} src={person.src} me={person.me} size={size} decorative />
-        </View>
+        <Avatar
+          key={person.key ?? `${person.name}-${index}`}
+          name={person.name}
+          src={person.src}
+          me={person.me}
+          size={size}
+          cutout={on}
+          decorative
+          style={index > 0 && styles.stackOverlap}
+        />
       ))}
       {rest > 0 ? <Text style={styles.stackMore}>+{rest}</Text> : null}
     </View>
@@ -129,8 +142,8 @@ const useStyles = makeStyles(({ colors, radius, type }) => ({
   plain: { backgroundColor: 'transparent' },
   initial: { fontFamily: type.displayM.fontFamily, color: colors.textPrimary, textAlign: 'center' },
   stack: { flexDirection: 'row', alignItems: 'center' },
-  // The 2px cut-out round each face takes room, so faces overlap by 6 as in the mocks
-  stackFace: { borderWidth: 2, borderRadius: radius.full, margin: -2 },
+  cutout: { borderRadius: radius.full },
+  // Faces overlap by 6, as in the mocks: 2 of cut-out and 6 more
   stackOverlap: { marginLeft: -8 },
   stackMore: { marginLeft: 12, fontFamily: type.title.fontFamily, fontSize: 12, lineHeight: 16, color: colors.textTertiary },
 }));

@@ -195,11 +195,18 @@ export interface CardFaceProps extends PressTarget {
 /** A card's own picture in the card shape, for lists of cards. Lay them out with a grid of your own. */
 export function CardFace({ src, name, width, testID, style, ...target }: CardFaceProps) {
   const styles = useStyles();
-  const { motion } = useTheme();
+  const { motion, name: themeName } = useTheme();
   const card = useCardRadius(width);
   const image = useArt(src);
   return (
-    <Press {...target} scale={0.98} label={name} plainRole="image" testID={testID} style={[styles.face, { borderRadius: card.radius }, width != null && { width }, style]}>
+    <Press
+      {...target}
+      scale={0.98}
+      label={name}
+      plainRole="image"
+      testID={testID}
+      style={[styles.face, elevationStyle(themeName, 2), { borderRadius: card.radius }, width != null && { width }, style]}
+    >
       <View style={[StyleSheet.absoluteFill, styles.clip, styles.faceInner, { borderRadius: card.radius }]} onLayout={card.onLayout}>
         {image.shown && src ? (
           <Image source={src} style={StyleSheet.absoluteFill} contentFit="cover" transition={motion.quick} recyclingKey={src} onError={image.onError} />

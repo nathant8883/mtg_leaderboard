@@ -10,6 +10,8 @@ export interface Figure {
   value: string | number;
   /** The word under the figure. Every figure has one. */
   label: string;
+  /** Before the figure, on its line: a mana symbol. */
+  lead?: ReactNode;
   /** Between the figure and its word: a bracket gauge, a small bar. */
   extra?: ReactNode;
   /** List key. Default: the label. */
@@ -37,9 +39,12 @@ export function Figures({ items, columns, style }: FiguresProps) {
           accessible
           accessibilityLabel={`${item.label}: ${item.value}`}
         >
-          <Text variant="statL" style={styles.figureValue} numberOfLines={1}>
-            {item.value}
-          </Text>
+          <View style={styles.figureLine}>
+            {item.lead}
+            <Text variant="statL" style={styles.figureValue} numberOfLines={1}>
+              {item.value}
+            </Text>
+          </View>
           {item.extra}
           <Text variant="caption" color="textSecondary" style={styles.figureLabel} numberOfLines={1}>
             {item.label}
@@ -103,7 +108,8 @@ const useStyles = makeStyles(({ colors, space, type }) => ({
   figures: { flexDirection: 'row', flexWrap: 'wrap' },
   figure: { paddingVertical: space[1] },
   figureRule: { paddingLeft: space[3], borderLeftWidth: 1, borderLeftColor: colors.lineSubtle },
-  figureValue: { letterSpacing: -0.26 },
+  figureLine: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  figureValue: { flexShrink: 1, letterSpacing: -0.26 },
   figureLabel: { marginTop: 6 },
   iconFigures: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 18, rowGap: space[2] },
   iconFiguresSmall: { columnGap: space[4] },

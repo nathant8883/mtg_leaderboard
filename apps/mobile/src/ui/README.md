@@ -38,7 +38,7 @@ The names and props follow the web kit (`apps/web/src/ui`) wherever the platform
 
 ## Buttons
 
-**`Button`**: the app's button. `children` (its words); `variant` `primary` (default) | `secondary` | `ghost` | `danger`; `size` `m` 52 high (default) | `s` 36; `block` (full width whatever its parent does; in a column a button fills the width anyway unless the parent aligns its children); `icon`, `iconAfter` (icon names); `held` `pressed` | `focus` (holds that state, for stills); `accessibilityLabel`; `labelStyle`; `PressTarget`.
+**`Button`**: the app's button. `children` (its words); `variant` `primary` (default) | `secondary` | `ghost` | `danger`; `size` `m` 52 high (default) | `s` 36; `block` (full width whatever its parent does; in a column a button fills the width anyway unless the parent aligns its children); `icon`, `iconAfter` (icon names), `iconSize` (18); `held` `pressed` | `focus` (holds that state, for stills); `accessibilityLabel`; `labelStyle`; `PressTarget`.
 
 ```tsx
 <Button icon="plus" block onPress={startPod}>Start a pod</Button>
@@ -157,7 +157,7 @@ The names and props follow the web kit (`apps/web/src/ui`) wherever the platform
 
 ## Avatar
 
-**`Avatar`**: a person: their photo, or their initial in a ring. `name`, `src` (a photo, or several to try in order), `size` `s` 28 | `m` 40 (default) | `l` 72 | any number, `me` (accent ring), `ring` (a rarity ring; wins over `me`), `tone` `default` | `accent` (filled: the chosen pod) | `plain` (no fill: an icon in a ring), `decorative` (hidden from screen readers when the name is written beside it), `children` (shown instead of the initial, such as an icon).
+**`Avatar`**: a person: their photo, or their initial in a ring. `name`, `src` (a photo, or several to try in order), `size` `s` 28 | `m` 40 (default) | `l` 72 | any number, `me` (accent ring), `ring` (a rarity ring; wins over `me`), `tone` `default` | `accent` (filled: the chosen pod) | `plain` (no fill: an icon in a ring), `cutout` `canvas` | `surface` | `raised` (a ring of what it sits on, outside the face: over art or another face) with `cutoutWidth` (2), `decorative` (hidden from screen readers when the name is written beside it), `children` (shown instead of the initial, such as an icon).
 
 ```tsx
 <Avatar name={player.name} src={avatarSrc(player.custom_avatar, player.picture)} me={player.id === myId} />
@@ -174,7 +174,7 @@ The names and props follow the web kit (`apps/web/src/ui`) wherever the platform
 
 ## Figures
 
-**`Figures`**: a row of two, three or four figures in condensed numerals, each with its word under it. `items` (`{ value, label, extra?, key? }`), `columns?` (default: one per figure). `extra` sits between the value and its word (a bracket gauge).
+**`Figures`**: a row of two, three or four figures in condensed numerals, each with its word under it. `items` (`{ value, label, lead?, extra?, key? }`), `columns?` (default: one per figure). `lead` sits before the value (a mana symbol); `extra` sits between the value and its word (a bracket gauge).
 
 ```tsx
 <Figures items={[{ value: 998, label: 'Elo' }, { value: 9, label: 'Wins' }, { value: 34, label: 'Games' }, { value: '26%', label: 'Win rate' }]} />
@@ -312,7 +312,7 @@ A card is `{ kind, title, foot?, key?, onPress?, href? }` plus, by `kind`:
 <TopBar onBack={router.back} actions={<IconButton icon="share" label="Share" onPress={share} />} />
 ```
 
-**`SeasonLine`**: a season's name, a track filled as far as today, what is left. `name`, `progress` (0 to 1), `left`, `compact` (the small form under the pod's name).
+**`SeasonLine`**: a season's name, a track filled as far as today, what is left. `name` (leave it out beside a heading that says it), `progress` (0 to 1), `left`, `compact` (the small form under the pod's name).
 
 ```tsx
 <SeasonLine name="S1" progress={0.72} left="26d" compact />

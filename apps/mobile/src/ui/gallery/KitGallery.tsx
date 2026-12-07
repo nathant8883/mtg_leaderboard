@@ -387,6 +387,7 @@ export function KitGallery({ pulseAt }: KitGalleryProps) {
           <Avatar name="Priya" size={64} ring="rare" />
           <Avatar name="Nathan" size={64} ring="uncommon" />
           <Avatar name="Kai" size={64} src={ART.kenrith} />
+          <Avatar name="Jess" size="l" ring="mythic" cutout="canvas" cutoutWidth={4} />
           <Avatar name="Table Two" tone="accent" />
           <Avatar name="Invite" tone="plain">
             <Icon name="plus" size={20} />
@@ -418,6 +419,15 @@ export function KitGallery({ pulseAt }: KitGalleryProps) {
           items={[
             { value: 6, label: 'Players' },
             { value: 48, label: 'Games' },
+          ]}
+        />
+        <Figures
+          style={styles.gapTopL}
+          items={[
+            { value: '31%', label: 'Blue', lead: <ManaSymbol color="U" size={18} /> },
+            { value: '28%', label: 'Red', lead: <ManaSymbol color="R" size={18} /> },
+            { value: '26%', label: 'Green', lead: <ManaSymbol color="G" size={18} /> },
+            { value: '22%', label: 'White', lead: <ManaSymbol color="W" size={18} /> },
           ]}
         />
         <IconFigures style={styles.gapTopL} items={[{ value: 1032, word: 'Elo' }, { value: 13, word: 'wins' }, { value: 35, word: 'games' }]} />
@@ -482,6 +492,7 @@ export function KitGallery({ pulseAt }: KitGalleryProps) {
         </Line>
         <SeasonLine name="S1" progress={0.72} left="26d" style={styles.gapTopL} />
         <SeasonLine name="S1" progress={0.72} left="26d" compact style={styles.gapTop} />
+        <SectionHead title="S1" aside={<SeasonLine progress={0.72} left="26d" style={styles.grow} />} style={styles.gapTopL} />
         <Line style={styles.gapTopL}>
           <WinLossBar wins={13} losses={22} style={styles.winLoss} />
           <Sparkline values={[988, 992, 990, 998, 996, 1002, 1000, 1006, 1008, 1012]} label="Jess, Elo over the season" />
@@ -544,6 +555,7 @@ const useStyles = makeStyles(({ colors, radius, space }) => ({
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   stepperValue: { width: 44, fontSize: 26, lineHeight: 32 },
   panel: { padding: space[4], borderRadius: radius.sm, backgroundColor: colors.bgSurface },
+  grow: { flex: 1 },
   identity: { width: 96 },
   winLoss: { width: 120 },
   artBox: { height: 168, borderRadius: radius.md },

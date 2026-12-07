@@ -24,6 +24,8 @@ export interface ButtonProps extends PressTarget {
   icon?: IconName;
   /** An icon after the words. */
   iconAfter?: IconName;
+  /** Default 18. */
+  iconSize?: number;
   /** Read by screen readers in place of the words. */
   accessibilityLabel?: string;
   /** Holds it pressed or focused, for stills. */
@@ -42,6 +44,7 @@ export function Button({
   block = false,
   icon,
   iconAfter,
+  iconSize,
   accessibilityLabel,
   held,
   testID,
@@ -65,11 +68,11 @@ export function Button({
       disabledStyle={styles.disabled}
     >
       {outlined ? <Ring color={colors.lineStrong} radius={radius.sm} /> : null}
-      {icon ? <Icon name={icon} size={sizes.iconS} color={ink} /> : null}
+      {icon ? <Icon name={icon} size={iconSize ?? sizes.iconS} color={ink} /> : null}
       <Text style={[size === 's' ? styles.labelSmall : styles.label, { color: ink }, labelStyle]} numberOfLines={1}>
         {children}
       </Text>
-      {iconAfter ? <Icon name={iconAfter} size={sizes.iconS} color={ink} /> : null}
+      {iconAfter ? <Icon name={iconAfter} size={iconSize ?? sizes.iconS} color={ink} /> : null}
     </Press>
   );
 }
