@@ -5,26 +5,33 @@
  *   different seats at once: RNGH only lets gestures that share a pointer
  *   cancel each other.
  * - A tap fires one step on release; holding fires an accelerated step after
- *   `holdDelay` and every `repeatInterval` after that. Tap vs hold is decided
- *   only by whether the repeat fired.
+ *   `holdDelay` and every `repeatInterval` after that (holdPress.ts).
  * - Un-stickable: release, cancel (e.g. the seat's swipe wins the pointer),
- *   disable and unmount all clear the timers.
+ *   disable and unmount all end the press.
  *
  * The manual gesture never activates, so it stays cancellable by the seat's
- * swipe pan; it is failed explicitly on release to close it out.
+ * swipe pan. It does not finish by itself when the finger lifts, so each
+ * release fails it. That happens in the touch callback, on the thread the
+ * touch arrives on, so the gesture is finished before the next touch can
+ * land: failed from the JS thread, the request crossed back late and failed
+ * the press that had started meanwhile, and a quick second tap was lost.
+ *
+ * The gesture's config is one object from draw to draw. The library sends a
+ * changed config to the native gesture from the JS thread, which clears it
+ * and fills it in again while touches keep arriving on theirs: a touch that
+ * lands in between is not reported, or is reported to the JS thread instead.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { GestureDetector, GestureStateManager, useManualGesture } from 'react-native-gesture-handler';
+import { scheduleOnRN } from 'react-native-worklets';
+
+import { createHoldPress, type HoldPress, type PressSignal } from '@/features/tracker/game/holdPress';
+
+type ManualConfig = NonNullable<Parameters<typeof useManualGesture>[0]>;
 
 const DEFAULT_HOLD_DELAY = 500;
 const DEFAULT_REPEAT_INTERVAL = 500;
-
-interface Press {
-  didHold: boolean;
-  holdTimer: ReturnType<typeof setTimeout>;
-  repeatTimer: ReturnType<typeof setInterval> | null;
-}
 
 export interface HoldButtonProps {
   /** `isHold` is false for a tap, true for each hold-repeat step */
@@ -49,56 +56,60 @@ export function HoldButton({
   children,
 }: HoldButtonProps) {
   const [active, setActive] = useState(false);
-  const press = useRef<Press | null>(null);
   const config = useRef({ onStep, holdDelay, repeatInterval });
 
   useEffect(() => {
     config.current = { onStep, holdDelay, repeatInterval };
   }, [onStep, holdDelay, repeatInterval]);
 
-  const end = (fireTap: boolean) => {
-    const current = press.current;
-    if (!current) return;
-    clearTimeout(current.holdTimer);
-    if (current.repeatTimer !== null) clearInterval(current.repeatTimer);
-    press.current = null;
-    setActive(false);
-    if (fireTap && !current.didHold) config.current.onStep(false);
-  };
+  const press = useRef<HoldPress | null>(null);
 
-  const begin = () => {
-    if (press.current) return;
-    const next: Press = {
-      didHold: false,
-      repeatTimer: null,
-      holdTimer: setTimeout(() => {
-        next.didHold = true;
-        config.current.onStep(true);
-        next.repeatTimer = setInterval(() => config.current.onStep(true), config.current.repeatInterval);
-      }, config.current.holdDelay),
-    };
-    press.current = next;
-    setActive(true);
-  };
+  // The touch callbacks run where touches arrive and pass each one on to here, in order.
+  // Kept the same from render to render, so the callbacks are never swapped mid-press.
+  const signal = useCallback((next: PressSignal) => {
+    press.current ??= createHoldPress({
+      onStep: (isHold) => config.current.onStep(isHold),
+      onActive: setActive,
+      holdDelay: () => config.current.holdDelay,
+      repeatInterval: () => config.current.repeatInterval,
+    });
+    press.current.signal(next);
+  }, []);
 
   // Disabling (e.g. the player was just eliminated) or unmounting ends any press
   useEffect(() => {
-    if (disabled) end(false);
-    return () => end(false);
+    if (disabled) press.current?.signal('cancel');
+    return () => press.current?.signal('cancel');
   }, [disabled]);
 
-  const gesture = useManualGesture({
-    enabled: !disabled,
-    disableReanimated: true,
-    runOnJS: true,
-    onTouchesDown: () => begin(),
-    onTouchesUp: (event) => {
-      end(true);
-      GestureStateManager.fail(event.handlerTag);
-    },
-    onTouchesCancel: () => end(false),
-    onFinalize: () => end(false),
-  });
+  // One config for as long as the button is enabled. A new one on every draw would be sent to
+  // the gesture again each time the pressed look changes, and while it is being applied a
+  // touch is not reported at all.
+  const gestureConfig = useMemo<ManualConfig>(
+    () => ({
+      enabled: !disabled,
+      onTouchesDown: () => {
+        'worklet';
+        scheduleOnRN(signal, 'down');
+      },
+      onTouchesUp: (event) => {
+        'worklet';
+        // The release goes first: failing reports a finalize, which must come after it
+        scheduleOnRN(signal, 'up');
+        GestureStateManager.fail(event.handlerTag);
+      },
+      onTouchesCancel: () => {
+        'worklet';
+        scheduleOnRN(signal, 'cancel');
+      },
+      onFinalize: () => {
+        'worklet';
+        scheduleOnRN(signal, 'cancel');
+      },
+    }),
+    [disabled, signal],
+  );
+  const gesture = useManualGesture(gestureConfig);
 
   return (
     <GestureDetector gesture={gesture}>

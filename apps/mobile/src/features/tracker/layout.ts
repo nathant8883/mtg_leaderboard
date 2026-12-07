@@ -63,6 +63,12 @@ export interface TableSeat extends PlacedSeat {
    * as it always has been, so this is false there.
    */
   fitted: boolean;
+  /**
+   * Facing across with five or six players, one thing is fitted to the panel:
+   * the who-took-them-out card, which has up to six answers in a third of the
+   * screen's width. Everything else of across is drawn as it always was.
+   */
+  fitsAnswers: boolean;
 }
 
 export interface TableLayout {
@@ -85,10 +91,12 @@ export interface TableLayout {
 export function tableLayout(playerCount: number, facing: Facing = DEFAULT_FACING, seated?: readonly number[]): TableLayout {
   const geometry = seatGeometry(playerCount, facing);
   const fitted = geometry.facing !== 'across';
+  const fitsAnswers = !fitted && playerCount >= 5;
   const seats = placeSeats(geometry, seated ?? geometry.slots.map((slot) => slot.position)).map((seat) => ({
     ...seat,
     hub: seatHub(geometry, seat),
     fitted,
+    fitsAnswers,
   }));
   return { facing: geometry.facing, bands: seatBands(geometry.columns, seats), seats };
 }
@@ -253,10 +261,37 @@ export function seatFit(width: number, height: number, hub: SeatHub | null): Sea
   };
 }
 
+/**
+ * Facing across with five or six players the title has the revive button
+ * beside it and is as deep, so the answers start below both. Under the
+ * centre button the title is below the revive button already.
+ */
+export function acrossTitleRoom(panel: SeatFit): number {
+  return panel.hubTop > 0 ? 0 : panel.revive.size;
+}
+
+/** "Eliminated" at its full size, with room to spare for a heavier system font */
+const TITLE_WIDTH = 170;
+/** The least the title and the revive button beside it are apart */
+const TITLE_CLEAR = 4;
+
+/**
+ * The panel the who-took-them-out card is fitted to facing across with five
+ * or six players. The card's lines are centred there with the revive button
+ * in the corner beside them, so the title is sized to pass the button.
+ */
+export function acrossAnswersPanel(width: number, height: number, hub: SeatHub | null): SeatFit {
+  const fit = seatFit(width, height, hub);
+  const beside = (width - 2 * CARD_BORDER) / 2 - spacing.sm - fit.revive.size - TITLE_CLEAR;
+  return { ...fit, title: Math.min(fit.title, (2 * beside) / TITLE_WIDTH) };
+}
+
 export interface AnswersFit {
   /** The card's padding and the gap between its title and answers */
   padding: number;
   gap: number;
+  /** The depth the title is given */
+  title: number;
   /** Each answer's height, the most it may be wide, and its own padding left and right */
   height: number;
   maxWidth: number;
@@ -264,18 +299,22 @@ export interface AnswersFit {
 }
 
 /**
- * The who-took-them-out card in a panel that faces outward or one way:
+ * The who-took-them-out card in a panel that faces outward or one way, or
+ * across with five or six players:
  * `answers` choices (every player who could have, and "scooped") under the
  * title. Two answers share a row whatever the names (three in a wide panel
  * with five or more). Where the rows fit as across draws them they are drawn
  * that way; where they do not, the card closes up until they do.
+ * `titleRoom` is the least depth the title has: the revive button's, where
+ * the answers would otherwise start beside it.
  */
-export function answersFit(fit: SeatFit, answers: number): AnswersFit {
+export function answersFit(fit: SeatFit, answers: number, titleRoom = 0): AnswersFit {
   const perRow = fit.width >= WIDE_ANSWERS && answers >= 5 ? 3 : 2;
   const rows = Math.max(1, Math.ceil(answers / perRow));
+  const title = Math.max(titleLineHeight(fit.title), titleRoom);
   /** The height each answer can have with this padding and gap */
   const each = (padding: number, gap: number) => {
-    const room = fit.height - 2 * CARD_BORDER - 2 * padding - fit.hubTop - fit.hubBottom - titleLineHeight(fit.title) - gap;
+    const room = fit.height - 2 * CARD_BORDER - 2 * padding - fit.hubTop - fit.hubBottom - title - gap;
     return Math.floor((room - (rows - 1) * gap) / rows);
   };
   const roomy = each(spacing.md, spacing.sm) >= ANSWER_HEIGHT;
@@ -285,6 +324,7 @@ export function answersFit(fit: SeatFit, answers: number): AnswersFit {
   return {
     padding,
     gap,
+    title,
     height: Math.max(MIN_ANSWER_HEIGHT, Math.min(ANSWER_HEIGHT, each(padding, gap))),
     maxWidth: Math.min(ANSWER_MAX_WIDTH, Math.floor((inner - (perRow - 1) * gap) / perRow)),
     inset: roomy ? spacing.md : spacing.sm,

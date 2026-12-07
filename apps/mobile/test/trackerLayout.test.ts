@@ -2,6 +2,8 @@ import { seatGeometry, type Facing, type SeatBand, type SeatRotation } from '@po
 import { describe, expect, it } from 'vitest';
 
 import {
+  acrossAnswersPanel,
+  acrossTitleRoom,
   answersFit,
   HUB_REACH,
   isSeatSwipe,
@@ -73,6 +75,16 @@ describe('facing across is the table as it has always been', () => {
     for (const count of COUNTS) expect(tableLayout(count, 'across').seats.every((seat) => !seat.fitted)).toBe(true);
     for (const facing of ['outward', 'oneway'] as const) {
       for (const count of COUNTS) expect(tableLayout(count, facing).seats.every((seat) => seat.fitted)).toBe(true);
+    }
+  });
+
+  it('fits one thing with five or six players: the who-took-them-out card', () => {
+    for (const count of COUNTS) {
+      expect(tableLayout(count, 'across').seats.every((seat) => seat.fitsAnswers === count >= 5)).toBe(true);
+    }
+    // The other facings fit everything already
+    for (const facing of ['outward', 'oneway'] as const) {
+      for (const count of COUNTS) expect(tableLayout(count, facing).seats.every((seat) => !seat.fitsAnswers)).toBe(true);
     }
   });
 
@@ -290,13 +302,13 @@ describe('fitting a panel facing outward or one way', () => {
 
 describe('who took them out, in a fitted panel', () => {
   /** The card's own depth with `answers` answers laid out as answersFit says */
-  const depth = (width: number, height: number, hub: Parameters<typeof seatFit>[2], answers: number) => {
-    const fit = seatFit(width, height, hub);
-    const card = answersFit(fit, answers);
+  const depth = (width: number, height: number, hub: Parameters<typeof seatFit>[2], answers: number, across = false) => {
+    const fit = across ? acrossAnswersPanel(width, height, hub) : seatFit(width, height, hub);
+    const card = answersFit(fit, answers, across ? acrossTitleRoom(fit) : 0);
     const perRow = Math.max(1, Math.floor((width - 8 - 2 * card.padding + card.gap) / (card.maxWidth + card.gap)));
     const rows = Math.ceil(answers / perRow);
     return (
-      8 + 2 * card.padding + fit.hubTop + fit.hubBottom + titleLineHeight(fit.title) + card.gap + rows * card.height + (rows - 1) * card.gap
+      8 + 2 * card.padding + fit.hubTop + fit.hubBottom + card.title + card.gap + rows * card.height + (rows - 1) * card.gap
     );
   };
 
@@ -314,6 +326,47 @@ describe('who took them out, in a fitted panel', () => {
     expect(depth(367, 138, null, 6)).toBeLessThanOrEqual(138);
     expect(depth(180, 180, { x: 'right', y: 'top' }, 6)).toBeLessThanOrEqual(180);
     expect(depth(214, 180, { x: 'center', y: 'top' }, 6)).toBeLessThanOrEqual(180);
+  });
+
+  it('fits them facing across with five or six players, on both phones', () => {
+    for (const count of [5, 6]) {
+      for (const seat of tableLayout(count, 'across').seats) {
+        // 844x390, then 667x375: a third of the width, half the height
+        expect(depth(273, 187, seat.hub, 6, true)).toBeLessThanOrEqual(187);
+        expect(depth(214, 180, seat.hub, 6, true)).toBeLessThanOrEqual(180);
+      }
+    }
+    // The centre button is on the middle of the two middle seats' far edge
+    expect(tableLayout(6, 'across').seats.map((seat) => seat.hub?.x ?? null)).toContain('center');
+  });
+
+  it('sizes the title to pass the revive button beside it, facing across', () => {
+    // "ELIMINATED" is 165 wide at its full size in the browser's system font
+    for (const [width, height] of [[214, 180], [246, 187], [273, 187], [303, 207], [333, 376]] as const) {
+      const panel = acrossAnswersPanel(width, height, null);
+      const titleEnd = (width - 8) / 2 + (165 * panel.title) / 2;
+      const buttonStart = width - 8 - 8 - panel.revive.size;
+      expect(titleEnd).toBeLessThan(buttonStart);
+      expect(panel.title).toBeLessThanOrEqual(seatFit(width, height, null).title);
+    }
+    // and is its full size where there is room
+    expect(acrossAnswersPanel(303, 207, null).title).toBe(1);
+    // nothing else of the fit changes
+    expect({ ...acrossAnswersPanel(214, 180, null), title: 0 }).toEqual({ ...seatFit(214, 180, null), title: 0 });
+  });
+
+  it('starts the answers below the revive button, facing across', () => {
+    for (const [width, height] of [[214, 180], [273, 187], [303, 207]] as const) {
+      const panel = acrossAnswersPanel(width, height, null);
+      const card = answersFit(panel, 6, acrossTitleRoom(panel));
+      // the button is 8 from the card's edge; the answers start a padding, the title and a gap from it
+      expect(card.padding + card.title + card.gap).toBeGreaterThanOrEqual(8 + panel.revive.size);
+      // under the centre button the title is its own depth, as in a fitted seat
+      const under = acrossAnswersPanel(width, height, { x: 'center', y: 'top' });
+      expect(answersFit(under, 6, acrossTitleRoom(under)).title).toBe(titleLineHeight(under.title));
+    }
+    // a fitted seat's card is as it was
+    expect(answersFit(seatFit(273, 187, null), 6).title).toBe(titleLineHeight(seatFit(273, 187, null).title));
   });
 
   it('keeps answers the size across has them where there is room', () => {

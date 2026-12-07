@@ -13,7 +13,7 @@
  */
 import { getSeatColor, type DieState, type PlayerGameState, type PlayerSlot } from '@podpal/core';
 import { Crown, Flag, Heart, Skull } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type TextStyle, type ViewStyle } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
@@ -33,6 +33,8 @@ import { FILL, trackerColors } from '@/features/tracker/components/primitives';
 import { SeatBackground } from '@/features/tracker/components/SeatBackground';
 import { HoldButton } from '@/features/tracker/game/HoldButton';
 import {
+  acrossAnswersPanel,
+  acrossTitleRoom,
   answersFit,
   isSeatSwipe,
   seatFit,
@@ -72,8 +74,14 @@ export interface SeatCardProps {
   onForceEliminate: () => void;
 }
 
-/** What every part of the card is given: the seat's props and, for a fitted seat, its fit */
-type PartProps = SeatCardProps & { fit: SeatFit | null };
+type PanConfig = Parameters<typeof usePanGesture>[0];
+
+/**
+ * What every part of the card is given: the seat's props and, for a fitted seat, its fit.
+ * `answersIn` is the fit the who-took-them-out card is drawn to: the seat's own, or the
+ * panel's for a seat facing across at a table of five or six, where nothing else is fitted.
+ */
+type PartProps = SeatCardProps & { fit: SeatFit | null; answersIn: SeatFit | null };
 
 export function SeatCard(props: SeatCardProps) {
   const { player, state, seat, mode, isFirstPlayer, onEnterCommander } = props;
@@ -81,34 +89,46 @@ export function SeatCard(props: SeatCardProps) {
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
 
   // The swipe is the player's own left and right, whichever way that runs across the screen.
-  // (Written out one by one: the worklets plugin does not take a spread in a gesture's config.)
-  const offsets = swipeOffsets(seat.rotation);
-  const swipe = usePanGesture({
-    enabled: canSwipe,
-    disableReanimated: true,
-    runOnJS: true,
-    activeOffsetX: offsets.activeOffsetX,
-    activeOffsetY: offsets.activeOffsetY,
-    failOffsetX: offsets.failOffsetX,
-    failOffsetY: offsets.failOffsetY,
-    onDeactivate: (event) => {
-      if (event.canceled) return;
-      if (isSeatSwipe(event, seat.rotation)) onEnterCommander();
-    },
-  });
+  // Its config is one object while the seat can be swiped: a new one on every draw would be
+  // sent to the gesture again each time a life total changes, and for a moment the gesture
+  // would be without its offsets (see HoldButton).
+  const rotation = seat.rotation;
+  const enterCommander = useRef(onEnterCommander);
+  useEffect(() => {
+    enterCommander.current = onEnterCommander;
+  }, [onEnterCommander]);
+  const swipeConfig = useMemo<PanConfig>(() => {
+    // (Written out one by one: the worklets plugin does not take a spread in a gesture's config.)
+    const offsets = swipeOffsets(rotation);
+    return {
+      enabled: canSwipe,
+      disableReanimated: true,
+      runOnJS: true,
+      activeOffsetX: offsets.activeOffsetX,
+      activeOffsetY: offsets.activeOffsetY,
+      failOffsetX: offsets.failOffsetX,
+      failOffsetY: offsets.failOffsetY,
+      onDeactivate: (event) => {
+        if (event.canceled) return;
+        if (isSeatSwipe(event, rotation)) enterCommander.current();
+      },
+    };
+  }, [canSwipe, rotation]);
+  const swipe = usePanGesture(swipeConfig);
 
   const measure = (event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;
     setSize((prev) => (prev && prev.width === width && prev.height === height ? prev : { width, height }));
   };
   const fit = seat.fitted && size ? seatFit(size.width, size.height, seat.hub) : null;
+  const answersIn = seat.fitsAnswers && size ? acrossAnswersPanel(size.width, size.height, seat.hub) : fit;
   // A fitted seat draws nothing but its colour until it knows its size
   const drawn = !seat.fitted || fit !== null;
-  const parts: PartProps = { ...props, fit };
+  const parts: PartProps = { ...props, fit, answersIn };
 
   return (
     <GestureDetector gesture={swipe}>
-      <View style={styles.card} accessibilityLabel={player.playerName} onLayout={seat.fitted ? measure : undefined}>
+      <View style={styles.card} accessibilityLabel={player.playerName} onLayout={seat.fitted || seat.fitsAnswers ? measure : undefined}>
         <SeatBackground position={player.position} />
         {mode.type === 'commanderTracking' && <View style={styles.trackingDim} />}
 
@@ -392,6 +412,7 @@ function FirstPlayerOverlay({ onPickFirst, mode }: PartProps & { mode: Extract<S
 function EliminationOverlay({
   player,
   state,
+  seat,
   killers,
   killDisplay,
   scoopPhrase,
@@ -399,14 +420,17 @@ function EliminationOverlay({
   onKiller,
   onScoop,
   fit,
+  answersIn,
 }: PartProps) {
   const title = [styles.elimTitle, fit && fittedTitle(fit)];
   // Whatever fills a fitted panel starts clear of a centre button on the middle of an edge
   const clearOfHub = fit && { paddingTop: spacing.md + fit.hubTop, paddingBottom: spacing.md + fit.hubBottom };
 
   if (!state.eliminationConfirmed) {
+    // The question is fitted in more seats than the rest: see PartProps
+    const panel = answersIn;
     // Every player who could have, and "scooped"
-    const answers = fit ? answersFit(fit, killers.length + 1) : null;
+    const answers = panel ? answersFit(panel, killers.length + 1, seat.fitsAnswers ? acrossTitleRoom(panel) : 0) : null;
     const answer = answers && { minHeight: answers.height, maxWidth: answers.maxWidth };
     return (
       <Animated.View
@@ -414,16 +438,18 @@ function EliminationOverlay({
         style={[
           styles.elimCard,
           styles.elimSelecting,
-          fit &&
+          panel &&
             answers && {
               padding: answers.padding,
-              paddingTop: answers.padding + fit.hubTop,
-              paddingBottom: answers.padding + fit.hubBottom,
+              paddingTop: answers.padding + panel.hubTop,
+              paddingBottom: answers.padding + panel.hubBottom,
               gap: answers.gap,
             },
         ]}
       >
-        <Text style={title}>Eliminated</Text>
+        <View style={[styles.elimTitleBox, answers && { minHeight: answers.title }]}>
+          <Text style={[styles.elimTitle, panel && fittedTitle(panel)]}>Eliminated</Text>
+        </View>
         <View style={[styles.killers, answers && { gap: answers.gap }]}>
           {killers.map((k) => (
             <Pressable
@@ -459,11 +485,11 @@ function EliminationOverlay({
             accessibilityLabel={`Revive ${player.playerName}`}
             hitSlop={6}
             style={
-              fit
+              panel
                 ? [
                     styles.cornerFree,
                     styles.reviveBtn,
-                    fittedCorner(fit.revive.size, { top: spacing.sm, [fit.revive.side]: spacing.sm }),
+                    fittedCorner(panel.revive.size, { top: spacing.sm, [panel.revive.side]: spacing.sm }),
                   ]
                 : [styles.cornerBtn, styles.reviveBtn]
             }
@@ -588,6 +614,7 @@ const styles = StyleSheet.create({
   elimConfirmed: { backgroundColor: 'rgba(0,0,0,0.9)', borderColor: trackerColors.red },
   elimScooped: { backgroundColor: 'rgba(20,20,25,0.95)', borderColor: trackerColors.grey },
   elimTitle: { color: trackerColors.red, fontSize: fontSizes.xl, fontWeight: '900', letterSpacing: 2, textTransform: 'uppercase' },
+  elimTitleBox: { justifyContent: 'center' },
   scoopTitle: { color: colors.textMuted },
   elimPrompt: { color: colors.textBody, fontSize: fontSizes.sm, textAlign: 'center' },
   killers: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
