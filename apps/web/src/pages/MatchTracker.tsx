@@ -1,6 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import toast from 'react-hot-toast';
 import GameSetup from '../components/match-tracker/GameSetup';
 import PlayerAssignment from '../components/match-tracker/PlayerAssignment';
 import ActiveGame from '../components/match-tracker/ActiveGame';
@@ -9,19 +8,30 @@ import LandscapePrompt from '../components/LandscapePrompt';
 import ExitConfirmModal from '../components/match-tracker/ExitConfirmModal';
 import { useAuth } from '../contexts/AuthContext';
 import { usePod, getCachedPodMemberIds } from '../contexts/PodContext';
-import { playerApi, deckApi, Player, Deck } from '../services/api';
+import { playerApi, deckApi, matchApi, Player, Deck } from '../services/api';
 import offlineQueue from '../services/offlineQueue';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { useOrientationLock } from '../hooks/useOrientationLock';
+import { routes } from '../routes';
+import { Button, Sheet, showToast } from '../ui';
 import {
   buildMatchRequest,
   createInitialGameState,
   getFacing,
   isRegisteredWithDeck,
-  seatSlotCount,
+  lastTableFromMatch,
+  lastTableFromState,
+  lastTableKey,
+  lastTableSlots,
+  parseLastTable,
+  restoreLastTable,
+  serializeLastTable,
+  tableFaces,
+  tableSlots,
   type ActiveGameState,
   type Facing,
+  type LastTable,
   type MatchState,
   type PlayerSlot,
 } from '@podpal/core';
@@ -30,17 +40,14 @@ export type { LayoutType, StepType, PlayerSlot, PlayerGameState, ActiveGameState
 
 const STORAGE_KEY = 'mtg_active_match';
 
-// A slot of the table nobody has been given yet
-const emptySlot = (position: number): PlayerSlot => ({
-  position,
-  playerId: null,
-  playerName: '',
-  deckId: null,
-  deckName: '',
-  commanderName: '',
-  commanderImageUrl: '',
-  isGuest: false,
-});
+/** The table kept on this device for a pod, or the one kept before the pod was known */
+function readLastTable(podId: string | null | undefined): LastTable | null {
+  try {
+    return parseLastTable(localStorage.getItem(lastTableKey(podId))) ?? parseLastTable(localStorage.getItem(lastTableKey()));
+  } catch {
+    return null;
+  }
+}
 
 function MatchTracker() {
   const navigate = useNavigate();
@@ -68,7 +75,7 @@ function MatchTracker() {
 
     // Only redirect if no saved game and user has no pod
     if (!isQuickPlayMode && !isGuest && currentPlayer && !currentPod && !podLoading) {
-      navigate('/');
+      navigate(routes.home());
     }
   }, [isQuickPlayMode, isGuest, currentPlayer, currentPod, podLoading, navigate]);
 
@@ -123,7 +130,6 @@ function MatchTracker() {
   useEffect(() => {
     const loadData = async () => {
       try {
-        console.log('[MatchTracker] Fetching players and decks...');
         const [playersData, decksData] = await Promise.all([
           playerApi.getAll(),
           deckApi.getAll(),
@@ -132,18 +138,14 @@ function MatchTracker() {
         // Client-side pod filter: safety net against stale/unscoped cached data
         const cachedMemberIds = getCachedPodMemberIds();
         if (cachedMemberIds && !isGuest) {
-          const filteredPlayers = playersData.filter(p => p.id && cachedMemberIds.includes(p.id));
-          const filteredDecks = decksData.filter(d => d.player_id && cachedMemberIds.includes(d.player_id));
-          setPlayers(filteredPlayers);
-          setDecks(filteredDecks);
-          console.log(`[MatchTracker] ✅ Loaded ${filteredPlayers.length} players and ${filteredDecks.length} decks (filtered from ${playersData.length}/${decksData.length})`);
+          setPlayers(playersData.filter(p => p.id && cachedMemberIds.includes(p.id)));
+          setDecks(decksData.filter(d => d.player_id && cachedMemberIds.includes(d.player_id)));
         } else {
           setPlayers(playersData);
           setDecks(decksData);
-          console.log(`[MatchTracker] ✅ Loaded ${playersData.length} players and ${decksData.length} decks`);
         }
       } catch (error) {
-        console.error('[MatchTracker] ❌ Failed to load data:', error);
+        console.error('[MatchTracker] Failed to load data:', error);
       }
     };
     loadData();
@@ -152,6 +154,74 @@ function MatchTracker() {
     window.addEventListener('podSwitched', handlePodSwitch);
     return () => window.removeEventListener('podSwitched', handlePodSwitch);
   }, [isGuest]);
+
+  // Same table: the last table kept on this device, otherwise the pod's most recent game
+  const podId = currentPod?.id ?? null;
+  const [keptTable, setKeptTable] = useState<LastTable | null>(() => readLastTable(podId));
+  const [recentTable, setRecentTable] = useState<LastTable | null>(null);
+
+  useEffect(() => {
+    setKeptTable(readLastTable(podId));
+  }, [podId]);
+
+  useEffect(() => {
+    if (isGuest || !currentPlayer || !podId) {
+      setRecentTable(null);
+      return;
+    }
+    let stale = false;
+    matchApi
+      .getRecent(1)
+      .then((matches) => {
+        if (!stale) setRecentTable(lastTableFromMatch(matches[0]));
+      })
+      .catch(() => {
+        if (!stale) setRecentTable(null);
+      });
+    return () => {
+      stale = true;
+    };
+  }, [isGuest, currentPlayer?.id, podId]);
+
+  const sameTable = useMemo(
+    () => restoreLastTable(keptTable, { players, decks }) ?? restoreLastTable(recentTable, { players, decks }),
+    [keptTable, recentTable, players, decks],
+  );
+  const sameTableFaces = useMemo(
+    () =>
+      sameTable
+        ? tableFaces(sameTable, players).map((face) => ({
+            key: face.key,
+            name: face.name,
+            src: face.photo,
+          }))
+        : null,
+    [sameTable, players],
+  );
+
+  /** Keep the table of the game being saved, for Same table next time */
+  const keepTable = () => {
+    try {
+      const table = lastTableFromState(matchState);
+      localStorage.setItem(lastTableKey(podId), serializeLastTable(table));
+      setKeptTable(table);
+    } catch (error) {
+      console.error('[MatchTracker] Failed to keep the table:', error);
+    }
+  };
+
+  const handleSameTable = () => {
+    if (!sameTable) return;
+    setMatchState({
+      playerCount: sameTable.playerCount,
+      players: tableSlots(sameTable.playerCount, sameTable.facing, lastTableSlots(sameTable)),
+      layout: 'table',
+      facing: sameTable.facing,
+      startingLife: sameTable.startingLife,
+      currentStep: 'assignment',
+      isQuickPlay: false,
+    });
+  };
 
   const handleGameConfig = (playerCount: number, startingLife: number, facing: Facing, quickPlay?: boolean) => {
     // In quick play mode, skip assignment and auto-generate players
@@ -183,21 +253,13 @@ function MatchTracker() {
         isQuickPlay: true,
       });
     } else {
-      // Normal mode - go to player assignment
-      // Initialize empty player slots
-      // Facing across or one way, odd player counts (3, 5) get an extra slot so players can choose their positions
-      // 2 players -> create 2 slots (1x2 grid)
-      // 3 players -> create 4 slots (2x2 grid)
-      // 5 players -> create 6 slots (3x2 grid)
-      // Facing outward every slot is a seat
-      const totalSlots = seatSlotCount(playerCount, facing);
-
-      const emptyPlayers: PlayerSlot[] = Array.from({ length: totalSlots }, (_, i) => emptySlot(i + 1));
-
+      // Normal mode - go to player assignment with every slot of the table open.
+      // Facing across or one way, odd player counts (3, 5) get an extra slot so players can choose their positions:
+      // 3 players -> 4 slots (2x2 grid), 5 players -> 6 slots (3x2 grid). Facing outward every slot is a seat.
       setMatchState({
         ...matchState,
         playerCount,
-        players: emptyPlayers,
+        players: tableSlots(playerCount, facing),
         layout: 'table',
         facing,
         startingLife,
@@ -230,61 +292,56 @@ function MatchTracker() {
     });
   };
 
-  const handleMatchSave = async () => {
+  /**
+   * Put the finished game in the offline queue (offline-first), and keep its table.
+   * Returns the queued game, or null when it cannot be saved (the reason has been shown).
+   */
+  const queueMatch = async () => {
     if (!matchState.gameState || !matchState.winnerPosition) {
       console.error('Cannot save match: missing game state or winner');
-      return;
+      return null;
     }
 
+    const winner = matchState.players.find(p => p.position === matchState.winnerPosition);
+    if (!isRegisteredWithDeck(winner)) {
+      showToast('The winner must be a player with a deck');
+      return null;
+    }
+
+    // Guests are filtered out of the request
+    const matchRequest = buildMatchRequest(matchState.players, matchState.gameState, winner);
+
+    if (matchRequest.player_deck_pairs.length < 2) {
+      showToast('A saved game needs 2 players with decks');
+      return null;
+    }
+
+    const queuedMatch = await offlineQueue.addMatch(matchRequest, players, decks);
+
+    if (!queuedMatch) {
+      // Duplicate detected
+      showToast('This game is already saved', { duration: 4000 });
+      return null;
+    }
+
+    keepTable();
+    return queuedMatch;
+  };
+
+  const handleMatchSave = async () => {
     try {
-      const winner = matchState.players.find(p => p.position === matchState.winnerPosition);
-      if (!isRegisteredWithDeck(winner)) {
-        toast.error('Winner must be a registered player with a deck (not a guest)');
-        return;
-      }
+      const queuedMatch = await queueMatch();
+      if (!queuedMatch) return;
 
-      // Guests are filtered out of the request
-      const matchRequest = buildMatchRequest(matchState.players, matchState.gameState, winner);
-
-      if (matchRequest.player_deck_pairs.length < 2) {
-        toast.error('At least 2 registered players required to save match (guests cannot be saved)');
-        return;
-      }
-
-      // Add to IndexedDB queue (offline-first approach)
-      const queuedMatch = await offlineQueue.addMatch(matchRequest, players, decks);
-
-      if (!queuedMatch) {
-        // Duplicate detected
-        toast.error('This match was already recorded recently', {
-          duration: 4000,
-          position: 'top-center',
-        });
-        return;
-      }
-
-      // Show success message based on online status
-      toast.success(
-        isOnline ? '✅ Match saved! Syncing to server...' : '📴 Match saved offline - will sync when online',
-        {
-          duration: 3000,
-          position: 'top-center',
-        }
-      );
+      showToast(isOnline ? 'Game saved' : 'Game saved offline', { duration: 3000 });
 
       // Try to sync immediately if online
       if (isOnline) {
         await offlineQueue.syncMatch(queuedMatch.id, {
-          onSuccess: () => {
-            console.log('[MatchTracker] Match synced successfully');
-            // Toast already shown above - no need for redundant message
-          },
+          onSuccess: () => {},
           onError: (error) => {
             console.error('[MatchTracker] Failed to sync match:', error);
-            toast.error(`Sync failed: ${error.message}. Match saved in queue.`, {
-              duration: 4000,
-              position: 'top-center',
-            });
+            showToast(`Sync failed: ${error.message}`, { duration: 4000 });
           },
         });
       }
@@ -293,83 +350,42 @@ function MatchTracker() {
       localStorage.removeItem(STORAGE_KEY);
 
       // Navigate back to dashboard
-      navigate('/');
+      navigate(routes.home());
     } catch (error) {
       console.error('Failed to save match:', error);
-      toast.error('Failed to record match. Please try again.');
+      showToast("Couldn't save the game");
     }
   };
 
   const handlePlayAgain = async () => {
     // Save the current match, then return to assignment with same players
-    if (!matchState.gameState || !matchState.winnerPosition) {
-      console.error('Cannot save match: missing game state or winner');
-      return;
-    }
-
     try {
-      const winner = matchState.players.find(p => p.position === matchState.winnerPosition);
-      if (!isRegisteredWithDeck(winner)) {
-        toast.error('Winner must be a registered player with a deck (not a guest)');
-        return;
-      }
+      const queuedMatch = await queueMatch();
+      if (!queuedMatch) return;
 
-      // Guests are filtered out of the request
-      const matchRequest = buildMatchRequest(matchState.players, matchState.gameState, winner);
-
-      if (matchRequest.player_deck_pairs.length < 2) {
-        toast.error('At least 2 registered players required to save match (guests cannot be saved)');
-        return;
-      }
-
-      // Add to IndexedDB queue (offline-first approach)
-      const queuedMatch = await offlineQueue.addMatch(matchRequest, players, decks);
-
-      if (!queuedMatch) {
-        // Duplicate detected
-        toast.error('This match was already recorded recently', {
-          duration: 4000,
-          position: 'top-center',
-        });
-        return;
-      }
-
-      // Show success message
-      toast.success('Match saved! Setting up next game...', {
-        duration: 2000,
-        position: 'top-center',
-      });
+      showToast(isOnline ? 'Game saved' : 'Game saved offline', { duration: 2000 });
 
       // Try to sync immediately if online (don't block on this)
       if (isOnline) {
         offlineQueue.syncMatch(queuedMatch.id, {
-          onSuccess: () => console.log('[MatchTracker] Match synced successfully'),
+          onSuccess: () => {},
           onError: (error) => console.error('[MatchTracker] Failed to sync match:', error),
         });
       }
 
       // Return to assignment screen with same players/positions, on the whole table:
-      // the game kept only the seats that were taken, so the open slot of an odd table comes back
-      const totalSlots = Math.max(
-        seatSlotCount(matchState.playerCount, getFacing(matchState)),
-        ...matchState.players.map(p => p.position),
-      );
-      const tableSlots: PlayerSlot[] = Array.from(
-        { length: totalSlots },
-        (_, i) => matchState.players.find(p => p.position === i + 1) ?? emptySlot(i + 1),
-      );
-
+      // the game kept only the seats that were taken, so the open slot of an odd table comes back.
       // Don't clear localStorage - will be updated by useEffect with new state
       setMatchState({
         ...matchState,
-        players: tableSlots,
+        players: tableSlots(matchState.playerCount, getFacing(matchState), matchState.players),
         currentStep: 'assignment',
         gameState: undefined,
         winnerPosition: undefined,
       });
     } catch (error) {
       console.error('Failed to save match:', error);
-      toast.error('Failed to record match. Please try again.');
+      showToast("Couldn't save the game");
     }
   };
 
@@ -420,12 +436,15 @@ function MatchTracker() {
 
   const onExitToHome = () => {
     // Exit from setup screen - no confirmation needed since no game started yet
-    navigate('/');
+    navigate(routes.home());
   };
 
+  // The live game keeps the backdrop it has always had (the live game fence in index.css);
+  // every other step is a v2 screen on the canvas.
+  const inGame = matchState.currentStep === 'game' && matchState.gameState;
 
   return (
-    <div className="fixed top-0 left-0 right-0 bottom-0 min-h-screen max-h-screen bg-gradient-to-br from-[#1a1b1e] to-[#2c2e33] text-white p-0 m-0 overflow-hidden">
+    <div className={inGame ? 'live-game-backdrop' : 'play-screen'}>
       {/* Landscape orientation prompt - only visible in portrait mode */}
       <LandscapePrompt isOrientationLocked={orientationLockStatus === 'locked'} />
 
@@ -435,28 +454,16 @@ function MatchTracker() {
         onConfirm={handleExitConfirm}
       />
 
-      {showResumeModal && (
-        <div className="fixed top-0 left-0 right-0 bottom-0 bg-[rgba(0,0,0,0.8)] flex items-center justify-center z-[1000] p-4">
-          <div className="bg-[#1a1b1e] border border-[#2c2e33] rounded-[12px] p-6 max-w-[500px] w-full max-h-[90vh] overflow-y-auto">
-            <h2 className="text-xl font-semibold m-0 mb-4">Resume Game?</h2>
-            <p className="mb-6">You have an active game in progress. Would you like to resume it?</p>
-            <div className="flex gap-3 mt-6">
-              <button
-                className="flex-1 py-3 px-6 bg-[#2c2e33] border border-[#3c3e43] rounded-[8px] text-white text-sm font-semibold cursor-pointer transition-all hover:bg-[#3c3e43]"
-                onClick={handleStartNewGame}
-              >
-                Start New
-              </button>
-              <button
-                className="flex-1 py-3 px-6 bg-gradient-purple border-none rounded-[8px] text-white text-sm font-semibold cursor-pointer transition-all hover:-translate-y-0.5 hover:shadow-[0_4px_12px_rgba(102,126,234,0.4)]"
-                onClick={handleResumeGame}
-              >
-                Resume
-              </button>
-            </div>
-          </div>
+      <Sheet open={showResumeModal} onClose={handleResumeGame} title="Resume game?">
+        <div className="play-sheet-actions">
+          <Button variant="secondary" onClick={handleStartNewGame}>
+            Start new
+          </Button>
+          <Button onClick={handleResumeGame} data-autofocus>
+            Resume
+          </Button>
         </div>
-      )}
+      </Sheet>
 
       {matchState.currentStep === 'setup' && (
         <GameSetup
@@ -466,6 +473,8 @@ function MatchTracker() {
           onComplete={handleGameConfig}
           onExit={onExitToHome}
           isQuickPlay={matchState.isQuickPlay}
+          sameTable={matchState.isQuickPlay ? null : sameTableFaces}
+          onSameTable={handleSameTable}
         />
       )}
 

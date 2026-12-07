@@ -885,6 +885,24 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* What the tracker pages (MatchTracker, EventMatchTracker) wrap the live game in, as it
+     was in v1. Their other steps are v2 screens and do not use it. */
+  .live-game-backdrop {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    min-height: 100vh;
+    max-height: 100vh;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background-image: linear-gradient(to bottom right, #1a1b1e, #2c2e33);
+    background-image: linear-gradient(to bottom right in oklab, #1a1b1e, #2c2e33);
+    color: #fff;
+  }
+
   /* ==================== MATCH TRACKER - FLOATING HEXAGON BUTTON ==================== */
 
   /* Floating Hamburger Menu Button Wrapper - Outer Border Ring */
