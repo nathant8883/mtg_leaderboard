@@ -19,12 +19,14 @@ import {
   Button,
   CardFace,
   Chip,
+  ConfirmSheet,
   DeckGrid,
   DeckRail,
   DeckTile,
   Elo,
   EloDelta,
   EmptyState,
+  Field,
   Figures,
   Gem,
   Group,
@@ -34,6 +36,10 @@ import {
   IconFigures,
   IdentityBar,
   Input,
+  Knot,
+  LiveDot,
+  LoadFailed,
+  Loading,
   ManaPips,
   ManaSymbol,
   PlaceChip,
@@ -47,14 +53,19 @@ import {
   Section,
   SectionHead,
   Segmented,
+  Select,
   Sheet,
+  SheetActions,
   showToast,
   Sparkline,
+  Spinner,
   Story,
   StoryItem,
+  Switch,
   TabBar,
   Tabs,
   Text,
+  Textarea,
   TextField,
   Toast,
   Toasts,
@@ -161,6 +172,9 @@ export function KitGallery({ pulseAt }: KitGalleryProps) {
   const [filter, setFilter] = useState('All');
   const [nav, setNav] = useState<TabKey>('pod');
   const [sheet, setSheet] = useState(false);
+  const [confirming, setConfirming] = useState(false);
+  const [altWin, setAltWin] = useState(true);
+  const [picked, setPicked] = useState<string | null>('ninja');
   const [podName, setPodName] = useState('');
 
   return (
@@ -528,7 +542,82 @@ export function KitGallery({ pulseAt }: KitGalleryProps) {
             Section
           </Text>
         </Section>
+
+        <H2>States</H2>
+        <View style={styles.stack}>
+          <Loading />
+          <LoadFailed onRetry={nothing} />
+          <Line>
+            <LiveDot />
+            <Spinner />
+            <Art src={ART.teysa} style={styles.liveArt}>
+              <LiveDot onArt style={styles.liveOnArt} />
+            </Art>
+            <Knot size={46} label="PodPal" />
+          </Line>
+        </View>
+
+        <H2>Switch, select and text area</H2>
+        <View style={styles.stack}>
+          <Field label="Description">
+            <Textarea accessibilityLabel="Description" placeholder="Thursdays at Kai's" />
+          </Field>
+          <Switch label="Alternative win" checked={altWin} onChange={setAltWin} />
+          <Switch label="Alternative win" checked={false} onChange={nothing} disabled />
+          <Select
+            label="Deck"
+            placeholder="Choose a deck"
+            value={picked}
+            onChange={setPicked}
+            options={[
+              { value: 'ninja', label: 'Ninja Tax', sub: "Yuriko, the Tiger's Shadow", leading: <ArtThumb src={ART.yuriko} /> },
+              { value: 'taxes', label: 'Death Taxes Twice', sub: 'Teysa Karlov', leading: <ArtThumb src={ART.teysa} /> },
+            ]}
+          />
+        </View>
+
+        <H2>Sheet foot and confirm</H2>
+        <View style={styles.stack}>
+          <SheetActions>
+            <Button variant="secondary" onPress={nothing}>
+              Keep playing
+            </Button>
+            <Button onPress={nothing}>End game</Button>
+          </SheetActions>
+          <SheetActions stacked>
+            <Button variant="danger" block onPress={nothing}>
+              Delete game
+            </Button>
+            <Button variant="secondary" block onPress={nothing}>
+              Cancel
+            </Button>
+          </SheetActions>
+          <Button variant="secondary" onPress={() => setConfirming(true)} testID="kit-open-confirm">
+            Open a confirm sheet
+          </Button>
+        </View>
+
+        <H2>More states of a tile, a stack and a bar</H2>
+        <DeckGrid>
+          <DeckTile name="Ninja Tax" sub="Yuriko, the Tiger's Shadow" art={ART.yuriko} colors="UB" winRate={18} wins={2} losses={9} bracket={4} off="Disabled" onPress={nothing} />
+          <CardFace src={ART.narset} name="Narset, Enlightened Master" selected onPress={nothing} />
+        </DeckGrid>
+        <Line style={styles.gapTopL}>
+          <AvatarStack
+            apart
+            people={[
+              { name: 'Kai', onPress: nothing },
+              { name: 'Owen', onPress: nothing },
+            ]}
+          />
+          <Chip leading={<Gem rarity="rare" />} iconAfter="close" onPress={nothing}>
+            Bloomburrow
+          </Chip>
+        </Line>
+        <HeadToHead left={{ name: 'Nathan', me: true, wins: 1 }} right={{ name: 'Jess', wins: 7 }} style={styles.gapTopL} />
       </Screen>
+
+      <ConfirmSheet open={confirming} title="Delete Ninja Tax?" action="Delete" onConfirm={() => setConfirming(false)} onClose={() => setConfirming(false)} />
 
       <Sheet open={sheet} onClose={() => setSheet(false)} title="New pod" testID="kit-sheet">
         <View style={styles.stack}>
@@ -564,5 +653,7 @@ const useStyles = makeStyles(({ colors, radius, space }) => ({
   identity: { width: 96 },
   winLoss: { width: 120 },
   artBox: { height: 168, borderRadius: radius.md },
+  liveArt: { width: 64, height: 44, borderRadius: radius.xs, overflow: 'hidden' },
+  liveOnArt: { position: 'absolute', top: 6, left: 6 },
   artBoxOver: { position: 'absolute', left: space[4], top: space[4] },
 }));

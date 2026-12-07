@@ -2,15 +2,14 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ArtWall } from '@/features/launch/ArtWall';
-import { Knot } from '@/features/launch/Knot';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { API_URL, DEV_LOGIN_ENABLED } from '@/lib/config';
 import { makeStyles, useTheme } from '@/theme';
-import { Button, showToast, Text } from '@/ui';
+import { Button, Knot, Press, showToast, Text } from '@/ui';
 
 export default function LoginScreen() {
   const styles = useStyles();
@@ -74,16 +73,16 @@ export default function LoginScreen() {
         </View>
 
         <View style={styles.legal}>
-          <Pressable accessibilityRole="link" hitSlop={12} onPress={() => void WebBrowser.openBrowserAsync(`${API_URL}/privacy`)}>
+          <Press role="link" hitSlop={12} onPress={() => void WebBrowser.openBrowserAsync(`${API_URL}/privacy`)}>
             <Text variant="caption" color="textTertiary">
               Privacy
             </Text>
-          </Pressable>
-          <Pressable accessibilityRole="link" hitSlop={12} onPress={() => void WebBrowser.openBrowserAsync(`${API_URL}/terms`)}>
+          </Press>
+          <Press role="link" hitSlop={12} onPress={() => void WebBrowser.openBrowserAsync(`${API_URL}/terms`)}>
             <Text variant="caption" color="textTertiary">
               Terms
             </Text>
-          </Pressable>
+          </Press>
         </View>
       </View>
     </View>

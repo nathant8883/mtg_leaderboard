@@ -101,8 +101,18 @@ export function TextField({ label, error, fieldStyle, invalid, accessibilityLabe
   );
 }
 
-const useStyles = makeStyles(({ colors, radius, type }) => ({
+export type TextareaProps = InputProps;
+
+/** A text area in the input's look: several lines, 88 high, starting at the top. Put it in a `Field` for a written label. */
+export function Textarea({ style, inputStyle, ...input }: TextareaProps) {
+  const styles = useStyles();
+  return <Input multiline {...input} style={[styles.area, style]} inputStyle={[styles.areaText, inputStyle]} />;
+}
+
+const useStyles = makeStyles(({ colors, radius, space, type }) => ({
   field: { gap: 6 },
+  area: { height: 88, alignItems: 'flex-start', paddingVertical: space[3] },
+  areaText: { textAlignVertical: 'top' },
   box: {
     flexDirection: 'row',
     alignItems: 'center',

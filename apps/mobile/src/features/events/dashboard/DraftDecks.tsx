@@ -6,12 +6,12 @@
 import type { EventResponse } from '@podpal/api-client';
 import { eventPlayerPhoto, MANA_COLORS, WUBRG_ORDER, type ManaColor } from '@podpal/core';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useEventMutations } from '@/features/events/queries';
 import { apiErrorMessage } from '@/features/manage/apiError';
 import { makeStyles, useTheme } from '@/theme';
-import { Avatar, Button, Group, Icon, ManaPips, ManaSymbol, Row, Sheet, Text, TextField } from '@/ui';
+import { Avatar, Button, Group, Icon, ManaPips, ManaSymbol, Press, Row, Sheet, Text, TextField } from '@/ui';
 
 export function DraftDecks({ event, myId, canEdit }: { event: EventResponse; myId?: string | null; canEdit: (playerId: string) => boolean }) {
   const { colors, size } = useTheme();
@@ -80,18 +80,19 @@ function DraftDeckSheet({ event, playerId, onClose }: { event: EventResponse; pl
         {(WUBRG_ORDER as ManaColor[]).map((color) => {
           const on = picked.includes(color);
           return (
-            <Pressable
+            <Press
               key={color}
               onPress={() => toggle(color)}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: on }}
-              accessibilityLabel={MANA_COLORS[color].name}
+              role="checkbox"
+              state={{ checked: on }}
+              label={MANA_COLORS[color].name}
+              scale={0.98}
               style={[styles.color, on && styles.colorOn]}
             >
               <View style={!on && styles.off}>
                 <ManaSymbol color={color} size={28} />
               </View>
-            </Pressable>
+            </Press>
           );
         })}
       </View>

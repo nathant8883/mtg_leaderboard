@@ -4,9 +4,8 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { DeckSheet } from '@/features/manage/decks/DeckForm';
-import { ListLoading, LoadFailed } from '@/features/stats/LoadFailed';
 import { makeStyles } from '@/theme';
-import { ArtHero, ManaPips, Screen, Text } from '@/ui';
+import { ArtHero, LoadFailed, Loading, ManaPips, Screen, Text } from '@/ui';
 
 /** A deck's edit sheet at its own address, over the deck's art: where the deck page's Edit button leads. */
 export default function EditDeckScreen() {
@@ -46,7 +45,7 @@ export default function EditDeckScreen() {
           }
         />
       ) : deck.isPending ? (
-        <ListLoading style={styles.state} />
+        <Loading style={styles.state} />
       ) : (
         <LoadFailed onRetry={() => void deck.refetch()} style={styles.state} />
       )}

@@ -36,7 +36,7 @@ import { EventPods } from '@/features/events/dashboard/EventPods';
 import { startConflictMessage } from '@/features/events/eventLogic';
 import type { SavedEventMatch } from '@/features/events/match/savedEventMatch';
 import { clearSavedEventMatch, loadSavedEventMatch } from '@/features/events/match/savedEventMatchStore';
-import { ConfirmButtons, LoadingBlock, SetIcon } from '@/features/events/parts';
+import { SetIcon } from '@/features/events/parts';
 import { EventMissingError, useEvent, useEventMutations } from '@/features/events/queries';
 import { shareLiveView } from '@/features/events/shareLiveView';
 import { apiErrorMessage } from '@/features/manage/apiError';
@@ -55,12 +55,14 @@ import {
   Group,
   Icon,
   IconButton,
+  Loading,
   Podium,
   Row,
   Screen,
   Section,
   Segmented,
   Sheet,
+  SheetActions,
   showToast,
   Text,
   TopBar,
@@ -120,7 +122,7 @@ export function EventDashboard({ eventId }: { eventId: string }) {
         <Screen>
           <TopBar onBack={goBack} />
           {query.isPending ? (
-            <LoadingBlock />
+            <Loading />
           ) : missing ? (
             <EmptyState icon="events" title="Event not found" style={styles.empty}>
               <Button size="s" onPress={() => router.replace('/events')}>
@@ -346,12 +348,9 @@ function EventPage({
           {draft ? <Chip>{event.game_mode === 'limited' ? 'Limited draft' : 'Commander draft'}</Chip> : null}
           {draft
             ? event.sets.map((set) => (
-                <View key={set.code} style={styles.set}>
-                  <SetIcon set={set} size={14} />
-                  <Text variant="label" color="textSecondary" numberOfLines={1}>
-                    {set.name}
-                  </Text>
-                </View>
+                <Chip key={set.code} leading={<SetIcon set={set} size={14} />}>
+                  {set.name}
+                </Chip>
               ))
             : null}
         </View>
@@ -507,7 +506,7 @@ function EventPage({
             <Row flush plain leading={<Icon name="close" size={20} />} title="Delete event" onPress={() => setMenuFace('delete')} />
           </Group>
         ) : (
-          <ConfirmButtons>
+          <SheetActions stacked>
             {menuFace === 'delete' ? (
               <Button variant="danger" block onPress={remove} loading={mutations.remove.isPending} disabled={busy}>
                 Delete event
@@ -520,7 +519,7 @@ function EventPage({
             <Button variant="secondary" block onPress={() => setMenuOpen(false)} disabled={busy}>
               {menuFace === 'delete' ? 'Cancel' : 'Keep event'}
             </Button>
-          </ConfirmButtons>
+          </SheetActions>
         )}
       </Sheet>
     </Screen>
@@ -532,16 +531,6 @@ const useStyles = makeStyles(({ colors, radius, space }) => ({
   head: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   title: { flex: 1, minWidth: 0 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginTop: space[2] },
-  // A chip with a set's symbol before its name
-  set: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    height: 28,
-    paddingHorizontal: 10,
-    borderRadius: radius.xs,
-    backgroundColor: colors.bgRaised,
-  },
   figures: { marginTop: 18 },
   segments: { marginTop: 14 },
   action: { marginTop: space[4] },

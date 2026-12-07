@@ -3,13 +3,13 @@ import type { EventDraftSet } from '@podpal/api-client';
 import { eventsSearchSetsOptions } from '@podpal/api-client/query';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { MAX_SETS } from '@/features/events/eventLogic';
 import { SetIcon } from '@/features/events/parts';
 import { useDebouncedValue } from '@/features/manage/queries';
-import { makeStyles, useTheme } from '@/theme';
-import { Group, Icon, Input, Row, Text } from '@/ui';
+import { makeStyles } from '@/theme';
+import { Chip, Group, Input, Row, Spinner } from '@/ui';
 
 const SEARCH_DEBOUNCE_MS = 300;
 const MAX_RESULTS = 8;
@@ -24,7 +24,6 @@ export function SetPicker({
   disabled?: boolean;
 }) {
   const styles = useStyles();
-  const { colors } = useTheme();
   const [text, setText] = useState('');
   const query = useDebouncedValue(text.trim(), SEARCH_DEBOUNCE_MS);
   const full = selected.length >= MAX_SETS;
@@ -53,7 +52,7 @@ export function SetPicker({
         placeholder={full ? `${MAX_SETS} sets` : 'Set'}
         autoCorrect={false}
         editable={!disabled && !full}
-        trailing={open && search.isFetching ? <ActivityIndicator color={colors.textSecondary} /> : undefined}
+        trailing={open && search.isFetching ? <Spinner /> : undefined}
       />
       {open && results.length > 0 ? (
         <Group>
@@ -73,21 +72,18 @@ export function SetPicker({
       {selected.length > 0 ? (
         <View style={styles.chips}>
           {selected.map((set) => (
-            <Pressable
+            <Chip
               key={set.code}
+              leading={<SetIcon set={set} size={14} />}
+              iconAfter="close"
               onPress={() => onChange(selected.filter((s) => s.code !== set.code))}
               disabled={disabled}
-              hitSlop={4}
-              accessibilityRole="button"
               accessibilityLabel={`Remove ${set.name}`}
               style={styles.chip}
+              labelStyle={styles.chipName}
             >
-              <SetIcon set={set} size={14} />
-              <Text variant="label" color="textSecondary" numberOfLines={1} style={styles.chipName}>
-                {set.name}
-              </Text>
-              <Icon name="close" size={14} color={colors.textSecondary} />
-            </Pressable>
+              {set.name}
+            </Chip>
           ))}
         </View>
       ) : null}
@@ -95,18 +91,9 @@ export function SetPicker({
   );
 }
 
-const useStyles = makeStyles(({ colors, radius, space }) => ({
+const useStyles = makeStyles(({ space }) => ({
   wrap: { gap: space[2] },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    height: 36,
-    maxWidth: '100%',
-    paddingHorizontal: space[3],
-    borderRadius: radius.xs,
-    backgroundColor: colors.bgRaised,
-  },
+  chip: { height: 36, maxWidth: '100%', paddingHorizontal: space[3] },
   chipName: { flexShrink: 1 },
 }));

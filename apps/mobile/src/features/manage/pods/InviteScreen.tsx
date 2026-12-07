@@ -3,15 +3,12 @@ import { playersSearchPlayersOptions, podsGetPodMembersOptions } from '@podpal/a
 import { useQuery } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator } from 'react-native';
 
 import { apiErrorMessage } from '@/features/manage/apiError';
-import { ErrorText, FormScroll } from '@/features/manage/parts';
 import { useInvite } from '@/features/manage/pods/podMutations';
 import { useDebouncedValue } from '@/features/manage/queries';
 import { isEmail } from '@/features/manage/validation';
-import { useTheme } from '@/theme';
-import { Avatar, avatarSrc, Button, EmptyState, Group, Input, Row, Segmented, showToast, TextField } from '@/ui';
+import { Avatar, avatarSrc, Button, EmptyState, Group, Input, Row, Screen, Segmented, showToast, Spinner, Text, TextField } from '@/ui';
 
 type Method = 'player' | 'email';
 
@@ -44,7 +41,7 @@ export function InviteScreen({ podId }: { podId: string }) {
   return (
     <>
       <Stack.Screen options={{ title: 'Invite' }} />
-      <FormScroll>
+      <Screen form>
         <Segmented
           options={METHODS}
           value={method}
@@ -59,8 +56,12 @@ export function InviteScreen({ podId }: { podId: string }) {
         ) : (
           <EmailInvite busy={invite.isPending} onInvite={(email, done) => send({ invitee_email: email }, email, email, done)} />
         )}
-        <ErrorText>{error}</ErrorText>
-      </FormScroll>
+        {error ? (
+          <Text variant="bodyS" color="signalLoss" accessibilityRole="alert">
+            {error}
+          </Text>
+        ) : null}
+      </Screen>
     </>
   );
 }
@@ -76,7 +77,6 @@ function PlayerSearch({
   busy: boolean;
   onInvite: (playerId: string, name: string) => void;
 }) {
-  const { colors } = useTheme();
   const [text, setText] = useState('');
   const q = useDebouncedValue(text.trim(), 300);
   const members = useQuery(podsGetPodMembersOptions({ path: { pod_id: podId } }));
@@ -88,7 +88,7 @@ function PlayerSearch({
     <>
       <Input icon="search" value={text} onChangeText={setText} placeholder="Search players" accessibilityLabel="Search players" autoCorrect={false} autoFocus />
       {q.length < 2 ? null : search.isFetching && !search.data ? (
-        <ActivityIndicator color={colors.textSecondary} />
+        <Spinner />
       ) : results.length === 0 ? (
         <EmptyState icon="users" title="No players found" />
       ) : (

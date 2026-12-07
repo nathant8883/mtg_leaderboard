@@ -11,7 +11,6 @@ import { router, Stack } from 'expo-router';
 import { useState } from 'react';
 import { Share, View } from 'react-native';
 
-import { cardLift, Tap } from '@/features/home/parts';
 import { apiErrorMessage } from '@/features/manage/apiError';
 import { useLeaveOrDeletePod } from '@/features/manage/pods/leavePod';
 import { useSwitchPod } from '@/features/manage/podSwitch';
@@ -19,7 +18,23 @@ import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { API_URL } from '@/lib/config';
 import { makeStyles, useTheme } from '@/theme';
-import { Avatar, avatarSrc, Button, EmptyState, Icon, IconButton, IconFigures, Screen, Sheet, showToast, Text, TopBar, type IconFigure } from '@/ui';
+import {
+  Avatar,
+  avatarSrc,
+  Button,
+  elevationStyle,
+  EmptyState,
+  Icon,
+  IconButton,
+  type IconFigure,
+  IconFigures,
+  Press,
+  Screen,
+  Sheet,
+  showToast,
+  Text,
+  TopBar,
+} from '@/ui';
 
 const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -123,7 +138,8 @@ export function PodScreen({ podId }: { podId: string }) {
 
         <View style={styles.members}>
           {(members.data ?? []).map((member) => (
-            <Tap
+            <Press
+        scale={0.98}
               key={member.player_id}
               href={{ pathname: '/players/[playerId]', params: { playerId: member.player_id } }}
               label={member.is_admin ? `${member.player_name}, admin` : member.player_name}
@@ -138,22 +154,22 @@ export function PodScreen({ podId }: { podId: string }) {
                   <Icon name="crown" size={14} color={colors.accent} />
                 </View>
               ) : null}
-            </Tap>
+            </Press>
           ))}
           {canManage && members.data ? (
-            <Tap href={{ pathname: '/pod/[podId]/invite', params: { podId } }} label="Invite" role="button" testID="pod-invite" style={styles.member}>
+            <Press scale={0.98} href={{ pathname: '/pod/[podId]/invite', params: { podId } }} label="Invite" role="button" testID="pod-invite" style={styles.member}>
               <Avatar name="Invite" size={64} tone="plain" decorative>
                 <Icon name="plus" size={24} />
               </Avatar>
               <Text variant="bodyS" color="textSecondary" numberOfLines={1} style={styles.memberName}>
                 Invite
               </Text>
-            </Tap>
+            </Press>
           ) : null}
         </View>
 
         {inviteCode ? (
-          <View style={[styles.code, cardLift(theme)]}>
+          <View style={[styles.code, elevationStyle(theme, 1)]}>
             <Text style={styles.codeText} selectable accessibilityLabel={`Invite code ${inviteCode}`}>
               {inviteCode}
             </Text>

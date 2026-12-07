@@ -11,10 +11,10 @@ import { useSeason } from '@/features/stats/season';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { API_URL } from '@/lib/config';
 import { makeStyles } from '@/theme';
-import { ArtHero, Button, EmptyState, Figures, IconButton, ManaPips, Screen, Segmented, Text, TopBar } from '@/ui';
+import { ArtHero, Button, EmptyState, Figures, IconButton, LoadFailed, Loading, ManaPips, Screen, Segmented, Text, TopBar } from '@/ui';
 
 import { STATS_KEY } from '../games';
-import { LoadFailed, Loading } from '../parts';
+import { STATE_GAP } from '../parts';
 import { BracketTicks, DeckBracket } from './DeckBracket';
 import { DeckCards } from './DeckCards';
 import { DeckCurve } from './DeckCurve';
@@ -119,7 +119,7 @@ export function DeckScreen() {
     return (
       <Screen>
         <TopBar onBack={leave} />
-        {deck.isError ? <LoadFailed icon="deck" onRetry={retryAll} /> : <Loading />}
+        {deck.isError ? <LoadFailed style={STATE_GAP} onRetry={retryAll} /> : <Loading />}
       </Screen>
     );
   }
@@ -222,8 +222,7 @@ export function DeckScreen() {
       {!settled ? (
         <Loading />
       ) : failedList ? (
-        <LoadFailed
-          icon="deck"
+        <LoadFailed style={STATE_GAP}
           onRetry={() => {
             void list.refetch();
             void bracket.refetch();
@@ -248,7 +247,7 @@ export function DeckScreen() {
             ) : bracketLoading ? (
               <Loading />
             ) : (
-              <LoadFailed icon="deck" onRetry={() => void bracket.refetch()} />
+              <LoadFailed style={STATE_GAP} onRetry={() => void bracket.refetch()} />
             )
           ) : null}
           {tab === 'history' ? <DeckHistory deckId={deckId} /> : null}

@@ -13,7 +13,6 @@ import { View } from 'react-native';
 
 import { apiErrorMessage } from '@/features/manage/apiError';
 import { confirmDestructive } from '@/features/manage/confirm';
-import { FormScroll } from '@/features/manage/parts';
 import { useLeaveOrDeletePod } from '@/features/manage/pods/leavePod';
 import { PodFields, PodPictureField } from '@/features/manage/pods/PodForm';
 import { useMemberMutations, useUpdatePod } from '@/features/manage/pods/podMutations';
@@ -21,7 +20,7 @@ import { podNameError } from '@/features/manage/validation';
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { makeStyles } from '@/theme';
-import { Avatar, avatarSrc, Button, EmptyState, Group, Icon, Row, Section, Sheet, showToast } from '@/ui';
+import { Avatar, avatarSrc, Button, EmptyState, Group, Icon, Row, Screen, Section, Sheet, showToast } from '@/ui';
 
 export function ManagePodScreen({ podId }: { podId: string }) {
   const styles = useStyles();
@@ -37,7 +36,7 @@ export function ManagePodScreen({ podId }: { podId: string }) {
   return (
     <>
       <Stack.Screen options={{ title: canManage ? 'Manage pod' : (pod?.name ?? '') }} />
-      <FormScroll refreshing={refreshing} onRefresh={onRefresh}>
+      <Screen form refreshing={refreshing} onRefresh={onRefresh}>
         {!pod ? (
           pods.isPending ? null : (
             <EmptyState icon="users" title="Pod not found">
@@ -93,7 +92,7 @@ export function ManagePodScreen({ podId }: { podId: string }) {
             </Button>
           </>
         )}
-      </FormScroll>
+      </Screen>
 
       <MemberSheet podId={podId} member={selected} onClose={() => setSelected(null)} />
     </>

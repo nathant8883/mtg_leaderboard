@@ -1,11 +1,9 @@
 import { cardImageUrl, cardPageUrl, type DecklistCard } from '@podpal/core';
-import { nightColors } from '@podpal/tokens';
 import { Linking, View, useWindowDimensions } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme';
-import { CardFace, Gem, Text } from '@/ui';
+import { alpha, artInk, CardFace, Gem, Text } from '@/ui';
 
-import { alpha } from '../parts';
 
 export interface GridCard {
   key: string;
@@ -64,11 +62,11 @@ const useStyles = makeStyles(({ radius, type }) => ({
     height: 20,
     paddingHorizontal: 6,
     borderRadius: radius.xs,
-    backgroundColor: alpha(nightColors.bgSunken, 0.78),
+    backgroundColor: alpha(artInk.sunken, 0.78),
     alignItems: 'center',
     justifyContent: 'center',
   },
   count: { left: 6 },
   mark: { right: 6 },
-  tagText: { fontFamily: type.title.fontFamily, fontSize: 12, lineHeight: 14, color: nightColors.textPrimary, fontVariant: ['tabular-nums', 'lining-nums'] },
+  tagText: { fontFamily: type.title.fontFamily, fontSize: 12, lineHeight: 14, color: artInk.text, fontVariant: ['tabular-nums', 'lining-nums'] },
 }));

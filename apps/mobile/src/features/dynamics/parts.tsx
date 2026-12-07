@@ -1,27 +1,14 @@
 /**
- * What the Stats tabs and the deck page share: the states of a request (under way, failed,
- * nothing yet) and the small pieces the kit has no component for (a block's title, a ruled
+ * What the Stats tabs and the deck page share: the state of a set of requests, the
+ * no-games state and the small pieces the kit has no component for (a block's title, a ruled
  * panel, a meter).
  */
+import { space } from '@podpal/tokens';
 import type { ReactNode } from 'react';
-import { ActivityIndicator, View, type StyleProp, type ViewStyle } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { makeStyles, useTheme } from '@/theme';
+import { makeStyles } from '@/theme';
 import { Button, EmptyState, Text, type IconName } from '@/ui';
-
-/** A six-digit token colour at an opacity, as rgba(). */
-export function alpha(hex: string, opacity: number): string {
-  const value = parseInt(hex.replace('#', ''), 16);
-  return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${opacity})`;
-}
-
-/** Two six-digit token colours mixed: `share` of the first over the second. */
-export function mix(hex: string, under: string, share: number): string {
-  const a = parseInt(hex.replace('#', ''), 16);
-  const b = parseInt(under.replace('#', ''), 16);
-  const channel = (shift: number) => Math.round(((a >> shift) & 255) * share + ((b >> shift) & 255) * (1 - share));
-  return `rgb(${channel(16)}, ${channel(8)}, ${channel(0)})`;
-}
 
 /** Some lists give a player's letter where a picture's address belongs; only an address is tried as a picture. */
 const ADDRESS = /^(https?:|data:|file:|blob:|content:|asset:|\/)/i;
@@ -39,28 +26,8 @@ export function loadState(queries: readonly { data: unknown; isError: boolean }[
   return missing.some((query) => query.isError) ? 'failed' : 'loading';
 }
 
-/** A request under way. */
-export function Loading() {
-  const styles = useStyles();
-  const { colors } = useTheme();
-  return (
-    <View style={styles.loading} accessibilityRole="progressbar" accessibilityLabel="Loading">
-      <ActivityIndicator color={colors.textSecondary} />
-    </View>
-  );
-}
-
-/** A request that failed with nothing to show from before: not the same as having nothing. */
-export function LoadFailed({ onRetry, icon = 'stats', style }: { onRetry: () => void; icon?: IconName; style?: StyleProp<ViewStyle> }) {
-  const styles = useStyles();
-  return (
-    <EmptyState icon={icon} title="Couldn't load" style={[styles.state, style]}>
-      <Button size="s" onPress={onRetry}>
-        Try again
-      </Button>
-    </EmptyState>
-  );
-}
+/** The room a state keeps above it on a Stats tab or the deck page. */
+export const STATE_GAP = { marginTop: space[5] } as const;
 
 /** Nothing to count yet: the way to a game. */
 export function NoGames({ icon = 'd20', title = 'No games yet', style }: { icon?: IconName; title?: string; style?: StyleProp<ViewStyle> }) {
@@ -154,7 +121,6 @@ const useStyles = makeStyles(({ colors, space }) => ({
   figureRule: { paddingLeft: space[3], borderLeftWidth: 1, borderLeftColor: colors.lineSubtle },
   figureValue: { letterSpacing: -0.26 },
   figureLabel: { marginTop: 6 },
-  loading: { alignItems: 'center', paddingVertical: space[10] },
   state: { marginTop: space[5] },
   title: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: space[3], marginBottom: space[3] },
   titleText: { flexShrink: 1 },

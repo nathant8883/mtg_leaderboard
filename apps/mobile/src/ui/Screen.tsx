@@ -1,6 +1,6 @@
 import type { ComponentRef, ReactElement, ReactNode, Ref } from 'react';
 import { RefreshControl, ScrollView, View, type RefreshControlProps, type ScrollViewProps, type StyleProp, type ViewStyle } from 'react-native';
-import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 
 import { makeStyles, useTheme } from '@/theme';
 import { useUnderHeader } from '@/ui/StackHeader';
@@ -16,6 +16,8 @@ export interface ScreenProps {
   edges?: readonly Edge[];
   /** The page gutter each side. Default true. */
   gutter?: boolean;
+  /** A page of fields: its children are spaced, it starts below the header, a drag puts the keyboard away and the focused field stays above it. */
+  form?: boolean;
   /** Pull to refresh: draws a themed spinner. */
   refreshing?: boolean;
   onRefresh?: () => void;
@@ -47,6 +49,7 @@ export function Screen({
   scroll = true,
   edges,
   gutter = true,
+  form = false,
   refreshing = false,
   onRefresh,
   refreshControl,
@@ -59,6 +62,8 @@ export function Screen({
   contentStyle,
 }: ScreenProps) {
   const styles = useStyles();
+  const { space } = useTheme();
+  const insets = useSafeAreaInsets();
   const underHeader = useUnderHeader();
   const keepClear = edges ?? (underHeader ? SIDE_EDGES : TOP_EDGES);
   const tint = useRefreshTint();
@@ -70,11 +75,13 @@ export function Screen({
         <ScrollView
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
+          keyboardDismissMode={form ? 'on-drag' : undefined}
+          automaticallyAdjustKeyboardInsets={form}
           {...scrollProps}
           ref={scrollRef}
           style={styles.fill}
           refreshControl={refresh}
-          contentContainerStyle={[styles.content, gutter && styles.gutter, contentStyle]}
+          contentContainerStyle={[styles.content, gutter && styles.gutter, form && styles.form, form && { paddingBottom: insets.bottom + space[8] }, contentStyle]}
         >
           {children}
         </ScrollView>
@@ -95,4 +102,5 @@ const useStyles = makeStyles(({ colors, space }) => ({
   // Room at the end so the last thing clears the tab bar's raised disc
   content: { paddingBottom: space[8] },
   gutter: { paddingHorizontal: space.gutter },
+  form: { paddingTop: space[4], gap: space[3] },
 }));

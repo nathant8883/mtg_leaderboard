@@ -6,9 +6,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { LoadingBlock } from '@/features/events/parts';
 import { makeStyles } from '@/theme';
-import { Avatar, avatarSrc, Button, Chip, EmptyState, Field, Sheet, Text, TextField } from '@/ui';
+import { Avatar, avatarSrc, Button, Chip, EmptyState, Field, Loading, Sheet, Text, TextField } from '@/ui';
 
 const MIN_PLAYERS = 2;
 const MAX_PLAYERS = 6;
@@ -100,7 +99,7 @@ export function GameEditSheet({ match, onClose, onSubmit }: GameEditSheetProps) 
   return (
     <Sheet open onClose={onClose} title="Edit game" contentStyle={styles.form}>
       {loading ? (
-        <LoadingBlock />
+        <Loading />
       ) : choices.length === 0 ? (
         <EmptyState icon="users" title="No players yet" />
       ) : (

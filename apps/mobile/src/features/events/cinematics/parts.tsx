@@ -24,9 +24,9 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { isDraft, tableLabel } from '@/features/events/eventLogic';
-import { alpha, useRankColor } from '@/features/events/parts';
+import { useRankColor } from '@/features/events/parts';
 import { makeStyles, useTheme } from '@/theme';
-import { Avatar, Icon, Text } from '@/ui';
+import { alpha, Avatar, Icon, Text } from '@/ui';
 
 /** One phase's wrapper: fades in and out as phases change */
 export function Phase({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
@@ -192,7 +192,7 @@ function Flicker({ children }: { children: ReactNode }) {
   return <Animated.View style={style}>{children}</Animated.View>;
 }
 
-/** A rounded label that drops in: "Round 2 Ready", "Ready!", the closing line */
+/** A rounded label that drops in: "Round 2 ready", "Ready!", the closing line */
 export function Pill({ children, tone = 'gain' }: { children: ReactNode; tone?: 'gain' | 'accent' }) {
   const styles = useStyles();
   return (
@@ -204,11 +204,11 @@ export function Pill({ children, tone = 'gain' }: { children: ReactNode; tone?: 
   );
 }
 
-/** "Round N Ready" resting state */
+/** "Round N ready" resting state */
 export function Settled({ round, total, completed }: { round: number; total: number; completed: number }) {
   return (
     <Phase>
-      <Pill>Round {round} Ready</Pill>
+      <Pill>Round {round} ready</Pill>
       <RoundDots total={total} current={round} completed={completed} />
     </Phase>
   );

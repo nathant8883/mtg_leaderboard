@@ -18,10 +18,8 @@ import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 
-import { Knot } from '@/features/launch/Knot';
-import { useReducedMotion } from '@/features/tracker/parts';
 import { makeStyles } from '@/theme';
-import { Text } from '@/ui';
+import { Knot, Text, useReducedMotion } from '@/ui';
 
 /** The knot's box, as the splash draws it (the expo-splash-screen entry's imageWidth) */
 export const KNOT_SIZE = 168;

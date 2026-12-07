@@ -4,7 +4,7 @@ import { eventsGetBusyPlayersOptions, podsGetPodMembersOptions } from '@podpal/a
 import { useQuery } from '@tanstack/react-query';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { SetPicker } from '@/features/events/create/SetPicker';
 import {
@@ -17,13 +17,12 @@ import {
   type EventType,
   type GameMode,
 } from '@/features/events/eventLogic';
-import { LoadingBlock } from '@/features/events/parts';
 import { useEventMutations } from '@/features/events/queries';
 import { apiErrorMessage } from '@/features/manage/apiError';
 import { ImageTooLargeError, pickPodImage } from '@/features/manage/pickImage';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { makeStyles, useTheme } from '@/theme';
-import { ArtThumb, Avatar, avatarSrc, Button, EmptyState, Field, Icon, IconButton, Screen, Segmented, showToast, Text, TextField } from '@/ui';
+import { ArtThumb, Avatar, avatarSrc, Button, EmptyState, Field, Icon, IconButton, Loading, Press, Screen, Segmented, showToast, Text, TextField } from '@/ui';
 
 const TYPES = [
   { value: 'tournament', label: 'Tournament' },
@@ -177,7 +176,7 @@ export function EventCreate() {
             </View>
           </View>
           {members.isPending ? (
-            <LoadingBlock />
+            <Loading />
           ) : members.isError ? (
             <EmptyState icon="users" title="Players didn't load">
               <Button size="s" onPress={() => void members.refetch()}>
@@ -243,13 +242,15 @@ function MemberTile({
   const busy = !!busyIn;
   const on = selected && !busy;
   return (
-    <Pressable
+    <Press
       onPress={onPress}
       disabled={busy}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: on, disabled: busy }}
-      accessibilityLabel={busy ? `${member.player_name}, in ${busyIn}` : member.player_name}
-      style={[styles.tile, on && styles.tileOn, busy && styles.disabled]}
+      role="checkbox"
+      state={{ checked: on }}
+      label={busy ? `${member.player_name}, in ${busyIn}` : member.player_name}
+      scale={0.98}
+      style={[styles.tile, on && styles.tileOn]}
+      disabledStyle={styles.disabled}
     >
       <View>
         <Avatar name={member.player_name} src={avatarSrc(member.custom_avatar, member.picture)} decorative />
@@ -267,7 +268,7 @@ function MemberTile({
           {busyIn}
         </Text>
       ) : null}
-    </Pressable>
+    </Press>
   );
 }
 

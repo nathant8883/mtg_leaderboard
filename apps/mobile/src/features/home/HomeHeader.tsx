@@ -1,11 +1,9 @@
 import type { HomeSeasonLine } from '@podpal/core';
-import { Image } from 'expo-image';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { KNOT, Tap } from '@/features/home/parts';
 import { makeStyles, useTheme } from '@/theme';
-import { Avatar, Icon, SeasonLine, Text } from '@/ui';
+import { Avatar, Icon, Knot, Press, SeasonLine, Text } from '@/ui';
 
 export interface HomeHeaderProps {
   /** The pod's name. */
@@ -38,9 +36,10 @@ export function HomeHeader({ name, onPods, invites = 0, season, me }: HomeHeader
   return (
     <View style={[styles.head, { paddingTop: Math.max(insets.top, space[3]) }]}>
       <View style={styles.bar}>
-        <Image source={KNOT} style={styles.knot} contentFit="contain" accessible={false} />
+        <Knot size={38} />
         <View style={styles.main}>
-          <Tap
+          <Press
+        scale={0.98}
             onPress={onPods}
             label={invites > 0 ? `${name}. Pods, ${invites} ${invites === 1 ? 'invite' : 'invites'}` : `${name}. Pods`}
             hitSlop={8}
@@ -54,19 +53,19 @@ export function HomeHeader({ name, onPods, invites = 0, season, me }: HomeHeader
               <Icon name="chevron" size={16} color={colors.textTertiary} />
               {invites > 0 ? <View style={styles.dot} /> : null}
             </View>
-          </Tap>
+          </Press>
           {season ? (
-            <Tap href="/seasons" label={seasonLabel} hitSlop={8} testID="home-season" style={styles.season}>
+            <Press scale={0.98} href="/seasons" label={seasonLabel} hitSlop={8} testID="home-season" style={styles.season}>
               <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
                 <SeasonLine compact name={season.name} progress={season.progress} left={season.left ?? undefined} />
               </View>
-            </Tap>
+            </Press>
           ) : null}
         </View>
         {me ? (
-          <Tap href="/me" label="Me" testID="home-me" style={styles.me}>
+          <Press scale={0.98} href="/me" label="Me" testID="home-me" style={styles.me}>
             <Avatar name={me.name} src={me.src} me decorative />
-          </Tap>
+          </Press>
         ) : null}
       </View>
     </View>
@@ -82,7 +81,6 @@ const useStyles = makeStyles(({ colors, space, type }) => ({
     borderBottomColor: colors.lineSubtle,
   },
   bar: { flexDirection: 'row', alignItems: 'center', gap: space[3], minHeight: 48 },
-  knot: { width: 38, height: 38 },
   main: { flex: 1, minWidth: 0, alignItems: 'flex-start' },
   pod: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '100%' },
   name: { flexShrink: 1, fontFamily: type.displayM.fontFamily, fontSize: 21, lineHeight: 26, color: colors.textPrimary },

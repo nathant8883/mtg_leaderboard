@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { makeStyles, useTheme } from '@/theme';
 import { IconButton } from '@/ui/Button';
+import { Press, type PressTarget } from '@/ui/internal/Press';
 import { alpha, artScrim, artShade, artVeil } from '@/ui/internal/util';
 import { Text } from '@/ui/Text';
 
@@ -23,7 +24,7 @@ export function useArt(src: string | null | undefined): { shown: boolean; onErro
   return { shown: !!src && failed !== src, onError: () => setFailed(src ?? null) };
 }
 
-export interface ArtProps {
+export interface ArtProps extends PressTarget {
   /** The picture's address. Missing or broken draws `fallback`, or a plain block. */
   src?: string | null;
   position?: ArtPosition;
@@ -37,16 +38,17 @@ export interface ArtProps {
   children?: ReactNode;
   /** Names the picture for screen readers. Without it the art is decorative. */
   label?: string;
+  testID?: string;
   style?: StyleProp<ViewStyle>;
 }
 
 /** A box of commander art. Size and shape it with `style`. */
-export function Art({ src, position = DEFAULT_POSITION, muted = false, scrim = false, fallback, children, label, style }: ArtProps) {
+export function Art({ src, position = DEFAULT_POSITION, muted = false, scrim = false, fallback, children, label, testID, style, ...target }: ArtProps) {
   const styles = useStyles();
   const { name, motion } = useTheme();
   const art = useArt(src);
   return (
-    <View style={[styles.art, style]} accessible={label ? true : undefined} accessibilityRole={label ? 'image' : undefined} accessibilityLabel={label}>
+    <Press {...target} scale={0.98} label={label} plainRole={label ? 'image' : undefined} testID={testID} style={[styles.art, style]}>
       {art.shown && src ? (
         <Image
           source={src}
@@ -65,11 +67,11 @@ export function Art({ src, position = DEFAULT_POSITION, muted = false, scrim = f
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundImage: scrim === true ? artScrim(name) : scrim }]} />
       ) : null}
       {children}
-    </View>
+    </Press>
   );
 }
 
-export interface ArtThumbProps {
+export interface ArtThumbProps extends PressTarget {
   src?: string | null;
   /** Default 44. */
   width?: number;
@@ -81,9 +83,9 @@ export interface ArtThumbProps {
 }
 
 /** A small block of commander art for rows. */
-export function ArtThumb({ src, width = 44, height = width, muted, label, style }: ArtThumbProps) {
+export function ArtThumb({ src, width = 44, height = width, muted, label, style, ...target }: ArtThumbProps) {
   const styles = useStyles();
-  return <Art src={src} muted={muted} label={label} style={[styles.thumb, { width, height }, style]} />;
+  return <Art {...target} src={src} muted={muted} label={label} style={[styles.thumb, { width, height }, style]} />;
 }
 
 export interface ArtHeroProps {

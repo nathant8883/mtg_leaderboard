@@ -76,7 +76,8 @@ export function SeasonLine({ name, progress, left, compact = false, style }: Sea
 }
 
 export interface EmptyStateProps {
-  icon: IconName;
+  /** Leave it out for a state that is not about a thing: a request that failed. */
+  icon?: IconName;
   title: string;
   /** One small primary button. */
   children?: ReactNode;
@@ -89,7 +90,7 @@ export function EmptyState({ icon, title, children, style }: EmptyStateProps) {
   const { colors, name } = useTheme();
   return (
     <View style={[styles.empty, elevationStyle(name, 1), style]}>
-      <Icon name={icon} size={32} color={colors.textTertiary} />
+      {icon ? <Icon name={icon} size={32} color={colors.textTertiary} /> : null}
       <Text variant="displayS">{title}</Text>
       {children}
     </View>

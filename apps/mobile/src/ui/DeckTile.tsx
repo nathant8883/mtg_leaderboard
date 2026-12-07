@@ -1,4 +1,4 @@
-import { identityColors, initial } from '@podpal/core';
+import { bracketTag, identityColors, initial } from '@podpal/core';
 import { manaKey } from '@podpal/tokens';
 import { Image } from 'expo-image';
 import { Children, useState, type ReactNode } from 'react';
@@ -6,7 +6,7 @@ import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 're
 
 import { makeStyles, useTheme } from '@/theme';
 import { useArt } from '@/ui/Art';
-import { PlaceChip } from '@/ui/Chip';
+import { Chip, PlaceChip } from '@/ui/Chip';
 import type { ManaColors } from '@/ui/helpers';
 import { Icon } from '@/ui/Icon';
 import { Press, type PressTarget } from '@/ui/internal/Press';
@@ -55,6 +55,8 @@ export interface DeckTileProps extends PressTarget {
   bracket?: number | null;
   /** The profile grid's larger name. */
   large?: boolean;
+  /** The deck is switched off: drawn faded with this word on the art ("Disabled"). It can still be pressed; `disabled` is what stops that. */
+  off?: string | null;
   /** A fixed width. Without one the tile fills its place in a `DeckGrid` or a `DeckRail`. */
   width?: number;
   accessibilityLabel?: string;
@@ -76,6 +78,7 @@ export function DeckTile({
   listed = false,
   bracket,
   large = false,
+  off,
   width,
   accessibilityLabel,
   testID,
@@ -89,21 +92,22 @@ export function DeckTile({
 
   const rate = winRate == null ? EM_DASH : `${Math.round(winRate)}%`;
   const record = `${wins}${EN_DASH}${losses}`;
+  const tag = bracketTag(bracket);
   const hasList = listed || bracket != null;
   const label =
     accessibilityLabel ??
-    [name, sub, place != null ? `place ${place}` : null, winRate == null ? null : `win rate ${rate}`, `record ${wins} wins ${losses} losses`, bracket != null ? `bracket ${bracket}` : null]
+    [name, off || null, sub, place != null ? `place ${place}` : null, winRate == null ? null : `win rate ${rate}`, `record ${wins} wins ${losses} losses`, tag ? `bracket ${bracket}` : null]
       .filter(Boolean)
       .join(', ');
 
-  return (
+  const tile = (
     <Press
       {...target}
       scale={0.98}
       label={label}
       plainRole="image"
       testID={testID}
-      style={[styles.tile, elevationStyle(themeName, 2), { borderRadius: card.radius }, width != null && { width }, style]}
+      style={[styles.tile, elevationStyle(themeName, 2), { borderRadius: card.radius }, width != null && { width }, off ? styles.off : style]}
     >
       <View style={[StyleSheet.absoluteFill, styles.clip, { borderRadius: card.radius }]} onLayout={card.onLayout}>
         {image.shown && art ? (
@@ -134,7 +138,7 @@ export function DeckTile({
         {hasList ? (
           <View style={styles.listed}>
             <Icon name="list" size={12} color={alpha(onArt, 0.7)} />
-            {bracket != null ? <Text style={styles.listedText}>B{bracket}</Text> : null}
+            {tag ? <Text style={styles.listedText}>{tag}</Text> : null}
           </View>
         ) : null}
 
@@ -155,6 +159,16 @@ export function DeckTile({
         <IdentityBar colors={deckColors} flush style={styles.identity} />
       </View>
     </Press>
+  );
+  if (!off) return tile;
+  // The word sits over the dimmed tile at full strength
+  return (
+    <View style={style}>
+      {tile}
+      <View style={styles.offChip} pointerEvents="none">
+        <Chip>{off}</Chip>
+      </View>
+    </View>
   );
 }
 
@@ -187,22 +201,25 @@ export interface CardFaceProps extends PressTarget {
   src?: string | null;
   /** Read by screen readers; written on the tile when there is no picture. */
   name: string;
+  /** The chosen one of several: an accent ring and a check. */
+  selected?: boolean;
   width?: number;
   testID?: string;
   style?: StyleProp<ViewStyle>;
 }
 
 /** A card's own picture in the card shape, for lists of cards. Lay them out with a grid of your own. */
-export function CardFace({ src, name, width, testID, style, ...target }: CardFaceProps) {
+export function CardFace({ src, name, selected = false, width, testID, style, ...target }: CardFaceProps) {
   const styles = useStyles();
-  const { motion, name: themeName } = useTheme();
+  const { colors, motion, name: themeName } = useTheme();
   const card = useCardRadius(width);
   const image = useArt(src);
   return (
     <Press
       {...target}
       scale={0.98}
-      label={name}
+      label={selected ? `${name}, chosen` : name}
+      state={selected ? { selected: true } : undefined}
       plainRole="image"
       testID={testID}
       style={[styles.face, elevationStyle(themeName, 2), { borderRadius: card.radius }, width != null && { width }, style]}
@@ -216,6 +233,14 @@ export function CardFace({ src, name, width, testID, style, ...target }: CardFac
           </Text>
         )}
       </View>
+      {selected ? (
+        <>
+          <Ring color={colors.accent} width={2} radius={card.radius} />
+          <View style={styles.faceCheck} pointerEvents="none">
+            <Icon name="check" size={14} color={colors.textInverse} strokeWidth={2.5} />
+          </View>
+        </>
+      ) : null}
     </Press>
   );
 }
@@ -268,7 +293,7 @@ export function DeckRail({ children, bleed = true, style }: DeckRailProps) {
 
 const GRID_GAP = 12;
 
-const useStyles = makeStyles(({ colors, space, type }) => ({
+const useStyles = makeStyles(({ colors, radius, space, type }) => ({
   tile: { aspectRatio: CARD_RATIO, backgroundColor: colors.bgRaised },
   clip: { overflow: 'hidden' },
   fallback: { flexDirection: 'row' },
@@ -276,6 +301,8 @@ const useStyles = makeStyles(({ colors, space, type }) => ({
   mono: { alignItems: 'center', justifyContent: 'center', paddingBottom: 50 },
   monoText: { fontFamily: type.life.fontFamily, fontSize: 64, lineHeight: 72, color: alpha(onArt, 0.85) },
   place: { position: 'absolute', top: space[2], left: space[2] },
+  off: { opacity: 0.55 },
+  offChip: { position: 'absolute', top: space[2], left: space[2] },
   listed: {
     position: 'absolute',
     top: space[2],
@@ -300,6 +327,17 @@ const useStyles = makeStyles(({ colors, space, type }) => ({
   add: { aspectRatio: CARD_RATIO, alignItems: 'center', justifyContent: 'center', gap: space[2] },
   addText: { fontFamily: type.title.fontFamily, fontSize: 14, lineHeight: 18, color: colors.textSecondary },
   face: { aspectRatio: CARD_RATIO, backgroundColor: colors.bgRaised },
+  faceCheck: {
+    position: 'absolute',
+    top: 6,
+    right: 6,
+    width: 22,
+    height: 22,
+    borderRadius: radius.full,
+    backgroundColor: colors.accent,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   faceInner: { alignItems: 'center', justifyContent: 'center', padding: space[2] },
   grid: { flexDirection: 'row', flexWrap: 'wrap', margin: -GRID_GAP / 2 },
   gridCell: { width: '50%', padding: GRID_GAP / 2 },

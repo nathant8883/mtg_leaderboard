@@ -1,12 +1,10 @@
 import { statsMatrixTint, type StatsMatrix } from '@podpal/core';
 import { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
 
 import { makeStyles, useTheme } from '@/theme';
-import { Avatar, Text } from '@/ui';
-
-import { alpha } from './parts';
+import { alpha, Avatar, Press, Text } from '@/ui';
 
 interface MatchupMatrixProps {
   matrix: StatsMatrix;
@@ -78,24 +76,20 @@ export function MatchupMatrix({ matrix, playerId, photos, onOpen }: MatchupMatri
                   const tint = statsMatrixTint(entry.percent, theme);
                   const ink = entry.percent == null ? colors.textTertiary : tint.inverse ? colors.textInverse : colors.textPrimary;
                   return (
-                    <Pressable
+                    <Press
                       key={column.id}
-                      accessibilityRole="button"
-                      accessibilityLabel={
+                      focusRing="inside"
+                      label={
                         entry.percent == null
                           ? `${row.name} against ${column.name}: ${entry.games} ${entry.games === 1 ? 'game' : 'games'} together`
                           : `${row.name} against ${column.name}: ${entry.percent}%`
                       }
                       onPress={() => onOpen(row.id, column.id)}
-                      style={({ pressed }) => [
-                        styles.cell,
-                        styles.rate,
-                        { width: cell, height: cell, backgroundColor: alpha(colors.accent, tint.strength) },
-                        pressed && styles.pressed,
-                      ]}
+                      style={[styles.cell, styles.rate, { width: cell, height: cell, backgroundColor: alpha(colors.accent, tint.strength) }]}
+                      pressedStyle={styles.pressed}
                     >
                       <Text style={[styles.figure, { color: ink }]}>{entry.percent ?? '–'}</Text>
-                    </Pressable>
+                    </Press>
                   );
                 })}
               </View>

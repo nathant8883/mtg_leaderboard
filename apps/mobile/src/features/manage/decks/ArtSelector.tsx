@@ -5,9 +5,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { ListLoading, LoadFailed } from '@/features/stats/LoadFailed';
-import { makeStyles, useTheme } from '@/theme';
-import { CardFace, EmptyState, Icon, Sheet, Text } from '@/ui';
+import { makeStyles } from '@/theme';
+import { CardFace, EmptyState, LoadFailed, Loading, Sheet, Text } from '@/ui';
 
 const COLUMNS = 3;
 const GAP = 8;
@@ -31,7 +30,6 @@ export function ArtSelector({
   onClose: () => void;
 }) {
   const styles = useStyles();
-  const { colors } = useTheme();
   const [width, setWidth] = useState(0);
   const printings = useQuery({
     ...scryfallGetCommanderPrintingsOptions({ path: { name: commander } }),
@@ -45,7 +43,7 @@ export function ArtSelector({
   return (
     <Sheet open={visible} onClose={onClose} title={commander}>
       {printings.isPending ? (
-        <ListLoading />
+        <Loading />
       ) : printings.isError ? (
         <LoadFailed onRetry={() => void printings.refetch()} />
       ) : list.length === 0 ? (
@@ -57,22 +55,16 @@ export function ArtSelector({
               const isSelected = !!selected && selected.illustration_id === printing.illustration_id;
               return (
                 <View key={`${printing.illustration_id ?? printing.set_code}-${index}`} style={{ width: tileWidth }}>
-                  <View>
-                    <CardFace
-                      src={printing.image_normal}
-                      name={`${printing.set_name} ${printing.collector_number}${isSelected ? ', chosen' : ''}`}
-                      width={tileWidth}
-                      onPress={() => {
-                        onSelect(printingImage(printing));
-                        onClose();
-                      }}
-                    />
-                    {isSelected && (
-                      <View style={styles.check} pointerEvents="none">
-                        <Icon name="check" size={14} color={colors.textInverse} strokeWidth={2.5} />
-                      </View>
-                    )}
-                  </View>
+                  <CardFace
+                    src={printing.image_normal}
+                    name={`${printing.set_name} ${printing.collector_number}`}
+                    selected={isSelected}
+                    width={tileWidth}
+                    onPress={() => {
+                      onSelect(printingImage(printing));
+                      onClose();
+                    }}
+                  />
                   <Text variant="label" numberOfLines={1} style={styles.set}>
                     {printing.set_name}
                   </Text>
@@ -88,18 +80,7 @@ export function ArtSelector({
   );
 }
 
-const useStyles = makeStyles(({ colors, radius, space }) => ({
+const useStyles = makeStyles(({ space }) => ({
   grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: GAP, rowGap: space[3], paddingTop: space[2] },
-  check: {
-    position: 'absolute',
-    top: 6,
-    right: 6,
-    width: 22,
-    height: 22,
-    borderRadius: radius.full,
-    backgroundColor: colors.accent,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   set: { marginTop: space[1] },
 }));

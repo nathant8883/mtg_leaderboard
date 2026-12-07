@@ -1,6 +1,6 @@
 /**
  * Games recorded on this device that have not reached the server yet. `useUnsyncedGames`
- * gives the count for a row; `UnsyncedGamesSheet` lists them with Retry, and Remove on one
+ * gives the count for a row; `UnsyncedGamesSheet` lists them with Sync all, and Remove on one
  * that failed.
  */
 import type { QueuedMatch } from '@podpal/core';
@@ -40,7 +40,7 @@ export function UnsyncedGamesSheet({ open, onClose, queue }: { open: boolean; on
   return (
     <Sheet open={open} onClose={onClose} title="Unsynced games" contentStyle={styles.body}>
       {pending.length === 0 ? (
-        <EmptyState icon="check" title="No unsynced games" />
+        <EmptyState icon="check" title="All synced" />
       ) : (
         <>
           <Group plain>
@@ -67,7 +67,7 @@ export function UnsyncedGamesSheet({ open, onClose, queue }: { open: boolean; on
             ))}
           </Group>
           <Button variant="secondary" loading={syncing} onPress={() => void syncQueue()}>
-            Retry
+            Sync all
           </Button>
         </>
       )}

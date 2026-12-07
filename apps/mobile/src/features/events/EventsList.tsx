@@ -5,12 +5,11 @@ import { Stack } from 'expo-router';
 import { useMemo } from 'react';
 
 import { EventCard } from '@/features/events/EventCard';
-import { LoadingBlock } from '@/features/events/parts';
 import { usePodEvents } from '@/features/events/queries';
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { makeStyles } from '@/theme';
-import { Button, EmptyState, IconButton, Screen } from '@/ui';
+import { Button, EmptyState, IconButton, Loading, Screen } from '@/ui';
 
 export function EventsList() {
   const styles = useStyles();
@@ -47,7 +46,7 @@ export function EventsList() {
             </Button>
           </EmptyState>
         ) : events.isPending ? (
-          <LoadingBlock />
+          <Loading />
         ) : events.isError && !events.data ? (
           <EmptyState icon="events" title="Events didn't load" style={styles.empty}>
             <Button size="s" onPress={() => void events.refetch()}>

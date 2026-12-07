@@ -63,10 +63,12 @@ export function EloDelta({ value, style }: EloDeltaProps) {
   const styles = useStyles();
   const { colors } = useTheme();
   if (value == null) return null;
-  const color = value > 0 ? colors.signalGain : value < 0 ? colors.signalLoss : colors.textTertiary;
+  // Whole points, as the web kit writes them
+  const rounded = Math.round(value) || 0;
+  const color = rounded > 0 ? colors.signalGain : rounded < 0 ? colors.signalLoss : colors.textTertiary;
   return (
-    <Text style={[styles.delta, { color }, style]} accessibilityLabel={`${value > 0 ? 'up' : value < 0 ? 'down' : 'no change'} ${Math.abs(value)}`}>
-      {signed(value)}
+    <Text style={[styles.delta, { color }, style]} accessibilityLabel={`${rounded > 0 ? 'up' : rounded < 0 ? 'down' : 'no change'} ${Math.abs(rounded)}`}>
+      {signed(rounded)}
     </Text>
   );
 }
@@ -87,7 +89,7 @@ export function Elo({ value, delta, size = 'l', style }: EloProps) {
   const fontSize = size === 'l' ? 22 : size === 'm' ? 19 : size === 's' ? 17 : size;
   return (
     <View style={[styles.trail, style]}>
-      <Text style={[styles.elo, { fontSize, lineHeight: fontSize }]}>{value}</Text>
+      <Text style={[styles.elo, { fontSize, lineHeight: fontSize }]}>{typeof value === 'number' ? Math.round(value) : value}</Text>
       <EloDelta value={delta} />
     </View>
   );

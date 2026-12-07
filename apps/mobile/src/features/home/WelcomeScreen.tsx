@@ -2,20 +2,18 @@ import { podsJoinPod } from '@podpal/api-client';
 import { podsGetPendingInvitesOptions, podsGetUserPodsOptions } from '@podpal/api-client/query';
 import { formatInviteCode } from '@podpal/core';
 import { useQuery } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { KNOT } from '@/features/home/parts';
 import { apiErrorMessage } from '@/features/manage/apiError';
 import { InviteList } from '@/features/manage/pods/InviteList';
 import { NewPodSheet } from '@/features/manage/pods/PodForm';
 import { useSwitchPod } from '@/features/manage/podSwitch';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { makeStyles, useTheme } from '@/theme';
-import { Button, Group, IconButton, Input, Screen, showToast, Text } from '@/ui';
+import { Button, Group, IconButton, Input, Knot, Screen, showToast, Text } from '@/ui';
 
 /**
  * Home for a signed-in player with no pod: the knot, Start a pod, the invite code field and
@@ -88,7 +86,7 @@ export function WelcomeScreen() {
         {/* The knot sits 247 down a screen 844 tall, status bar included, and closer on a shorter one */}
         <View style={styles.top}>
           <View style={{ flexBasis: Math.max(0, 247 - insets.top), flexShrink: 1 }} />
-          <Image source={KNOT} style={styles.knot} contentFit="contain" accessibilityLabel="PodPal" />
+          <Knot size={176} label="PodPal" />
         </View>
 
         <View style={styles.actions}>
@@ -157,7 +155,6 @@ const useStyles = makeStyles(({ space }) => ({
   content: { flexGrow: 1, paddingHorizontal: space.gutter + space[1] },
   settings: { position: 'absolute', top: 6, right: space[2], zIndex: 1 },
   top: { flexGrow: 1, flexShrink: 1, flexBasis: 0, alignItems: 'center', minHeight: 176 + space[6], paddingBottom: space[6] },
-  knot: { width: 176, height: 176 },
   actions: { gap: space[3] },
   code: { gap: 6 },
   codeBox: { height: 52 },

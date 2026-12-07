@@ -11,10 +11,10 @@ import {
   type DecklistCard,
 } from '@podpal/core';
 import type { ReactNode } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import { makeStyles, useTheme, type ThemeColors } from '@/theme';
-import { Gem, Icon, Text, type IconName } from '@/ui';
+import { Gem, Icon, Press, Text, type IconName } from '@/ui';
 
 import { CardGrid } from './CardGrid';
 import { GroupHead } from './DeckCards';
@@ -94,16 +94,17 @@ export function DeckBracket({ bracket, cards, sourceUrl }: DeckBracketProps) {
             );
             const label = `${source.label} bracket ${source.bracket}`;
             return sourceUrl ? (
-              <Pressable
+              <Press
                 key={source.key}
-                accessibilityRole="link"
-                accessibilityLabel={label}
+                role="link"
+                label={label}
                 hitSlop={10}
                 onPress={() => void Linking.openURL(sourceUrl)}
-                style={({ pressed }) => [styles.source, pressed && styles.pressed]}
+                style={styles.source}
+                pressedStyle={styles.pressed}
               >
                 {words}
-              </Pressable>
+              </Press>
             ) : (
               <View key={source.key} style={styles.source} accessible accessibilityLabel={label}>
                 {words}

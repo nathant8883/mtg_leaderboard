@@ -6,7 +6,6 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { ConfirmButtons, LoadingBlock } from '@/features/events/parts';
 import { apiErrorMessage } from '@/features/manage/apiError';
 import { GameEditSheet } from '@/features/stats/GameEditSheet';
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
@@ -18,18 +17,20 @@ import {
   Button,
   Elo,
   EmptyState,
+  type Figure,
   Figures,
   GameStory,
   Group,
   Icon,
   IconButton,
+  Loading,
   Row,
   Screen,
   Section,
   Sheet,
+  SheetActions,
   showToast,
   TopBar,
-  type Figure,
 } from '@/ui';
 
 function goBack() {
@@ -64,7 +65,7 @@ export default function GameScreen() {
         <Screen>
           <TopBar onBack={goBack} />
           {game.isPending ? (
-            <LoadingBlock />
+            <Loading />
           ) : game.isError ? (
             <EmptyState icon="dice" title="Game didn't load" style={styles.empty}>
               <Button size="s" onPress={() => void game.refetch()}>
@@ -183,7 +184,7 @@ function GamePage({ match, refreshing, onRefresh }: { match: MatchResponse; refr
               }
               title={seat.player_name}
               sub={seat.deck_name}
-              trailing={seat.elo_after != null ? <Elo value={Math.round(seat.elo_after)} delta={seat.elo_change != null ? Math.round(seat.elo_change) : null} size="m" /> : undefined}
+              trailing={seat.elo_after != null ? <Elo value={seat.elo_after} delta={seat.elo_change} size="m" /> : undefined}
             />
           ))}
         </Group>
@@ -197,14 +198,14 @@ function GamePage({ match, refreshing, onRefresh }: { match: MatchResponse; refr
 
       <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title={confirming ? 'Delete this game?' : undefined} label="Game">
         {confirming ? (
-          <ConfirmButtons>
+          <SheetActions stacked>
             <Button variant="danger" block onPress={() => void deleteGame()} loading={deleting}>
               Delete game
             </Button>
             <Button variant="secondary" block onPress={() => setMenuOpen(false)} disabled={deleting}>
               Cancel
             </Button>
-          </ConfirmButtons>
+          </SheetActions>
         ) : (
           <Group plain>
             <Row

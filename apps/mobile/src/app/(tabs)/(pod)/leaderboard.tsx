@@ -3,7 +3,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
-import { SeasonSelector } from '@/components/display/SeasonSelector';
+import { SeasonSelector } from '@/features/stats/SeasonSelector';
 import { invalidateEndpoints } from '@/features/manage/queries';
 import { DeckStandingsGrid, PlayerStandingsList } from '@/features/stats/LeaderboardCards';
 import { useSeason } from '@/features/stats/season';

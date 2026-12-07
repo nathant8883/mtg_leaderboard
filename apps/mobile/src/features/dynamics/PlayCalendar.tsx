@@ -4,9 +4,8 @@ import { useRef, type ComponentRef } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme';
-import { Figures, Group, Row, Text } from '@/ui';
+import { Figures, Group, mix, Row, Text } from '@/ui';
 
-import { mix } from './parts';
 
 // The backend's weeks start on a Monday
 const WEEKDAYS = ['Mon', '', 'Wed', '', 'Fri', '', 'Sun'];

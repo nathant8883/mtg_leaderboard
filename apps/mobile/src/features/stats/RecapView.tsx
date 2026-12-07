@@ -1,8 +1,8 @@
 /**
  * A season's recap, over the whole screen: your top deck's art, where you placed, the season,
  * your figures, that deck, and Share. Its own page and the prompt after a season ends both draw
- * it. It stays dark in both themes, as everything on art does, so its pieces are drawn here in
- * the night colours rather than with the themed kit.
+ * it. It stays dark in both themes, as everything on art does: the kit inside it is held in
+ * the night theme, and its own words are set in the night colours.
  */
 import type { SeasonRecapResponse } from '@podpal/api-client';
 import { seasonsGetPendingRecapOptions, seasonsMarkRecapSeenMutation } from '@podpal/api-client/query';
@@ -11,22 +11,17 @@ import { nightColors, radius, space, type } from '@podpal/tokens';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import * as Clipboard from 'expo-clipboard';
 import { StatusBar } from 'expo-status-bar';
-import { Modal, Pressable, ScrollView, Share, StyleSheet, Text as NativeText, View } from 'react-native';
+import { Modal, ScrollView, Share, StyleSheet, Text as NativeText, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuth } from '@/lib/auth/AuthProvider';
-import { Art, ArtThumb, Gem, Icon, IconButton, ManaPips, showToast } from '@/ui';
+import { ThemeScope } from '@/theme';
+import { alpha, Art, ArtThumb, Button, Gem, IconButton, ManaPips, showToast, WinLossBar } from '@/ui';
 
 const ink = nightColors;
 
-/** A night colour at an opacity */
-function veil(hex: string, opacity: number): string {
-  const value = parseInt(hex.replace('#', ''), 16);
-  return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${opacity})`;
-}
-
 /** The scrim over the recap's art, fading into the canvas under it */
-const SCRIM = `linear-gradient(180deg, ${veil(ink.bgCanvas, 0.3)} 0%, ${veil(ink.bgCanvas, 0)} 25%, ${veil(ink.bgCanvas, 0.5)} 70%, ${ink.bgCanvas} 100%)`;
+const SCRIM = `linear-gradient(180deg, ${alpha(ink.bgCanvas, 0.3)} 0%, ${alpha(ink.bgCanvas, 0)} 25%, ${alpha(ink.bgCanvas, 0.5)} 70%, ${ink.bgCanvas} 100%)`;
 
 async function share(recap: SeasonRecapResponse) {
   const text = recapShareText(recap);
@@ -55,6 +50,7 @@ export function RecapView({ recap, onClose }: { recap: SeasonRecapResponse; onCl
   ];
 
   return (
+    <ThemeScope theme="night">
     <View style={styles.root} accessibilityViewIsModal accessibilityLabel={`${recap.season.label} recap`} testID="recap">
       <StatusBar style="light" />
       <Art src={deck?.commander_image_url} scrim={SCRIM} style={styles.art} />
@@ -81,12 +77,7 @@ export function RecapView({ recap, onClose }: { recap: SeasonRecapResponse; onCl
           {recap.season.label}
         </NativeText>
 
-        {played && (
-          <View style={styles.bar} accessible accessibilityRole="image" accessibilityLabel={`${recap.wins} wins, ${recap.losses} losses`}>
-            {recap.wins > 0 && <View style={[styles.barWins, { flex: recap.wins }]} />}
-            {recap.losses > 0 && <View style={[styles.barLosses, { flex: recap.losses }]} />}
-          </View>
-        )}
+        {played && <WinLossBar wins={recap.wins} losses={recap.losses} height={10} style={styles.bar} />}
 
         <View style={styles.figures}>
           {figures.map((figure) => (
@@ -107,18 +98,14 @@ export function RecapView({ recap, onClose }: { recap: SeasonRecapResponse; onCl
           </View>
         )}
 
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => void share(recap)}
-          style={({ pressed }) => [styles.share, pressed && styles.sharePressed]}
-        >
-          <Icon name="share" size={18} color={ink.actionPrimaryFg} />
-          <NativeText style={styles.shareWords}>Share</NativeText>
-        </Pressable>
+        <Button icon="share" block onPress={() => void share(recap)} style={styles.share}>
+          Share
+        </Button>
       </ScrollView>
 
       <IconButton icon="close" label="Close" variant="scrim" onPress={onClose} style={[styles.close, { top: insets.top + space[2] }]} />
     </View>
+    </ThemeScope>
   );
 }
 
@@ -160,9 +147,7 @@ const styles = StyleSheet.create({
   gem: { marginBottom: 24 },
   unranked: { ...type.displayL, color: ink.textPrimary },
   season: { ...type.displayM, color: ink.textSecondary, marginTop: 14 },
-  bar: { flexDirection: 'row', gap: 2, height: 10, marginTop: space[5], borderRadius: radius.xs, overflow: 'hidden' },
-  barWins: { backgroundColor: ink.accent },
-  barLosses: { backgroundColor: ink.lineStrong },
+  bar: { marginTop: space[5], borderRadius: radius.xs },
   figures: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: space[1], marginTop: space[3] },
   figure: { flexDirection: 'row', alignItems: 'baseline', gap: 7 },
   figureValue: { ...type.statM, fontSize: 20, lineHeight: 22, color: ink.textPrimary },
@@ -174,19 +159,8 @@ const styles = StyleSheet.create({
     marginTop: space[5],
     padding: 10,
     borderRadius: radius.sm,
-    backgroundColor: veil(ink.bgSurface, 0.85),
+    backgroundColor: alpha(ink.bgSurface, 0.85),
   },
   deckName: { flex: 1, minWidth: 0, fontFamily: type.displayM.fontFamily, fontSize: 17, lineHeight: 20, color: ink.textPrimary },
-  share: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: space[2],
-    height: 52,
-    marginTop: 18,
-    borderRadius: radius.sm,
-    backgroundColor: ink.actionPrimaryBg,
-  },
-  sharePressed: { backgroundColor: ink.actionPrimaryPressed },
-  shareWords: { ...type.title, fontSize: 16, color: ink.actionPrimaryFg },
+  share: { marginTop: 18 },
 });

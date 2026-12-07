@@ -4,7 +4,7 @@ import { Stack } from 'expo-router';
 
 import { InviteList } from '@/features/manage/pods/InviteList';
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
-import { Button, EmptyState, Group, Screen } from '@/ui';
+import { EmptyState, Group, LoadFailed, Screen } from '@/ui';
 
 /** Your pending pod invites. */
 export default function InvitesScreen() {
@@ -15,11 +15,7 @@ export default function InvitesScreen() {
       <Stack.Screen options={{ title: 'Invites' }} />
       <Screen refreshing={refreshing} onRefresh={onRefresh} contentStyle={{ paddingTop: 16 }}>
         {invites.isPending ? null : invites.isError && !invites.data ? (
-          <EmptyState icon="users" title="Couldn't load invites">
-            <Button size="s" onPress={() => void invites.refetch()}>
-              Try again
-            </Button>
-          </EmptyState>
+          <LoadFailed onRetry={() => void invites.refetch()} />
         ) : invites.data.length === 0 ? (
           <EmptyState icon="users" title="No invites" />
         ) : (

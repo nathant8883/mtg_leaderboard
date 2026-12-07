@@ -4,7 +4,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { SeasonSelector } from '@/components/display/SeasonSelector';
+import { SeasonSelector } from '@/features/stats/SeasonSelector';
 import { useSeason } from '@/features/stats/season';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { makeStyles } from '@/theme';

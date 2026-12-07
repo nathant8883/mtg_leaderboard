@@ -1,12 +1,9 @@
 import type { EventPodAssignment, EventResponse, EventRound } from '@podpal/api-client';
 import { eventPodName, eventPodSeats, initial, type EventPodSeat } from '@podpal/core';
-import { nightColors } from '@podpal/tokens';
-import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
-import { ART_SHADE, LiveDot, ON_ART } from '@/features/events/parts';
 import { makeStyles, useTheme } from '@/theme';
-import { Art, Icon, Text } from '@/ui';
+import { Art, artInk, Icon, LiveDot, Press, Text } from '@/ui';
 
 /** One player's tile in a pod: their deck's art, the crown if they won, their name. */
 function SeatTile({ seat }: { seat: EventPodSeat }) {
@@ -78,14 +75,9 @@ function PodTile({ event, round, pod, alone }: PodTileProps) {
 
   if (matchId) {
     return (
-      <Pressable
-        style={shape}
-        accessibilityRole="link"
-        accessibilityLabel={name}
-        onPress={() => router.push({ pathname: '/games/[matchId]', params: { matchId } })}
-      >
+      <Press style={shape} label={name} scale={0.98} href={{ pathname: '/games/[matchId]', params: { matchId } }}>
         {tiles}
-      </Pressable>
+      </Press>
     );
   }
   return (
@@ -125,9 +117,9 @@ const useStyles = makeStyles(({ radius, space, type }) => ({
   podGap: { flex: 1 },
   seatRow: { flex: 1, flexDirection: 'row', gap: 2 },
   // A seat is on art, so it keeps the night colours in both themes
-  seat: { flex: 1, backgroundColor: nightColors.bgRaised },
+  seat: { flex: 1, backgroundColor: artInk.raised },
   initial: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  initialText: { fontFamily: type.displayM.fontFamily, fontSize: 28, lineHeight: 32, color: nightColors.textTertiary },
+  initialText: { fontFamily: type.displayM.fontFamily, fontSize: 28, lineHeight: 32, color: artInk.tertiary },
   crown: { position: 'absolute', top: 6, left: 6 },
   name: {
     position: 'absolute',
@@ -137,8 +129,8 @@ const useStyles = makeStyles(({ radius, space, type }) => ({
     fontFamily: type.title.fontFamily,
     fontSize: 11,
     lineHeight: 14,
-    color: ON_ART,
-    textShadowColor: ART_SHADE,
+    color: artInk.text,
+    textShadowColor: artInk.sunken,
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 2,
   },

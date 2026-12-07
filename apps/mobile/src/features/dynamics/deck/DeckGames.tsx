@@ -1,9 +1,9 @@
 import { deckGames } from '@podpal/core';
 
-import { Group, Row, Section } from '@/ui';
+import { Group, LoadFailed, Loading, Row, Section } from '@/ui';
 
 import { useSeasonGames } from '../games';
-import { LoadFailed, Loading, NoGames, loadState } from '../parts';
+import { loadState, NoGames, STATE_GAP } from '../parts';
 
 interface DeckGamesProps {
   deckId: string;
@@ -20,7 +20,7 @@ export function DeckGames({ deckId, ownerId, showEmpty = true }: DeckGamesProps)
 
   const state = loadState([all]);
   if (state === 'loading') return <Loading />;
-  if (state === 'failed' || !all.data) return <LoadFailed icon="deck" onRetry={() => void all.refetch()} />;
+  if (state === 'failed' || !all.data) return <LoadFailed style={STATE_GAP} onRetry={() => void all.refetch()} />;
 
   const inSeason = all.data.filter((match) => {
     const day = match.match_date.slice(0, 10);

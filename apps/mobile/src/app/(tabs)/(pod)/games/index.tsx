@@ -7,12 +7,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, RefreshControl, ScrollView, View } from 'react-native';
 
 import { UnsyncedGamesSheet, useUnsyncedGames } from '@/components/shell/UnsyncedGames';
-import { LoadingBlock } from '@/features/events/parts';
 import { GameRow, WaitingGameRow, type WaitingGame } from '@/features/stats/MatchCard';
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { makeStyles } from '@/theme';
-import { Button, Chip, EmptyState, Group, Screen, Text, TopBar, useRefreshTint } from '@/ui';
+import { Button, Chip, EmptyState, Group, Loading, Screen, Text, TopBar, useRefreshTint } from '@/ui';
 
 const PAGE = 100;
 
@@ -113,7 +112,7 @@ export default function GamesScreen() {
         </ScrollView>
       ) : null}
 
-      {loading ? <LoadingBlock /> : null}
+      {loading ? <Loading /> : null}
 
       {nothing ? (
         <EmptyState icon="dice" title="No games yet" style={styles.empty}>
