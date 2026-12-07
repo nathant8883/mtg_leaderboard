@@ -1,0 +1,251 @@
+# Phase 3: what the screen teams asked of the kit and the lead
+
+Collected from the ten screen-stage reports. Each item names the team and platform that raised it.
+
+## web: Built locally because the kit lacked it
+
+- **home:** Podium: plinths that can hold a change line on second and third without levelling out. Workaround: `components/home/HomeStandings.tsx` passes `delta` for first place only.
+- **home:** A knot or brand component. Workaround: `<img src="/logo.png">` in `components/home/HomeHeader.tsx` and `components/home/Welcome.tsx`.
+- **home:** A textarea in the look of Input. Workaround: `.home-textarea` in `styles/home.css`, used by `CreatePodModal` and `PodManagementModal`.
+- **home:** A confirm sheet. Workaround: `components/pod/ConfirmSheet.tsx`.
+- **home:** Sheet stops hearing Escape and Tab when the pressed control inside it is disabled or removed, because focus falls to the page. Workaround: `components/pod/holdFocus.ts`, called around every async action in the pod sheets.
+- **home:** Sheets stacked on a sheet each add a history entry. Workaround: the inner sheets in `PodManagementModal` pass `closeOnBack={false}` and the outer one closes them all.
+- **home:** Last-game strip, event card with mosaic, and the games row's trailing day and player count are built locally in `styles/home.css` (`home-last`, `home-event`, `home-game`), as the lead's notes say they should be; listed in case the native stage wants them shared.
+- **home:** Member grid tile (64px face, name, crown) and the invite-code row with Share are local: `home-pod__member` and `home-pod__code` in `styles/home.css`.
+- **home:** A sticky page header that sits under the shell's banners. Workaround: `HomeHeader` measures the banner element before `<main>` and sets `--home-head-top`.
+- **stats:** DeckTile writes its bracket chip as `B${bracket}` itself (apps/web/src/ui/DeckTile.tsx line 73). It should call bracketTag from @podpal/core so tiles and the deck page cannot drift. No workaround needed on my side.
+- **stats:** HeadToHead takes one `word` for both sides, so a player with one win reads "1 wins". A singular form per side would fix it. Not worked around.
+- **stats:** Built locally in the kit's style, in apps/web/src/styles/stats.css and my components, as the lead's notes say these belong to the team: tier rows, colours-played bar, horizontal bars, finish split, Elo chart, rivals matrix, mana curve, bracket gauge and ticks, card grid tags (quantity and Game Changer), play calendar.
+- **games:** A native select in the kit's input box: built locally as `.games-select` in styles/games.css, used by MatchForm's deck pickers.
+- **games:** A confirming sheet face (danger button over a secondary one): built locally as `.games-confirm`, used by the game and event menus.
+- **games:** A plain loading block (centred `pp-spinner`): built locally as `.games-loading`, used on every screen of this area.
+- **games:** A live mark (green dot with halo, and a version that sits on art): built locally as `.games-live-dot` and `.games-pod__live`.
+- **games:** The icon set has no bin and no stop icon: Delete uses `close` and Cancel event uses `pause` in the menus.
+- **games:** Set symbols from Scryfall are black glyphs: inverted in night with a local rule, `.games-set-icon`.
+- **games:** The check harness cannot fill `{match:…}` or other placeholders for a guest or signed-out entry ("placeholders need a signed-in session"), so a guest's view of a game cannot be a route entry. I checked it with a scratch script instead.
+- **play:** A switch control. Local version: .play-switch in apps/web/src/styles/play.css, used by WinnerScreen for Alternative win.
+- **play:** useReducedMotion exported from the kit (it is in ui/internal). Local copy: apps/web/src/components/match-tracker/useReducedMotion.ts, used by TablePreview and LoadingScreen.
+- **play:** A knot component. Local version: the .play-knot class drawing the --play-knot picture from index.html; used on sign-in, the seat hub and the install card.
+- **play:** Row without side padding and with a full-width hairline, for rows straight on the canvas. Workaround in WinnerScreen: className 'px-0 before:left-0', the second only from the second row on because it creates a ::before on the first.
+- **play:** Two buttons side by side at the foot of a sheet. Local version: .play-sheet-actions, used by the exit, resume, guest, quick deck and unsynced sheets.
+- **play:** A larger spinner. Workaround: my own class beside pp-spinner sets width and height (.play-picker__wait, .play-queue__wait).
+- **play:** A deck tile that fills its cell instead of keeping the card ratio. Local version: .play-deck and smash-select/DeckTile.tsx.
+- **play:** Icons missing from the set: swap or borrow, refresh or sync, trash, warning, download, rotate phone. I used words, or users for Borrow.
+- **play:** The three Facing glyphs live as SVG paths in match-tracker/GameSetup.tsx (FACING_GLYPHS); native will need the same three.
+- **play:** Button's icon size is fixed at 18; the sign-in mock draws the Google mark at 20.
+- **play:** A centred dialog card that can be turned to face a seat. Local version: .play-dialog with .play-turn-host and .play-turn-sideways.
+- **me:** Confirm sheet (a question, Cancel and one action). Mine: components/me/ConfirmSheet.tsx, useConfirm().
+- **me:** Select in the input box's look. Mine: components/me/Select.tsx and .me-select in styles/me.css.
+- **me:** A failed-to-load state. Mine: components/me/LoadFailed.tsx, an EmptyState with Try again.
+- **me:** Sheet: under StrictMode in a dev build, closing a sheet within a tick of opening it calls history.back() twice and can leave the app (the timer from StrictMode's effect cleanup and the real close both fire). Only scripts are fast enough to hit it; I worked around it by waiting in my walk scripts.
+- **me:** Sheet: when a row in one sheet opens another by navigating, the first sheet's focus return lands after the second has taken focus, so Escape and the focus trap miss the new sheet. Workaround in pages/MePage.tsx: close the list explicitly and navigate with replace.
+- **me:** CommanderAutocomplete: an autoFocus prop, and no search on mount when it is given a value. Workaround in components/DeckForm.tsx: focus by query, and remount it empty once a commander is chosen.
+- **me:** DeckTile: a disabled state with its label. Workaround in pages/MePage.tsx: the tile in a wrapper with opacity and grayscale classes and a Chip placed over it.
+- **me:** Row: a body that may wrap and room for two trailing actions. Workaround: children plus .me-admin-seats in components/MatchList.tsx.
+- **me:** AvatarStack with faces that can be pressed. Workaround: .me-prov in components/PlayerLeaderboard.tsx.
+- **me:** A section head with a progress track (SeasonLine's name is label-sized; the Seasons mock uses the section title's size). Workaround: .me-season-track in pages/Seasons.tsx.
+- **me:** Date inputs do not follow the theme (dark picker icon on night). Workaround: .me-date sets color-scheme.
+
+## web: Requests for the lead
+
+- **home:** Remove the temporary Pods row in Settings: home's header now opens the Pods sheet, and the sheet leads to `/pod`.
+- **home:** Decide whether second and third on the podium should carry their last change (needs the kit change above) or stay as the mock has them.
+- **home:** Decide whether the "Leaderboard" row under the podium stays, or the way to the leaderboard should be something else; the mock shows none.
+- **home:** The mana-font `<link>` in index.html is no longer needed by home (`StatsCards` is deleted); other teams' files may still use it.
+- **home:** `PodContext.createPod` switches before its list holds the new pod (stale closure). Home works around it with `useEnterPod`; a fix in the context would let other callers use it safely.
+- **home:** This branch is behind `design-v2-app` (cut at 07124c7, before the native kit merge). It touches only home-area files, so the merge should be clean, but I did not try it.
+- **stats:** Bracket names and the tile tag are in @podpal/core now (bracketName, bracketTag, bracketLabel, BRACKET_NAMES). Point the kit's DeckTile and the Me team's tiles at bracketTag.
+- **stats:** Decide the List tab's default: grouped by type (today, what is built) or ungrouped (the mock's flat grid).
+- **stats:** Decide whether the deck figures stay as the mock's Win rate or become the brief's Wins.
+- **stats:** Have the Me team listen for the `decklistChanged` window event if their tiles should refresh a bracket chip after a list changes.
+- **stats:** After the Me rebuild merges, delete apps/web/src/components/DecklistModal.tsx (a redirect stub) if nothing imports it.
+- **stats:** The NotFound page an unknown deck id lands on is still in the old look; it is the Play team's.
+- **games:** apps/web/index.html lines 45 to 47 still load Chakra Petch and JetBrains Mono from Google Fonts. Nothing uses them now that the live view and cinematics are on the two faces; please remove the links.
+- **games:** The mana-font stylesheet link in index.html is no longer used by any games file. StatsCards (home) and DecklistModal (stats) still use its classes.
+- **games:** Live view legibility on a TV: sizes are today's or larger, but at 1920x1080 names are 14 to 20px, which is small from across a room. Scaling the whole view on wide screens would change today's layout, so I left it. Say if Nathan wants it larger.
+- **games:** The event page's "Standings / Points" head and the organiser's more button are not in the mock (see deviations). Say if either should go.
+- **games:** v2/games is behind design-v2-app (cut from 07124c7). The native stage needs `tools/v2-check/routes-native/` and the native kit, which arrive only when you integrate or re-cut the branch.
+- **games:** Throwaway database podpal_v2_demo_14 is still on 27099 (the slot's own). I left the other databases and slots alone.
+- **play:** index.html, your lines: the favicon is still /icon.png, the old 1.5 MB glow mark, and it is the one request of ours that fails offline. /icons/icon-192x192.png would do. Please also confirm the apple-touch-icon line I changed.
+- **play:** apps/web/public/logo.png and icon.png are the old glow mark at 1.5 MB each. The fenced live game's centre button still loads /logo.png, so it must stay as it is; nothing of mine uses either.
+- **play:** The two external stylesheets in index.html (mana-font from jsDelivr, Google Fonts) block rendering, so they hold back the launch screen's first paint on a cold visit. Login and PlayerAssignment no longer use mana-font classes.
+- **play:** Decide the sign-in button's words: 'Play without signing in' (mock, what I used) or 'Quick game' (brief).
+- **play:** Decide whether to keep the resume sheet. Today's logic never shows it (a saved game always has players, so the tracker resumes silently); I restyled it and left the logic alone.
+- **play:** Decide whether iOS needs apple-touch-startup-image files. Without them an installed iPhone PWA shows a blank screen before the page's own launch screen. I did not make them.
+- **play:** Not from this stage, seen while testing: two 'online' events in a row posted one queued game twice. I caused the second event by hand, and with a single real event each game synced once, but offlineQueue.syncAll has no guard against two runs at once.
+- **play:** Event games do not write Same table. Say if they should.
+- **play:** For the native stage: the Android adaptive icon, app icon and splash still need making from the knot; apps/web/tools/make-icons.mjs could be extended to write them.
+- **me:** Backend bug, present today: removing a profile photo does nothing. In backend/app/routers/auth.py the validator turns an empty custom_avatar into None, and update_profile treats None as "leave it". I made no backend change; the Remove button is still there and still fails.
+- **me:** Decide whether the "Edit decks" row stays once the deck page has its edit button. If it goes, the deck page is the only way to edit, disable or delete a deck.
+- **me:** Ask the stats team to point the deck page's edit button at meAddress({ deck: id }), or move ME_TABS and the deck address from components/me/addresses.ts into routes.ts.
+- **me:** packages/core/src/profile/badges.ts rounds the award's win_rate, which is already rounded to a decimal, so a badge sheet can be a point off. winRateOf(wins, games) in areas/me.ts avoids it.
+- **me:** Admin's Add game and Add pod open MatchForm (games team) and CreatePodModal (home team), which keep their old look until those teams rebuild them.
+- **me:** For cleanup: index.css still has the rules my old files used (leaderboard cards, admin-table, tab-btn, rank-badge, toggle-switch, status-badge). My files no longer import framer-motion, lucide, tabler, SeasonBadgeChips, TierBadge, ColorPips, PlayerAvatar or NoPodPlaceholder.
+- **me:** The Elo change on a game row is all-time Elo (the match response), while the profile's Elo is the season's; data.md already notes the two disagree.
+
+## web: Not done or not checked
+
+- **home:** Native: nothing in `apps/mobile` and no `tools/v2-check/routes-native/home.json`. This stage is the web app, and the branch predates the native kit.
+- **home:** Not run on a real phone or in Safari; everything was Chrome at 390x844, plus 320, 360, 844x390 and a wide window in the walk scripts.
+- **home:** The platform share sheet was not exercised: headless Chrome has no `navigator.share`, so only the copy fallback was checked (it copies the code and shows "Invite copied").
+- **home:** Offline was checked with the browser set offline in a dev build, which has no service worker: home keeps what it had loaded, the Pods sheet opens, and switching reports "Couldn't switch pods", the same as today. The installed PWA's cached-API path was not exercised.
+- **home:** The season recap prompt and the metered-connection sync banner are the shell's; I did not drive them.
+- **home:** Backend tests were not run; there are no backend changes.
+- **stats:** Native: tools/v2-check/routes-native/stats.json and the mobile screens are not part of this web stage and were not touched.
+- **stats:** A hidden list was not seen through a real second account; those two states were shot with a faked API answer.
+- **stats:** Linking a list end to end against Moxfield was not run; the link answer was faked in the walk.
+- **stats:** Nothing was run on a real phone or in Safari; everything was Chrome at 390x844, plus 320px and wide widths in the walk.
+- **stats:** The deck-by-colour and deck-stats-full shots were taken but I did not read them.
+- **games:** Native (apps/mobile) screens and `tools/v2-check/routes-native/games.json`: this stage is the web app, and that folder is not on this branch.
+- **games:** The cinematics were not shot in day and not run under reduced motion.
+- **games:** The walk was not re-run after my last commit (a CSS ring, a status condition on the pod's live mark, and header wrapping). The affected screens were re-shot and read instead.
+- **games:** An event match was not played through the tracker in a browser. The walk starts a match from the event page and lands on the tracker, then completes the pod through the API the way the tracker does.
+- **games:** Nothing was run in Safari or on a real phone or TV; everything was Chrome through the harness.
+- **games:** The platform share sheet itself was not exercised (headless Chrome has none); only the copy fallback was.
+- **play:** Native parts of the brief: Android adaptive icon (foreground, background, monochrome), app icon, native splash, the splash-to-app transition, tools/v2-check/routes-native/play.json.
+- **play:** Nothing was run on a real phone or in Safari. In particular the on-screen keyboard over the Other field, the install prompt, orientation lock and the PWA launch sequence were not seen on a device.
+- **play:** The app was not installed as a PWA; installability rests on the manifest check and the service worker registering.
+- **play:** iOS launch images (apple-touch-startup-image) were not made.
+- **play:** The event tracker's error state was not seen in a browser.
+- **play:** No route-table entry for the event winner: it needs a live event game. It was checked with a scratch script instead.
+- **play:** Backend tests and the repo-wide lint were not run (no backend change; lint was run on my files only).
+- **play:** The favicon still points at the old mark, because that line of index.html is not mine.
+- **me:** Native: nothing in apps/mobile and no tools/v2-check/routes-native/me.json. This stage is the web app.
+- **me:** Nothing was run on a real phone or in Safari. Everything was Chrome at 390x844 and a few other sizes. The deck sheet with an on-screen keyboard and the device share sheet are untested; Share was tested through its clipboard fallback only.
+- **me:** Offline with the production service worker was not exercised; the dev server has none, so offline was simulated by failing every API call.
+- **me:** A successful Moxfield or ManaBox link from the sheet was not exercised (it needs the real sites). The refused link, Shown/Hidden and Unlink were; Refresh was not pressed.
+- **me:** The art sheet marks the current art only when its address equals a printing's exactly; the seeded decks' addresses did not, so I never saw the mark drawn.
+- **me:** The admin panel's client side has no superuser check of its own, as today; only a superuser sees the way in and the server enforces it.
+- **me:** Add game and Add pod in admin were opened but not submitted; they are other teams' forms.
+
+## native: Built locally because the kit lacked it
+
+- **me:** A way to force the night theme for a subtree (the recap is dark in both themes). ThemeContext is not exported, so features/stats/RecapView.tsx draws its own win-loss bar, figures and Share button in night colours.
+- **me:** Elo and EloDelta should round as the web kit's do. Workaround: Math.round in features/stats/LeaderboardCards.tsx, ProfileGames.tsx and app/(tabs)/(pod)/seasons.tsx.
+- **me:** A failed-to-load state and a list spinner. Mine: features/stats/LoadFailed.tsx (LoadFailed, ListLoading).
+- **me:** A pressable Avatar or AvatarStack for the unranked strip. Workaround: a Pressable around each Avatar in features/stats/LeaderboardCards.tsx.
+- **me:** A SectionHead with a progress track (the Seasons "S1" line at title size). Workaround: the line styles in app/(tabs)/(pod)/seasons.tsx.
+- **me:** A disabled state for DeckTile with its label. Workaround: opacity plus a Chip placed over the tile in app/(tabs)/me/index.tsx.
+- **me:** An export of the on-art colours and the alpha helper from ui/internal/util. Workaround: a local veil() and nightColors in seasons.tsx and RecapView.tsx.
+- **me:** A selected state for CardFace (ring and check). Workaround: a check disc over the tile in features/manage/decks/ArtSelector.tsx.
+- **home:** Export the kit's pressable (ui/internal/Press) or a Card/Pressable component. Workaround: Tap in features/home/parts.tsx, a plain Pressable with opacity feedback, used for the header's name, season and avatar, the last-game and event cards and member tiles.
+- **home:** A knot/brand component. Workaround: KNOT image in features/home/parts.tsx, drawn with expo-image in HomeHeader and WelcomeScreen.
+- **home:** Export elevationStyle, the on-art colours and alpha from ui/internal/util. Workaround: cardLift, onArt and tint in features/home/parts.tsx.
+- **home:** A multiline text area. Workaround: TextField with multiline and a style override (height 88, top aligned) in features/manage/pods/PodForm.tsx.
+- **home:** A confirm sheet. Workaround: none built; the screens use features/manage/confirm.ts (system Alert).
+- **home:** Row title as a node, for the crown before the winner's name. Workaround: Row children in features/home/HomeGames.tsx.
+- **home:** EmptyState without an icon, as the web kit allows. Workaround: a users icon on the failed and not-found states.
+- **home:** Podium plinths that can hold a change line on second and third (same request as web). Workaround: delta passed for first place only in features/home/HomeStandings.tsx.
+- **home:** The last-game strip, the event card with mosaic and date block, the member grid tile and the invite-code row are local (LastGame.tsx, HomeEvent.tsx, PodScreen.tsx), as on web.
+- **stats:** DeckTile (apps/mobile/src/ui/DeckTile.tsx line 137) writes its bracket chip as B{bracket} itself; it should call bracketTag from @podpal/core, as the web stage also asked of the web kit. No workaround on my side.
+- **stats:** EmptyState requires an icon; an icon-less form would let "Couldn't load" match the web. Workaround: LoadFailed in features/dynamics/parts.tsx passes one.
+- **stats:** Figures cuts a long word to one line ("Recent ups…", "Winners all …") and cannot put a symbol above the figure. Workaround: StackedFigures in features/dynamics/parts.tsx, used on Decks (colours played) and Insights (pod health).
+- **stats:** ArtThumb and Art take no PressTarget. Workaround: a Pressable around Art in features/dynamics/DecksTab.tsx (tier decks).
+- **stats:** No pressable square cell or kit Press export for local pieces. Workaround: Pressable in features/dynamics/MatchupMatrix.tsx and for the bracket's source link in deck/DeckBracket.tsx.
+- **stats:** HeadToHead takes one word for both sides, so one win reads "1 wins" (same as the web kit). Not worked around.
+- **stats:** No kit helper for a token colour at an opacity or a mix of two tokens outside ui/internal. Workaround: alpha and mix in features/dynamics/parts.tsx (matrix tint, calendar levels, card tags).
+- **stats:** Built locally in the kit's style, as on the web: tier rows, colours-played bar, table-size bars, finish split, Elo chart, rivals matrix with hatch, meter, mana curve, bracket gauge and ticks, card grid with quantity and Game Changer tags, group heading, play calendar.
+- **games:** A pressable card or panel (press feedback, focus ring, href). Local workaround: plain `Pressable` in features/events/EventCard.tsx and features/events/dashboard/EventPods.tsx.
+- **games:** A confirming sheet face (danger button over a secondary one). Local: `ConfirmButtons` in features/events/parts.tsx.
+- **games:** A plain loading block. Local: `LoadingBlock` in features/events/parts.tsx.
+- **games:** A live mark, plain and on art. Local: `LiveDot` in features/events/parts.tsx.
+- **games:** A chip with a custom leading slot (a set's symbol). Local: the `set` style in dashboard/EventDashboard.tsx and the removable chip in create/SetPicker.tsx.
+- **games:** A game thumb (several arts in one block). Local: `GameThumb` in features/stats/MatchCard.tsx.
+- **games:** Public exports of `alpha`, the on-art text colour and the elevation helper, which are in ui/internal. Local copies in features/events/parts.tsx; EventCard.tsx reads `webElevation` from the tokens.
+- **games:** A date field and a select or picker. Local: typed date and deck chips in features/stats/GameEditSheet.tsx.
+- **games:** A stepper. Local: two IconButtons around a figure in create/EventCreate.tsx.
+- **games:** Bin and stop icons. Delete uses `close` and Cancel event uses `pause`, as on the web.
+- **play:** A switch control. Local: Switch in features/tracker/parts.tsx, used by the winner screen for Alternative win.
+- **play:** useReducedMotion exported from the kit (it is in ui/internal/motion.ts). Local copy in features/tracker/parts.tsx, used by the preview, pickers, dialogs and the loading screen.
+- **play:** A plain pressable surface with the kit's press feedback and focus ring (ui/internal/Press is not exported). Local: Tap in features/tracker/parts.tsx, used for chips, seats and tiles.
+- **play:** An inset hairline (ui/internal/Ring is not exported). Local: Edge in features/tracker/parts.tsx.
+- **play:** A knot component and its asset. Local: features/launch/Knot.tsx with assets/images/knot.png, used on sign-in, the seat hub and the loading screen.
+- **play:** A centred dialog card that can be turned to face a seat and keeps clear of the keyboard. Local: Dialog in features/tracker/parts.tsx.
+- **play:** Two buttons side by side at the foot of a card or sheet. Local: Answers in features/tracker/parts.tsx.
+- **play:** A big choice chip (Eczar numeral, accent when chosen) and a text field in that shape. Segmented's big form is one joined control, not the mock's separate chips. Local: Choice and the Other field in features/tracker/setup/SetupStep.tsx.
+- **play:** A deck tile that takes a fixed box and not the card ratio. Local: DeckTile in features/tracker/assign/pickerParts.tsx.
+- **play:** A token colour at an opacity and the on-art inks as exports (alpha, onArt and artScrim are in ui/internal/util.ts). Local: tint in features/tracker/parts.tsx; nightColors and scrims read straight from @podpal/tokens.
+- **play:** Row with a blank where the place number goes. Workaround in WinnerStep.tsx: a 22-wide leading spacer for a player with no place.
+- **play:** AvatarStack without rings: the mock's Same table faces are filled discs. I used the kit's as it is.
+- **play:** Icons missing from the set: swap or borrow (I used users), and an Apple mark should the sign-in button ever become a kit Button.
+- **play:** Toasts in a landscape full-screen page sit mid-screen because the toaster keeps room for the tab bar. No workaround; the tracker's toasts show there.
+
+## native: Requests for the lead
+
+- **me:** app/(tabs)/me/_layout.tsx: the index screen's header (empty title and the sliders button) can go; the profile switches the header off and draws its own TopBar with the settings button.
+- **me:** Mount RecapPrompt (from features/stats/RecapView) in the tabs layout so it shows on launch, then remove it from app/(tabs)/me/index.tsx.
+- **me:** tools/v2-check/android/routes/me.json: the add-deck step types into "Search commanders", but the placeholder is now "Commander". The /decks and /me/decks paths now land on /me, and the badge sheet is on /me rather than /players/{me}. There is still no recap entry; /recap/0 works.
+- **me:** When home's native stage merges, delete rankedElos, TopPlayerRow and TopDeckRow from features/stats/LeaderboardCards.tsx.
+- **me:** Stats team: the deck page's Edit button should push /deck/[deckId]/edit; the sheet opens over the deck's art there.
+- **me:** features/manage/decks/deckLogic.ts still exports sortOwnedDecks, which nothing but test/manageValidation.test.ts uses now. I left both.
+- **home:** Remove the temporary Pods and Invites rows from Settings now that home's header opens the Pods sheet.
+- **home:** Drop the title '' line for pods in app/(tabs)/(pod)/_layout.tsx; the screen sets its own title.
+- **home:** Run the Android emulator pass for this area and add welcome, pods and the manage page to tools/v2-check/android/routes/home.json (I did not touch the Android tables).
+- **home:** Decide whether confirmations should move from the system Alert to a kit confirm sheet on native, to match web.
+- **home:** Confirm with the Me team that /recap/[season] does not also mark the recap seen in a way that conflicts with the home row, which marks it seen on open.
+- **stats:** Bracket names and the B3 tag: already in @podpal/core from the web stage (BRACKET_NAMES, bracketName, bracketTag, bracketLabel, bracketScale). The native kit's DeckTile still builds the tag itself; please switch it to bracketTag.
+- **stats:** features/dynamics/DynamicsLink.tsx (home team's) is the only file left in that folder on legacy tokens and lucide, and still reads "Pod Dynamics".
+- **stats:** Me team: point deck tiles at /deck/[deckId]. After a list change the deck page already invalidates playersGetPlayerDetail, the deck endpoints and the generated decklists* queries.
+- **stats:** Decide whether a cold-opened deck page should go back to the owner's player page (web) or to / (the shell's rule, what happens now).
+- **stats:** docs/plans/2026-12-06-design-v2-app-notes/native-shell.md still lists RelationshipsTab, shape.ts and the deck placeholder under Stats; I did not edit the notes.
+- **stats:** Please check on the Android emulator the spots listed under "Check on a device" in the usage notes.
+- **games:** Decide whether superuser Edit and Delete of a game should ship on native. They are new there; removing them is the more menu and GameEditSheet.tsx in app/games/[matchId].tsx.
+- **games:** Decide whether native needs Record a game. If so it needs a row in the settings screen (yours) and a record mode on GameEditSheet.
+- **games:** Once home's native stage stops importing them, delete the `MatchCard` wrapper in features/stats/MatchCard.tsx and the `eventStyles` export in features/events/parts.tsx. `eventStyles` is night colours in both themes.
+- **games:** Home's native stage can use `GameSummaryRow` (features/stats/MatchCard.tsx) and `EventCard` with `compact` (features/events/EventCard.tsx).
+- **games:** The device pass should cover the spots listed under 'For the device pass' in usage_notes, plus one event pod match played to the end through the tracker.
+- **games:** features/stats/format.ts (yours) still has `formatDuration`, `formatLongDate` and `formatRelativeDate`, which my screens no longer use.
+- **play:** tools/v2-check/android/routes/play.json is yours and will fail on the tracker: 'Next', 'Start Game' and the Quick Play bolt are gone. The new names are under 'For the emulator pass' in usage_notes.
+- **play:** features/events/match/EventMatchSession.tsx (games team) passes saveLabel='Save & Complete' to WinnerStep. The web's event winner says Save; dropping the prop gives that. It also still imports PillButton and Title from the fenced primitives for its own blocked screen.
+- **play:** Decide the single-deck auto-pick on native: the web removed it so a one-deck player can Quick add or Borrow; native still picks automatically after 200ms. Removing it is a few lines in features/tracker/assign/Pickers.tsx.
+- **play:** Decide the splash background: light and dark variants as built, or graphite always as the brief words it. It is one block in the expo-splash-screen entry of app.json.
+- **play:** After merging, export once with --clear: app.json changed (the splash entry), and Metro keeps the config it bundled.
+- **play:** The top-level app.json backgroundColor is still graphite, which is the window behind the splash's fade on a light-mode launch. It is not one of my entries; it may want the same light and dark treatment once seen on a device.
+- **play:** docs/plans/2026-12-06-design-v2-app-notes has no native play page; this report is the source for one.
+
+## native: Not done or not checked
+
+- **me:** Nothing was run on an Android or iOS device or emulator. Everything was the browser preview in Chrome at 390x844, plus one pass at 320 wide.
+- **me:** No admin panel on native: there is none today.
+- **me:** A successful Moxfield or ManaBox link and the Refresh button were not exercised (they need the real sites). The refused link, Shown/Hidden and the Unlink button's presence were; Unlink itself was not pressed.
+- **me:** The real share sheet and the real Alert dialogs were not seen; the preview uses the clipboard and the browser's confirm.
+- **me:** Picking a profile photo was not exercised in this stage.
+- **me:** A real pending deck was not kept or deleted: the pending list was faked for the shot and the buttons were not pressed.
+- **me:** A real player with no pod was not tried; the no-pod state was faked in the browser, so what the server returns for such a player on /me is untested.
+- **me:** Selecting a different printing in the art sheet was opened and listed but not chosen and saved.
+- **me:** No unit tests were added: the new code is screens and query hooks, and no new shared logic went into core.
+- **home:** Nothing was run on an Android or iOS device or emulator.
+- **home:** The platform share sheet was not exercised, only the copy fallback.
+- **home:** Picking a pod picture was not exercised in the walk (create and manage).
+- **home:** Unsynced game rows on home, the season recap row and the saved-event-game Resume row were built but never seen with real data.
+- **home:** Accepting an invite (from the sheet, welcome or /invites) was not pressed in a walk; only the rows were shot.
+- **home:** A real join by code was not possible with the single dev player; the success path was a faked server answer.
+- **home:** Leave pod was not pressed in a walk (the dev player is the pod's creator); delete was.
+- **home:** Offline was simulated by cutting API calls after a warm load, not with a cold cache or on a device.
+- **home:** Several day side-by-sides and the later pulse-strip moments were shot but not opened.
+- **home:** No unit tests were added: no shared logic changed, and the mobile test setup covers pure TypeScript only.
+- **home:** The Android route table (tools/v2-check/android/routes/home.json) was not updated.
+- **stats:** Nothing was run on an Android or iOS device or emulator; everything was the browser preview at 390x844 in Chrome.
+- **stats:** A hidden list was not seen through a real second account; those two states used a faked API answer.
+- **stats:** Linking and refreshing against the real Moxfield were not run; the link and the failed refresh used faked answers. Hide, show and unlink were real requests against the seeded backend.
+- **stats:** Pull to refresh, the share sheet and the keyboard under the link sheet could not be exercised in the preview.
+- **stats:** An empty pod was checked on Trends only (a faked zero-games overview); the other tabs' empty states were not driven.
+- **stats:** No new unit tests: the logic is core's, already tested; the native files are components, which the mobile test setup does not cover.
+- **stats:** Several day shots were taken but not read: Insights, the sheets, no-list, hidden, missing, and the Stats empty and failed states.
+- **stats:** No native phase note was written under docs/plans; this report is the record.
+- **games:** Nothing was run on an Android or iOS device or emulator.
+- **games:** Record a game on native.
+- **games:** The opening cinematic was not triggered; shuffle, reseed and closing were. No cinematic was watched in day or under reduced motion.
+- **games:** An event pod match was not played through the tracker; pods were completed through the API the way the tracker does.
+- **games:** The walks were not re-run on the final build. After them I changed the games list's refetch on sync, the font names in `eventStyles` and one route-table wait; the 60 shots are from the final build.
+- **games:** The corrected 'a week heading' check in the games walk was not re-run.
+- **games:** The platform share sheet was not exercised, only the copy fallback.
+- **games:** The event page's 'didn't load' state and a failed pod result (Retry / Dismiss rows) were read in code, not seen in the preview.
+- **games:** Home's use of `MatchCard` was not shot.
+- **play:** Nothing was run on an Android or iOS device or emulator: the splash hand-over, the adaptive and themed icons on a launcher, the Apple button, keyboards, safe areas, haptics and the orientation lock are unverified.
+- **play:** Legal pages and not-found on native (see deviations).
+- **play:** The event winner (Alternative win switch) was not driven on native.
+- **play:** Reduced motion was not exercised in a browser; the still-frame paths are by reading the code.
+- **play:** No route-table entries for the event winner or for the disc's sheet.
+- **play:** iOS prebuild was not run; the exports and the introspected config are the only native-side checks.
+- **play:** The web copy of the facing glyph paths was not switched to core's FACING_GLYPH (web files were left alone in this stage).
