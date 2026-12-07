@@ -1,28 +1,682 @@
 [
-  { "name": "home", "path": "/" },
-  { "name": "home-full", "path": "/", "full": true },
+  {
+    "name": "home",
+    "path": "/",
+    "at": 1600
+  },
+  {
+    "name": "home-full",
+    "path": "/",
+    "full": true,
+    "at": 1600
+  },
   {
     "name": "home-pulse",
     "path": "/",
-    "element": "xpath=(//div[.//div[text()='Total Games'] and .//div[text()='Pod Balance']])[last()]"
+    "element": "[aria-label='Pod stats']",
+    "at": 1600
   },
   {
     "name": "welcome",
     "path": "/welcome",
-    "pending": true,
-    "today": {
-      "path": "/",
-      "mock": {
-        "**/api/v1/auth/me": {
-          "json": {
-            "id": "{me}", "name": "Nathan", "email": "dev@test.local", "avatar": "N", "picture": null,
-            "custom_avatar": null, "kill_messages": [], "deck_ids": [], "is_superuser": false,
-            "pod_ids": [], "current_pod_id": null, "created_at": "2026-08-27T12:00:00"
-          }
-        },
-        "**/api/v1/pods/": { "json": [] }
+    "mock": {
+      "**/api/v1/auth/me": {
+        "json": {
+          "id": "{me}",
+          "name": "Nathan",
+          "email": "dev@test.local",
+          "avatar": "N",
+          "picture": null,
+          "custom_avatar": null,
+          "kill_messages": [],
+          "deck_ids": [],
+          "is_superuser": false,
+          "pod_ids": [],
+          "current_pod_id": null,
+          "created_at": "2026-08-27T12:00:00"
+        }
+      },
+      "**/api/v1/pods/": {
+        "json": []
       }
     }
   },
-  { "name": "pod", "path": "/pod/{pod}" }
+  {
+    "name": "pod",
+    "path": "/pod/{pod}",
+    "mock": {
+      "**/api/v1/pods/": {
+        "json": [
+          {
+            "id": "{pod}",
+            "name": "Thursday Night Magic",
+            "description": null,
+            "custom_image": "{art:Hasty Fatties}",
+            "creator_id": "{me}",
+            "member_count": 6,
+            "is_admin": true,
+            "is_creator": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "home-pulse-3",
+    "path": "/",
+    "element": "[aria-label='Pod stats']",
+    "at": 6800
+  },
+  {
+    "name": "home-pulse-5",
+    "path": "/",
+    "element": "[aria-label='Pod stats']",
+    "at": 12000
+  },
+  {
+    "name": "home-pulse-6",
+    "path": "/",
+    "element": "[aria-label='Pod stats']",
+    "at": 14600
+  },
+  {
+    "name": "home-pods",
+    "path": "/",
+    "mock": {
+      "**/api/v1/pods/": {
+        "json": [
+          {
+            "id": "{pod}",
+            "name": "Thursday Night Magic",
+            "description": null,
+            "custom_image": "{art:Hasty Fatties}",
+            "creator_id": "{me}",
+            "member_count": 6,
+            "is_admin": true,
+            "is_creator": true
+          },
+          {
+            "id": "pod-cousins",
+            "name": "Cousins",
+            "description": null,
+            "custom_image": null,
+            "creator_id": "{player:Jess}",
+            "member_count": 4,
+            "is_admin": false,
+            "is_creator": false
+          }
+        ]
+      }
+    },
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Thursday Night Magic. Pods",
+          "exact": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "home-pods-invites",
+    "path": "/",
+    "mock": {
+      "**/api/v1/pods/invites/": {
+        "json": [
+          {
+            "id": "invite-1",
+            "pod_id": "pod-x",
+            "pod_name": "Sunday Brawlers",
+            "inviter_id": "{player:Jess}",
+            "inviter_name": "Jess",
+            "status": "pending"
+          }
+        ]
+      }
+    },
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Thursday Night Magic. Pods",
+          "exact": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "home-new-pod",
+    "path": "/",
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Thursday Night Magic. Pods",
+          "exact": false
+        }
+      },
+      {
+        "click": "New pod"
+      }
+    ]
+  },
+  {
+    "name": "home-empty",
+    "path": "/",
+    "mock": {
+      "**/api/v1/leaderboard/stats*": {
+        "json": {
+          "total_games": 0,
+          "total_players": 0,
+          "total_decks": 0,
+          "avg_pod_size": 0,
+          "current_leader": null,
+          "last_game_date": null,
+          "most_games_player": null,
+          "most_played_deck": null,
+          "most_popular_color": null,
+          "most_popular_identity": null,
+          "elo_leader": null,
+          "rising_star": null,
+          "pod_balance": null
+        }
+      },
+      "**/api/v1/leaderboard/players*": {
+        "json": []
+      },
+      "**/api/v1/leaderboard/decks*": {
+        "json": []
+      },
+      "**/api/v1/matches/recent*": {
+        "json": []
+      },
+      "**/api/v1/events/pod/*": {
+        "json": []
+      }
+    }
+  },
+  {
+    "name": "home-failed",
+    "path": "/",
+    "mock": {
+      "**/api/v1/leaderboard/**": {
+        "status": 503,
+        "json": {
+          "detail": "down"
+        }
+      },
+      "**/api/v1/matches/recent*": {
+        "status": 503,
+        "json": {
+          "detail": "down"
+        }
+      },
+      "**/api/v1/events/pod/*": {
+        "status": 503,
+        "json": {
+          "detail": "down"
+        }
+      }
+    },
+    "steps": [
+      {
+        "wait": 9000
+      }
+    ]
+  },
+  {
+    "name": "welcome-invite",
+    "path": "/welcome",
+    "mock": {
+      "**/api/v1/auth/me": {
+        "json": {
+          "id": "{me}",
+          "name": "Nathan",
+          "email": "dev@test.local",
+          "avatar": "N",
+          "picture": null,
+          "custom_avatar": null,
+          "kill_messages": [],
+          "deck_ids": [],
+          "is_superuser": false,
+          "pod_ids": [],
+          "current_pod_id": null,
+          "created_at": "2026-08-27T12:00:00"
+        }
+      },
+      "**/api/v1/pods/": {
+        "json": []
+      },
+      "**/api/v1/pods/invites/": {
+        "json": [
+          {
+            "id": "invite-1",
+            "pod_id": "pod-x",
+            "pod_name": "Sunday Brawlers",
+            "inviter_id": "{player:Jess}",
+            "inviter_name": "Jess",
+            "status": "pending"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "welcome-code-error",
+    "path": "/welcome",
+    "mock": {
+      "**/api/v1/auth/me": {
+        "json": {
+          "id": "{me}",
+          "name": "Nathan",
+          "email": "dev@test.local",
+          "avatar": "N",
+          "picture": null,
+          "custom_avatar": null,
+          "kill_messages": [],
+          "deck_ids": [],
+          "is_superuser": false,
+          "pod_ids": [],
+          "current_pod_id": null,
+          "created_at": "2026-08-27T12:00:00"
+        }
+      },
+      "**/api/v1/pods/": {
+        "json": []
+      },
+      "**/api/v1/pods/join": {
+        "status": 404,
+        "json": {
+          "detail": "Invite code not found"
+        }
+      }
+    },
+    "steps": [
+      {
+        "type": "zzz000",
+        "into": {
+          "selector": "input[aria-label='Invite code']"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Join"
+        }
+      }
+    ]
+  },
+  {
+    "name": "pod-member",
+    "path": "/pod/{pod}",
+    "mock": {
+      "**/api/v1/pods/": {
+        "json": [
+          {
+            "id": "{pod}",
+            "name": "Thursday Night Magic",
+            "description": null,
+            "custom_image": "{art:Hasty Fatties}",
+            "creator_id": "{player:Jess}",
+            "member_count": 6,
+            "is_admin": false,
+            "is_creator": false
+          }
+        ]
+      },
+      "**/api/v1/auth/me": {
+        "json": {
+          "id": "{me}",
+          "name": "Nathan",
+          "email": "dev@test.local",
+          "avatar": "N",
+          "picture": null,
+          "custom_avatar": null,
+          "kill_messages": [],
+          "deck_ids": [],
+          "is_superuser": false,
+          "pod_ids": [
+            "{pod}"
+          ],
+          "current_pod_id": "{pod}",
+          "created_at": "2026-08-27T12:00:00"
+        }
+      }
+    }
+  },
+  {
+    "name": "pod-manage",
+    "path": "/pod/{pod}",
+    "steps": [
+      {
+        "click": {
+          "role": "link",
+          "name": "Manage pod"
+        }
+      }
+    ]
+  },
+  {
+    "name": "pod-manage-member",
+    "path": "/pod/{pod}",
+    "steps": [
+      {
+        "click": {
+          "role": "link",
+          "name": "Manage pod"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Jess",
+          "exact": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "pod-invite",
+    "path": "/pod/{pod}",
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Invite"
+        }
+      }
+    ]
+  },
+  {
+    "name": "home-loading",
+    "path": "/",
+    "mock": {
+      "**/api/v1/leaderboard/**": "hold",
+      "**/api/v1/matches/recent*": "hold",
+      "**/api/v1/events/pod/*": "hold"
+    }
+  },
+  {
+    "name": "home-live-event",
+    "path": "/",
+    "mock": {
+      "**/api/v1/events/pod/*": {
+        "json": [
+          {
+            "id": "{event:Winter Cup}",
+            "name": "Winter Cup",
+            "event_type": "tournament",
+            "pod_id": "{pod}",
+            "creator_id": "{me}",
+            "custom_image": null,
+            "game_mode": null,
+            "sets": [],
+            "draft_decks": [],
+            "player_count": 4,
+            "round_count": 3,
+            "players": [
+              {
+                "player_id": "{player:Jess}",
+                "player_name": "Jess",
+                "avatar": "J"
+              },
+              {
+                "player_id": "{player:Priya}",
+                "player_name": "Priya",
+                "avatar": "P"
+              },
+              {
+                "player_id": "{me}",
+                "player_name": "Nathan",
+                "avatar": "N"
+              },
+              {
+                "player_id": "{player:Theo}",
+                "player_name": "Theo",
+                "avatar": "T"
+              }
+            ],
+            "status": "active",
+            "current_round": 1,
+            "rounds": [
+              {
+                "round_number": 1,
+                "status": "in_progress",
+                "results": [],
+                "pods": [
+                  {
+                    "pod_index": 0,
+                    "player_ids": [],
+                    "match_status": "in_progress",
+                    "player_decks": {
+                      "a": {
+                        "deck_name": "Ninja Tax",
+                        "commander_image_url": "{art:Ninja Tax}",
+                        "colors": [
+                          "U",
+                          "B"
+                        ]
+                      },
+                      "b": {
+                        "deck_name": "Counters Matter",
+                        "commander_image_url": "{art:Counters Matter}",
+                        "colors": [
+                          "W",
+                          "R",
+                          "G"
+                        ]
+                      },
+                      "c": {
+                        "deck_name": "Zur Thing",
+                        "commander_image_url": "{art:Zur Thing}",
+                        "colors": [
+                          "W",
+                          "U",
+                          "B"
+                        ]
+                      },
+                      "d": {
+                        "deck_name": "Hasty Fatties",
+                        "commander_image_url": "{art:Hasty Fatties}",
+                        "colors": [
+                          "R",
+                          "G"
+                        ]
+                      }
+                    }
+                  }
+                ]
+              }
+            ],
+            "standings": [],
+            "event_date": "2026-12-06",
+            "created_at": "2026-12-03T19:30:00",
+            "completed_at": null
+          }
+        ]
+      }
+    },
+    "at": 1600
+  },
+  {
+    "name": "home-last-event",
+    "path": "/",
+    "mock": {
+      "**/api/v1/events/pod/*": {
+        "json": [
+          {
+            "id": "{event:Winter Cup}",
+            "name": "Fall Brawl",
+            "event_type": "tournament",
+            "pod_id": "{pod}",
+            "creator_id": "{me}",
+            "custom_image": null,
+            "game_mode": null,
+            "sets": [],
+            "draft_decks": [],
+            "player_count": 4,
+            "round_count": 3,
+            "players": [
+              {
+                "player_id": "{player:Jess}",
+                "player_name": "Jess",
+                "avatar": "J"
+              },
+              {
+                "player_id": "{player:Priya}",
+                "player_name": "Priya",
+                "avatar": "P"
+              },
+              {
+                "player_id": "{me}",
+                "player_name": "Nathan",
+                "avatar": "N"
+              },
+              {
+                "player_id": "{player:Theo}",
+                "player_name": "Theo",
+                "avatar": "T"
+              }
+            ],
+            "status": "completed",
+            "current_round": 1,
+            "rounds": [],
+            "standings": [
+              {
+                "player_id": "{me}",
+                "player_name": "Nathan",
+                "total_points": 11,
+                "wins": 2,
+                "kills": 0,
+                "round_points": [
+                  4,
+                  3,
+                  4
+                ]
+              }
+            ],
+            "event_date": "2026-11-16",
+            "created_at": "2026-12-03T19:30:00",
+            "completed_at": null
+          }
+        ]
+      }
+    },
+    "steps": [
+      {
+        "scroll": "bottom"
+      }
+    ]
+  },
+  {
+    "name": "home-unplaced",
+    "path": "/",
+    "mock": {
+      "**/api/v1/leaderboard/players*": {
+        "json": [
+          {
+            "player_id": "{player:Jess}",
+            "player_name": "Jess",
+            "games_played": 2,
+            "wins": 1,
+            "losses": 1,
+            "win_rate": 50,
+            "deck_count": 0,
+            "ranked": false,
+            "elo": 1010,
+            "elo_change": 8
+          },
+          {
+            "player_id": "{me}",
+            "player_name": "Nathan",
+            "games_played": 2,
+            "wins": 1,
+            "losses": 1,
+            "win_rate": 50,
+            "deck_count": 0,
+            "ranked": false,
+            "elo": 990,
+            "elo_change": -8
+          }
+        ]
+      },
+      "**/api/v1/leaderboard/decks*": {
+        "json": []
+      }
+    },
+    "at": 1600
+  },
+  {
+    "name": "pod-member-more",
+    "path": "/pod/{pod}",
+    "mock": {
+      "**/api/v1/pods/": {
+        "json": [
+          {
+            "id": "{pod}",
+            "name": "Thursday Night Magic",
+            "description": null,
+            "custom_image": "{art:Hasty Fatties}",
+            "creator_id": "{player:Jess}",
+            "member_count": 6,
+            "is_admin": false,
+            "is_creator": false
+          }
+        ]
+      },
+      "**/api/v1/auth/me": {
+        "json": {
+          "id": "{me}",
+          "name": "Nathan",
+          "email": "dev@test.local",
+          "avatar": "N",
+          "picture": null,
+          "custom_avatar": null,
+          "kill_messages": [],
+          "deck_ids": [],
+          "is_superuser": false,
+          "pod_ids": [
+            "{pod}"
+          ],
+          "current_pod_id": "{pod}",
+          "created_at": "2026-08-27T12:00:00"
+        }
+      }
+    },
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "More"
+        }
+      }
+    ]
+  },
+  {
+    "name": "pods",
+    "path": "/pods"
+  },
+  {
+    "name": "invites",
+    "path": "/invites",
+    "mock": {
+      "**/api/v1/pods/invites/": {
+        "json": [
+          {
+            "id": "invite-1",
+            "pod_id": "pod-x",
+            "pod_name": "Sunday Brawlers",
+            "inviter_id": "{player:Jess}",
+            "inviter_name": "Jess",
+            "status": "pending"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "pod-new",
+    "path": "/pod/new"
+  }
 ]

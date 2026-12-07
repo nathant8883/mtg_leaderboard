@@ -1,63 +1,73 @@
-/** Pending pod invites with accept / decline (port of web's PodInvitesModal) */
+/** Pending pod invites as rows, each with Join and a decline button. */
 import type { PendingPodInvite } from '@podpal/api-client';
-import { Alert, Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { PlayerAvatar } from '@/components/display/PlayerAvatar';
 import { apiErrorMessage } from '@/features/manage/apiError';
 import { confirmDestructive } from '@/features/manage/confirm';
-import { manageStyles, PillButton } from '@/features/manage/parts';
 import { useInviteResponses } from '@/features/manage/pods/podMutations';
 import { useSwitchPod } from '@/features/manage/podSwitch';
 import { useAuth } from '@/lib/auth/AuthProvider';
+import { makeStyles } from '@/theme';
+import { Avatar, Button, IconButton, Row, showToast } from '@/ui';
 
-const showError = (title: string) => (error: unknown) => Alert.alert(title, apiErrorMessage(error, 'Try again.'));
+export interface InviteListProps {
+  invites: readonly PendingPodInvite[];
+  /** No side padding: rows on a sheet. */
+  flush?: boolean;
+  /** Called once an invite is accepted, with the pod just joined. */
+  onJoined?: (podId: string) => void;
+}
 
-export function InviteList({ invites }: { invites: PendingPodInvite[] }) {
+export function InviteList({ invites, flush = false, onJoined }: InviteListProps) {
+  const styles = useStyles();
   const { player } = useAuth();
   const { accept, decline } = useInviteResponses();
   const switchPod = useSwitchPod();
   const busy = accept.isPending || decline.isPending || switchPod.isPending;
 
-  const onAccept = (invite: PendingPodInvite) =>
-    accept.mutate(
-      { path: { invite_id: invite.id } },
-      {
-        onSuccess: (result) => {
-          // Joining a first pod makes it current, as web does
-          if (!player?.current_pod_id) switchPod.mutate({ query: { pod_id: result.pod_id } });
-        },
-        onError: showError("Couldn't accept invite"),
-      },
+  const join = async (invite: PendingPodInvite) => {
+    try {
+      const joined = await accept.mutateAsync({ path: { invite_id: invite.id } });
+      showToast(`Joined ${invite.pod_name}`);
+      // Joining a first pod makes it the current one
+      if (!player?.current_pod_id) await switchPod.mutateAsync({ query: { pod_id: joined.pod_id } });
+      onJoined?.(joined.pod_id);
+    } catch (error) {
+      showToast(apiErrorMessage(error, "Couldn't join"));
+    }
+  };
+
+  const turnDown = (invite: PendingPodInvite) =>
+    confirmDestructive(`Decline ${invite.pod_name}?`, 'Decline', () =>
+      decline.mutate(
+        { path: { invite_id: invite.id } },
+        { onSuccess: () => showToast('Invite declined'), onError: (error) => showToast(apiErrorMessage(error, "Couldn't decline")) },
+      ),
     );
 
   return (
     <>
       {invites.map((invite) => (
-        <View key={invite.id} style={manageStyles.row}>
-          <PlayerAvatar name={invite.pod_name} size={40} />
-          <View style={manageStyles.grow}>
-            <Text style={manageStyles.name} numberOfLines={1}>
-              {invite.pod_name}
-            </Text>
-            <Text style={manageStyles.sub} numberOfLines={1}>
-              from {invite.inviter_name}
-            </Text>
-          </View>
-          <View style={manageStyles.actions}>
-            <PillButton label="Join" tone="success" disabled={busy} onPress={() => onAccept(invite)} />
-            <PillButton
-              label="Decline"
-              tone="danger"
-              disabled={busy}
-              onPress={() =>
-                confirmDestructive(`Decline ${invite.pod_name}?`, 'Decline', () =>
-                  decline.mutate({ path: { invite_id: invite.id } }, { onError: showError("Couldn't decline invite") }),
-                )
-              }
-            />
-          </View>
-        </View>
+        <Row
+          key={invite.id}
+          flush={flush}
+          leading={<Avatar name={invite.pod_name} decorative />}
+          title={invite.pod_name}
+          sub={invite.inviter_name}
+          trailing={
+            <View style={styles.answers}>
+              <Button size="s" disabled={busy} onPress={() => void join(invite)} accessibilityLabel={`Join ${invite.pod_name}`}>
+                Join
+              </Button>
+              <IconButton icon="close" label={`Decline ${invite.pod_name}`} variant="plain" size="s" disabled={busy} onPress={() => turnDown(invite)} />
+            </View>
+          }
+        />
       ))}
     </>
   );
 }
+
+const useStyles = makeStyles(({ space }) => ({
+  answers: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
+}));

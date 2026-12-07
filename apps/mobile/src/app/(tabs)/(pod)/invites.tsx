@@ -2,34 +2,32 @@ import { podsGetPendingInvitesOptions } from '@podpal/api-client/query';
 import { useQuery } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 
-import { ErrorState } from '@/components/display/Section';
-import { Card, EmptyState, Loading } from '@/components/ui';
-import { FormScroll } from '@/features/manage/parts';
 import { InviteList } from '@/features/manage/pods/InviteList';
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
+import { Button, EmptyState, Group, Screen } from '@/ui';
 
+/** Your pending pod invites. */
 export default function InvitesScreen() {
   const invites = useQuery(podsGetPendingInvitesOptions());
   const { refreshing, onRefresh } = usePullToRefresh([invites]);
-
   return (
     <>
       <Stack.Screen options={{ title: 'Invites' }} />
-      {invites.isPending ? (
-        <Loading />
-      ) : invites.isError ? (
-        <ErrorState onRetry={() => void invites.refetch()} />
-      ) : (
-        <FormScroll refreshing={refreshing} onRefresh={onRefresh}>
-          {invites.data.length === 0 ? (
-            <EmptyState title="No pending invites" />
-          ) : (
-            <Card>
-              <InviteList invites={invites.data} />
-            </Card>
-          )}
-        </FormScroll>
-      )}
+      <Screen refreshing={refreshing} onRefresh={onRefresh} contentStyle={{ paddingTop: 16 }}>
+        {invites.isPending ? null : invites.isError && !invites.data ? (
+          <EmptyState icon="users" title="Couldn't load invites">
+            <Button size="s" onPress={() => void invites.refetch()}>
+              Try again
+            </Button>
+          </EmptyState>
+        ) : invites.data.length === 0 ? (
+          <EmptyState icon="users" title="No invites" />
+        ) : (
+          <Group>
+            <InviteList invites={invites.data} />
+          </Group>
+        )}
+      </Screen>
     </>
   );
 }
