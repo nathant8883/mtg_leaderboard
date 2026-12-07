@@ -115,6 +115,12 @@ describe('hold press', () => {
  * `failFrom: 'js'` is the button as it was: the release failed the gesture
  * from the JS thread, which lands `toUI` ms after it is asked. It is here to
  * show what that loses.
+ *
+ * `configure(ms)` is the library sending the gesture its config again
+ * (react/RNGestureHandlerModule.kt, setGestureHandlerConfig): on the JS
+ * thread it clears the config and fills it in, and until that is done the
+ * gesture does not report touches. A touch that lands meanwhile still begins
+ * the gesture, but is never heard of, and neither is its release.
  */
 interface Threads {
   toJS: number;
@@ -125,6 +131,7 @@ interface Threads {
 function manualGesture(deliver: (signal: PressSignal) => void, { toJS, toUI, failFrom = 'touch' }: Threads) {
   let state: 'idle' | 'began' | 'finished' = 'idle';
   let touches = 0;
+  let configuring = false;
   const report = (signal: PressSignal) =>
     setTimeout(() => {
       deliver(signal);
@@ -144,9 +151,16 @@ function manualGesture(deliver: (signal: PressSignal) => void, { toJS, toUI, fai
   return {
     touchDown() {
       if (state === 'finished') state = 'idle';
-      touches += 1;
       state = 'began';
+      if (configuring) return;
+      touches += 1;
       report('down');
+    },
+    configure(ms: number) {
+      configuring = true;
+      setTimeout(() => {
+        configuring = false;
+      }, ms);
     },
     touchUp() {
       if (state !== 'began' || touches === 0) return;
@@ -165,11 +179,18 @@ function tap(gesture: { touchDown: () => void; touchUp: () => void }, count: num
   }
 }
 
-function seat(threads: Threads) {
+/**
+ * A button on a seat. With `configOnDraw`, each change of the pressed look draws the button
+ * with a new config, as it did: the draw lands `after` ms later and the gesture takes `takes`
+ * ms to be configured again.
+ */
+function seat(threads: Threads, configOnDraw?: { after: number; takes: number }) {
   const steps: boolean[] = [];
   const press = createHoldPress({
     onStep: (isHold) => steps.push(isHold),
-    onActive: () => {},
+    onActive: () => {
+      if (configOnDraw) setTimeout(() => gesture.configure(configOnDraw.takes), configOnDraw.after);
+    },
     holdDelay: () => 500,
     repeatInterval: () => 500,
   });
@@ -217,6 +238,20 @@ describe('hold press on a manual gesture', () => {
     tap(slow.gesture, 20, 100, 20);
     vi.runAllTimers();
     expect(slow.steps).toHaveLength(20);
+  });
+
+  it('loses quick taps when every change of the pressed look sends the gesture its config again', () => {
+    const { gesture, steps } = seat({ toJS: 5, toUI: 5 }, { after: 8, takes: 2 });
+    tap(gesture, 60, 15, 5);
+    vi.runAllTimers();
+    expect(steps.length).toBeLessThan(60);
+  });
+
+  it('counts every tap of 60 that are 15 ms apart when the config stays as it is', () => {
+    const { gesture, steps } = seat({ toJS: 5, toUI: 5 });
+    tap(gesture, 60, 15, 5);
+    vi.runAllTimers();
+    expect(steps).toEqual(Array(60).fill(false));
   });
 
   it('still holds and repeats after a burst of taps', () => {

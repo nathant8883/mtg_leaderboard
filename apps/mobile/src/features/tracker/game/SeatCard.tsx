@@ -13,7 +13,7 @@
  */
 import { getSeatColor, type DieState, type PlayerGameState, type PlayerSlot } from '@podpal/core';
 import { Crown, Flag, Heart, Skull } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type TextStyle, type ViewStyle } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
@@ -72,6 +72,8 @@ export interface SeatCardProps {
   onForceEliminate: () => void;
 }
 
+type PanConfig = Parameters<typeof usePanGesture>[0];
+
 /** What every part of the card is given: the seat's props and, for a fitted seat, its fit */
 type PartProps = SeatCardProps & { fit: SeatFit | null };
 
@@ -81,21 +83,32 @@ export function SeatCard(props: SeatCardProps) {
   const [size, setSize] = useState<{ width: number; height: number } | null>(null);
 
   // The swipe is the player's own left and right, whichever way that runs across the screen.
-  // (Written out one by one: the worklets plugin does not take a spread in a gesture's config.)
-  const offsets = swipeOffsets(seat.rotation);
-  const swipe = usePanGesture({
-    enabled: canSwipe,
-    disableReanimated: true,
-    runOnJS: true,
-    activeOffsetX: offsets.activeOffsetX,
-    activeOffsetY: offsets.activeOffsetY,
-    failOffsetX: offsets.failOffsetX,
-    failOffsetY: offsets.failOffsetY,
-    onDeactivate: (event) => {
-      if (event.canceled) return;
-      if (isSeatSwipe(event, seat.rotation)) onEnterCommander();
-    },
-  });
+  // Its config is one object while the seat can be swiped: a new one on every draw would be
+  // sent to the gesture again each time a life total changes, and for a moment the gesture
+  // would be without its offsets (see HoldButton).
+  const rotation = seat.rotation;
+  const enterCommander = useRef(onEnterCommander);
+  useEffect(() => {
+    enterCommander.current = onEnterCommander;
+  }, [onEnterCommander]);
+  const swipeConfig = useMemo<PanConfig>(() => {
+    // (Written out one by one: the worklets plugin does not take a spread in a gesture's config.)
+    const offsets = swipeOffsets(rotation);
+    return {
+      enabled: canSwipe,
+      disableReanimated: true,
+      runOnJS: true,
+      activeOffsetX: offsets.activeOffsetX,
+      activeOffsetY: offsets.activeOffsetY,
+      failOffsetX: offsets.failOffsetX,
+      failOffsetY: offsets.failOffsetY,
+      onDeactivate: (event) => {
+        if (event.canceled) return;
+        if (isSeatSwipe(event, rotation)) enterCommander.current();
+      },
+    };
+  }, [canSwipe, rotation]);
+  const swipe = usePanGesture(swipeConfig);
 
   const measure = (event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;

@@ -132,7 +132,7 @@ export function ActiveGame({
       }
       return next;
     },
-    [onUpdateGameState],
+    [latest, onUpdateGameState],
   );
 
   // Clock: display every second, written into the saved game every few seconds

@@ -15,13 +15,20 @@
  * touch arrives on, so the gesture is finished before the next touch can
  * land: failed from the JS thread, the request crossed back late and failed
  * the press that had started meanwhile, and a quick second tap was lost.
+ *
+ * The gesture's config is one object from draw to draw. The library sends a
+ * changed config to the native gesture from the JS thread, which clears it
+ * and fills it in again while touches keep arriving on theirs: a touch that
+ * lands in between is not reported, or is reported to the JS thread instead.
  */
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { GestureDetector, GestureStateManager, useManualGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 
 import { createHoldPress, type HoldPress, type PressSignal } from '@/features/tracker/game/holdPress';
+
+type ManualConfig = NonNullable<Parameters<typeof useManualGesture>[0]>;
 
 const DEFAULT_HOLD_DELAY = 500;
 const DEFAULT_REPEAT_INTERVAL = 500;
@@ -75,27 +82,34 @@ export function HoldButton({
     return () => press.current?.signal('cancel');
   }, [disabled]);
 
-  const gesture = useManualGesture({
-    enabled: !disabled,
-    onTouchesDown: () => {
-      'worklet';
-      scheduleOnRN(signal, 'down');
-    },
-    onTouchesUp: (event) => {
-      'worklet';
-      // The release goes first: failing reports a finalize, which must come after it
-      scheduleOnRN(signal, 'up');
-      GestureStateManager.fail(event.handlerTag);
-    },
-    onTouchesCancel: () => {
-      'worklet';
-      scheduleOnRN(signal, 'cancel');
-    },
-    onFinalize: () => {
-      'worklet';
-      scheduleOnRN(signal, 'cancel');
-    },
-  });
+  // One config for as long as the button is enabled. A new one on every draw would be sent to
+  // the gesture again each time the pressed look changes, and while it is being applied a
+  // touch is not reported at all.
+  const gestureConfig = useMemo<ManualConfig>(
+    () => ({
+      enabled: !disabled,
+      onTouchesDown: () => {
+        'worklet';
+        scheduleOnRN(signal, 'down');
+      },
+      onTouchesUp: (event) => {
+        'worklet';
+        // The release goes first: failing reports a finalize, which must come after it
+        scheduleOnRN(signal, 'up');
+        GestureStateManager.fail(event.handlerTag);
+      },
+      onTouchesCancel: () => {
+        'worklet';
+        scheduleOnRN(signal, 'cancel');
+      },
+      onFinalize: () => {
+        'worklet';
+        scheduleOnRN(signal, 'cancel');
+      },
+    }),
+    [disabled, signal],
+  );
+  const gesture = useManualGesture(gestureConfig);
 
   return (
     <GestureDetector gesture={gesture}>
