@@ -1,7 +1,7 @@
 /**
- * Games recorded on this device that have not reached the server yet: what the Track tab
- * listed. `useUnsyncedGames` gives the count for a row; `UnsyncedGamesSheet` lists them with
- * Retry, and Remove on one that failed.
+ * Games recorded on this device that have not reached the server yet. `useUnsyncedGames`
+ * gives the count for a row; `UnsyncedGamesSheet` lists them with Retry, and Remove on one
+ * that failed.
  */
 import type { QueuedMatch } from '@podpal/core';
 import { useFocusEffect } from 'expo-router';

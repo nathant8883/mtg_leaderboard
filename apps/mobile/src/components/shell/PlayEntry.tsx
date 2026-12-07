@@ -1,8 +1,7 @@
 /**
  * What the tab bar's play disc does. With nothing saved it starts a game at once: a new game
- * for a player in a pod, Quick Play for one without. With a game saved it asks first, with
- * the choices the Track tab had: Resume, New game, Quick Play. Starting over a saved game
- * still asks before discarding it.
+ * for a player in a pod, Quick Play for one without. With a game saved it asks first: Resume,
+ * New game or Quick Play. Starting over asks before the saved game is discarded.
  */
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';

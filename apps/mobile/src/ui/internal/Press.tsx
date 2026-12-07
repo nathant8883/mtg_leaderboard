@@ -112,8 +112,7 @@ export function Press({
     <AnimatedPressable
       onPress={(event) => {
         onPress?.(event);
-        // With the tab's first page under it, when the link opens a tab that has not been looked at yet
-        if (href) router.push(href, { withAnchor: true });
+        if (href) router.push(href);
       }}
       onLongPress={onLongPress}
       onPressIn={() => {
