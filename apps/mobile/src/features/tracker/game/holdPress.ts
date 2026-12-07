@@ -7,6 +7,10 @@
  *   then does not step again on release. Tap or hold is decided only by whether
  *   the hold fired.
  * - A cancel ends the press without a step.
+ *
+ * It only listens. Finishing the gesture that carried the touch is the
+ * gesture's own business (see HoldButton): asked for from here it would land
+ * late, on whichever press was under the finger by then.
  */
 
 export type PressSignal = 'down' | 'up' | 'cancel';
@@ -20,8 +24,6 @@ export interface HoldPressOptions {
   holdDelay: () => number;
   /** Read when a hold starts repeating */
   repeatInterval: () => number;
-  /** Asks the gesture that reported the release to finish */
-  closeGesture: () => void;
 }
 
 export interface HoldPress {
@@ -67,10 +69,7 @@ export function createHoldPress(options: HoldPressOptions): HoldPress {
   return {
     signal(signal) {
       if (signal === 'down') begin();
-      else if (signal === 'up') {
-        end(true);
-        options.closeGesture();
-      } else end(false);
+      else end(signal === 'up');
     },
     get pressed() {
       return press !== null;

@@ -5,19 +5,23 @@
  *   different seats at once: RNGH only lets gestures that share a pointer
  *   cancel each other.
  * - A tap fires one step on release; holding fires an accelerated step after
- *   `holdDelay` and every `repeatInterval` after that. Tap vs hold is decided
- *   only by whether the repeat fired.
+ *   `holdDelay` and every `repeatInterval` after that (holdPress.ts).
  * - Un-stickable: release, cancel (e.g. the seat's swipe wins the pointer),
- *   disable and unmount all clear the timers.
+ *   disable and unmount all end the press.
  *
  * The manual gesture never activates, so it stays cancellable by the seat's
- * swipe pan; it is failed explicitly on release to close it out.
+ * swipe pan. It does not finish by itself when the finger lifts, so each
+ * release fails it. That happens in the touch callback, on the thread the
+ * touch arrives on, so the gesture is finished before the next touch can
+ * land: failed from the JS thread, the request crossed back late and failed
+ * the press that had started meanwhile, and a quick second tap was lost.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { GestureDetector, GestureStateManager, useManualGesture } from 'react-native-gesture-handler';
+import { scheduleOnRN } from 'react-native-worklets';
 
-import { createHoldPress } from '@/features/tracker/game/holdPress';
+import { createHoldPress, type HoldPress, type PressSignal } from '@/features/tracker/game/holdPress';
 
 const DEFAULT_HOLD_DELAY = 500;
 const DEFAULT_REPEAT_INTERVAL = 500;
@@ -46,41 +50,51 @@ export function HoldButton({
 }: HoldButtonProps) {
   const [active, setActive] = useState(false);
   const config = useRef({ onStep, holdDelay, repeatInterval });
-  const handlerTag = useRef<number | null>(null);
 
   useEffect(() => {
     config.current = { onStep, holdDelay, repeatInterval };
   }, [onStep, holdDelay, repeatInterval]);
 
-  const [press] = useState(() =>
-    createHoldPress({
+  const press = useRef<HoldPress | null>(null);
+
+  // The touch callbacks run where touches arrive and pass each one on to here, in order.
+  // Kept the same from render to render, so the callbacks are never swapped mid-press.
+  const signal = useCallback((next: PressSignal) => {
+    press.current ??= createHoldPress({
       onStep: (isHold) => config.current.onStep(isHold),
       onActive: setActive,
       holdDelay: () => config.current.holdDelay,
       repeatInterval: () => config.current.repeatInterval,
-      closeGesture: () => {
-        if (handlerTag.current !== null) GestureStateManager.fail(handlerTag.current);
-      },
-    }),
-  );
+    });
+    press.current.signal(next);
+  }, []);
 
   // Disabling (e.g. the player was just eliminated) or unmounting ends any press
   useEffect(() => {
-    if (disabled) press.signal('cancel');
-    return () => press.signal('cancel');
-  }, [disabled, press]);
+    if (disabled) press.current?.signal('cancel');
+    return () => press.current?.signal('cancel');
+  }, [disabled]);
 
   const gesture = useManualGesture({
     enabled: !disabled,
-    disableReanimated: true,
-    runOnJS: true,
-    onTouchesDown: () => press.signal('down'),
-    onTouchesUp: (event) => {
-      handlerTag.current = event.handlerTag;
-      press.signal('up');
+    onTouchesDown: () => {
+      'worklet';
+      scheduleOnRN(signal, 'down');
     },
-    onTouchesCancel: () => press.signal('cancel'),
-    onFinalize: () => press.signal('cancel'),
+    onTouchesUp: (event) => {
+      'worklet';
+      // The release goes first: failing reports a finalize, which must come after it
+      scheduleOnRN(signal, 'up');
+      GestureStateManager.fail(event.handlerTag);
+    },
+    onTouchesCancel: () => {
+      'worklet';
+      scheduleOnRN(signal, 'cancel');
+    },
+    onFinalize: () => {
+      'worklet';
+      scheduleOnRN(signal, 'cancel');
+    },
   });
 
   return (
