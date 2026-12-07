@@ -79,8 +79,14 @@ cmd_up() {
     done
     [[ -f "$AVD_HOME/$AVD_NAME.ini" ]] || create_avd
     rm -f "$PID_FILE.new"
+    # Its own runtime and temp folders. Emulators of one user otherwise find each other's netsimd (the
+    # process their Wi-Fi goes through) by $XDG_RUNTIME_DIR/netsim.ini and share it: this one would
+    # then hang at boot on another system's netsimd, or lend its own to that system's emulator.
+    mkdir -p "$RUN/runtime" "$RUN/tmp"
+    chmod 700 "$RUN/runtime"
     # exec all the way down, in its own session: nothing of this script stays behind
     (
+      export XDG_RUNTIME_DIR="$RUN/runtime" ANDROID_TMP="$RUN/tmp" TMPDIR="$RUN/tmp"
       export LD_LIBRARY_PATH="$ANDROID_HOME/emulator/lib64:$ANDROID_HOME/emulator/lib64/qt/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
       exec setsid bash -c 'echo $$ > "$0"; exec "$@"' "$PID_FILE.new" \
         "$ANDROID_HOME/emulator/emulator" -avd "$AVD_NAME" -port "$EMULATOR_PORT" \
