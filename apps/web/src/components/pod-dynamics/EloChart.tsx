@@ -1,107 +1,88 @@
-import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, ReferenceLine } from 'recharts';
-import type { EloHistoryData } from '../../services/api';
+import type { StatsEloChart } from '@podpal/core';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 interface EloChartProps {
-  data: EloHistoryData;
+  chart: StatsEloChart;
 }
 
-export function EloChart({ data }: EloChartProps) {
-  if (!data.history || data.history.length === 0) {
-    return (
-      <div className="flex items-center justify-center h-[200px] text-[#909296] text-sm">
-        No Elo history yet. Play some games to see your rating progress!
-      </div>
-    );
-  }
+// The mock's measures, in px: the plot starts clear of the axis numbers and stops short of the
+// edge by the last point's radius; the top and bottom ticks sit 20 from the chart's edges.
+const HEIGHT = 120;
+const PLOT_LEFT = 34;
+const PLOT_RIGHT = 4;
+const PLOT_TOP = 20;
+const PLOT_BOTTOM = 100;
 
-  // Format data for the chart
-  const chartData = data.history.map((point, index) => ({
-    ...point,
-    index,
-    formattedDate: new Date(point.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-  }));
+/** A player's Elo after each game: the line, its peak in the accent, the latest game's point. */
+export function EloChart({ chart }: EloChartProps) {
+  const box = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(0);
 
-  // Calculate y-axis domain with some padding
-  const eloValues = chartData.map(d => d.elo);
-  const minElo = Math.min(...eloValues);
-  const maxElo = Math.max(...eloValues);
-  const padding = Math.max(50, (maxElo - minElo) * 0.1);
-  const yMin = Math.floor((minElo - padding) / 50) * 50;
-  const yMax = Math.ceil((maxElo + padding) / 50) * 50;
+  // Drawn in px at the column's own width, so the numbers and points keep their size
+  useLayoutEffect(() => {
+    const node = box.current;
+    if (!node) return;
+    const measure = () => setWidth(Math.round(node.getBoundingClientRect().width));
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
+  const x = (at: number) => PLOT_LEFT + at * Math.max(0, width - PLOT_LEFT - PLOT_RIGHT);
+  const y = (at: number) => PLOT_TOP + at * (PLOT_BOTTOM - PLOT_TOP);
+  const round = (value: number) => Math.round(value * 10) / 10;
+
+  const { points, ticks, peak, last } = chart;
+  // The peak's number sits beside its point, on whichever side has the room
+  const peakOnLeft = peak ? x(peak.x) > width - 60 : false;
+
+  const lowest = Math.min(...points.map((point) => point.elo));
+  const highest = Math.max(...points.map((point) => point.elo));
+  const label =
+    points.length === 1
+      ? `Elo after 1 game: ${last.elo}`
+      : `Elo after each of ${points.length} games: from ${points[0].elo} to ${last.elo}, lowest ${lowest}, highest ${highest}`;
 
   return (
-    <div className="w-full">
-      {/* Stats summary */}
-      <div className="flex gap-4 mb-4 flex-wrap">
-        <div className="flex flex-col">
-          <span className="text-[#909296] text-xs">Current</span>
-          <span className="text-white font-bold text-lg">{data.current_elo}</span>
-        </div>
-        <div className="flex flex-col">
-          <span className="text-[#909296] text-xs">Peak</span>
-          <span className="text-[#33D9B2] font-bold text-lg">{data.peak_elo}</span>
-        </div>
-        <div className="flex flex-col">
-          <span className="text-[#909296] text-xs">Lowest</span>
-          <span className="text-[#FF6B6B] font-bold text-lg">{data.lowest_elo}</span>
-        </div>
-        <div className="flex flex-col">
-          <span className="text-[#909296] text-xs">Games</span>
-          <span className="text-white font-bold text-lg">{data.games_rated}</span>
-        </div>
-      </div>
-
-      {/* Chart */}
-      <div className="h-[200px] md:h-[250px]">
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={chartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-            <XAxis
-              dataKey="formattedDate"
-              stroke="#909296"
-              tick={{ fill: '#909296', fontSize: 11 }}
-              tickLine={false}
-              axisLine={{ stroke: '#2C2E33' }}
-              interval="preserveStartEnd"
+    <div ref={box} className="stats-elo__chart">
+      {width > 0 ? (
+        <svg width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} role="img" aria-label={label}>
+          {ticks.map((tick, index) => (
+            <line
+              key={tick.value}
+              className="stats-elo__grid"
+              x1={0}
+              x2={width}
+              y1={y(tick.y)}
+              y2={y(tick.y)}
+              strokeDasharray={index === 1 ? '2 4' : undefined}
             />
-            <YAxis
-              domain={[yMin, yMax]}
-              stroke="#909296"
-              tick={{ fill: '#909296', fontSize: 11 }}
-              tickLine={false}
-              axisLine={{ stroke: '#2C2E33' }}
-              tickFormatter={(value) => value.toString()}
-            />
-            <Tooltip
-              contentStyle={{
-                backgroundColor: '#1A1B1E',
-                border: '1px solid #2C2E33',
-                borderRadius: '8px',
-                padding: '8px 12px',
-              }}
-              labelStyle={{ color: '#909296', fontSize: 12, marginBottom: 4 }}
-              formatter={((value: any, name: any) => {
-                if (name === 'elo') {
-                  return [<span className="text-white font-semibold">{value ?? 0}</span>, 'Elo'];
-                }
-                return [value ?? 0, name ?? ''];
-              }) as any}
-              labelFormatter={(label) => label}
-            />
-            {/* Reference line at 1000 (starting Elo) */}
-            <ReferenceLine y={1000} stroke="#2C2E33" strokeDasharray="3 3" />
-            {/* Peak reference line */}
-            <ReferenceLine y={data.peak_elo} stroke="#33D9B2" strokeDasharray="3 3" strokeOpacity={0.5} />
-            <Line
-              type="monotone"
-              dataKey="elo"
-              stroke="#667eea"
-              strokeWidth={2}
-              dot={false}
-              activeDot={{ r: 6, fill: '#667eea', stroke: '#1A1B1E', strokeWidth: 2 }}
-            />
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
+          ))}
+          {ticks.map((tick) => (
+            <text key={tick.value} className="stats-elo__tick" x={0} y={y(tick.y) - 4}>
+              {tick.value}
+            </text>
+          ))}
+          {points.length > 1 ? (
+            <polyline className="stats-elo__line" points={points.map((point) => `${round(x(point.x))},${round(y(point.y))}`).join(' ')} />
+          ) : null}
+          {peak ? (
+            <>
+              <circle className="stats-elo__peak" cx={x(peak.x)} cy={y(peak.y)} r={3.5} />
+              <text
+                className="stats-elo__peak-label"
+                x={x(peak.x) + (peakOnLeft ? -10 : 10)}
+                y={y(peak.y) - 4}
+                textAnchor={peakOnLeft ? 'end' : 'start'}
+              >
+                {peak.elo}
+              </text>
+            </>
+          ) : null}
+          <circle className="stats-elo__last" cx={x(last.x)} cy={y(last.y)} r={4} />
+        </svg>
+      ) : null}
     </div>
   );
 }
