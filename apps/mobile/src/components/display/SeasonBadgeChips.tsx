@@ -1,10 +1,13 @@
 import type { SeasonBadge } from '@podpal/api-client';
-import { getSeasonBadgeStyle, shortBadgeLabel, sortBadges } from '@podpal/core';
-import { legacyColors as colors } from '@podpal/tokens';
-import { StyleSheet, Text, View } from 'react-native';
+import { seasonBadgeRarity, seasonBadgeTitle, seasonName, seasonTag, sortBadges } from '@podpal/core';
+import { View } from 'react-native';
 
-/** Compact inline season badges ("👑 S1 #1"), collapsing extras into "+N" */
+import { makeStyles } from '@/theme';
+import { Chip, Text } from '@/ui';
+
+/** Season badges in a line of small chips: the placing's gem (a bolt for peak Elo) and the season, "S1". Extras collapse into "+N". */
 export function SeasonBadgeChips({ badges, max = 2 }: { badges?: SeasonBadge[]; max?: number }) {
+  const styles = useStyles();
   if (!badges || badges.length === 0) return null;
 
   const sorted = sortBadges(badges);
@@ -14,26 +17,29 @@ export function SeasonBadgeChips({ badges, max = 2 }: { badges?: SeasonBadge[]; 
   return (
     <View style={styles.row}>
       {shown.map((badge) => {
-        const style = getSeasonBadgeStyle(badge);
+        const rarity = seasonBadgeRarity(badge);
         return (
-          <View
+          <Chip
             key={`${badge.season}-${badge.award_type}-${badge.placement}`}
-            style={[styles.chip, { borderColor: `${style.color}55`, backgroundColor: `${style.color}14` }]}
+            gem={rarity ?? undefined}
+            icon={rarity ? undefined : 'bolt'}
+            accessibilityLabel={`${seasonName(badge.season)}, ${seasonBadgeTitle(badge)}`}
+            style={styles.chip}
           >
-            <Text style={[styles.text, { color: style.color }]} numberOfLines={1}>
-              {style.emoji} {shortBadgeLabel(badge)}
-            </Text>
-          </View>
+            {seasonTag(badge.season)}
+          </Chip>
         );
       })}
-      {hidden > 0 && <Text style={styles.more}>+{hidden}</Text>}
+      {hidden > 0 ? (
+        <Text variant="caption" color="textTertiary" accessibilityLabel={`${hidden} more season badges`}>
+          +{hidden}
+        </Text>
+      ) : null}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: 4, flexWrap: 'wrap' },
-  chip: { borderWidth: 1, borderRadius: 999, paddingHorizontal: 6, paddingVertical: 1 },
-  text: { fontSize: 10, fontWeight: '700' },
-  more: { fontSize: 10, fontWeight: '600', color: colors.textMuted },
-});
+const useStyles = makeStyles(({ space }) => ({
+  row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space[1] },
+  chip: { height: space[5], paddingHorizontal: space[2], gap: space[1] },
+}));

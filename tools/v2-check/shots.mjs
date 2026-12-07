@@ -2,10 +2,14 @@
 // Screenshots of the app for every entry in the route tables, in night and in day.
 //
 //   node tools/v2-check/shots.mjs --slot 1 [--area home,me] [--only home,profile] [--theme night|day] [--out dir]
+//   node tools/v2-check/shots.mjs --slot 1 --native     the mobile app in the browser (stack.sh native <slot>)
 //
 // The route tables are routes/<area>.json (see README.md for the entry fields). --pending also shoots
 // planned routes that have no way to be reached today. --base and --routes point it at another
 // origin and another folder of tables.
+// --native shoots routes-native/<area>.json at the slot's native port and signs in the way the mobile
+// app keeps a session. Without --out it writes to out/slot-<n>/native, so the web app's shots of the
+// same slot stay.
 // Output: <out>/shots/<area>/<name>.<theme>.png and <out>/shots/manifest.json.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
@@ -22,12 +26,15 @@ if (flags.help) {
 }
 
 const settings = slotSettings(flags.slot ?? 0);
-const base = String(flags.base || settings.web_url).replace(/\/$/, '');
-const routesDir = resolve(flags.routes || join(HERE, 'routes'));
+const native = Boolean(flags.native);
+const base = String(flags.base || (native ? settings.native_url : settings.web_url)).replace(/\/$/, '');
+// The web app proxies /api to its backend; the mobile app is plain files and calls the backend itself
+const api = native ? String(settings.backend_url || `http://127.0.0.1:${7900 + Number(settings.slot)}`) : base;
+const routesDir = resolve(flags.routes || join(HERE, native ? 'routes-native' : 'routes'));
 const themes = flags.theme && flags.theme !== 'both' ? list(flags.theme) : ['night', 'day'];
 const only = list(flags.only);
 const areas = list(flags.area);
-const root = outRoot(flags);
+const root = native && !flags.out ? join(outRoot(flags), 'native') : outRoot(flags);
 const outDir = join(root, 'shots');
 // The app's "now": the seed's day when the stack pinned one, otherwise the real moment the run started
 const appNow = settings.seed_today ? new Date(`${settings.seed_today}T12:00:00`) : new Date();
@@ -52,8 +59,8 @@ function loadRoutes() {
 // --- signing in and looking things up ---
 
 async function devLogin() {
-  const response = await fetch(`${base}/api/auth/dev/login`, { method: 'POST' });
-  if (!response.ok) throw new Error(`dev login at ${base} answered ${response.status}`);
+  const response = await fetch(`${api}/api/auth/dev/login`, { method: 'POST' });
+  if (!response.ok) throw new Error(`dev login at ${api} answered ${response.status}`);
   return response.json();
 }
 
@@ -65,7 +72,7 @@ function makeResolver(session) {
     if (!cache.has(path)) {
       cache.set(
         path,
-        fetch(`${base}/api${path}`, { headers: { Authorization: `Bearer ${session.access_token}` } }).then((r) => {
+        fetch(`${api}/api${path}`, { headers: { Authorization: `Bearer ${session.access_token}` } }).then((r) => {
           if (!r.ok) throw new Error(`GET /api${path} answered ${r.status}`);
           return r.json();
         }),
@@ -114,14 +121,16 @@ function makeResolver(session) {
 
 /** A control or any element by its words, a CSS selector, or a role and name. */
 function find(page, what) {
+  // The mobile app keeps the screens under the one on top in the page, hidden. Its steps mean what can be seen.
+  const seen = (locator) => (native ? locator.filter({ visible: true }) : locator);
   if (what && typeof what === 'object') {
     const nth = what.nth ?? 0;
     const exact = what.exact ?? true;
-    if (what.selector) return page.locator(what.selector).nth(nth);
-    if (what.role) return page.getByRole(what.role, { name: what.name, exact }).nth(nth);
-    return byWords(page, what.text, exact).nth(nth);
+    if (what.selector) return seen(page.locator(what.selector)).nth(nth);
+    if (what.role) return seen(page.getByRole(what.role, { name: what.name, exact })).nth(nth);
+    return seen(byWords(page, what.text, exact)).nth(nth);
   }
-  return byWords(page, what).first();
+  return seen(byWords(page, what)).first();
 }
 
 function byWords(page, words, exact = true) {
@@ -151,14 +160,23 @@ async function shoot(browser, entry, theme, session, fill) {
   const warnings = [];
   const context = await phoneContext(browser, { landscape: entry.landscape, theme });
   try {
-    // The session, stored the way the web app stores it (services/auth.ts, contexts/AuthContext.tsx)
+    // The session, stored the way each app stores it. Web: services/auth.ts, contexts/AuthContext.tsx.
+    // Mobile: src/lib/auth/session.ts keeps both tokens in SecureStore, which in the browser is
+    // localStorage under the same keys (src/lib/auth/secureStore.web.ts). It has no guest flag:
+    // a guest is nobody signed in, and Quick Play opens for them at /tracker?mode=quick.
     const who = entry.as ?? 'player';
-    const storage = { 'podpal.theme': theme, 'pwa-install-dismissed': 'true' };
+    const storage = { 'podpal.theme': theme };
+    if (!native) storage['pwa-install-dismissed'] = 'true';
     if (who === 'player') {
       if (!session) throw new Error('this entry needs the dev login');
-      storage.mtg_auth_token = session.access_token;
-      if (session.refresh_token) storage.mtg_refresh_token = session.refresh_token;
-    } else if (who === 'guest') {
+      if (native) {
+        storage['podpal.access_token'] = session.access_token;
+        storage['podpal.refresh_token'] = session.refresh_token;
+      } else {
+        storage.mtg_auth_token = session.access_token;
+        if (session.refresh_token) storage.mtg_refresh_token = session.refresh_token;
+      }
+    } else if (who === 'guest' && !native) {
       storage.mtg_guest_mode = 'true';
     }
     for (const [key, value] of Object.entries((await fill(entry.storage)) ?? {})) {
@@ -209,10 +227,19 @@ async function shoot(browser, entry, theme, session, fill) {
       }
     };
 
+    /**
+     * The mobile app draws nothing until SQLite and Skia have loaded (src/lib/entry.web.ts), and that
+     * wait makes no requests to watch. Its first element under #root says the app has begun.
+     */
+    const begun = async () => {
+      if (native) await appears(page.locator('#root > *').first(), 'the app');
+    };
+
     const path = await fill(entry.path);
     if (entry.via) {
       // Arrive the way a person does: open the app somewhere else, then move to the page inside it
       await page.goto(base + (await fill(entry.via)), { waitUntil: 'domcontentloaded' });
+      await begun();
       await advance(LOAD_MS);
       await loaded();
       await page.evaluate((to) => {
@@ -221,6 +248,7 @@ async function shoot(browser, entry, theme, session, fill) {
       }, path);
     } else {
       await page.goto(base + path, { waitUntil: 'domcontentloaded' });
+      await begun();
     }
     await advance(entry.at ?? LOAD_MS);
     await loaded();

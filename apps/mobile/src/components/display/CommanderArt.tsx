@@ -1,17 +1,11 @@
-import { getColorGradientStops } from '@podpal/core';
-import { legacyColors as colors } from '@podpal/tokens';
-import { Image } from 'expo-image';
-import { StyleSheet, Text, View } from 'react-native';
-
-/** CSS gradient for a color identity: the deck's colors in WUBRG order */
-export function identityGradient(deckColors: string[]): string {
-  const stops = getColorGradientStops(deckColors.join(''));
-  return `linear-gradient(135deg, ${stops.map((s) => `${s.color} ${s.offset}`).join(', ')})`;
-}
+import { makeStyles, useTheme } from '@/theme';
+import { Art, Icon, IdentityBar } from '@/ui';
+import { Ring } from '@/ui/internal/Ring';
 
 /**
- * Commander art cropped toward the top (where the face usually is), framed
- * by a color identity border. Falls back to a card emoji.
+ * Commander art cropped toward the top, where the face usually is, with the deck's colours
+ * as a bar along its bottom edge. It takes the room the old framed picture did: `border`
+ * was the frame's thickness and is now the bar's. New screens use `Art` and `ArtThumb`.
  */
 export function CommanderArt({
   uri,
@@ -30,34 +24,27 @@ export function CommanderArt({
   border?: number;
   round?: boolean;
 }) {
-  const outerRadius = round ? (width + border * 2) / 2 : radius + border;
-  const innerRadius = round ? width / 2 : radius;
+  const styles = useStyles();
+  const { colors, radius: radii } = useTheme();
+  const outerWidth = width + border * 2;
+  const outerHeight = height + border * 2;
+  const fallback = <Icon name="deck" size={Math.min(outerWidth, outerHeight) * 0.4} color={colors.textTertiary} />;
 
+  if (round) {
+    return (
+      <Art src={uri} fallback={fallback} style={[styles.art, { width: outerWidth, height: outerHeight, borderRadius: radii.full }]}>
+        <Ring color={colors.lineStrong} radius={radii.full} />
+      </Art>
+    );
+  }
   return (
-    <View style={{ padding: border, borderRadius: outerRadius, backgroundImage: identityGradient(deckColors) }}>
-      <View style={[styles.inner, { width, height, borderRadius: innerRadius }]}>
-        {uri ? (
-          <Image
-            source={uri}
-            style={StyleSheet.absoluteFill}
-            contentFit="cover"
-            contentPosition={{ top: '20%', left: '50%' }}
-            transition={150}
-            recyclingKey={uri}
-          />
-        ) : (
-          <Text style={{ fontSize: Math.min(width, height) * 0.4 }}>🎴</Text>
-        )}
-      </View>
-    </View>
+    <Art src={uri} fallback={fallback} style={[styles.art, { width: outerWidth, height: outerHeight, borderRadius: radius + border }]}>
+      <IdentityBar colors={deckColors} flush height={Math.max(border, 3)} style={styles.identity} />
+    </Art>
   );
 }
 
-const styles = StyleSheet.create({
-  inner: {
-    overflow: 'hidden',
-    backgroundColor: colors.surface,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+const useStyles = makeStyles(() => ({
+  art: { alignItems: 'center', justifyContent: 'center', flexShrink: 0 },
+  identity: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+}));

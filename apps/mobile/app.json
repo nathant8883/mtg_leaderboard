@@ -41,7 +41,22 @@
       "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
-      "expo-router",
+      [
+        "expo-router",
+        {
+          "redirects": [
+            { "source": "/matches", "destination": "/games" },
+            { "source": "/matches/[matchId]", "destination": "/games/[matchId]" },
+            { "source": "/dynamics", "destination": "/stats" },
+            { "source": "/profile", "destination": "/me/profile" },
+            { "source": "/decks", "destination": "/me/decks" },
+            { "source": "/decks/new", "destination": "/me/decks/new" },
+            { "source": "/decks/[deckId]", "destination": "/deck/[deckId]/edit" },
+            { "source": "/events/[eventId]/match/[podIndex]", "destination": "/event-match/[eventId]/[podIndex]" },
+            { "source": "/track", "destination": "/" }
+          ]
+        }
+      ],
       "expo-secure-store",
       "expo-sqlite",
       [

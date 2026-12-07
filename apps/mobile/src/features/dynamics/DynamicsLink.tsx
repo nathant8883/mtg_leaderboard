@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 export function DynamicsLink() {
   return (
     <Pressable
-      onPress={() => router.push('/dynamics')}
+      onPress={() => router.push('/stats')}
       accessibilityRole="link"
       style={({ pressed }) => [styles.row, pressed && styles.pressed]}
     >

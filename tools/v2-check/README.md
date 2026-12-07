@@ -204,20 +204,61 @@ If setup grows a different way into a Quick Play game, add its button name to `S
 
 ## Native in the browser
 
-Not available today. `tools/v2-check/stack.sh native <slot>` runs
-`npx expo export -p web` on the worktree's `apps/mobile` with `EXPO_PUBLIC_API_URL` set to the slot's
-backend and `EXPO_PUBLIC_DEV_LOGIN=1`, and would serve the result on `6900 + slot`. The export stops:
+The mobile app (`apps/mobile`) runs in a desktop browser for checking screens: the real app, real
+data, the dev login. What is real there, what is a stand-in and how it differs from a device is in
+`docs/plans/2026-12-06-design-v2-app-notes/native-preview.md`.
 
-1. **Metro can't bundle `expo-sqlite` for the web.** `src/app/_layout.tsx` imports `@/lib/offlineQueue`,
-   which imports `expo-sqlite`, whose web build imports `wa-sqlite.wasm`. `apps/mobile` has no
-   `metro.config.js` adding `wasm` to `resolver.assetExts`, which Expo's SQLite page requires for web,
-   along with COOP and COEP headers on the server (`serve-static.mjs` sends those).
-2. **`expo-secure-store` has no web side.** Its web module is an empty object, so
-   `SecureStore.getItemAsync` throws. `src/lib/auth/session.ts` calls it at launch, the auth provider
-   never leaves `loading`, and the root layout draws nothing. This one was read from the installed
-   package, not run, because the build never gets that far.
+```bash
+tools/v2-check/stack.sh up 1                       # seed and backend, as for the web app
+tools/v2-check/stack.sh native 1                   # export the mobile app and serve it on 6900 + slot
+node tools/v2-check/shots.mjs --slot 1 --native    # every native route, night and day
+node tools/v2-check/compare.mjs --slot 1 --out tools/v2-check/out/slot-1/native
+```
 
-Both need changes in `apps/mobile`. With those in, write tables in a `routes-native/` folder and run
-`node tools/v2-check/shots.mjs --slot <n> --base http://127.0.0.1:<6900 + n> --routes tools/v2-check/routes-native`.
-How a session is stored on the web will depend on the secure-store replacement, so entries will need
-`"as": "nobody"` and a first step that presses the app's own dev login.
+| | |
+|---|---|
+| `stack.sh native <slot>` | `npx expo export -p web`, served by `serve-static.mjs`. Rebuild by running it again. Use this one for screenshots |
+| `stack.sh native <slot> dev` | `npx expo start` on the same port, with Fast Refresh. Returns once the first bundle is built |
+
+Both build the app with `EXPO_PUBLIC_API_URL` set to the slot's backend and `EXPO_PUBLIC_DEV_LOGIN=1`,
+so the sign-in screen has a Dev Login button, which lands on Nathan. `stack.sh up` stops the native
+app along with everything else in the slot; run `native` again after it. `down` and `status` cover it.
+
+Shoot against the export, not the dev server: in development the app draws a toast over the page
+for anything logged as an error.
+
+### What `--native` changes in `shots.mjs`
+
+- Tables come from `routes-native/<area>.json`, the origin is the slot's native port, and the API is
+  the slot's backend itself (the export has no `/api` proxy).
+- Pictures go to `out/slot-<n>/native/`, so the web app's shots of the same slot stay. Pass the same
+  folder to `compare.mjs` with `--out`.
+- A signed-in entry gets the dev login's tokens in localStorage as `podpal.access_token` and
+  `podpal.refresh_token`, which is where the mobile app keeps its session in a browser. `"as": "nobody"`
+  is signed out. There is no guest flag: Quick Play opens for anyone at `/tracker?mode=quick`.
+- Steps only find what is on screen. The mobile app keeps the screens under the top one in the page,
+  hidden, and their text would otherwise match first.
+- Each shot waits for the app to begin before the 3 seconds of loading start, because the app loads
+  SQLite and Skia before it draws anything.
+
+### Native route tables
+
+Same fields, steps and placeholders as the web tables. `routes-native/` has an entry for every mock
+with the path its screen has in the mobile app today. Mocks with no native screen yet (`welcome`,
+`recap`, `deck`, `deck-list`, `deck-bracket`, `loading`) are `pending` with a planned path. Three
+entries have no mock and are there for the tracker: `quick-play`, `seats` and `live-game`.
+
+A path is the route file's path under `apps/mobile/src/app` without the `(group)` folders:
+`(stats)/matches/[matchId].tsx` is `/matches/{match:1}`. When a route moves, change `path`.
+
+- `mock` patterns need the mobile app's API prefix: `**/api/v1/pods/`, not `**/api/pods/`.
+- `storage` sets localStorage. The saved game and the query cache are in SQLite, out of its reach:
+  `winner` gets to its screen by playing a game through steps.
+- A screen opened by its path has nothing under it, so its header has no back arrow. To see it the
+  way a person arrives, start at the tab and get there with `click` steps. `via` does not help here.
+- Names for `click` steps: a `Pressable` with `accessibilityRole="button"` and an
+  `accessibilityLabel` is `{ "role": "button", "name": "<label>" }`. A `testID` becomes
+  `data-testid`, for `element` and `selector`. Class names are hashes and change between builds.
+- Two runs give the same pixels, with one exception: a control that pulses for ever is drawn from
+  JavaScript and lands a few milliseconds apart each run. Today that is the ring around GO on
+  `seats`. `pixeldiff.mjs` on that shot always finds the ring.

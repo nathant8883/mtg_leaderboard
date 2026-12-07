@@ -1,0 +1,28 @@
+[
+  { "name": "home", "path": "/" },
+  { "name": "home-full", "path": "/", "full": true },
+  {
+    "name": "home-pulse",
+    "path": "/",
+    "element": "xpath=(//div[.//div[text()='Total Games'] and .//div[text()='Pod Balance']])[last()]"
+  },
+  {
+    "name": "welcome",
+    "path": "/welcome",
+    "pending": true,
+    "today": {
+      "path": "/",
+      "mock": {
+        "**/api/v1/auth/me": {
+          "json": {
+            "id": "{me}", "name": "Nathan", "email": "dev@test.local", "avatar": "N", "picture": null,
+            "custom_avatar": null, "kill_messages": [], "deck_ids": [], "is_superuser": false,
+            "pod_ids": [], "current_pod_id": null, "created_at": "2026-08-27T12:00:00"
+          }
+        },
+        "**/api/v1/pods/": { "json": [] }
+      }
+    }
+  },
+  { "name": "pod", "path": "/pod/{pod}" }
+]
