@@ -106,7 +106,7 @@ export function Sheet({ open, onClose, title, label, children, scroll = true, in
         style={[
           styles.sheet,
           elevationStyle(name, 3),
-          { maxHeight: windowHeight - insets.top - space[6], paddingBottom: Math.max(insets.bottom + space[2], space[5]) },
+          { paddingBottom: Math.max(insets.bottom + space[2], space[5]) },
           !inline && panelMotion,
           style,
         ]}
@@ -142,7 +142,8 @@ export function Sheet({ open, onClose, title, label, children, scroll = true, in
   return (
     <Modal visible transparent animationType="none" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
       <GestureHandlerRootView style={styles.fill}>
-        <KeyboardAvoidingView behavior="padding" style={[styles.fill, styles.root]}>
+        {/* The room left above the keyboard and below the status bar: the sheet shrinks into it and its content scrolls */}
+        <KeyboardAvoidingView behavior="padding" style={[styles.fill, styles.root, { paddingTop: insets.top + space[6] }]}>
           {body}
         </KeyboardAvoidingView>
       </GestureHandlerRootView>
@@ -155,6 +156,7 @@ const useStyles = makeStyles(({ colors, radius, space }) => ({
   root: { justifyContent: 'flex-end' },
   overlay: { backgroundColor: colors.bgOverlay },
   sheet: {
+    flexShrink: 1,
     paddingHorizontal: space.gutter,
     backgroundColor: colors.bgSurface,
     borderTopLeftRadius: radius.sheet,

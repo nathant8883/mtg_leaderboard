@@ -95,7 +95,7 @@ export function Press({
 
   if (!onPress && !onLongPress && !href) {
     return (
-      <View style={style} accessibilityRole={plainRole} accessibilityLabel={label} accessible={label ? true : undefined} testID={testID}>
+      <View style={[style, disabled && disabledStyle]} accessibilityRole={plainRole} accessibilityLabel={label} accessible={label ? true : undefined} testID={testID}>
         {children}
       </View>
     );
