@@ -1,6 +1,6 @@
 /** Requests the me screens make once and share: a deck's bracket, a player's Elo history. */
 import { createRequestCache, eloSeries, type RequestCache } from '@podpal/core';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 
 import { decklistApi, eventApi, podDynamicsApi, type SeasonParam, type StandingsEntry } from '../../services/api';
 
@@ -25,9 +25,23 @@ const histories = createRequestCache<number[]>(async (key) => {
   return eloSeries(data.history);
 });
 
-// A saved game moves everyone's Elo, and another pod has its own
-window.addEventListener('refreshMatches', () => histories.clear());
-window.addEventListener('podSwitched', () => histories.clear());
+// A saved game moves everyone's Elo, and another pod has its own: the lines are asked for again,
+// and the screens drawing them are told
+let historyEpoch = 0;
+const historyWatchers = new Set<() => void>();
+function forgetHistories() {
+  histories.clear();
+  historyEpoch += 1;
+  historyWatchers.forEach((watcher) => watcher());
+}
+function watchHistories(watcher: () => void) {
+  historyWatchers.add(watcher);
+  return () => {
+    historyWatchers.delete(watcher);
+  };
+}
+window.addEventListener('refreshMatches', forgetHistories);
+window.addEventListener('podSwitched', forgetHistories);
 
 /** What a cache holds for these keys, filled in as each arrives. A key that fails stays out. */
 function useCached<V>(cache: RequestCache<V>, keys: readonly string[], stamp: number = 0): Record<string, V> {
@@ -42,7 +56,15 @@ function useCached<V>(cache: RequestCache<V>, keys: readonly string[], stamp: nu
       const value = cache.peek(key);
       if (value !== undefined) known[key] = value;
     }
-    setValues(known);
+    // What was drawn for a key stays until its new value lands
+    setValues((before) => {
+      const kept: Record<string, V> = {};
+      for (const key of wanted) {
+        if (key in known) kept[key] = known[key];
+        else if (key in before) kept[key] = before[key];
+      }
+      return kept;
+    });
     for (const key of wanted) {
       if (key in known) continue;
       cache
@@ -80,9 +102,11 @@ export function useBrackets(deckIds: readonly string[], stamp: number = 0): Reco
 /** The Elo line of each listed player for a season, by player id. */
 export function useEloSeries(playerIds: readonly string[], season: SeasonParam, podId: string | undefined): Record<string, number[]> {
   const prefix = `${podId ?? ''}${SEPARATOR}${season}${SEPARATOR}`;
+  const epoch = useSyncExternalStore(watchHistories, () => historyEpoch);
   const found = useCached(
     histories,
     playerIds.map((id) => `${prefix}${id}`),
+    epoch,
   );
   const result: Record<string, number[]> = {};
   for (const [key, series] of Object.entries(found)) {

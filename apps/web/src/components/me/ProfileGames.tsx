@@ -76,7 +76,12 @@ export function ProfileGames({ playerId }: ProfileGamesProps) {
           trailing={
             <span className="flex-none text-right">
               <span className="block type-label text-text-secondary">{shortDate(game.date, today)}</span>
-              <EloDelta value={game.eloChange} />
+              {game.eloChange != null && (
+                <span className="mt-0.5 inline-flex items-baseline gap-1">
+                  <EloDelta value={game.eloChange} />
+                  <span className="type-caption text-text-secondary">Elo</span>
+                </span>
+              )}
             </span>
           }
           to={game.id ? routes.match(game.id) : undefined}

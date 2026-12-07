@@ -24,11 +24,9 @@ function PlayerLeaderboard({ players, loading = false, failed = false, onRetry }
   const { currentPod } = usePod();
   const { selected: season } = useSeason();
   const { ranked, provisional } = playerStandings(players);
-  const series = useEloSeries(
-    ranked.map(({ entry }) => entry.player_id),
-    season,
-    currentPod?.id,
-  );
+  // The lines are kept by pod: none is asked for until the pod is known
+  const podId = currentPod?.id;
+  const series = useEloSeries(podId ? ranked.map(({ entry }) => entry.player_id) : [], season, podId);
 
   if (loading && players.length === 0) {
     return (
