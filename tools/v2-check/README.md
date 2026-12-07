@@ -260,11 +260,15 @@ Needs the toolchain at `/mnt/hdisk1/toolchains` (JDK 17, Android SDK with platfo
 
 `emulator.sh up | down | status`. The AVD is `podpal-v2`: a Pixel 5 on Android 15 (API 35, Google APIs,
 x86_64), 1080x2340 at 440 dpi, in its own `ANDROID_AVD_HOME`, with no window, no sound and software
-graphics. It listens on console port 5580, so its serial is `emulator-5580`. It boots in about 20
+graphics. It listens on console port 5580, so its serial is `emulator-5580`. It boots in 20 to 35
 seconds (40 the first time, when the AVD is made).
 
 - Every adb call in these tools names that serial. Nothing here lists, starts, stops or talks to another
   emulator (`nexus-phone` belongs to another system), and nothing stops the adb server.
+- It runs with its own `XDG_RUNTIME_DIR`, `ANDROID_TMP` and `TMPDIR` (under `podpal-avd/run/`), so it has a
+  `netsimd` of its own. Emulators of one user otherwise share the first one's `netsimd`, the process
+  their Wi-Fi goes through: `podpal-v2` hung at boot on `nexus-phone`'s, and would have lent its own to
+  `nexus-phone` had it started first. Start it only through `emulator.sh`.
 - `down` stops only the process `up` recorded, and only while it is still that process.
 - Each `up` is a cold boot (no snapshot is loaded or saved); what is installed and signed in stays.
 - `up` waits until Android answers or the emulator has exited, however long that is, and says every
@@ -322,7 +326,7 @@ copy folder (and APK name) for the same worktree.
 |---|---|
 | Toolchain | `/mnt/hdisk1/toolchains` (`env.sh`, `jdk-17`, `android-sdk`) |
 | Gradle home (download and build caches) | `/mnt/hdisk1/toolchains/gradle` |
-| AVD | `/mnt/hdisk1/toolchains/podpal-avd/podpal-v2.avd` (about 2 GB); its pid and log in `podpal-avd/run/` |
+| AVD | `/mnt/hdisk1/toolchains/podpal-avd/podpal-v2.avd` (about 2 GB); its pid, log, runtime and temp folders in `podpal-avd/run/` |
 | Build copies | `/mnt/hdisk1/tmp/podpal-android/<name>/` (about 6 GB each, with `node_modules` and `apps/mobile/android`) |
 | Build logs and stamps | `<copy>/.v2-android/` (`npm-ci.log`, `prebuild.log`, `gradle.log`) |
 | APKs | `/mnt/hdisk1/tmp/podpal-android/apk/<name>-debug.apk`, and `<name>-debug.apk.json` saying what it was built from |
@@ -335,8 +339,9 @@ after building another worktree, pass `--apk <file>`.
 ### How a shot is taken
 
 `shots.mjs` installs the APK (skipped when that very file is already on the device), puts the device in
-order (awake, upright, soft keyboard down, a status bar that always reads 9:41 with Wi-Fi and a full
-battery), then for each theme
+order (lock screen gone, upright, soft keyboard down, battery unplugged and full so Android has no
+charging chip to slide across the status bar, and a status bar that always reads 9:41 with Wi-Fi and a
+full battery), then for each theme
 sets Android's night mode (`cmd uimode night yes|no`; the app follows the system), clears the app's
 data, opens it and presses its dev login button. For each entry it stops the app, opens it on its first
 screen, opens the entry's route as a `podpal://` link on top of that, does the steps, waits until four
