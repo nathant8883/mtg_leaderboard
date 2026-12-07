@@ -2,8 +2,7 @@
   {
     "name": "setup",
     "path": "/match-tracker",
-    "landscape": true,
-    "via": "/"
+    "landscape": true
   },
   {
     "name": "winner",
