@@ -1,0 +1,126 @@
+import { useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { Platform, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
+
+import { makeStyles, useTheme } from '@/theme';
+import { Icon, type IconName } from '@/ui/Icon';
+import { Ring } from '@/ui/internal/Ring';
+import { Text } from '@/ui/Text';
+
+/** A browser draws its own focus outline on an input, whatever its width is set to. Only the preview needs this. */
+const NO_BROWSER_OUTLINE = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as unknown as TextStyle) : null;
+
+export interface InputProps extends Omit<TextInputProps, 'style'> {
+  ref?: Ref<ComponentRef<typeof TextInput>>;
+  /** A leading icon. */
+  icon?: IconName;
+  /** At the end of the box: a spinner, an arrow, a clear button. */
+  trailing?: ReactNode;
+  /** Draws the error outline. */
+  invalid?: boolean;
+  /** Holds the focus outline, for stills. */
+  held?: 'focus';
+  /** The box. */
+  style?: StyleProp<ViewStyle>;
+  /** The text inside it. */
+  inputStyle?: StyleProp<TextStyle>;
+}
+
+/** The input in its box, without a label (search bars, the invite code). Give it an `accessibilityLabel`. */
+export function Input({ ref, icon, trailing, invalid = false, held, style, inputStyle, onFocus, onBlur, ...rest }: InputProps) {
+  const styles = useStyles();
+  const { colors, radius, size } = useTheme();
+  const [focused, setFocused] = useState(false);
+  const lit = focused || held === 'focus';
+  return (
+    <View style={[styles.box, style]}>
+      <Ring color={invalid ? colors.signalLoss : lit ? colors.focus : colors.lineSubtle} width={invalid || lit ? 1.5 : 1} radius={radius.sm} />
+      {icon ? <Icon name={icon} size={size.iconS} color={colors.textTertiary} /> : null}
+      <TextInput
+        ref={ref}
+        placeholderTextColor={colors.textTertiary}
+        selectionColor={colors.focus}
+        cursorColor={colors.focus}
+        selectionHandleColor={colors.focus}
+        underlineColorAndroid="transparent"
+        {...rest}
+        onFocus={(event) => {
+          setFocused(true);
+          onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          setFocused(false);
+          onBlur?.(event);
+        }}
+        style={[styles.input, NO_BROWSER_OUTLINE, inputStyle]}
+      />
+      {trailing}
+    </View>
+  );
+}
+
+export interface FieldProps {
+  label: string;
+  /** The message under the control. */
+  error?: string | null;
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+}
+
+/** A label and an error around a control of your own. */
+export function Field({ label, error, children, style }: FieldProps) {
+  const styles = useStyles();
+  return (
+    <View style={[styles.field, style]}>
+      <Text variant="label" color="textSecondary">
+        {label}
+      </Text>
+      {children}
+      {error ? (
+        <Text variant="caption" color="signalLoss" accessibilityLiveRegion="polite">
+          {error}
+        </Text>
+      ) : null}
+    </View>
+  );
+}
+
+export interface TextFieldProps extends InputProps {
+  label: string;
+  /** The message under the input; also draws the error outline. */
+  error?: string | null;
+  /** The whole field: label, box and message. `style` is the box. */
+  fieldStyle?: StyleProp<ViewStyle>;
+}
+
+/** A labelled text input with its error. */
+export function TextField({ label, error, fieldStyle, invalid, accessibilityLabel, ...input }: TextFieldProps) {
+  return (
+    <Field label={label} error={error} style={fieldStyle}>
+      <Input {...input} invalid={invalid ?? !!error} accessibilityLabel={accessibilityLabel ?? label} />
+    </Field>
+  );
+}
+
+const useStyles = makeStyles(({ colors, radius, type }) => ({
+  field: { gap: 6 },
+  box: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    height: 48,
+    paddingHorizontal: 14,
+    backgroundColor: colors.bgSunken,
+    borderRadius: radius.sm,
+  },
+  input: {
+    flex: 1,
+    alignSelf: 'stretch',
+    minWidth: 0,
+    padding: 0,
+    fontFamily: type.body.fontFamily,
+    fontSize: type.body.fontSize,
+    color: colors.textPrimary,
+    includeFontPadding: false,
+    outlineWidth: 0,
+  },
+}));

@@ -1,0 +1,10 @@
+// Passed to Gradle by build.sh. React Native skips the JS bundle for "debuggable" variants and expects
+// Metro instead; with none listed, the debug APK carries its own bundle (Hermes bytecode, __DEV__ false)
+// and runs with nothing else on the machine.
+allprojects { project ->
+  project.plugins.withId('com.facebook.react') {
+    if (project.plugins.hasPlugin('com.android.application')) {
+      project.extensions.configure('react') { react -> react.debuggableVariants.set([]) }
+    }
+  }
+}
