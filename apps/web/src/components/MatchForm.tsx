@@ -115,7 +115,8 @@ function MatchForm(props: MatchFormProps) {
         });
       }
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : match ? 'Could not save the game' : 'Could not record the game');
+      // An edit's caller says why the server refused; recording has one way to fail from here
+      setError(match ? (err instanceof Error && err.message ? err.message : 'Could not save the game') : 'Could not record the game');
       setSubmitting(false);
     }
   };

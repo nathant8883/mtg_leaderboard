@@ -6,7 +6,7 @@ import {
   type QueuedMatch,
   type RecordedGame,
 } from '@podpal/core';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
 import { GameRow, WaitingGameRow, type WaitingGame } from '../components/GameRows';
 import { useShell } from '../components/MainLayout.context';
@@ -20,14 +20,18 @@ import { Button, Chip, EmptyState, Group, TopBar } from '../ui';
 
 const PAGE = 100;
 
-/** Every game of the current pod, newest first. The route answers a page at a time. */
-async function loadAllGames(): Promise<RecordedGame[]> {
+/**
+ * Every game of the current pod, newest first. The route answers a page at a time; `superseded`
+ * says the list is no longer wanted (the pod changed, the page closed), which stops the asking.
+ */
+async function loadAllGames(superseded: () => boolean): Promise<RecordedGame[]> {
   const games: RecordedGame[] = [];
-  for (let skip = 0; ; skip += PAGE) {
+  for (let skip = 0; !superseded(); skip += PAGE) {
     const page = (await matchApi.getAll(PAGE, skip)) as RecordedGame[];
     games.push(...page);
-    if (page.length < PAGE) return games;
+    if (page.length < PAGE) break;
   }
+  return games;
 }
 
 /** A game in the device's queue, in the words its row shows. */
@@ -55,23 +59,33 @@ export function MatchHistory() {
   const podId = currentPod?.id;
   const myId = isGuest ? null : (currentPlayer?.id ?? null);
 
-  const load = useCallback(async () => {
-    try {
-      setFailed(false);
-      setGames(await loadAllGames());
-    } catch (err) {
-      console.error('Error loading games:', err);
-      setFailed(true);
-    }
-  }, []);
+  // Asked for again by Try again, and when a game is recorded or synced elsewhere in the shell
+  const [asked, setAsked] = useState(0);
+  const load = useCallback(() => setAsked((count) => count + 1), []);
+  const shownPod = useRef(podId);
 
-  // The list belongs to the current pod: load it again when the pod changes
   useEffect(() => {
-    setGames(null);
-    load();
-  }, [load, podId]);
+    // The list belongs to a pod: wait until it is known which
+    if (podLoading) return;
+    let stale = false;
+    if (shownPod.current !== podId) {
+      shownPod.current = podId;
+      setGames(null);
+    }
+    setFailed(false);
+    loadAllGames(() => stale)
+      .then((loaded) => {
+        if (!stale) setGames(loaded);
+      })
+      .catch((err) => {
+        console.error('Error loading games:', err);
+        if (!stale) setFailed(true);
+      });
+    return () => {
+      stale = true;
+    };
+  }, [podId, podLoading, asked]);
 
-  // A game recorded or synced elsewhere in the shell
   useEffect(() => {
     window.addEventListener('refreshMatches', load);
     return () => window.removeEventListener('refreshMatches', load);
@@ -101,7 +115,7 @@ export function MatchHistory() {
     return <NoPodPlaceholder />;
   }
 
-  const loading = games === null && !failed;
+  const loading = podLoading || (games === null && !failed);
   const nothing = !loading && (games?.length ?? 0) === 0 && waiting.length === 0;
 
   return (
@@ -133,14 +147,6 @@ export function MatchHistory() {
         </div>
       )}
 
-      {failed && games === null && waiting.length === 0 && (
-        <EmptyState className="mt-4" icon="list" title="Games didn't load">
-          <Button size="s" onClick={load}>
-            Try again
-          </Button>
-        </EmptyState>
-      )}
-
       {nothing && !failed && (
         <EmptyState className="mt-4" icon="dice" title="No games yet">
           <Button size="s" to={isGuest ? routes.quickPlay() : routes.matchTracker()}>
@@ -170,6 +176,14 @@ export function MatchHistory() {
           </Group>
         </section>
       ))}
+
+      {failed && games === null && (
+        <EmptyState className="mt-4" icon="list" title="Games didn't load">
+          <Button size="s" onClick={load}>
+            Try again
+          </Button>
+        </EmptyState>
+      )}
     </>
   );
 }
