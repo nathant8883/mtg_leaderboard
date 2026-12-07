@@ -165,14 +165,13 @@ export function PodManagementModal({ open, pod, members, meId, onClose, onUpdate
           <>
             <form className="home-form" onSubmit={save}>
               <PodPictureField name={name} value={picture} onChange={setPicture} disabled={saving} />
-              <TextField label="Pod name" value={name} onChange={(event) => setName(event.target.value)} maxLength={50} disabled={saving} />
+              <TextField label="Pod name" value={name} onChange={(event) => setName(event.target.value)} disabled={saving} />
               <Field label="Description" htmlFor={descriptionId}>
                 <textarea
                   id={descriptionId}
                   className="home-textarea"
                   value={description}
                   onChange={(event) => setDescription(event.target.value)}
-                  maxLength={200}
                   rows={2}
                   disabled={saving}
                 />
