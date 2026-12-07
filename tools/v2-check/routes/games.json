@@ -1,6 +1,14 @@
 [
   { "name": "games", "path": "/matches" },
+  { "name": "games-mine", "path": "/matches", "steps": [{ "click": "Mine" }] },
   { "name": "match", "path": "/matches/{match:1}" },
+  { "name": "match-menu", "path": "/matches/{match:1}", "steps": [{ "click": { "role": "button", "name": "More" } }] },
+  {
+    "name": "match-edit",
+    "path": "/matches/{match:1}",
+    "steps": [{ "click": { "role": "button", "name": "More" } }, { "click": "Edit" }, { "wait": "Edit game" }]
+  },
+  { "name": "record-game", "path": "/me/settings", "steps": [{ "click": "Record a game" }, { "wait": "Players" }] },
   { "name": "events-list", "path": "/events" },
   { "name": "events", "path": "/events", "mock": { "**/api/events/pod/*": { "json": [] } } },
   { "name": "event", "path": "/event/{event:Fall Brawl}" }
