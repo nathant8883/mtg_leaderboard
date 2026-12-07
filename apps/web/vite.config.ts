@@ -11,7 +11,8 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'prompt', // Changed from 'autoUpdate' to require user consent
-      includeAssets: ['favicon.ico', 'robots.txt', 'manifest.json', 'icons/*.png', 'fonts/*.woff2'],
+      // logo.png is the live game's centre button: without it Quick Play offline has a hole in the middle
+      includeAssets: ['favicon.ico', 'robots.txt', 'manifest.json', 'icons/*.png', 'fonts/*.woff2', 'logo.png'],
       // public/manifest.json is the app's one manifest (index.html links it); the plugin writes none
       manifest: false,
       workbox: {
