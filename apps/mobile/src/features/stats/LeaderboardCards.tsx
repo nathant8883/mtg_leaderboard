@@ -1,325 +1,196 @@
 import type { DeckLeaderboardEntry, PlayerLeaderboardEntry } from '@podpal/api-client';
-import { getEloTier, getWinRateTier, TIERS, type TierLetter } from '@podpal/core';
-import { legacyColors as colors, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { deckStandings, playerStandings, winRateOf } from '@podpal/core';
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, View } from 'react-native';
 
-import { ColorPips } from '@/components/display/ColorPips';
-import { CommanderArt } from '@/components/display/CommanderArt';
-import { EloChange } from '@/components/display/EloChange';
-import { PlayerAvatar } from '@/components/display/PlayerAvatar';
-import { RankBadge } from '@/components/display/RankBadge';
-import { SeasonBadgeChips } from '@/components/display/SeasonBadgeChips';
-import { TierBadge } from '@/components/display/TierBadge';
-import { MIN_GAMES_FOR_RANKING } from '@/features/stats/format';
+import { ListLoading, LoadFailed } from '@/features/stats/LoadFailed';
+import { useEloSeries } from '@/features/stats/meData';
+import { makeStyles } from '@/theme';
+import { ArtThumb, Avatar, avatarSrc, Button, DeckGrid, DeckTile, Elo, EmptyState, Group, Row, Sparkline, Text, WinLossBar } from '@/ui';
 
-/** Rank numbers count ranked entries only; unranked entries get null */
-export function withRanks<T extends { ranked: boolean }>(entries: T[]): { entry: T; rank: number | null }[] {
-  let ranked = 0;
-  return entries.map((entry) => ({ entry, rank: entry.ranked ? ++ranked : null }));
+const newGame = { pathname: '/tracker', params: { mode: 'new' } } as const;
+
+interface ListProps<T> {
+  entries: T[] | undefined;
+  loading: boolean;
+  /** The request failed: with nothing from before, the list offers to ask again. */
+  failed: boolean;
+  onRetry: () => void;
 }
 
-/** Elos of ranked players, for percentile tiers */
+/** The pod's standings: ranked players as rows, and those yet to rank as a strip of faces under them. */
+export function PlayerStandingsList({ entries, loading, failed, onRetry, season, myId }: ListProps<PlayerLeaderboardEntry> & { season: string; myId?: string }) {
+  const styles = useStyles();
+  const players = entries ?? [];
+  const { ranked, provisional } = playerStandings(players);
+  const series = useEloSeries(
+    ranked.map(({ entry }) => entry.player_id),
+    season,
+  );
+  // On a row too narrow for both, the name keeps its room and the sparkline goes
+  const [narrow, setNarrow] = useState(false);
+
+  if (loading && players.length === 0) return <ListLoading style={styles.state} />;
+  if (players.length === 0 && failed) return <LoadFailed onRetry={onRetry} style={styles.state} />;
+  if (players.length === 0) {
+    return (
+      <EmptyState icon="d20" title="No games yet" style={styles.state}>
+        <Button size="s" href={newGame}>
+          New game
+        </Button>
+      </EmptyState>
+    );
+  }
+
+  return (
+    <View onLayout={(event) => setNarrow(event.nativeEvent.layout.width < 300)}>
+      {ranked.length > 0 && (
+        <Group>
+          {ranked.map(({ rank, entry }) => (
+            <Row
+              key={entry.player_id}
+              minHeight={68}
+              rank={rank}
+              leading={<Avatar name={entry.player_name} src={avatarSrc(entry.custom_avatar, entry.picture)} me={entry.player_id === myId} decorative />}
+              trailing={
+                <>
+                  {!narrow && <Sparkline values={series[entry.player_id] ?? []} />}
+                  <Elo style={styles.elo} value={entry.elo != null ? Math.round(entry.elo) : '—'} delta={entry.elo_change != null ? Math.round(entry.elo_change) : null} />
+                </>
+              }
+              accessibilityLabel={`${rank}, ${entry.player_name}, ${entry.elo ?? 'no'} Elo, ${entry.wins} wins, ${entry.losses} losses`}
+              href={{ pathname: '/players/[playerId]', params: { playerId: entry.player_id } }}
+            >
+              <Text variant="title" numberOfLines={1}>
+                {entry.player_name}
+              </Text>
+              <WinLossBar wins={entry.wins} losses={entry.losses} style={styles.bar} />
+            </Row>
+          ))}
+        </Group>
+      )}
+
+      {provisional.length > 0 && (
+        <View style={styles.prov}>
+          {provisional.map((group) => (
+            <View key={group.played} style={styles.provGroup}>
+              <View style={styles.provFaces}>
+                {group.entries.map((entry) => (
+                  <Pressable
+                    key={entry.player_id}
+                    style={styles.provFace}
+                    accessibilityRole="link"
+                    accessibilityLabel={entry.player_name}
+                    hitSlop={8}
+                    onPress={() => router.push({ pathname: '/players/[playerId]', params: { playerId: entry.player_id } })}
+                  >
+                    <Avatar name={entry.player_name} src={avatarSrc(entry.custom_avatar, entry.picture)} size="s" decorative />
+                  </Pressable>
+                ))}
+              </View>
+              <View style={styles.provDots} accessible accessibilityRole="image" accessibilityLabel={`${group.played} of ${group.needed} games`}>
+                {Array.from({ length: group.needed }, (_, index) => (
+                  <View key={index} style={[styles.provDot, index < group.played && styles.provDotOn]} />
+                ))}
+              </View>
+            </View>
+          ))}
+        </View>
+      )}
+    </View>
+  );
+}
+
+/** The pod's decks by win rate, as tiles: place, owner, win rate and record. */
+export function DeckStandingsGrid({ entries, loading, failed, onRetry }: ListProps<DeckLeaderboardEntry>) {
+  const styles = useStyles();
+  const decks = entries ?? [];
+
+  if (loading && decks.length === 0) return <ListLoading style={styles.state} />;
+  if (decks.length === 0 && failed) return <LoadFailed onRetry={onRetry} style={styles.state} />;
+  if (decks.length === 0) {
+    return (
+      <EmptyState icon="deck" title="No games yet" style={styles.state}>
+        <Button size="s" href={newGame}>
+          New game
+        </Button>
+      </EmptyState>
+    );
+  }
+
+  return (
+    <DeckGrid>
+      {deckStandings(decks).map(({ place, entry }) => (
+        <DeckTile
+          key={entry.deck_id}
+          name={entry.deck_name}
+          sub={entry.player_name}
+          art={entry.commander_image_url}
+          colors={entry.colors}
+          commander={entry.commander}
+          winRate={winRateOf(entry.wins, entry.games_played)}
+          wins={entry.wins}
+          losses={entry.losses}
+          place={place ?? undefined}
+          href={{ pathname: '/deck/[deckId]', params: { deckId: entry.deck_id } }}
+        />
+      ))}
+    </DeckGrid>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// The rows today's home screen still draws its top three with, until it has its podium
+// ---------------------------------------------------------------------------
+
+/** Elos of ranked players */
 export function rankedElos(players: PlayerLeaderboardEntry[]): number[] {
   return players.filter((p) => p.ranked && p.elo).map((p) => p.elo as number);
 }
 
-function gamesNeeded(gamesPlayed: number) {
-  const needed = Math.max(1, MIN_GAMES_FOR_RANKING - gamesPlayed);
-  return `+${needed} game${needed === 1 ? '' : 's'}`;
-}
-
-/** Full leaderboard card: avatar, Elo with trend, win rate and micro stats */
-export function PlayerLeaderboardCard({
-  player,
-  rank,
-  tier,
-  seasonView,
-  onPress,
-}: {
-  player: PlayerLeaderboardEntry;
-  rank: number | null;
-  tier: TierLetter;
-  seasonView: boolean;
-  onPress: () => void;
-}) {
-  const ranked = player.ranked;
+/** A top player as a row: rank, face, name, record, Elo and last change */
+export function TopPlayerRow({ player, rank, onPress }: { player: PlayerLeaderboardEntry; rank: number; elos?: number[]; onPress: () => void }) {
   return (
-    <Pressable
+    <Row
+      rank={rank}
+      leading={<Avatar name={player.player_name} src={avatarSrc(player.custom_avatar, player.picture)} decorative />}
+      title={player.player_name}
+      sub={`${player.wins}–${player.losses}`}
+      trailing={<Elo value={player.elo != null ? Math.round(player.elo) : '—'} delta={player.elo_change != null ? Math.round(player.elo_change) : null} />}
       onPress={onPress}
-      accessibilityRole="button"
-      style={({ pressed }) => [styles.card, !ranked && styles.unranked, pressed && styles.pressed]}
-    >
-      <View style={styles.headerRow}>
-        <View>
-          <PlayerAvatar
-            name={player.player_name}
-            customAvatar={player.custom_avatar}
-            picture={player.picture}
-            avatar={player.avatar}
-            size={56}
-          />
-          <View style={styles.rankOverlay}>
-            <RankBadge rank={rank} size={24} />
-          </View>
-        </View>
-        <View style={styles.info}>
-          <Text style={styles.name} numberOfLines={1}>
-            {player.player_name}
-          </Text>
-          <SeasonBadgeChips badges={player.season_badges} />
-          {!ranked && <Text style={styles.muted}>{gamesNeeded(player.games_played)}</Text>}
-        </View>
-        {ranked && <TierBadge tier={tier} />}
-      </View>
-
-      <View style={styles.boxRow}>
-        <View style={styles.box}>
-          <Text style={styles.boxLabel}>{seasonView ? 'Season Elo' : 'Elo'}</Text>
-          {player.elo ? (
-            <View style={styles.eloRow}>
-              <Text style={[styles.boxValue, { color: TIERS[tier].color }]}>{player.elo}</Text>
-              <EloChange change={player.elo_change} />
-            </View>
-          ) : (
-            <Text style={[styles.boxValue, styles.dim]}>—</Text>
-          )}
-        </View>
-        <View style={styles.box}>
-          <Text style={styles.boxLabel}>Win Rate</Text>
-          <Text style={[styles.boxValue, { color: ranked ? colors.textBody : colors.textMuted }]}>
-            {player.win_rate.toFixed(1)}%
-          </Text>
-        </View>
-      </View>
-
-      <View style={styles.microRow}>
-        <Micro value={player.games_played} label="Games" />
-        <Micro value={player.wins} label="Wins" />
-        <Micro value={player.losses} label="Losses" />
-        <Micro value={player.deck_count} label="Decks" />
-      </View>
-    </Pressable>
+    />
   );
 }
 
-/** Full deck leaderboard card: framed commander art, record and win rate tier */
-export function DeckLeaderboardCard({
-  deck,
-  rank,
-  onPress,
-}: {
-  deck: DeckLeaderboardEntry;
-  rank: number | null;
-  onPress: () => void;
-}) {
-  const tier = getWinRateTier(deck.win_rate / 100);
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      style={({ pressed }) => [styles.card, !deck.ranked && styles.unranked, pressed && styles.pressed]}
-    >
-      <View style={styles.headerRow}>
-        <View>
-          <CommanderArt uri={deck.commander_image_url} deckColors={deck.colors} width={64} height={88} />
-          <View style={styles.rankOverlay}>
-            <RankBadge rank={rank} size={24} />
-          </View>
-        </View>
-        <View style={styles.info}>
-          <Text style={styles.name} numberOfLines={1}>
-            {deck.deck_name}
-          </Text>
-          <SeasonBadgeChips badges={deck.season_badges} />
-          <Text style={styles.muted} numberOfLines={1}>
-            {deck.commander}
-          </Text>
-          <Text style={styles.faint} numberOfLines={1}>
-            by {deck.player_name}
-          </Text>
-          <ColorPips colors={deck.colors} />
-        </View>
-      </View>
-
-      <View style={styles.footerRow}>
-        <Pill value={deck.games_played} label="games" />
-        <Pill value={`${deck.wins}-${deck.losses}`} label="record" />
-        <View style={styles.spacer} />
-        {deck.ranked ? (
-          <View style={styles.eloRow}>
-            <Text style={styles.rate}>{deck.win_rate.toFixed(1)}%</Text>
-            <TierBadge tier={tier} variant="compact" size="sm" />
-          </View>
-        ) : (
-          <Text style={styles.muted}>{gamesNeeded(deck.games_played)}</Text>
-        )}
-      </View>
-    </Pressable>
-  );
-}
-
-/** Compact dashboard row for a top player */
-export function TopPlayerRow({
-  player,
-  rank,
-  elos,
-  onPress,
-}: {
-  player: PlayerLeaderboardEntry;
-  rank: number;
-  elos: number[];
-  onPress: () => void;
-}) {
-  const tier = getEloTier(player.elo ?? undefined, elos);
-  return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-      <View>
-        <PlayerAvatar
-          name={player.player_name}
-          customAvatar={player.custom_avatar}
-          picture={player.picture}
-          avatar={player.avatar}
-          size={56}
-        />
-        <View style={styles.rankOverlay}>
-          <RankBadge rank={rank} size={24} />
-        </View>
-      </View>
-      <View style={styles.info}>
-        <View style={styles.nameRow}>
-          <Text style={styles.name} numberOfLines={1}>
-            {player.player_name}
-          </Text>
-          <SeasonBadgeChips badges={player.season_badges} max={1} />
-        </View>
-        <Text style={styles.muted}>
-          {player.wins}-{player.losses} ({player.win_rate.toFixed(0)}%)
-        </Text>
-      </View>
-      <View style={styles.right}>
-        {player.elo ? (
-          <>
-            <View style={styles.eloRow}>
-              <Text style={[styles.big, { color: TIERS[tier].color }]}>{player.elo}</Text>
-              <EloChange change={player.elo_change} arrow={false} />
-            </View>
-            <TierBadge tier={tier} variant="pill" size="sm" />
-          </>
-        ) : (
-          <Text style={[styles.big, styles.dim]}>-</Text>
-        )}
-      </View>
-    </Pressable>
-  );
-}
-
-/** Compact dashboard row for a top deck */
+/** A top deck as a row: rank, art, name, owner, win rate with its record */
 export function TopDeckRow({ deck, rank, onPress }: { deck: DeckLeaderboardEntry; rank: number; onPress: () => void }) {
-  const tier = getWinRateTier(deck.win_rate / 100);
+  const rate = winRateOf(deck.wins, deck.games_played);
   return (
-    <Pressable onPress={onPress} accessibilityRole="button" style={({ pressed }) => [styles.row, pressed && styles.pressed]}>
-      <View>
-        <CommanderArt uri={deck.commander_image_url} deckColors={deck.colors} width={56} height={78} />
-        <View style={styles.rankOverlay}>
-          <RankBadge rank={rank} size={24} />
-        </View>
-      </View>
-      <View style={styles.info}>
-        <View style={styles.nameRow}>
-          <Text style={styles.name} numberOfLines={1}>
-            {deck.deck_name}
-          </Text>
-          <SeasonBadgeChips badges={deck.season_badges} max={1} />
-        </View>
-        <Text style={styles.muted} numberOfLines={1}>
-          {deck.commander}
-        </Text>
-        <Text style={styles.faint} numberOfLines={1}>
-          by {deck.player_name}
-        </Text>
-        <Text style={styles.muted}>
-          {deck.wins}-{deck.losses}
-        </Text>
-      </View>
-      <View style={styles.right}>
-        <Text style={[styles.big, { color: TIERS[tier].color }]}>{deck.win_rate.toFixed(0)}%</Text>
-        <TierBadge tier={tier} variant="pill" size="sm" />
-      </View>
-    </Pressable>
+    <Row
+      rank={rank}
+      card
+      leading={<ArtThumb src={deck.commander_image_url} />}
+      title={deck.deck_name}
+      sub={deck.player_name}
+      trailing={<Elo value={rate != null ? `${Math.round(rate)}%` : '—'} />}
+      value={`${deck.wins}–${deck.losses}`}
+      onPress={onPress}
+    />
   );
 }
 
-function Micro({ value, label }: { value: number; label: string }) {
-  return (
-    <View style={styles.micro}>
-      <Text style={styles.microValue}>{value}</Text>
-      <Text style={styles.microLabel}>{label}</Text>
-    </View>
-  );
-}
-
-function Pill({ value, label }: { value: number | string; label: string }) {
-  return (
-    <View style={styles.pill}>
-      <Text style={styles.pillValue}>{value}</Text>
-      <Text style={styles.pillLabel}>{label}</Text>
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: radii.lg,
-    padding: spacing.lg,
-    gap: spacing.md,
-  },
-  unranked: { opacity: 0.7 },
-  pressed: { opacity: 0.8, transform: [{ scale: 0.98 }] },
-  headerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  rankOverlay: { position: 'absolute', top: -8, left: -8 },
-  info: { flex: 1, minWidth: 0, gap: 3, justifyContent: 'center' },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: 6, minWidth: 0 },
-  name: { color: colors.text, fontSize: 17, fontWeight: '700', flexShrink: 1 },
-  muted: { color: colors.textMuted, fontSize: 13 },
-  faint: { color: colors.textFaint, fontSize: 12 },
-  dim: { color: colors.textMuted },
-  boxRow: { flexDirection: 'row', gap: spacing.md },
-  box: { flex: 1, padding: spacing.md, backgroundColor: colors.surfaceRaised, borderRadius: 10, gap: 4 },
-  boxLabel: { color: colors.textMuted, fontSize: 10, textTransform: 'uppercase', letterSpacing: 0.5 },
-  boxValue: { fontSize: 18, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  eloRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  microRow: { flexDirection: 'row', gap: spacing.sm },
-  micro: { flex: 1, alignItems: 'center', paddingVertical: spacing.sm, borderRadius: radii.md, backgroundColor: colors.background },
-  microValue: { color: colors.text, fontSize: 16, fontWeight: '700' },
-  microLabel: { color: colors.textMuted, fontSize: 10, textTransform: 'uppercase' },
-  footerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  spacer: { flex: 1 },
-  pill: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 4,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 4,
-    borderRadius: radii.pill,
-    backgroundColor: colors.surfaceRaised,
-  },
-  pillValue: { color: colors.text, fontSize: 13, fontWeight: '700' },
-  pillLabel: { color: colors.textMuted, fontSize: 11 },
-  rate: { color: colors.text, fontSize: 20, fontWeight: '700' },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.lg,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundImage: 'linear-gradient(135deg, #25262B, #27282D)',
-    backgroundColor: colors.surfaceRaised,
-  },
-  right: { alignItems: 'center', gap: 4, minWidth: 80 },
-  big: { fontSize: 22, fontWeight: '700', fontVariant: ['tabular-nums'] },
-});
+const useStyles = makeStyles(({ colors, radius, space }) => ({
+  state: { marginTop: space[10] },
+  elo: { width: 56 },
+  bar: { width: 120, maxWidth: '100%', marginTop: space[2] },
+  // The players yet to rank
+  prov: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: space[6], rowGap: space[2], minHeight: 60, padding: space[1], opacity: 0.7 },
+  provGroup: { flexDirection: 'row', alignItems: 'center' },
+  provFaces: { flexDirection: 'row', gap: 2 },
+  provFace: { borderRadius: radius.full },
+  // Games played of the games it takes to rank
+  provDots: { flexDirection: 'row', gap: space[1], marginLeft: 18 },
+  provDot: { width: 8, height: 8, borderRadius: radius.full, borderWidth: 1.5, borderColor: colors.lineStrong },
+  provDotOn: { backgroundColor: colors.textTertiary, borderColor: colors.textTertiary },
+}));
