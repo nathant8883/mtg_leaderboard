@@ -37,7 +37,6 @@ function podsInProgress(event: TournamentEvent): { round: EventRound; pod: PodAs
   return event.rounds.flatMap((round) => round.pods.filter((pod) => pod.match_status === 'in_progress').map((pod) => ({ round, pod })));
 }
 
-
 // ─── Small pieces ───────────────────────────────────────────────
 
 /** The live mark with its word. */
@@ -123,12 +122,12 @@ function LiveHeader({ event }: { event: TournamentEvent }) {
 
       <div className="min-w-0 flex-1">
         <h1 className="games-tv-name truncate text-2xl">{event.name}</h1>
-        <div className="flex items-center gap-3 text-sm text-text-secondary">
-          <span className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-text-secondary">
+          <span className="flex items-center gap-1.5 whitespace-nowrap">
             <Icon name="calendar" size={14} />
             {eventDate(event.event_date)}
           </span>
-          <span>{plural(event.players.length, 'player')}</span>
+          <span className="whitespace-nowrap">{plural(event.players.length, 'player')}</span>
           {draft && event.game_mode ? <span className="games-tv-chip capitalize">{event.game_mode}</span> : null}
           {sets.length > 1 ? <span className="games-tv-chip games-tv-chip--accent">Chaos</span> : null}
         </div>

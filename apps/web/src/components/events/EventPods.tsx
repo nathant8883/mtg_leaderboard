@@ -32,12 +32,14 @@ interface PodTileProps {
 function PodTile({ event, round, pod }: PodTileProps) {
   const seats = eventPodSeats(event, round, pod);
   const name = eventPodName(event, pod.pod_index);
+  // Only a running event has a pod being played: one cancelled mid-game keeps the pod's last state
+  const live = event.status === 'active' && pod.match_status === 'in_progress';
   const tiles = (
     <>
       {seats.map((seat) => (
         <SeatTile key={seat.player_id} seat={seat} />
       ))}
-      {pod.match_status === 'in_progress' ? <span className="games-live-dot games-pod__live" role="img" aria-label="Live" /> : null}
+      {live ? <span className="games-live-dot games-pod__live" role="img" aria-label="Live" data-theme="night" /> : null}
     </>
   );
   const className = seats.length <= 2 ? 'games-pod games-pod--pair' : 'games-pod';

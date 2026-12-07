@@ -80,6 +80,141 @@
     "path": "/matches/aaaaaaaaaaaaaaaaaaaaaaaa"
   },
   {
+    "name": "match-places",
+    "path": "/matches/bbbbbbbbbbbbbbbbbbbbbbbb",
+    "mock": {
+      "**/api/matches/bbbbbbbbbbbbbbbbbbbbbbbb": {
+        "json": {
+          "id": "bbbbbbbbbbbbbbbbbbbbbbbb",
+          "players": [
+            {
+              "player_id": "{player:Nathan}",
+              "player_name": "Nathan",
+              "deck_id": "{deck:Ninja Tax}",
+              "deck_name": "Ninja Tax",
+              "elimination_order": 3,
+              "is_winner": false,
+              "eliminated_by_player_id": null,
+              "elimination_type": null,
+              "commander_image_url": "{art:Ninja Tax}",
+              "elo_change": null,
+              "elo_after": null
+            },
+            {
+              "player_id": "{player:Theo}",
+              "player_name": "Theo",
+              "deck_id": "{deck:Hasty Fatties}",
+              "deck_name": "Hasty Fatties",
+              "elimination_order": 1,
+              "is_winner": true,
+              "eliminated_by_player_id": null,
+              "elimination_type": null,
+              "commander_image_url": "{art:Hasty Fatties}",
+              "elo_change": null,
+              "elo_after": null
+            },
+            {
+              "player_id": "{player:Priya}",
+              "player_name": "Priya",
+              "deck_id": "{deck:Zur Thing}",
+              "deck_name": "Zur Thing",
+              "elimination_order": 2,
+              "is_winner": false,
+              "eliminated_by_player_id": null,
+              "elimination_type": null,
+              "commander_image_url": "{art:Zur Thing}",
+              "elo_change": null,
+              "elo_after": null
+            },
+            {
+              "player_id": "{player:Owen}",
+              "player_name": "Owen",
+              "deck_id": "{deck:Goblin Bomb}",
+              "deck_name": "Goblin Bomb",
+              "elimination_order": 4,
+              "is_winner": false,
+              "eliminated_by_player_id": null,
+              "elimination_type": null,
+              "commander_image_url": "{art:Goblin Bomb}",
+              "elo_change": null,
+              "elo_after": null
+            }
+          ],
+          "winner_player_id": "{player:Theo}",
+          "winner_deck_id": "{deck:Hasty Fatties}",
+          "pod_id": "{pod}",
+          "event_id": null,
+          "event_round": null,
+          "match_date": "2025-11-06",
+          "duration_seconds": 3120,
+          "first_player_position": 0,
+          "created_at": "2025-11-06T21:10:00"
+        }
+      }
+    }
+  },
+  {
+    "name": "match-winner-only",
+    "path": "/matches/cccccccccccccccccccccccc",
+    "mock": {
+      "**/api/matches/cccccccccccccccccccccccc": {
+        "json": {
+          "id": "cccccccccccccccccccccccc",
+          "players": [
+            {
+              "player_id": "{player:Nathan}",
+              "player_name": "Nathan",
+              "deck_id": "{deck:Ninja Tax}",
+              "deck_name": "Ninja Tax",
+              "elimination_order": null,
+              "is_winner": false,
+              "eliminated_by_player_id": null,
+              "elimination_type": null,
+              "commander_image_url": "{art:Ninja Tax}",
+              "elo_change": null,
+              "elo_after": null
+            },
+            {
+              "player_id": "{player:Theo}",
+              "player_name": "Theo",
+              "deck_id": "{deck:Hasty Fatties}",
+              "deck_name": "Hasty Fatties",
+              "elimination_order": null,
+              "is_winner": true,
+              "eliminated_by_player_id": null,
+              "elimination_type": null,
+              "commander_image_url": "{art:Hasty Fatties}",
+              "elo_change": null,
+              "elo_after": null
+            },
+            {
+              "player_id": "{player:Priya}",
+              "player_name": "Priya",
+              "deck_id": "{deck:Zur Thing}",
+              "deck_name": "Zur Thing",
+              "elimination_order": null,
+              "is_winner": false,
+              "eliminated_by_player_id": null,
+              "elimination_type": null,
+              "commander_image_url": "{art:Zur Thing}",
+              "elo_change": null,
+              "elo_after": null
+            }
+          ],
+          "winner_player_id": "{player:Theo}",
+          "winner_deck_id": "{deck:Hasty Fatties}",
+          "pod_id": "{pod}",
+          "event_id": null,
+          "event_round": null,
+          "match_date": "2025-11-06",
+          "duration_seconds": null,
+          "first_player_position": null,
+          "created_at": "2025-11-06T21:10:00"
+        }
+      }
+    }
+  },
+  {
     "name": "record-game",
     "path": "/me/settings",
     "steps": [
