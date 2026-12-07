@@ -1,3 +1,499 @@
-/* Home and pod. Classes of this area only; name them home-…. Tokens for every value. */
+/*
+ * Home and pod. Classes of this area only, named home-…; tokens for every colour, face and
+ * radius. Sizes that are not tokens are the design's own (docs/design/v2/screens/home.html,
+ * pod.html, welcome.html).
+ */
 @layer components {
+  /* ---------- Header: the knot, the pod's name, the season under it, you ---------- */
+
+  .home-head {
+    position: sticky;
+    /* Under the shell's banners when there are any: HomeHeader measures them */
+    top: var(--home-head-top, 0px);
+    z-index: 30;
+    margin: calc(var(--pp-safe-top) * -1) calc(var(--gutter) * -1) 0;
+    padding: max(var(--pp-safe-top), var(--space-3)) var(--gutter) var(--space-3);
+    background: var(--color-bg-surface);
+    box-shadow: inset 0 -1px 0 var(--color-line-subtle);
+  }
+  .home-head__bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: 48px;
+  }
+  .home-head__knot {
+    flex: none;
+    width: 38px;
+    height: 38px;
+    object-fit: contain;
+  }
+  .home-head__main {
+    flex: 1;
+    min-width: 0;
+  }
+  .home-head__pod {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    max-width: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: none;
+    color: inherit;
+    font: 700 21px/26px var(--font-display);
+    text-align: left;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  span.home-head__pod {
+    cursor: default;
+  }
+  .home-head__name {
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .home-head__chevron {
+    flex: none;
+    color: var(--color-text-tertiary);
+  }
+  /* Invites are waiting in the sheet */
+  .home-head__dot {
+    flex: none;
+    width: var(--space-2);
+    height: var(--space-2);
+    border-radius: var(--radius-full);
+    background: var(--color-accent);
+  }
+  .home-head__season {
+    position: relative;
+    display: block;
+    width: fit-content;
+    max-width: 100%;
+    margin-top: var(--space-1);
+    border-radius: var(--radius-xs);
+    color: inherit;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  /* The two share the header's height between them as places to press */
+  .home-head__pod::after,
+  .home-head__season::after {
+    content: '';
+    position: absolute;
+    inset: calc(var(--space-3) * -1) calc(var(--space-2) * -1) -2px;
+  }
+  .home-head__season::after {
+    inset: -2px calc(var(--space-2) * -1) calc(var(--space-3) * -1);
+  }
+  .home-head__me {
+    flex: none;
+    display: block;
+    border-radius: var(--radius-full);
+    -webkit-tap-highlight-color: transparent;
+  }
+  :where(.home-head__pod, .home-head__season, .home-head__me, .home-last, .home-event, .home-pod__member):focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* ---------- Before the first answer: the page's shape, empty ---------- */
+
+  .home-wait {
+    display: grid;
+    gap: var(--space-6);
+    margin-top: var(--space-8);
+  }
+  .home-wait__cards {
+    display: flex;
+    gap: 10px;
+    overflow: hidden;
+    margin-right: calc(var(--gutter) * -1);
+  }
+  .home-wait__cards > i,
+  .home-wait__block {
+    display: block;
+    flex: none;
+    border-radius: var(--radius-md);
+    background: var(--color-bg-surface);
+    box-shadow: var(--elevation-1);
+  }
+  .home-wait__cards > i {
+    width: 158px;
+    height: 128px;
+  }
+  .home-wait__block {
+    height: 248px;
+  }
+
+  /* ---------- Last game: the art of the decks that played, the winner widest ---------- */
+
+  .home-last {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background: var(--color-bg-surface);
+    box-shadow: var(--elevation-1);
+    color: inherit;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .home-last__strip {
+    display: flex;
+    gap: 2px;
+    height: 128px;
+  }
+  .home-last__seat {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    background: var(--color-bg-raised);
+  }
+  .home-last__seat--win {
+    flex: 2.1;
+  }
+  .home-last__art {
+    position: absolute;
+    inset: 0;
+  }
+  .home-last__seat:not(.home-last__seat--win) > .home-last__art {
+    filter: saturate(0.5) brightness(0.55);
+  }
+  .home-last__name {
+    position: absolute;
+    left: 10px;
+    right: var(--space-2);
+    bottom: 9px;
+    font: 600 13px/1 var(--font-ui);
+    color: var(--color-text-primary);
+    text-shadow: 0 1px 3px var(--color-bg-overlay);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .home-last__seat--win > .home-last__name {
+    /* Eczar's descenders need the room a line of 1 cuts off */
+    bottom: 5px;
+    font: 700 20px/24px var(--font-display);
+  }
+  .home-last__seat--rated > .home-last__name {
+    right: 44px;
+  }
+  .home-last__crown {
+    position: absolute;
+    left: 9px;
+    top: 9px;
+    color: var(--color-accent);
+    filter: drop-shadow(0 1px 2px var(--color-bg-overlay));
+  }
+  .home-last__delta {
+    position: absolute;
+    right: var(--space-2);
+    bottom: 9px;
+    font: 600 12px/1 var(--font-ui);
+    text-shadow: 0 1px 3px var(--color-bg-overlay);
+  }
+  .home-last__foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: 10px var(--space-3);
+  }
+  .home-last__ago {
+    flex: none;
+    font: var(--type-caption);
+    color: var(--color-text-tertiary);
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  /* ---------- Games: a row each ---------- */
+
+  .home-game__crown {
+    display: inline-block;
+    margin-right: 6px;
+    vertical-align: -1px;
+    color: var(--color-accent);
+  }
+  .home-game__trail {
+    flex: none;
+    text-align: right;
+    font: var(--type-caption);
+    color: var(--color-text-tertiary);
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  .home-game__day {
+    display: block;
+  }
+  .home-game__day--unsynced {
+    color: var(--color-signal-warn);
+  }
+  .home-game__count {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 3px;
+    margin-top: var(--space-1);
+  }
+
+  /* ---------- Events: the live or next one as a card ---------- */
+
+  .home-event {
+    position: relative;
+    display: block;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background: var(--color-bg-surface);
+    box-shadow: var(--elevation-1);
+    color: inherit;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .home-event__mosaic {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 2px;
+    height: 92px;
+  }
+  .home-event__tile {
+    position: relative;
+    min-width: 0;
+    background: var(--color-bg-raised);
+    filter: saturate(0.85) brightness(0.8);
+  }
+  .home-event__body {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: var(--space-3) 14px 14px;
+  }
+  .home-event__date {
+    flex: none;
+    width: 46px;
+    text-align: center;
+  }
+  .home-event__day {
+    display: block;
+    font: 700 28px/1 var(--font-display);
+    font-variant-numeric: lining-nums;
+  }
+  .home-event__month {
+    font: 600 12px/1 var(--font-ui);
+    color: var(--color-text-secondary);
+  }
+  .home-event__main {
+    flex: 1;
+    min-width: 0;
+  }
+  .home-event__name {
+    font: var(--type-display-s);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .home-event__under {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    min-height: var(--size-avatar-s);
+    font: var(--type-body-s);
+  }
+  .home-event__crown {
+    flex: none;
+    color: var(--color-accent);
+  }
+  .home-event__next {
+    flex: none;
+    color: var(--color-text-tertiary);
+  }
+  /* Being played now */
+  .home-event__live {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    margin-right: var(--space-1);
+    border-radius: var(--radius-full);
+    background: var(--color-signal-gain);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-signal-gain) 18%, transparent);
+  }
+
+  /* ---------- Welcome: signed in, no pod yet ---------- */
+
+  .home-welcome {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    /* The screen, less what the page keeps clear above and below */
+    min-height: calc(100dvh - var(--pp-safe-top) - max(var(--space-8), calc(var(--pp-safe-bottom) + var(--space-4))));
+    /* The design has the last button 60 above the screen's edge */
+    padding: 0 var(--space-1) calc(60px - max(var(--space-8), calc(var(--pp-safe-bottom) + var(--space-4))));
+  }
+  .home-welcome__settings {
+    position: absolute;
+    top: 6px;
+    right: calc(var(--space-2) * -1);
+  }
+  .home-welcome__knot {
+    flex: none;
+    display: block;
+    width: min(176px, 30dvh);
+    height: min(176px, 30dvh);
+    /* The design has it 247 down a screen 844 tall, status bar included */
+    margin: clamp(var(--space-10), calc(29.27dvh - var(--pp-safe-top)), calc(247px - var(--pp-safe-top))) auto var(--space-6);
+    object-fit: contain;
+  }
+  .home-welcome__actions {
+    display: grid;
+    gap: var(--space-3);
+    margin-top: auto;
+  }
+  .home-welcome__code {
+    display: grid;
+    gap: 6px;
+  }
+  .home-welcome__error {
+    font: var(--type-caption);
+    color: var(--color-signal-loss);
+  }
+
+  /* ---------- Pod page ---------- */
+
+  .home-pod__head {
+    display: grid;
+    justify-items: center;
+    gap: var(--space-3);
+    margin-top: var(--space-1);
+    text-align: center;
+  }
+  .home-pod__title {
+    max-width: 100%;
+    font: var(--type-display-l);
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+  .home-pod__members {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px var(--space-2);
+    margin-top: 26px;
+  }
+  .home-pod__member {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    align-content: start;
+    gap: 6px;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: inherit;
+    font: var(--type-body-s);
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .home-pod__member-name {
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .home-pod__member--invite > .home-pod__member-name {
+    color: var(--color-text-secondary);
+  }
+  /* On the pod's admins */
+  .home-pod__crown {
+    position: absolute;
+    top: -6px;
+    right: var(--space-2);
+    color: var(--color-accent);
+  }
+  .home-pod__code {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-top: 26px;
+    padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-surface);
+    box-shadow: var(--elevation-1);
+  }
+  .home-pod__code-text {
+    min-width: 0;
+    font: 700 24px/1 var(--font-ui);
+    font-stretch: 80%;
+    font-variant-numeric: tabular-nums lining-nums;
+    letter-spacing: 0.06em;
+    user-select: all;
+  }
+
+  /* ---------- Pod management and the pod forms (no mock: the kit's look) ---------- */
+
+  .home-form {
+    display: grid;
+    gap: var(--space-4);
+  }
+  .home-form__picture {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .home-form__picture-buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+  /* A text area in the look of the kit's input */
+  .home-textarea {
+    display: block;
+    width: 100%;
+    min-height: 88px;
+    padding: var(--space-3) 14px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-sunken);
+    box-shadow: inset 0 0 0 1px var(--color-line-subtle);
+    font: var(--type-body);
+    color: var(--color-text-primary);
+    caret-color: var(--color-focus);
+    resize: vertical;
+    outline: none;
+  }
+  .home-textarea:focus {
+    box-shadow: inset 0 0 0 1.5px var(--color-focus);
+  }
+  .home-textarea::placeholder {
+    color: var(--color-text-tertiary);
+    opacity: 1;
+  }
+  .home-textarea:disabled {
+    opacity: 0.38;
+  }
+  /* A row that removes or leaves */
+  .home-danger {
+    color: var(--color-action-danger-fg);
+  }
+  .home-confirm {
+    display: grid;
+    gap: var(--space-2);
+    margin-top: var(--space-3);
+  }
+  .home-search__results {
+    margin-top: var(--space-2);
+  }
+  .home-search__picked {
+    background: var(--color-bg-raised);
+  }
 }

@@ -1,17 +1,20 @@
 [
   {
     "name": "home",
-    "path": "/"
+    "path": "/",
+    "at": 1600
   },
   {
     "name": "home-full",
     "path": "/",
-    "full": true
+    "full": true,
+    "at": 1600
   },
   {
     "name": "home-pulse",
     "path": "/",
-    "element": ".stats-carousel-container"
+    "element": "[aria-label='Pod stats']",
+    "at": 1600
   },
   {
     "name": "welcome",

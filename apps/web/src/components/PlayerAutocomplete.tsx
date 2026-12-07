@@ -1,180 +1,114 @@
-import { useState, useEffect, useRef, type ChangeEvent } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+
 import { playerApi, type Player } from '../services/api';
-import './PlayerAutocomplete.css';
+import { Avatar, avatarSrc, Input, Row } from '../ui';
 
 interface PlayerAutocompleteProps {
-  onSelect: (player: Player) => void;
+  /** A player was picked, or (null) the search was changed after one was. */
+  onSelect: (player: Player | null) => void;
   placeholder?: string;
   disabled?: boolean;
 }
 
-function PlayerAutocomplete({
-  onSelect,
-  placeholder = "Search for a player...",
-  disabled = false
-}: PlayerAutocompleteProps) {
-  const [inputValue, setInputValue] = useState('');
-  const [suggestions, setSuggestions] = useState<Player[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [showSuggestions, setShowSuggestions] = useState(false);
-  const [selectedIndex, setSelectedIndex] = useState(-1);
-  const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const wrapperRef = useRef<HTMLDivElement>(null);
+/** Finds a player by name: a search field, with the matches listed under it. */
+function PlayerAutocomplete({ onSelect, placeholder = 'Player', disabled = false }: PlayerAutocompleteProps) {
+  const listId = useId();
+  const [query, setQuery] = useState('');
+  const [matches, setMatches] = useState<Player[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [picked, setPicked] = useState<Player | null>(null);
+  const [active, setActive] = useState(-1);
+  const latest = useRef(0);
 
-  // Close dropdown when clicking outside
+  // Search a moment after the typing stops, from the second letter on
   useEffect(() => {
-    function handleClickOutside(event: MouseEvent) {
-      if (wrapperRef.current && !wrapperRef.current.contains(event.target as Node)) {
-        setShowSuggestions(false);
-      }
-    }
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
-  // Debounced search
-  useEffect(() => {
-    if (inputValue.length < 2) {
-      setSuggestions([]);
-      setShowSuggestions(false);
-      setIsLoading(false);
+    const request = ++latest.current;
+    if (picked || query.trim().length < 2) {
+      setMatches([]);
+      setSearching(false);
       return;
     }
-
-    setIsLoading(true);
-
-    if (debounceTimer.current) {
-      clearTimeout(debounceTimer.current);
-    }
-
-    debounceTimer.current = setTimeout(async () => {
+    setSearching(true);
+    const timer = setTimeout(async () => {
       try {
-        const results = await playerApi.search(inputValue);
-        setSuggestions(results);
-        setShowSuggestions(results.length > 0);
-        setIsLoading(false);
+        const found = await playerApi.search(query);
+        if (request !== latest.current) return;
+        setMatches(found);
       } catch (error) {
         console.error('Error searching players:', error);
-        setSuggestions([]);
-        setIsLoading(false);
+        if (request === latest.current) setMatches([]);
+      } finally {
+        if (request === latest.current) setSearching(false);
       }
     }, 300);
+    return () => clearTimeout(timer);
+  }, [query, picked]);
 
-    return () => {
-      if (debounceTimer.current) {
-        clearTimeout(debounceTimer.current);
-      }
-    };
-  }, [inputValue]);
-
-  const handleInputChange = (e: ChangeEvent<HTMLInputElement>) => {
-    setInputValue(e.target.value);
-    setSelectedIndex(-1);
-  };
-
-  const selectPlayer = (player: Player) => {
-    setInputValue(player.name);
+  const pick = (player: Player) => {
+    setPicked(player);
+    setQuery(player.name);
+    setMatches([]);
+    setActive(-1);
     onSelect(player);
-    setShowSuggestions(false);
-    setSuggestions([]);
   };
 
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (!showSuggestions || suggestions.length === 0) return;
-
-    switch (e.key) {
-      case 'ArrowDown':
-        e.preventDefault();
-        setSelectedIndex((prev) =>
-          prev < suggestions.length - 1 ? prev + 1 : prev
-        );
-        break;
-      case 'ArrowUp':
-        e.preventDefault();
-        setSelectedIndex((prev) => (prev > 0 ? prev - 1 : -1));
-        break;
-      case 'Enter':
-        e.preventDefault();
-        if (selectedIndex >= 0 && suggestions[selectedIndex]) {
-          selectPlayer(suggestions[selectedIndex]);
-        }
-        break;
-      case 'Escape':
-        setShowSuggestions(false);
-        break;
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (matches.length === 0) return;
+    if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      setActive((index) => Math.min(matches.length - 1, index + 1));
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      setActive((index) => Math.max(-1, index - 1));
+    } else if (event.key === 'Enter' && active >= 0 && matches[active]) {
+      event.preventDefault();
+      pick(matches[active]);
+    } else if (event.key === 'Escape') {
+      event.stopPropagation();
+      setMatches([]);
     }
-  };
-
-  // Helper function to get avatar display
-  const getAvatar = (player: Player): string => {
-    if (player.custom_avatar) {
-      return player.custom_avatar;
-    }
-    if (player.picture) {
-      return player.picture;
-    }
-    return player.avatar || '?';
-  };
-
-  // Helper function to check if avatar is an image URL
-  const isImageUrl = (value: string): boolean => {
-    return value.startsWith('http://') ||
-           value.startsWith('https://') ||
-           value.startsWith('data:image/');
   };
 
   return (
-    <div ref={wrapperRef} style={{ position: 'relative', width: '100%' }}>
-      <input
-        type="text"
-        value={inputValue}
-        onChange={handleInputChange}
-        onKeyDown={handleKeyDown}
+    <div>
+      <Input
+        icon="search"
+        role="combobox"
+        aria-label={placeholder}
+        aria-expanded={matches.length > 0}
+        aria-controls={listId}
+        aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
+        aria-autocomplete="list"
         placeholder={placeholder}
-        className="w-full p-3 rounded-[6px] bg-[#25262B] border border-[#2C2E33] text-[#C1C2C5] text-sm font-[inherit] transition-colors focus:outline-none focus:border-[#667eea] disabled:opacity-50 disabled:cursor-not-allowed"
+        value={query}
+        onChange={(event) => {
+          setQuery(event.target.value);
+          setActive(-1);
+          if (picked) {
+            setPicked(null);
+            onSelect(null);
+          }
+        }}
+        onKeyDown={onKeyDown}
         disabled={disabled}
         autoComplete="off"
+        trailing={searching ? <span className="pp-spinner" aria-hidden="true" /> : null}
       />
-
-      {isLoading && (
-        <div style={{ position: 'absolute', right: '12px', top: '12px' }}>
-          <div className="loading-spinner-small"></div>
-        </div>
-      )}
-
-      {showSuggestions && suggestions.length > 0 && (
-        <div className="player-suggestions">
-          {suggestions.map((player, index) => {
-            const avatarValue = getAvatar(player);
-            const isImage = isImageUrl(avatarValue);
-
-            return (
-              <div
-                key={player.id || index}
-                className={`player-suggestion-item ${
-                  index === selectedIndex ? 'selected' : ''
-                }`}
-                onClick={() => selectPlayer(player)}
-                onMouseEnter={() => setSelectedIndex(index)}
-              >
-                <div className="player-suggestion-avatar">
-                  {isImage ? (
-                    <img
-                      src={avatarValue}
-                      alt={player.name}
-                      className="player-avatar-image"
-                      style={{ width: '28px', height: '28px', objectFit: 'cover' }}
-                    />
-                  ) : (
-                    <div className="player-avatar-letter">{avatarValue}</div>
-                  )}
-                </div>
-                <div className="player-suggestion-name">{player.name}</div>
-              </div>
-            );
-          })}
-        </div>
-      )}
+      <div id={listId} role="listbox" aria-label={placeholder} className={matches.length > 0 ? 'home-search__results' : undefined}>
+        {matches.map((player, index) => (
+          <Row
+            key={player.id ?? index}
+            id={`${listId}-${index}`}
+            role="option"
+            aria-selected={index === active}
+            className={index === active ? 'home-search__picked min-h-12 px-0' : 'min-h-12 px-0'}
+            leading={<Avatar name={player.name} src={avatarSrc(player.custom_avatar, player.picture)} size="s" decorative />}
+            title={player.name}
+            plain
+            onClick={() => pick(player)}
+          />
+        ))}
+      </div>
     </div>
   );
 }
