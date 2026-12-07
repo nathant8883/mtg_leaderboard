@@ -200,6 +200,9 @@ export function KitGallery({ pulseAt }: KitGalleryProps) {
           <Button onPress={nothing} held="focus">
             Focus
           </Button>
+          <Button onPress={nothing} loading>
+            Saving
+          </Button>
         </Line>
         <Button block icon="plus" onPress={nothing} style={styles.gapTop}>
           Start a pod
@@ -508,6 +511,8 @@ export function KitGallery({ pulseAt }: KitGalleryProps) {
         <H2>Page head</H2>
         <TopBar title="Stats" actions={<Chip iconAfter="chevron" onPress={nothing}>S1</Chip>} />
         <TopBar onBack={nothing} actions={<IconButton icon="share" label="Share" onPress={nothing} />} />
+        {/* What a stack header draws for a pushed page */}
+        <TopBar size="m" title="Edit profile" onBack={nothing} actions={<IconButton icon="plus" label="Add" onPress={nothing} />} />
         <View style={styles.gapTop}>
           <ArtHero
             art={ART.teysa}

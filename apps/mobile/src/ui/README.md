@@ -28,7 +28,7 @@ The names and props follow the web kit (`apps/web/src/ui`) wherever the platform
 <Text variant="bodyS" color="textSecondary">Last one <Text color="textPrimary">2d</Text> ago</Text>
 ```
 
-**`Screen`**: what a screen sits in: the canvas, safe areas, the gutter, a scroll. `scroll` (default true); `edges` (default `['top','left','right']`; leave out `top` under an `ArtHero`); `gutter` (default true); `refreshing` + `onRefresh` (pull to refresh, themed) or `refreshControl` (your own); `header`, `footer` (pinned above and below the scroll); `scrollProps`, `scrollRef`; `contentStyle`. The scroll ends with room for the tab bar's disc.
+**`Screen`**: what a screen sits in: the canvas, safe areas, the gutter, a scroll. `scroll` (default true); `edges` (default `['top','left','right']`, and without `top` under a stack header, which has taken it; leave out `top` under an `ArtHero`); `gutter` (default true); `refreshing` + `onRefresh` (pull to refresh, themed) or `refreshControl` (your own: spread `useRefreshTint()` onto it for the themed colours); `header`, `footer` (pinned above and below the scroll); `scrollProps`, `scrollRef`; `contentStyle`. The scroll ends with room for the tab bar's disc.
 
 ```tsx
 <Screen refreshing={query.isRefetching} onRefresh={query.refetch}>
@@ -38,7 +38,7 @@ The names and props follow the web kit (`apps/web/src/ui`) wherever the platform
 
 ## Buttons
 
-**`Button`**: the app's button. `children` (its words); `variant` `primary` (default) | `secondary` | `ghost` | `danger`; `size` `m` 52 high (default) | `s` 36; `block` (full width whatever its parent does; in a column a button fills the width anyway unless the parent aligns its children); `icon`, `iconAfter` (icon names), `iconSize` (18); `held` `pressed` | `focus` (holds that state, for stills); `accessibilityLabel`; `labelStyle`; `PressTarget`.
+**`Button`**: the app's button. `children` (its words); `variant` `primary` (default) | `secondary` | `ghost` | `danger`; `size` `m` 52 high (default) | `s` 36; `block` (full width whatever its parent does; in a column a button fills the width anyway unless the parent aligns its children); `icon`, `iconAfter` (icon names), `iconSize` (18); `loading` (a spinner in place of the words, and it cannot be pressed); `held` `pressed` | `focus` (holds that state, for stills); `accessibilityLabel`; `labelStyle`; `PressTarget`.
 
 ```tsx
 <Button icon="plus" block onPress={startPod}>Start a pod</Button>
@@ -54,7 +54,7 @@ The names and props follow the web kit (`apps/web/src/ui`) wherever the platform
 
 ## Chips
 
-**`Chip`**: a small label, filter or picker. `children`; `on` (the chosen filter); `variant` `default` | `accent`; `icon`, `iconAfter`; `gem` (a rarity); `pips` (colours); `PressTarget`.
+**`Chip`**: a small label, filter or picker. `children`; `on` (the chosen filter); `variant` `default` | `accent`; `icon`, `iconAfter`; `gem` (a rarity); `pips` (colours); `labelStyle`; `PressTarget`.
 
 ```tsx
 <Chip on={filter === 'all'} onPress={() => setFilter('all')}>All</Chip>
@@ -230,13 +230,32 @@ The names and props follow the web kit (`apps/web/src/ui`) wherever the platform
 
 **`TabBar`**: Pod, Stats, the raised orange disc, Events, Me. It only draws and reports taps. `active` (`pod` | `stats` | `events` | `me` | null), `onSelect(tab)`, `onLongPress?(tab)`, `onPlay` (the disc, which is not a tab), `counts` (a number on a tab's icon; 0 draws nothing), `hide` (tabs this person does not have; each keeps its place empty so the disc stays in the middle), `playLabel` (default "New game"), `playDisabled`, `safeAreaBottom` (default: the device's). The disc stands 24 above the bar's top edge, and the bar overlaps the screen above it by that much.
 
-**`RouterTabBar`**: `TabBar` wired to expo-router's JS tabs. Takes the `tabBar` props as they come, plus `routes` (the route name of each tab), `onPlay`, `counts?` (a tab without one takes its screen's `tabBarBadge`), `playLabel`, `playDisabled`. A route missing from the navigator leaves its place empty. `useBottomTabBarHeight()` gives the bar's height without the disc's rise.
+**`RouterTabBar`**: `TabBar` wired to expo-router's JS tabs. Takes the `tabBar` props as they come, plus `routes` (the route name of each tab), `onPlay`, `counts?` (a tab without one takes its screen's `tabBarBadge`), `playLabel`, `playDisabled`. A route missing from the navigator leaves its place empty. `useBottomTabBarHeight()` gives the bar's height without the disc's rise. With `tabBarHideOnKeyboard` on the focused screen it steps aside while the keyboard is up. The app's own use is `src/app/(tabs)/_layout.tsx`.
 
 ```tsx
 <Tabs tabBar={(props) => <RouterTabBar {...props} routes={{ pod: '(pod)', stats: 'stats', events: 'events', me: 'me' }} onPlay={() => router.push('/tracker')} />}>
 ```
 
 **`tabBarHeight(size.tabBar, bottomInset)`**: the bar's height, for a screen that draws behind it.
+
+## Stack header
+
+**`PageStack`**: a `Stack` with the app's header on every screen; layouts use it in place of `Stack`. `home` (where the back arrow of a page with nothing under it leads: the tab's own address, or `/` above the tabs), `root` (the stack's first page, which gets no arrow; default `index`), `screenOptions`, and `Stack.Screen` children as usual.
+
+**`StackHeader`**: the header it draws: the back arrow from the icon set, the title in the display face, the screen's `headerRight`. It reads the options the system header does (`title`, `headerTitle`, `headerLeft`, `headerRight`, `headerBackVisible`). A stack's first page shows its title large with no arrow; any other page shows it beside the arrow. The arrow goes back when there is something to go back to, and otherwise to `home` (a page opened by a link from outside, or straight from another tab).
+
+**`useUnderHeader()`**: true in a screen with the header above it.
+
+```tsx
+// a layout
+<PageStack home="/me">
+  <Stack.Screen name="index" options={{ headerShown: false }} />
+</PageStack>
+
+// a screen
+<Stack.Screen options={{ title: 'Games', headerRight: () => <IconButton icon="plus" label="New" onPress={add} /> }} />
+<Stack.Screen options={{ headerShown: false }} />   // it draws its own TopBar or ArtHero
+```
 
 ## Pulse (the home stats strip)
 
@@ -305,7 +324,7 @@ A card is `{ kind, title, foot?, key?, onPress?, href? }` plus, by `kind`:
   title="Extra Turns, Sorry" sub={<><ManaPips colors="WUR" /><Text variant="bodyS" color="textSecondary">Narset, Enlightened Master</Text></>} />
 ```
 
-**`TopBar`**: the bar at the top of a page. `title`, `onBack`, `leading` (a chip at the start), `actions` (chips and icon buttons at the end).
+**`TopBar`**: the bar at the top of a page. `title`, `size` `l` (default: a page's own big title) | `m` (beside a back arrow), `onBack`, `leading` (a chip at the start), `actions` (chips and icon buttons at the end).
 
 ```tsx
 <TopBar title="Stats" actions={<Chip iconAfter="chevron" onPress={pickSeason}>S1</Chip>} />
