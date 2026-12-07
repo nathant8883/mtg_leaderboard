@@ -1,86 +1,56 @@
 import type { Player } from '../services/api';
+import { Avatar, Button, EmptyState, Group, IconButton, Row, avatarSrc } from '../ui';
 
 interface PlayerListProps {
   players: Player[];
   onEdit: (player: Player) => void;
-  onDelete: (playerId: string) => void;
+  onDelete: (player: Player) => void;
+  onAdd: () => void;
   isLoading?: boolean;
 }
 
-function PlayerList({ players, onEdit, onDelete, isLoading = false }: PlayerListProps) {
-  if (isLoading) {
+/** Admin: every player, to edit or delete. */
+function PlayerList({ players, onEdit, onDelete, onAdd, isLoading = false }: PlayerListProps) {
+  if (isLoading && players.length === 0) {
     return (
-      <div className="loading-state">
-        <div className="loading-spinner"></div>
-        <p>Loading players...</p>
+      <div className="grid place-items-center py-16">
+        <span className="pp-spinner" role="status" aria-label="Loading" />
       </div>
     );
   }
 
   if (players.length === 0) {
     return (
-      <div className="empty-state">
-        <div className="text-[64px] mb-4">👥</div>
-        <h3>No players yet</h3>
-        <p>Add your first player to get started!</p>
-      </div>
+      <EmptyState icon="users" title="No players yet">
+        <Button size="s" onClick={onAdd}>
+          Add player
+        </Button>
+      </EmptyState>
     );
   }
 
-  const handleDelete = (player: Player) => {
-    if (window.confirm(`Are you sure you want to delete ${player.name}?`)) {
-      onDelete(player.id!);
-    }
-  };
-
   return (
-    <div className="overflow-x-auto">
-      <table className="admin-table">
-        <thead>
-          <tr>
-            <th>Avatar</th>
-            <th>Player Name</th>
-            <th className="center">Decks</th>
-            <th className="center">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {players.map((player) => (
-            <tr key={player.id}>
-              <td>
-                <div className="player-avatar-badge">
-                  {player.avatar || player.name.charAt(0).toUpperCase()}
-                </div>
-              </td>
-              <td>
-                <span className="text-white font-medium text-[15px]">{player.name}</span>
-              </td>
-              <td className="center">
-                <span className="text-[#C1C2C5] font-medium">{player.deck_ids?.length || 0}</span>
-              </td>
-              <td className="center">
-                <div className="flex gap-2 justify-center">
-                  <button
-                    className="icon-btn"
-                    onClick={() => onEdit(player)}
-                    title="Edit player"
-                  >
-                    ✏️
-                  </button>
-                  <button
-                    className="icon-btn"
-                    onClick={() => handleDelete(player)}
-                    title="Delete player"
-                  >
-                    🗑️
-                  </button>
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <Group>
+      {players.map((player) => {
+        const decks = player.deck_ids?.length || 0;
+        return (
+          <Row
+            key={player.id}
+            leading={<Avatar name={player.name} src={avatarSrc(player.custom_avatar, player.picture)} decorative />}
+            title={player.name}
+            sub={`${decks} ${decks === 1 ? 'deck' : 'decks'}`}
+            trailing={
+              <span className="flex flex-none items-center gap-1">
+                <IconButton icon="edit" label={`Edit ${player.name}`} variant="plain" size="s" onClick={() => onEdit(player)} />
+                <Button variant="danger" size="s" onClick={() => onDelete(player)}>
+                  Delete
+                </Button>
+              </span>
+            }
+          />
+        );
+      })}
+    </Group>
   );
 }
 

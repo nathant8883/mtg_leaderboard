@@ -1,130 +1,63 @@
+import { shortDate, toLocalDateString } from '@podpal/core';
+
 import type { Match } from '../services/api';
-import ColorPips from './ColorPips';
+import { Button, EmptyState, Group, IconButton, Row } from '../ui';
 
 interface MatchListProps {
   matches: Match[];
   onEdit: (match: Match) => void;
-  onDelete: (matchId: string) => void;
+  onDelete: (match: Match) => void;
+  onAdd: () => void;
   isLoading?: boolean;
 }
 
-function MatchList({ matches, onEdit, onDelete, isLoading = false }: MatchListProps) {
-  if (isLoading) {
+/** Admin: recorded games, to edit or delete. */
+function MatchList({ matches, onEdit, onDelete, onAdd, isLoading = false }: MatchListProps) {
+  if (isLoading && matches.length === 0) {
     return (
-      <div className="loading-state">
-        <div className="loading-spinner"></div>
-        <p>Loading matches...</p>
+      <div className="grid place-items-center py-16">
+        <span className="pp-spinner" role="status" aria-label="Loading" />
       </div>
     );
   }
 
   if (matches.length === 0) {
     return (
-      <div className="empty-state">
-        <div className="text-[64px] mb-4">🎮</div>
-        <h3>No matches recorded</h3>
-        <p>Record your first match to get started!</p>
-      </div>
+      <EmptyState icon="d20" title="No games yet">
+        <Button size="s" onClick={onAdd}>
+          Add game
+        </Button>
+      </EmptyState>
     );
   }
 
-  const handleDelete = (match: Match) => {
-    // Parse date string as local date to avoid UTC timezone issues
-    const [year, month, day] = match.match_date.split('-').map(Number);
-    const date = new Date(year, month - 1, day).toLocaleDateString();
-    if (window.confirm(`Are you sure you want to delete the match from ${date}?`)) {
-      onDelete(match.id!);
-    }
-  };
-
-  const formatDate = (dateString: string) => {
-    // Parse date string as local date to avoid UTC timezone issues
-    const [year, month, day] = dateString.split('-').map(Number);
-    const date = new Date(year, month - 1, day); // month is 0-indexed
-    return date.toLocaleDateString('en-US', {
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric'
-    });
-  };
+  const today = toLocalDateString();
 
   return (
-    <div className="overflow-x-auto">
-      <table className="admin-table">
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Players</th>
-            <th>Winner</th>
-            <th className="center">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {matches.map((match) => {
-            const winner = match.players.find(p => p.is_winner);
-            return (
-              <tr key={match.id}>
-                <td>
-                  <span className="text-white font-medium text-[15px]">
-                    {formatDate(match.match_date)}
-                  </span>
-                </td>
-                <td>
-                  <div className="flex flex-wrap gap-2">
-                    {match.players.map((player, idx) => (
-                      <div
-                        key={idx}
-                        className="inline-flex items-center gap-1.5 bg-[#25262B] border border-[#2C2E33] rounded-[6px] py-1 px-2"
-                      >
-                        <span className="text-[#C1C2C5] text-sm font-medium">
-                          {player.player_name}
-                        </span>
-                        <span className="text-[#909296] text-xs">
-                          ({player.deck_name})
-                        </span>
-                        {player.deck_colors && player.deck_colors.length > 0 && (
-                          <ColorPips colors={player.deck_colors} />
-                        )}
-                      </div>
-                    ))}
-                  </div>
-                </td>
-                <td>
-                  {winner && (
-                    <div className="inline-flex items-center gap-2 bg-gradient-winner rounded-[6px] py-1 px-3">
-                      <span className="text-white font-semibold text-sm">
-                        🏆 {winner.player_name}
-                      </span>
-                      {winner.deck_colors && winner.deck_colors.length > 0 && (
-                        <ColorPips colors={winner.deck_colors} />
-                      )}
-                    </div>
-                  )}
-                </td>
-                <td className="center">
-                  <div className="flex gap-2 justify-center">
-                    <button
-                      className="icon-btn"
-                      onClick={() => onEdit(match)}
-                      title="Edit match"
-                    >
-                      ✏️
-                    </button>
-                    <button
-                      className="icon-btn"
-                      onClick={() => handleDelete(match)}
-                      title="Delete match"
-                    >
-                      🗑️
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+    <Group>
+      {matches.map((match) => {
+        const winner = match.players.find((player) => player.is_winner);
+        const date = shortDate(match.match_date, today);
+        return (
+          <Row
+            key={match.id}
+            className="items-start"
+            trailing={
+              <span className="flex flex-none items-center gap-1">
+                <IconButton icon="edit" label={`Edit the game of ${date}`} variant="plain" size="s" onClick={() => onEdit(match)} />
+                <Button variant="danger" size="s" onClick={() => onDelete(match)}>
+                  Delete
+                </Button>
+              </span>
+            }
+          >
+            <span className="block type-title">{date}</span>
+            {winner && <span className="block type-body-s text-text-secondary">{winner.player_name} won</span>}
+            <span className="me-admin-seats">{match.players.map((player) => `${player.player_name}, ${player.deck_name}`).join(' · ')}</span>
+          </Row>
+        );
+      })}
+    </Group>
   );
 }
 

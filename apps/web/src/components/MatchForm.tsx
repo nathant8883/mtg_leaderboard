@@ -1,240 +1,230 @@
-import { useState, type FormEvent } from 'react';
-import type { Player, Deck, CreateMatchRequest } from '../services/api';
-import { toLocalDateString } from '@podpal/core';
+import { buildMatchEdit, gameWinner, toLocalDateString, type Game } from '@podpal/core';
+import { useId, useMemo, useState, type FormEvent } from 'react';
 
-interface MatchFormProps {
-  onSubmit: (match: CreateMatchRequest) => Promise<void>;
+import type { CreateMatchRequest, Deck, Player } from '../services/api';
+import { Avatar, Button, Chip, EmptyState, Field, Icon, Sheet, TextField, avatarSrc } from '../ui';
+
+const MIN_PLAYERS = 2;
+const MAX_PLAYERS = 6;
+
+interface MatchFormBase {
   onCancel: () => void;
+  /** The pod's players and decks to choose from. */
   players: Player[];
   decks: Deck[];
 }
 
-function MatchForm({ onSubmit, onCancel, players, decks }: MatchFormProps) {
-  const [selectedPlayerIds, setSelectedPlayerIds] = useState<string[]>([]);
-  const [playerDeckMap, setPlayerDeckMap] = useState<Record<string, string>>({});
-  const [winnerId, setWinnerId] = useState<string>('');
-  const [matchDate, setMatchDate] = useState(() => toLocalDateString());
-  const [isSubmitting, setIsSubmitting] = useState(false);
+interface RecordProps extends MatchFormBase {
+  match?: undefined;
+  /** Rejects with the reason when the game could not be recorded; the form stays open and shows it. */
+  onSubmit: (match: CreateMatchRequest) => Promise<void>;
+}
+
+interface EditProps extends MatchFormBase {
+  /** The recorded game to change. */
+  match: Game;
+  /** Called with only what changed (`buildMatchEdit`); an empty object when nothing did. */
+  onSubmit: (edit: Partial<CreateMatchRequest>) => Promise<void>;
+}
+
+type MatchFormProps = RecordProps | EditProps;
+
+interface Choice {
+  id: string;
+  name: string;
+  photo: string | null;
+}
+
+/**
+ * Record a finished game, or with `match` change a recorded one: who played, with which deck,
+ * who won, and the day. Two to six players.
+ */
+function MatchForm(props: MatchFormProps) {
+  const { onCancel, players, decks, match } = props;
+  const formId = useId();
+
+  const [selected, setSelected] = useState<string[]>(() => match?.players.map((seat) => seat.player_id) ?? []);
+  const [deckOf, setDeckOf] = useState<Record<string, string>>(() =>
+    Object.fromEntries((match?.players ?? []).flatMap((seat) => (seat.deck_id ? [[seat.player_id, seat.deck_id]] : []))),
+  );
+  const [winnerId, setWinnerId] = useState(() => (match ? (gameWinner(match)?.player_id ?? '') : ''));
+  const [matchDate, setMatchDate] = useState(() => (match ? match.match_date.slice(0, 10) : toLocalDateString()));
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
+  // The pod's players by name, then anyone in the game being edited who has since left the list
+  const choices = useMemo<Choice[]>(() => {
+    const listed = players
+      .filter((player): player is Player & { id: string } => Boolean(player.id))
+      .map((player) => ({ id: player.id, name: player.name, photo: avatarSrc(player.custom_avatar, player.picture) }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+    const known = new Set(listed.map((choice) => choice.id));
+    const recorded = (match?.players ?? [])
+      .filter((seat) => !known.has(seat.player_id))
+      .map((seat) => ({ id: seat.player_id, name: seat.player_name, photo: null }));
+    return [...listed, ...recorded];
+  }, [players, match]);
+
+  /** A player's decks that can be played, and the deck recorded for them even if it no longer can. */
+  const decksFor = (playerId: string): { id: string; label: string }[] => {
+    const own = decks
+      .filter((deck) => deck.player_id === playerId && !deck.disabled && deck.id)
+      .map((deck) => ({ id: deck.id!, label: `${deck.name} (${deck.commander})${deck.is_quick_deck ? ', quick deck' : ''}` }));
+    const seat = match?.players.find((candidate) => candidate.player_id === playerId);
+    if (seat?.deck_id && !own.some((deck) => deck.id === seat.deck_id)) {
+      own.unshift({ id: seat.deck_id, label: seat.deck_name ?? 'Recorded deck' });
+    }
+    return own;
+  };
+
+  const full = selected.length >= MAX_PLAYERS;
+
   const togglePlayer = (playerId: string) => {
-    if (selectedPlayerIds.includes(playerId)) {
-      // Deselect player
-      setSelectedPlayerIds(selectedPlayerIds.filter(id => id !== playerId));
-      // Remove their deck selection
-      const newMap = { ...playerDeckMap };
-      delete newMap[playerId];
-      setPlayerDeckMap(newMap);
-      // Clear winner if it was this player
-      if (winnerId === playerId) {
-        setWinnerId('');
-      }
-    } else if (selectedPlayerIds.length < 6) {
-      // Select player (max 6)
-      setSelectedPlayerIds([...selectedPlayerIds, playerId]);
+    if (selected.includes(playerId)) {
+      setSelected(selected.filter((id) => id !== playerId));
+      setDeckOf(({ [playerId]: _dropped, ...rest }) => rest);
+      if (winnerId === playerId) setWinnerId('');
+    } else if (!full) {
+      setSelected([...selected, playerId]);
     }
   };
 
-  const handleDeckSelect = (playerId: string, deckId: string) => {
-    setPlayerDeckMap({
-      ...playerDeckMap,
-      [playerId]: deckId,
-    });
-  };
+  const valid =
+    selected.length >= MIN_PLAYERS &&
+    selected.length <= MAX_PLAYERS &&
+    selected.every((id) => deckOf[id]) &&
+    selected.includes(winnerId) &&
+    Boolean(matchDate);
 
-  const handleSetWinner = (playerId: string) => {
-    setWinnerId(playerId);
-  };
-
-  const getPlayerDecks = (playerId: string): Deck[] => {
-    return decks.filter(deck => deck.player_id === playerId && !deck.disabled);
-  };
-
-  const getPlayerName = (playerId: string): string => {
-    return players.find(p => p.id === playerId)?.name || '';
-  };
-
-  const getPlayerAvatar = (playerId: string): string => {
-    const player = players.find(p => p.id === playerId);
-    return player?.avatar || player?.name.charAt(0).toUpperCase() || '?';
-  };
-
-  const isFormValid = (): boolean => {
-    // Need 2-6 players
-    if (selectedPlayerIds.length < 2 || selectedPlayerIds.length > 6) return false;
-    // All players need decks selected
-    if (selectedPlayerIds.some(id => !playerDeckMap[id])) return false;
-    // Winner must be selected
-    if (!winnerId) return false;
-    // Winner must be one of the selected players
-    if (!selectedPlayerIds.includes(winnerId)) return false;
-    return true;
-  };
-
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-
-    if (!isFormValid()) {
-      setError('Please complete all required fields');
-      return;
-    }
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!valid || submitting) return;
 
     setError('');
-    setIsSubmitting(true);
-
+    setSubmitting(true);
+    const pairs = selected.map((player_id) => ({ player_id, deck_id: deckOf[player_id] }));
     try {
-      const playerDeckPairs = selectedPlayerIds.map(playerId => ({
-        player_id: playerId,
-        deck_id: playerDeckMap[playerId],
-      }));
-
-      const winnerDeckId = playerDeckMap[winnerId];
-
-      await onSubmit({
-        player_deck_pairs: playerDeckPairs,
-        winner_player_id: winnerId,
-        winner_deck_id: winnerDeckId,
-        match_date: matchDate,
-      });
+      if (props.match) {
+        await props.onSubmit(buildMatchEdit(props.match, { pairs, winner_player_id: winnerId, match_date: matchDate }));
+      } else {
+        await props.onSubmit({
+          player_deck_pairs: pairs,
+          winner_player_id: winnerId,
+          winner_deck_id: deckOf[winnerId],
+          match_date: matchDate,
+        });
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to record match');
-      setIsSubmitting(false);
+      // An edit's caller says why the server refused; recording has one way to fail from here
+      setError(match ? (err instanceof Error && err.message ? err.message : 'Could not save the game') : 'Could not record the game');
+      setSubmitting(false);
     }
   };
 
+  const nameOf = (playerId: string) => choices.find((choice) => choice.id === playerId)?.name ?? '';
+  const photoOf = (playerId: string) => choices.find((choice) => choice.id === playerId)?.photo ?? null;
+
   return (
-    <div className="fixed inset-0 bg-black/70 flex items-start md:items-center justify-center z-[1000] p-3 md:p-6" onClick={onCancel}>
-      <div className="bg-gradient-card rounded-[16px] md:rounded-[12px] p-0 md:p-8 w-full max-w-full md:max-w-[700px] shadow-[0_4px_16px_rgba(0,0,0,0.2)] min-h-[calc(100vh-24px)] md:min-h-0 max-h-[calc(100vh-24px)] md:max-h-none flex flex-col md:block overflow-hidden" onClick={(e) => e.stopPropagation()}>
-        <div className="mb-0 md:mb-6 flex items-center justify-between sticky md:static top-0 bg-gradient-card border-b border-[#2C2E33] md:border-b-0 p-4 px-5 md:p-0 z-10 flex-shrink-0">
-          <h2 className="text-white m-0 text-xl md:text-2xl font-semibold flex-1">Record New Match</h2>
-        </div>
-
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto md:overflow-y-visible p-5 md:p-0 pb-10 md:pb-0 flex flex-col md:block">
-          {/* Player Selection */}
-          <div className="mb-5">
-            <label className="text-[#C1C2C5] text-sm font-semibold block mb-2">
-              Select Players (2-6) - Selected: {selectedPlayerIds.length}/6
-            </label>
-            <div className="flex gap-3 flex-wrap">
-              {players.sort((a, b) => a.name.localeCompare(b.name)).map((player) => (
-                <div
-                  key={player.id}
-                  className={`py-2 px-4 rounded-[20px] border-2 cursor-pointer font-medium transition-all inline-flex items-center gap-2 ${
-                    selectedPlayerIds.includes(player.id!)
-                      ? 'bg-[#667eea] border-[#667eea] text-white'
-                      : 'bg-[#25262B] border-[#2C2E33] text-[#909296]'
-                  }`}
-                  onClick={() => togglePlayer(player.id!)}
-                >
-                  <div className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold ${
-                    selectedPlayerIds.includes(player.id!)
-                      ? 'bg-white text-[#667eea]'
-                      : 'bg-[#667eea] text-white'
-                  }`}>
-                    {getPlayerAvatar(player.id!)}
-                  </div>
-                  {player.name}
-                </div>
-              ))}
-            </div>
-            <div className="text-[#909296] text-xs mt-1">
-              Click to select/deselect players
-            </div>
-          </div>
-
-          {/* Deck Selection & Winner - Only show when 2+ players selected */}
-          {selectedPlayerIds.length >= 2 && (
-            <div className="mb-5">
-              <label className="text-[#C1C2C5] text-sm font-semibold block mb-2">Select Decks & Winner</label>
-              {selectedPlayerIds.map((playerId) => {
-                const playerDecks = getPlayerDecks(playerId);
+    <Sheet open onClose={onCancel} title={match ? 'Edit game' : 'Record a game'}>
+      <form onSubmit={handleSubmit} className="games-form">
+        {choices.length === 0 ? (
+          <EmptyState icon="users" title="No players yet" />
+        ) : (
+          <Field label="Players">
+            <div className="games-form__players">
+              {choices.map((choice) => {
+                const on = selected.includes(choice.id);
                 return (
-                  <div key={playerId} className="bg-[#25262B] rounded-[8px] p-4 border border-[#2C2E33] mb-4">
-                    <div className="flex items-center justify-between mb-3">
-                      <div className="flex items-center gap-3">
-                        <div className="w-8 h-8 rounded-full bg-[#667eea] text-white flex items-center justify-center text-sm font-semibold">
-                          {getPlayerAvatar(playerId)}
-                        </div>
-                        <span className="text-white font-semibold">{getPlayerName(playerId)}</span>
-                      </div>
-                      <button
-                        type="button"
-                        className={`py-1.5 px-4 rounded-[6px] border-2 cursor-pointer font-semibold text-sm transition-all ${
-                          winnerId === playerId
-                            ? 'bg-gradient-winner border-transparent text-white'
-                            : 'bg-transparent border-[#2C2E33] text-[#909296] hover:bg-[#25262B]'
-                        }`}
-                        onClick={() => handleSetWinner(playerId)}
+                  <Chip
+                    key={choice.id}
+                    className="h-9 pl-1.5 pr-3"
+                    on={on}
+                    disabled={submitting || (!on && full)}
+                    onClick={() => togglePlayer(choice.id)}
+                  >
+                    <Avatar name={choice.name} src={choice.photo} size={24} decorative />
+                    {choice.name}
+                  </Chip>
+                );
+              })}
+            </div>
+          </Field>
+        )}
+
+        {selected.length >= MIN_PLAYERS && (
+          <Field label="Decks and winner">
+            <div className="games-form__seats">
+              {selected.map((playerId) => {
+                const options = decksFor(playerId);
+                const selectId = `${formId}-deck-${playerId}`;
+                const won = winnerId === playerId;
+                return (
+                  <div key={playerId} className="games-form__seat">
+                    <div className="games-form__who">
+                      <Avatar name={nameOf(playerId)} src={photoOf(playerId)} size="s" decorative />
+                      <label htmlFor={selectId} className="games-form__name">
+                        {nameOf(playerId)}
+                      </label>
+                      <Chip
+                        className="h-9 px-3"
+                        variant={won ? 'accent' : 'default'}
+                        icon="crown"
+                        aria-pressed={won}
+                        disabled={submitting}
+                        onClick={() => setWinnerId(playerId)}
                       >
-                        {winnerId === playerId ? '🏆 Winner' : 'Set Winner'}
-                      </button>
+                        Winner
+                      </Chip>
                     </div>
-                    <select
-                      className="w-full p-3 rounded-[6px] bg-[#25262B] border border-[#2C2E33] text-[#C1C2C5] text-sm font-[inherit] transition-colors focus:outline-none focus:border-[#667eea] disabled:opacity-50 disabled:cursor-not-allowed"
-                      value={playerDeckMap[playerId] || ''}
-                      onChange={(e) => handleDeckSelect(playerId, e.target.value)}
-                      disabled={isSubmitting}
-                    >
-                      <option value="">{playerDecks.length === 0 ? 'No decks available' : 'Select a deck...'}</option>
-                      {playerDecks.map((deck) => (
-                        <option key={deck.id} value={deck.id}>
-                          {deck.name} ({deck.commander}){deck.is_quick_deck ? ' ⚡' : ''}
-                        </option>
-                      ))}
-                    </select>
+                    <div className="games-select">
+                      <select
+                        id={selectId}
+                        value={deckOf[playerId] ?? ''}
+                        onChange={(event) => setDeckOf({ ...deckOf, [playerId]: event.target.value })}
+                        disabled={submitting || options.length === 0}
+                      >
+                        <option value="">{options.length === 0 ? 'No decks' : 'Deck'}</option>
+                        {options.map((deck) => (
+                          <option key={deck.id} value={deck.id}>
+                            {deck.label}
+                          </option>
+                        ))}
+                      </select>
+                      <Icon name="chevron" size={18} />
+                    </div>
                   </div>
                 );
               })}
             </div>
-          )}
+          </Field>
+        )}
 
-          {/* Match Date - Only show when 2+ players selected */}
-          {selectedPlayerIds.length >= 2 && (
-            <div className="mb-5">
-              <label className="text-[#C1C2C5] text-sm font-semibold block mb-2" htmlFor="matchDate">
-                Match Date
-              </label>
-              <input
-                id="matchDate"
-                type="date"
-                className="w-full p-3 rounded-[6px] bg-[#25262B] border border-[#2C2E33] text-[#C1C2C5] text-sm font-[inherit] transition-colors focus:outline-none focus:border-[#667eea] disabled:opacity-50 disabled:cursor-not-allowed"
-                value={matchDate}
-                onChange={(e) => setMatchDate(e.target.value)}
-                disabled={isSubmitting}
-              />
-            </div>
-          )}
+        {selected.length >= MIN_PLAYERS && (
+          <TextField
+            label="Date"
+            type="date"
+            value={matchDate}
+            onChange={(event) => setMatchDate(event.target.value)}
+            disabled={submitting}
+          />
+        )}
 
-          {error && (
-            <div className="bg-[rgba(255,107,107,0.1)] text-[#FF6B6B] p-3 rounded-[6px] text-sm mb-5">
-              {error}
-            </div>
-          )}
+        {error && (
+          <p className="type-body-s text-signal-loss" role="alert">
+            {error}
+          </p>
+        )}
 
-          <div className="flex gap-2 md:gap-3 justify-end mt-auto md:mt-6 pt-5 md:pt-0 flex-shrink-0">
-            <button
-              type="button"
-              className="py-2.5 md:py-3 px-5 md:px-6 rounded-[6px] bg-transparent border border-[#2C2E33] text-[#C1C2C5] cursor-pointer font-medium text-sm transition-all hover:bg-[#25262B] disabled:opacity-50 disabled:cursor-not-allowed"
-              onClick={onCancel}
-              disabled={isSubmitting}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className={`py-2.5 md:py-3 px-5 md:px-6 rounded-[6px] border-none text-white font-semibold text-sm transition-all ${
-                isFormValid() && !isSubmitting
-                  ? 'bg-gradient-purple cursor-pointer opacity-100 hover:-translate-y-0.5'
-                  : 'bg-[#2C2E33] cursor-not-allowed opacity-50'
-              }`}
-              disabled={!isFormValid() || isSubmitting}
-            >
-              {isSubmitting ? 'Recording...' : 'Submit Match'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        <div className="games-form__actions">
+          <Button variant="secondary" onClick={onCancel} disabled={submitting}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={!valid || submitting}>
+            {match ? 'Save' : 'Record game'}
+          </Button>
+        </div>
+      </form>
+    </Sheet>
   );
 }
 

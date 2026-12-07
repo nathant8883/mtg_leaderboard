@@ -1,16 +1,14 @@
-import { motion, AnimatePresence } from 'framer-motion';
+import { eventPlayerPhoto } from '@podpal/core';
+import { AnimatePresence, motion } from 'framer-motion';
+
 import type { EventPlayer } from '../../services/api';
-import PlayerAvatar from '../PlayerAvatar';
+import { Avatar, Icon } from '../../ui';
+import { plural, rankColor } from './ranks';
 
-/* ==========================================================
-   Shared Sub-Components for Cinematic Event Animations
-   Used by both the intro and round-transition sequences.
-   ========================================================== */
-
-// ---------------------------------------------------------
-// 1. RoundProgressDots
-//    A row of small dots indicating round progress.
-// ---------------------------------------------------------
+/*
+ * The pieces the live view's cinematics share: the opening, the reseed between rounds and the
+ * closing. Their styles are the games-cine- and games-tv- classes in styles/games.css.
+ */
 
 interface RoundProgressDotsProps {
   totalRounds: number;
@@ -18,77 +16,32 @@ interface RoundProgressDotsProps {
   completedRounds: number;
 }
 
-export function RoundProgressDots({
-  totalRounds,
-  currentRound,
-  completedRounds,
-}: RoundProgressDotsProps) {
+/** The event's rounds as a row of dots: done, being played, still to come. */
+export function RoundProgressDots({ totalRounds, currentRound, completedRounds }: RoundProgressDotsProps) {
   return (
-    <div className="flex items-center gap-2">
-      {Array.from({ length: totalRounds }, (_, i) => {
-        const roundNumber = i + 1;
-        const isCompleted = roundNumber <= completedRounds;
-        const isCurrent = roundNumber === currentRound;
-
-        let dotClass = 'w-2.5 h-2.5 rounded-full transition-colors duration-300';
-        if (isCompleted) {
-          dotClass += ' bg-[#51CF66]';
-        } else if (isCurrent) {
-          dotClass += ' bg-[#667eea] round-dot-current';
-        } else {
-          dotClass += ' bg-[#2C2E33]';
-        }
-
-        return <div key={i} className={dotClass} />;
+    <div className="flex items-center gap-2" role="img" aria-label={`Round ${currentRound} of ${totalRounds}`}>
+      {Array.from({ length: totalRounds }, (_, index) => {
+        const round = index + 1;
+        const state = round <= completedRounds ? 'bg-signal-gain' : round === currentRound ? 'bg-accent games-cine-dot--current' : 'bg-line-strong';
+        return <div key={index} className={`size-2.5 rounded-full ${state}`} />;
       })}
     </div>
   );
 }
 
-// ---------------------------------------------------------
-// 2. OrbitRing
-//    Players arranged in a circle that rotates together.
-// ---------------------------------------------------------
-
-interface OrbitRingProps {
-  players: EventPlayer[];
-  size?: number;
-}
-
-export function OrbitRing({ players, size = 200 }: OrbitRingProps) {
-  const radius = size / 2 - 20; // leave room for avatars at edges
+/** Everyone in the event on a ring that turns while the pods are drawn. */
+export function OrbitRing({ players, size = 200 }: { players: EventPlayer[]; size?: number }) {
+  const radius = size / 2 - 20; // room for the faces at the edge
 
   return (
-    <div
-      className="orbit-container"
-      style={{ width: size, height: size }}
-    >
-      {players.map((player, i) => {
-        const angle = (i / players.length) * 2 * Math.PI - Math.PI / 2;
+    <div className="games-cine-orbit" style={{ width: size, height: size }}>
+      {players.map((player, index) => {
+        const angle = (index / players.length) * 2 * Math.PI - Math.PI / 2;
         const x = Math.cos(angle) * radius;
         const y = Math.sin(angle) * radius;
-
         return (
-          <div
-            key={player.player_id}
-            className="orbit-dot absolute"
-            style={{
-              left: '50%',
-              top: '50%',
-              transform: `translate(${x}px, ${y}px) translate(-50%, -50%)`,
-              width: 'auto',
-              height: 'auto',
-              margin: 0,
-              background: 'none',
-              boxShadow: 'none',
-            }}
-          >
-            <PlayerAvatar
-              playerName={player.player_name}
-              customAvatar={player.avatar}
-              size="small"
-              className="!w-8 !h-8 !text-xs"
-            />
+          <div key={player.player_id} className="games-cine-orbit__seat" style={{ transform: `translate(${x}px, ${y}px) translate(-50%, -50%)` }}>
+            <Avatar name={player.player_name} src={eventPlayerPhoto(player.avatar)} size={32} decorative />
           </div>
         );
       })}
@@ -96,145 +49,66 @@ export function OrbitRing({ players, size = 200 }: OrbitRingProps) {
   );
 }
 
-// ---------------------------------------------------------
-// 3. CinematicPlayerTile
-//    An animated player tile with avatar, name, optional
-//    seed badge and points badge. Uses framer-motion layoutId
-//    for FLIP animations between positions.
-// ---------------------------------------------------------
-
 interface CinematicPlayerTileProps {
   player: EventPlayer;
+  /** Their place in the standings as the round is seeded. */
   seed?: number;
   points?: number;
+  /** Shared with the same player's tile in the next phase, so it flies there. */
   layoutId?: string;
 }
 
 const tileSpring = { type: 'spring' as const, stiffness: 300, damping: 30 };
 
-export function CinematicPlayerTile({
-  player,
-  seed,
-  points,
-  layoutId,
-}: CinematicPlayerTileProps) {
+/** A player as a face and a name, with their seed on the face and their points under the name. */
+export function CinematicPlayerTile({ player, seed, points, layoutId }: CinematicPlayerTileProps) {
   return (
-    <motion.div
-      layoutId={layoutId}
-      transition={tileSpring}
-      className="flex flex-col items-center gap-2"
-    >
-      {/* Avatar wrapper — holds the seed badge */}
+    <motion.div layoutId={layoutId} transition={tileSpring} className="flex flex-col items-center gap-2">
       <div className="relative">
-        <PlayerAvatar
-          playerName={player.player_name}
-          customAvatar={player.avatar}
-          size="large"
-          className="!w-[72px] !h-[72px] !text-2xl"
-        />
+        <Avatar name={player.player_name} src={eventPlayerPhoto(player.avatar)} size={72} decorative />
         {seed !== undefined && (
-          <span
-            className="absolute -top-1 -right-1 w-5 h-5 rounded-full bg-[#667eea] text-white text-[10px] font-bold flex items-center justify-center shadow-lg"
-          >
+          <span className="games-cine-seed" aria-label={`Seed ${seed}`}>
             {seed}
           </span>
         )}
       </div>
 
-      {/* Player name */}
-      <span
-        className="text-sm font-semibold text-white/90 text-center max-w-[90px] truncate"
-        style={{ fontFamily: "'Chakra Petch', sans-serif" }}
-      >
-        {player.player_name}
-      </span>
+      <span className="games-tv-name max-w-[90px] truncate text-center text-sm">{player.player_name}</span>
 
-      {/* Optional points badge */}
       {points !== undefined && (
-        <span className="text-xs font-bold text-[#667eea] bg-[#667eea]/15 px-2 py-0.5 rounded-full">
-          {points} pts
-        </span>
+        <span className="games-tv-chip games-tv-chip--accent">{plural(points, 'point')}</span>
       )}
     </motion.div>
   );
 }
 
-// ---------------------------------------------------------
-// 4. RankRow
-//    A single row in a standings table with animated layout
-//    transitions, rank delta arrows, and top-mover highlight.
-// ---------------------------------------------------------
-
 interface RankRowProps {
   player: EventPlayer;
   rank: number;
   points: number;
+  /** Places moved since the standings before: up is positive. */
   rankDelta?: number;
   layoutId: string;
+  /** The player who moved the most: their row is picked out. */
   isTopMover?: boolean;
-}
-
-function rankColor(rank: number): string {
-  switch (rank) {
-    case 1:
-      return '#FFD700'; // gold
-    case 2:
-      return '#C0C0C0'; // silver
-    case 3:
-      return '#CD7F32'; // bronze
-    default:
-      return '#9ca3af'; // gray-400
-  }
 }
 
 const rowSpring = { type: 'spring' as const, stiffness: 200, damping: 25 };
 
-export function RankRow({
-  player,
-  rank,
-  points,
-  rankDelta,
-  layoutId,
-  isTopMover = false,
-}: RankRowProps) {
-  const highlightClass = isTopMover
-    ? 'bg-[#667eea]/10 border border-[#667eea]/40'
-    : 'bg-[#1A1B1E]/80 border border-[#2C2E33]';
-
+/** A standings row that slides to its new place when the order changes. */
+export function RankRow({ player, rank, points, rankDelta, layoutId, isTopMover = false }: RankRowProps) {
   return (
     <motion.div
       layoutId={layoutId}
       transition={rowSpring}
-      className={`flex items-center gap-5 w-full px-6 py-4 rounded-[14px] ${highlightClass}`}
+      className={`flex w-full items-center gap-5 rounded-md px-6 py-4 ${isTopMover ? 'games-cine-row--mover' : 'bg-bg-surface'}`}
     >
-      {/* Rank number */}
-      <span
-        className="w-12 text-center text-3xl font-bold shrink-0"
-        style={{
-          fontFamily: "'JetBrains Mono', monospace",
-          color: rankColor(rank),
-        }}
-      >
-        {rank}
-      </span>
+      <span className={`games-tv-num w-12 shrink-0 text-center text-3xl ${rankColor(rank)}`}>{rank}</span>
 
-      {/* Player avatar */}
-      <PlayerAvatar
-        playerName={player.player_name}
-        customAvatar={player.avatar}
-        size="small"
-        className="!w-14 !h-14 !text-lg border-2 border-[#2C2E33]"
-      />
+      <Avatar name={player.player_name} src={eventPlayerPhoto(player.avatar)} size={56} decorative />
 
-      {/* Player name — fills available space */}
-      <span
-        className="flex-1 truncate text-2xl font-semibold text-white/90"
-        style={{ fontFamily: "'Chakra Petch', sans-serif" }}
-      >
-        {player.player_name}
-      </span>
+      <span className="games-tv-name flex-1 truncate text-2xl">{player.player_name}</span>
 
-      {/* Rank delta arrow */}
       <AnimatePresence>
         {rankDelta !== undefined && rankDelta !== 0 && (
           <motion.span
@@ -242,21 +116,17 @@ export function RankRow({
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.5 }}
             transition={{ delay: 0.8, duration: 0.3 }}
-            className={`text-lg font-bold ${
-              rankDelta > 0 ? 'text-[#51CF66]' : 'text-[#ff6b6b]'
-            }`}
+            className={`games-tv-num flex items-center gap-1 text-lg ${rankDelta > 0 ? 'text-signal-gain' : 'text-signal-loss'}`}
+            aria-label={rankDelta > 0 ? `Up ${rankDelta}` : `Down ${Math.abs(rankDelta)}`}
           >
-            {rankDelta > 0 ? `▲${rankDelta}` : `▼${Math.abs(rankDelta)}`}
+            <Icon name="arrow" size={18} className={rankDelta > 0 ? '-rotate-90' : 'rotate-90'} />
+            {Math.abs(rankDelta)}
           </motion.span>
         )}
       </AnimatePresence>
 
-      {/* Points */}
-      <span
-        className="text-xl font-bold text-[#667eea]"
-        style={{ fontFamily: "'JetBrains Mono', monospace" }}
-      >
-        {points} pts
+      <span className="games-tv-num text-xl text-accent">
+        {points} <span className="type-label text-text-secondary">{points === 1 ? 'point' : 'points'}</span>
       </span>
     </motion.div>
   );

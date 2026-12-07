@@ -1,265 +1,80 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { usePod } from '../contexts/PodContext';
-import { Pod } from '../services/api';
-import './CreatePodModal.css';
-import toast from 'react-hot-toast';
+import { useId, useState, type FormEvent } from 'react';
+
+import { podApi, type Pod } from '../services/api';
+import { Button, Field, Sheet, showToast, TextField } from '../ui';
+import { apiDetail } from './home/apiDetail';
+import { useEnterPod } from './home/useEnterPod';
+import { holdFocus } from './pod/holdFocus';
+import { PodPictureField } from './pod/PodPictureField';
 
 interface CreatePodModalProps {
   onClose: () => void;
+  /** Takes over saving (the admin panel). Without it the pod is created for the signed-in player, who lands in it. */
   onSubmit?: (name: string, description?: string, customImage?: string) => Promise<void>;
+  /** Edit this pod instead of starting a new one. */
   initialData?: Pod;
 }
 
-export const CreatePodModal: React.FC<CreatePodModalProps> = ({ onClose, onSubmit, initialData }) => {
-  const { createPod } = usePod();
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [customImage, setCustomImage] = useState<string>('');
-  const [previewImage, setPreviewImage] = useState<string | null>(null);
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
+/** New pod: its name, a description and a picture, in a sheet. */
+export function CreatePodModal({ onClose, onSubmit, initialData }: CreatePodModalProps) {
+  const enterPod = useEnterPod();
+  const descriptionId = useId();
+  const [name, setName] = useState(initialData?.name ?? '');
+  const [description, setDescription] = useState(initialData?.description ?? '');
+  const [picture, setPicture] = useState(initialData?.custom_image ?? '');
+  const [saving, setSaving] = useState(false);
 
-  // Set initial values if editing
-  useEffect(() => {
-    if (initialData) {
-      setName(initialData.name);
-      setDescription(initialData.description || '');
-      setCustomImage(initialData.custom_image || '');
-      setPreviewImage(initialData.custom_image || null);
-    }
-  }, [initialData]);
-
-  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    // Validate file type
-    if (!['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'].includes(file.type)) {
-      toast.error('Please select a valid image file (JPG, PNG, GIF, or WebP)');
-      return;
-    }
-
-    // Validate file size (2MB max)
-    if (file.size > 2 * 1024 * 1024) {
-      toast.error('Image size must be less than 2MB');
-      return;
-    }
-
-    // Convert to base64
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const base64String = event.target?.result as string;
-      setCustomImage(base64String);
-      setPreviewImage(base64String);
-    };
-    reader.onerror = () => {
-      toast.error('Failed to read image file');
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const handleRemoveCustomImage = () => {
-    setCustomImage('');
-    setPreviewImage(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-
-    if (!name.trim()) {
-      toast.error('Pod name is required');
-      return;
-    }
-
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    const trimmed = name.trim();
+    if (!trimmed || saving) return;
+    const release = holdFocus(event.currentTarget as Element);
     try {
-      setIsSubmitting(true);
-      // Use custom onSubmit if provided (for admin panel), otherwise use context
+      setSaving(true);
       if (onSubmit) {
-        await onSubmit(name.trim(), description.trim() || undefined, customImage || undefined);
+        await onSubmit(trimmed, description.trim() || undefined, picture || undefined);
       } else {
-        await createPod(name.trim(), description.trim() || undefined);
+        // Straight to the API, then into the pod once the list holds it: the pod context's own
+        // createPod switches before its list has the new pod, which leaves the old one on screen
+        const pod = await podApi.create(trimmed, description.trim() || undefined);
+        if (pod.id) {
+          // Creating takes a name and a description; the picture is set on the new pod
+          if (picture) await podApi.update(pod.id, undefined, undefined, picture);
+          // The sheet stays until the new pod is the one on screen
+          await enterPod(pod.id);
+        }
       }
-      toast.success(initialData ? 'Pod updated successfully!' : 'Pod created successfully!', {
-        duration: 3000,
-        position: 'top-center',
-      });
+      showToast(initialData ? 'Pod updated' : 'Pod created');
       onClose();
     } catch (error) {
-      console.error('Error with pod:', error);
-      toast.error(initialData ? 'Failed to update pod' : 'Failed to create pod');
+      console.error('Error saving pod:', error);
+      showToast(apiDetail(error) ?? (initialData ? "Couldn't update the pod" : "Couldn't create the pod"));
     } finally {
-      setIsSubmitting(false);
+      setSaving(false);
+      release();
     }
   };
 
   return (
-    <div className="create-pod-modal-overlay" onClick={onClose}>
-      <div className="create-pod-modal" onClick={(e) => e.stopPropagation()}>
-        <div className="create-pod-modal-header">
-          <h2 className="create-pod-modal-title">{initialData ? 'Edit Pod' : 'Create New Pod'}</h2>
-          <button className="create-pod-modal-close" onClick={onClose}>
-            ✕
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit}>
-          <div className="create-pod-modal-content">
-            <div className="create-pod-modal-field">
-              <label htmlFor="pod-name" className="create-pod-modal-label">
-                Pod Name <span className="create-pod-modal-required">*</span>
-              </label>
-              <input
-                id="pod-name"
-                type="text"
-                className="create-pod-modal-input"
-                placeholder="Enter pod name..."
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                maxLength={50}
-                autoFocus
-                required
-              />
-              <div className="create-pod-modal-hint">
-                Choose a name for your playgroup (max 50 characters)
-              </div>
-            </div>
-
-            <div className="create-pod-modal-field">
-              <label htmlFor="pod-description" className="create-pod-modal-label">
-                Description (Optional)
-              </label>
-              <textarea
-                id="pod-description"
-                className="create-pod-modal-textarea"
-                placeholder="Add a description for your pod..."
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                maxLength={200}
-                rows={4}
-              />
-              <div className="create-pod-modal-hint">
-                Add a description to help members understand this pod's purpose
-              </div>
-            </div>
-
-            <div className="create-pod-modal-field">
-              <label className="create-pod-modal-label">
-                Pod Image (Optional)
-              </label>
-
-              {/* Image Preview */}
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '16px',
-                marginBottom: '16px',
-                padding: '16px',
-                background: '#25262B',
-                borderRadius: '8px',
-                border: '1px solid #2C2E33'
-              }}>
-                <div style={{
-                  width: '80px',
-                  height: '80px',
-                  borderRadius: '50%',
-                  overflow: 'hidden',
-                  background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  border: '2px solid #2C2E33',
-                  flexShrink: 0
-                }}>
-                  <img
-                    src={previewImage || '/logo.png'}
-                    alt="Pod preview"
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                  />
-                </div>
-
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  {previewImage ? (
-                    <div>
-                      <p style={{ color: '#C1C2C5', fontSize: '14px', fontWeight: 500, margin: 0 }}>
-                        Custom pod image
-                      </p>
-                      <p style={{ color: '#909296', fontSize: '12px', marginTop: '4px', margin: 0 }}>
-                        This will be displayed in the pod drawer and navbar
-                      </p>
-                    </div>
-                  ) : (
-                    <div>
-                      <p style={{ color: '#C1C2C5', fontSize: '14px', fontWeight: 500, margin: 0 }}>
-                        PodPal logo (default)
-                      </p>
-                      <p style={{ color: '#909296', fontSize: '12px', marginTop: '4px', margin: 0 }}>
-                        Upload a custom image to personalize your pod
-                      </p>
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Upload Controls */}
-              <div style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/jpeg,image/jpg,image/png,image/gif,image/webp"
-                  onChange={handleFileSelect}
-                  style={{ display: 'none' }}
-                />
-                <button
-                  type="button"
-                  className="create-pod-modal-button create-pod-submit"
-                  style={{ flex: 1 }}
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={isSubmitting}
-                >
-                  {previewImage ? 'Change Image' : 'Upload Image'}
-                </button>
-
-                {previewImage && (
-                  <button
-                    type="button"
-                    className="create-pod-modal-button create-pod-cancel"
-                    style={{ flex: 1, borderColor: '#fa5252', color: '#fa5252' }}
-                    onClick={handleRemoveCustomImage}
-                    disabled={isSubmitting}
-                  >
-                    Remove Image
-                  </button>
-                )}
-              </div>
-
-              <div className="create-pod-modal-hint">
-                Supported formats: JPG, PNG, GIF, WebP. Max size: 2MB
-              </div>
-            </div>
-          </div>
-
-          <div className="create-pod-modal-footer">
-            <button
-              type="button"
-              className="create-pod-modal-button create-pod-cancel"
-              onClick={onClose}
-              disabled={isSubmitting}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="create-pod-modal-button create-pod-submit"
-              disabled={isSubmitting || !name.trim()}
-            >
-              {isSubmitting ? (initialData ? 'Updating...' : 'Creating...') : (initialData ? 'Update Pod' : 'Create Pod')}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+    <Sheet open onClose={onClose} title={initialData ? 'Edit pod' : 'New pod'}>
+      <form className="home-form" onSubmit={submit}>
+        <TextField label="Pod name" value={name} onChange={(event) => setName(event.target.value)} maxLength={50} disabled={saving} data-autofocus />
+        <Field label="Description" htmlFor={descriptionId}>
+          <textarea
+            id={descriptionId}
+            className="home-textarea"
+            value={description}
+            onChange={(event) => setDescription(event.target.value)}
+            maxLength={200}
+            rows={3}
+            disabled={saving}
+          />
+        </Field>
+        <PodPictureField name={name} value={picture} onChange={setPicture} disabled={saving} />
+        <Button type="submit" block disabled={saving || !name.trim()}>
+          {initialData ? 'Save' : 'Create pod'}
+        </Button>
+      </form>
+    </Sheet>
   );
-};
+}

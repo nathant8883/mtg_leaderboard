@@ -1,106 +1,94 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import PlayerLeaderboard from './PlayerLeaderboard';
-import DeckLeaderboard from './DeckLeaderboard';
+import { useCallback, useEffect, useState } from 'react';
+import { Navigate, useLocation, useNavigate } from 'react-router-dom';
+
 import { useAuth } from '../contexts/AuthContext';
 import { usePod } from '../contexts/PodContext';
-import { leaderboardApi, type PlayerLeaderboardEntry, type DeckLeaderboardEntry } from '../services/api';
 import { useSeason } from '../contexts/SeasonContext';
+import { LEADERBOARD_TABS, routes, tabFrom, type LeaderboardTab } from '../routes';
+import { leaderboardApi, type DeckLeaderboardEntry, type PlayerLeaderboardEntry } from '../services/api';
+import { Segmented, TopBar } from '../ui';
+import DeckLeaderboard from './DeckLeaderboard';
+import PlayerLeaderboard from './PlayerLeaderboard';
 import SeasonSelector from './SeasonSelector';
 
-type LeaderboardTab = 'players' | 'decks';
+const TAB_LABELS: Record<LeaderboardTab, string> = { players: 'Players', decks: 'Decks' };
 
+/** The pod's leaderboard for a season: Players and Decks. The tab is in the address. */
 function Leaderboard() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { currentPlayer, isGuest } = useAuth();
   const { currentPod, loading: podLoading } = usePod();
   const { selected: season } = useSeason();
-  const [activeTab, setActiveTab] = useState<LeaderboardTab>('players');
   const [players, setPlayers] = useState<PlayerLeaderboardEntry[]>([]);
   const [decks, setDecks] = useState<DeckLeaderboardEntry[]>([]);
   const [loadingPlayers, setLoadingPlayers] = useState(true);
   const [loadingDecks, setLoadingDecks] = useState(true);
+  const [failedPlayers, setFailedPlayers] = useState(false);
+  const [failedDecks, setFailedDecks] = useState(false);
 
-  // Redirect to dashboard if authenticated but no pod
-  useEffect(() => {
-    if (!isGuest && currentPlayer && !currentPod && !podLoading) {
-      navigate('/');
-    }
-  }, [isGuest, currentPlayer, currentPod, podLoading, navigate]);
+  const tab = tabFrom(location.search, LEADERBOARD_TABS);
 
-  useEffect(() => {
-    loadPlayerLeaderboard();
-    loadDeckLeaderboard();
-
-    // Listen for pod switch events to refresh leaderboards
-    const handlePodSwitch = () => {
-      loadPlayerLeaderboard();
-      loadDeckLeaderboard();
-    };
-
-    window.addEventListener('podSwitched', handlePodSwitch);
-    return () => {
-      window.removeEventListener('podSwitched', handlePodSwitch);
-    };
+  const load = useCallback(() => {
+    setLoadingPlayers(true);
+    leaderboardApi
+      .getPlayerLeaderboard(season)
+      .then((data) => {
+        setPlayers(data);
+        setFailedPlayers(false);
+      })
+      .catch((err) => {
+        console.error('Error loading player leaderboard:', err);
+        setFailedPlayers(true);
+      })
+      .finally(() => setLoadingPlayers(false));
+    setLoadingDecks(true);
+    leaderboardApi
+      .getDeckLeaderboard(season)
+      .then((data) => {
+        setDecks(data);
+        setFailedDecks(false);
+      })
+      .catch((err) => {
+        console.error('Error loading deck leaderboard:', err);
+        setFailedDecks(true);
+      })
+      .finally(() => setLoadingDecks(false));
   }, [season]);
 
-  const loadPlayerLeaderboard = async () => {
-    try {
-      setLoadingPlayers(true);
-      const data = await leaderboardApi.getPlayerLeaderboard(season);
-      setPlayers(data);
-    } catch (err) {
-      console.error('Error loading player leaderboard:', err);
-    } finally {
-      setLoadingPlayers(false);
-    }
-  };
+  useEffect(() => {
+    load();
+    window.addEventListener('podSwitched', load);
+    window.addEventListener('refreshMatches', load);
+    return () => {
+      window.removeEventListener('podSwitched', load);
+      window.removeEventListener('refreshMatches', load);
+    };
+  }, [load]);
 
-  const loadDeckLeaderboard = async () => {
-    try {
-      setLoadingDecks(true);
-      const data = await leaderboardApi.getDeckLeaderboard(season);
-      setDecks(data);
-    } catch (err) {
-      console.error('Error loading deck leaderboard:', err);
-    } finally {
-      setLoadingDecks(false);
-    }
-  };
+  // Signed in without a pod: there is no leaderboard
+  if (!isGuest && currentPlayer && !currentPod && !podLoading) return <Navigate to={routes.home()} replace />;
 
   return (
-    <div className="bg-gradient-card rounded-[12px] p-6 shadow-[0_2px_4px_rgba(0,0,0,0.2)]">
-      <div className="flex items-center justify-between gap-3 flex-wrap">
-        <h2 className="text-white m-0 text-2xl font-semibold">Leaderboard</h2>
-        <SeasonSelector alignRight />
-      </div>
-
-      {/* Tab Navigation */}
-      <div className="flex gap-2 mb-6 border-b border-[#2C2E33] pb-0">
-        <button
-          className={`tab-btn ${activeTab === 'players' ? 'active' : ''}`}
-          onClick={() => setActiveTab('players')}
-        >
-          👥 Players
-        </button>
-        <button
-          className={`tab-btn ${activeTab === 'decks' ? 'active' : ''}`}
-          onClick={() => setActiveTab('decks')}
-        >
-          🃏 Decks
-        </button>
-      </div>
-
-      {/* Tab Content */}
-      <div className="mt-0">
-        {activeTab === 'players' && (
-          <PlayerLeaderboard players={players} loading={loadingPlayers} onPlayerClick={(id) => navigate(`/players/${id}`)} />
-        )}
-        {activeTab === 'decks' && (
-          <DeckLeaderboard decks={decks} loading={loadingDecks} onPlayerClick={(id) => navigate(`/players/${id}`)} />
+    <>
+      <TopBar title="Leaderboard" actions={<SeasonSelector />} />
+      <Segmented
+        className="mt-2"
+        kind="tabs"
+        label="Leaderboard"
+        idBase="leaderboard"
+        options={LEADERBOARD_TABS.map((value) => ({ value, label: TAB_LABELS[value] }))}
+        value={tab}
+        onChange={(next) => navigate(routes.leaderboard(next), { replace: true })}
+      />
+      <div className="mt-4" role="tabpanel" id={`leaderboard-panel-${tab}`} aria-labelledby={`leaderboard-tab-${tab}`}>
+        {tab === 'players' ? (
+          <PlayerLeaderboard players={players} loading={loadingPlayers} failed={failedPlayers} onRetry={load} />
+        ) : (
+          <DeckLeaderboard decks={decks} loading={loadingDecks} failed={failedDecks} onRetry={load} />
         )}
       </div>
-    </div>
+    </>
   );
 }
 

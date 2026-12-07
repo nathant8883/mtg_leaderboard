@@ -5,47 +5,19 @@
   },
   {
     "name": "stats-decks",
-    "path": "/stats?tab=decks",
-    "steps": [
-      {
-        "click": {
-          "selector": "button:has(svg.lucide-chart-column)"
-        }
-      }
-    ]
+    "path": "/stats?tab=decks"
   },
   {
     "name": "stats-combat",
-    "path": "/stats?tab=combat",
-    "steps": [
-      {
-        "click": {
-          "selector": "button:has(svg.lucide-swords)"
-        }
-      }
-    ]
+    "path": "/stats?tab=combat"
   },
   {
     "name": "stats-rivals",
-    "path": "/stats?tab=rivals",
-    "steps": [
-      {
-        "click": {
-          "selector": "button:has(svg.lucide-git-branch)"
-        }
-      }
-    ]
+    "path": "/stats?tab=rivals"
   },
   {
     "name": "deck",
-    "path": "/decks/{deck:Extra Turns, Sorry}?tab=stats",
-    "steps": [
-      {
-        "click": {
-          "selector": ".fixed.inset-0 button:text-is('Stats')"
-        }
-      }
-    ]
+    "path": "/decks/{deck:Extra Turns, Sorry}?tab=stats"
   },
   {
     "name": "deck-list",
@@ -53,13 +25,507 @@
   },
   {
     "name": "deck-bracket",
-    "path": "/decks/{deck:Extra Turns, Sorry}?tab=bracket",
+    "path": "/decks/{deck:Extra Turns, Sorry}?tab=bracket"
+  },
+  {
+    "name": "stats-trends-full",
+    "path": "/stats",
+    "full": true
+  },
+  {
+    "name": "stats-insights",
+    "path": "/stats?tab=insights",
+    "full": true
+  },
+  {
+    "name": "stats-rivals-full",
+    "path": "/stats?tab=rivals",
+    "full": true
+  },
+  {
+    "name": "stats-rivals-pair",
+    "path": "/stats?tab=rivals",
     "steps": [
       {
         "click": {
-          "selector": ".fixed.inset-0 button:text-is('Bracket')"
+          "role": "button",
+          "name": "Jess against Priya",
+          "exact": false
         }
       }
     ]
+  },
+  {
+    "name": "stats-all-time",
+    "path": "/stats",
+    "storage": {},
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Season 1"
+        }
+      },
+      {
+        "click": "All time"
+      }
+    ]
+  },
+  {
+    "name": "stats-no-games",
+    "path": "/stats",
+    "mock": {
+      "**/api/pod-dynamics/overview*": {
+        "json": {
+          "total_games": 0,
+          "unique_winners": 0,
+          "avg_duration_minutes": null,
+          "pod_balance_score": null
+        }
+      }
+    }
+  },
+  {
+    "name": "stats-failed",
+    "path": "/stats?tab=combat",
+    "mock": {
+      "**/api/pod-dynamics/elimination-stats*": {
+        "status": 500,
+        "json": {
+          "detail": "down"
+        }
+      }
+    }
+  },
+  {
+    "name": "stats-no-pod",
+    "path": "/stats",
+    "mock": {
+      "**/api/pods/": {
+        "json": []
+      }
+    }
+  },
+  {
+    "name": "stats-guest",
+    "path": "/stats",
+    "as": "guest"
+  },
+  {
+    "name": "deck-history",
+    "path": "/decks/{deck:Extra Turns, Sorry}?tab=history"
+  },
+  {
+    "name": "deck-stats-full",
+    "path": "/decks/{deck:Extra Turns, Sorry}?tab=stats",
+    "full": true
+  },
+  {
+    "name": "deck-bracket-full",
+    "path": "/decks/{deck:Extra Turns, Sorry}?tab=bracket",
+    "full": true
+  },
+  {
+    "name": "deck-group-sort",
+    "path": "/decks/{deck:Extra Turns, Sorry}",
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Group and sort"
+        }
+      }
+    ]
+  },
+  {
+    "name": "deck-ungrouped",
+    "path": "/decks/{deck:Extra Turns, Sorry}",
+    "storage": {
+      "podpal_decklist_view": {
+        "group": "none",
+        "sort": "mana"
+      }
+    }
+  },
+  {
+    "name": "deck-by-colour",
+    "path": "/decks/{deck:Extra Turns, Sorry}",
+    "storage": {
+      "podpal_decklist_view": {
+        "group": "color",
+        "sort": "name"
+      }
+    },
+    "full": true
+  },
+  {
+    "name": "deck-list-controls",
+    "path": "/decks/{deck:Extra Turns, Sorry}",
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "List",
+          "exact": true
+        }
+      }
+    ]
+  },
+  {
+    "name": "deck-change-link",
+    "path": "/decks/{deck:Extra Turns, Sorry}",
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "List",
+          "exact": true
+        }
+      },
+      {
+        "click": "Change link"
+      }
+    ]
+  },
+  {
+    "name": "deck-unlink",
+    "path": "/decks/{deck:Extra Turns, Sorry}",
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "List",
+          "exact": true
+        }
+      },
+      {
+        "click": "Unlink"
+      }
+    ]
+  },
+  {
+    "name": "deck-no-list",
+    "path": "/decks/{deck:The Returned King}"
+  },
+  {
+    "name": "deck-link-a-list",
+    "path": "/decks/{deck:The Returned King}",
+    "steps": [
+      {
+        "click": "Link a list"
+      }
+    ]
+  },
+  {
+    "name": "deck-of-another",
+    "path": "/decks/{deck:Counters Matter}"
+  },
+  {
+    "name": "deck-hidden-list",
+    "path": "/decks/{deck:Counters Matter}",
+    "mock": {
+      "**/api/decks/*/decklist/bracket": {
+        "json": {
+          "bracket": 4,
+          "reasons": [
+            "extra_turns",
+            "game_changers",
+            "two_card_combos"
+          ],
+          "game_changers": [],
+          "extra_turns": [],
+          "mass_land_denial": [],
+          "tutors": [],
+          "combos": [],
+          "spellbook": true,
+          "rules": 2,
+          "cards_hidden": true,
+          "counts": {
+            "game_changers": 6,
+            "extra_turns": 3,
+            "mass_land_denial": 0,
+            "tutors": 0,
+            "combos": 3
+          },
+          "source_bracket": 4,
+          "source_auto_bracket": 4,
+          "source": "moxfield"
+        }
+      },
+      "**/api/decks/*/decklist/stats": {
+        "json": {
+          "card_count": 100,
+          "curve": [
+            {
+              "mana_value": 0,
+              "W": 0,
+              "U": 0,
+              "B": 0,
+              "R": 0,
+              "G": 0,
+              "M": 0,
+              "C": 0
+            },
+            {
+              "mana_value": 1,
+              "W": 2,
+              "U": 7,
+              "B": 0,
+              "R": 3,
+              "G": 0,
+              "M": 0,
+              "C": 2
+            },
+            {
+              "mana_value": 2,
+              "W": 0,
+              "U": 6,
+              "B": 0,
+              "R": 0,
+              "G": 0,
+              "M": 2,
+              "C": 9
+            },
+            {
+              "mana_value": 3,
+              "W": 3,
+              "U": 6,
+              "B": 0,
+              "R": 3,
+              "G": 0,
+              "M": 2,
+              "C": 0
+            },
+            {
+              "mana_value": 4,
+              "W": 2,
+              "U": 2,
+              "B": 0,
+              "R": 3,
+              "G": 0,
+              "M": 0,
+              "C": 0
+            },
+            {
+              "mana_value": 5,
+              "W": 0,
+              "U": 1,
+              "B": 0,
+              "R": 1,
+              "G": 0,
+              "M": 0,
+              "C": 0
+            },
+            {
+              "mana_value": 6,
+              "W": 1,
+              "U": 1,
+              "B": 0,
+              "R": 0,
+              "G": 0,
+              "M": 1,
+              "C": 0
+            },
+            {
+              "mana_value": 7,
+              "W": 1,
+              "U": 4,
+              "B": 0,
+              "R": 1,
+              "G": 0,
+              "M": 0,
+              "C": 0
+            }
+          ],
+          "average_mana_value": 3.08,
+          "total_mana_value": 194.0,
+          "nonland_count": 63,
+          "pips": {
+            "W": 17.5,
+            "U": 38.5,
+            "B": 0,
+            "R": 19.0,
+            "G": 0,
+            "C": 0,
+            "generic": 125
+          },
+          "production": {
+            "W": 24,
+            "U": 29,
+            "B": 9,
+            "R": 23,
+            "G": 9,
+            "C": 5
+          },
+          "producer_count": 42,
+          "types": {
+            "Creature": 3,
+            "Planeswalker": 1,
+            "Battle": 0,
+            "Instant": 24,
+            "Sorcery": 19,
+            "Artifact": 11,
+            "Enchantment": 6,
+            "Land": 36
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "deck-hidden-bracket",
+    "path": "/decks/{deck:Counters Matter}?tab=bracket",
+    "mock": {
+      "**/api/decks/*/decklist/bracket": {
+        "json": {
+          "bracket": 4,
+          "reasons": [
+            "extra_turns",
+            "game_changers",
+            "two_card_combos"
+          ],
+          "game_changers": [],
+          "extra_turns": [],
+          "mass_land_denial": [],
+          "tutors": [],
+          "combos": [],
+          "spellbook": true,
+          "rules": 2,
+          "cards_hidden": true,
+          "counts": {
+            "game_changers": 6,
+            "extra_turns": 3,
+            "mass_land_denial": 0,
+            "tutors": 0,
+            "combos": 3
+          },
+          "source_bracket": 4,
+          "source_auto_bracket": 4,
+          "source": "moxfield"
+        }
+      },
+      "**/api/decks/*/decklist/stats": {
+        "json": {
+          "card_count": 100,
+          "curve": [
+            {
+              "mana_value": 0,
+              "W": 0,
+              "U": 0,
+              "B": 0,
+              "R": 0,
+              "G": 0,
+              "M": 0,
+              "C": 0
+            },
+            {
+              "mana_value": 1,
+              "W": 2,
+              "U": 7,
+              "B": 0,
+              "R": 3,
+              "G": 0,
+              "M": 0,
+              "C": 2
+            },
+            {
+              "mana_value": 2,
+              "W": 0,
+              "U": 6,
+              "B": 0,
+              "R": 0,
+              "G": 0,
+              "M": 2,
+              "C": 9
+            },
+            {
+              "mana_value": 3,
+              "W": 3,
+              "U": 6,
+              "B": 0,
+              "R": 3,
+              "G": 0,
+              "M": 2,
+              "C": 0
+            },
+            {
+              "mana_value": 4,
+              "W": 2,
+              "U": 2,
+              "B": 0,
+              "R": 3,
+              "G": 0,
+              "M": 0,
+              "C": 0
+            },
+            {
+              "mana_value": 5,
+              "W": 0,
+              "U": 1,
+              "B": 0,
+              "R": 1,
+              "G": 0,
+              "M": 0,
+              "C": 0
+            },
+            {
+              "mana_value": 6,
+              "W": 1,
+              "U": 1,
+              "B": 0,
+              "R": 0,
+              "G": 0,
+              "M": 1,
+              "C": 0
+            },
+            {
+              "mana_value": 7,
+              "W": 1,
+              "U": 4,
+              "B": 0,
+              "R": 1,
+              "G": 0,
+              "M": 0,
+              "C": 0
+            }
+          ],
+          "average_mana_value": 3.08,
+          "total_mana_value": 194.0,
+          "nonland_count": 63,
+          "pips": {
+            "W": 17.5,
+            "U": 38.5,
+            "B": 0,
+            "R": 19.0,
+            "G": 0,
+            "C": 0,
+            "generic": 125
+          },
+          "production": {
+            "W": 24,
+            "U": 29,
+            "B": 9,
+            "R": 23,
+            "G": 9,
+            "C": 5
+          },
+          "producer_count": 42,
+          "types": {
+            "Creature": 3,
+            "Planeswalker": 1,
+            "Battle": 0,
+            "Instant": 24,
+            "Sorcery": 19,
+            "Artifact": 11,
+            "Enchantment": 6,
+            "Land": 36
+          }
+        }
+      }
+    }
+  },
+  {
+    "name": "deck-missing",
+    "path": "/decks/000000000000000000000000"
   }
 ]
