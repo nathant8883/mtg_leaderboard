@@ -19,23 +19,47 @@ import {
   seasonProgress,
   shortDate,
   suggestDeckName,
+  winRateOf,
   type ChampionAward,
   type MatchupsInput,
   type ProfileGameMatch,
 } from '../src';
 
+describe('winRateOf', () => {
+  it('is wins as a share of games', () => {
+    expect(winRateOf(6, 17)).toBeCloseTo(35.29, 2);
+    expect(winRateOf(0, 5)).toBe(0);
+  });
+
+  it('is null with no games or no record', () => {
+    expect(winRateOf(0, 0)).toBeNull();
+    expect(winRateOf(null, 4)).toBeNull();
+    expect(winRateOf(2, undefined)).toBeNull();
+  });
+});
+
 describe('profileFigures', () => {
   it('gives Elo, Wins, Games and Win rate, each with its word', () => {
-    expect(profileFigures({ elo: 997.6, wins: 9, games: 34, winRate: 26.5 })).toEqual([
+    expect(profileFigures({ elo: 997.6, wins: 9, games: 34 })).toEqual([
       { key: 'elo', label: 'Elo', value: '998' },
       { key: 'wins', label: 'Wins', value: '9' },
       { key: 'games', label: 'Games', value: '34' },
-      { key: 'winRate', label: 'Win rate', value: '27%' },
+      { key: 'winRate', label: 'Win rate', value: '26%' },
     ]);
+  });
+
+  it('works the rate out from the record, not from a rate that was already rounded', () => {
+    // 9 of 34 is 26.47%: the API sends 26.5, which rounds to 27
+    expect(profileFigures({ wins: 9, games: 34, winRate: 26.5 })[3].value).toBe('26%');
+  });
+
+  it('takes the given rate when there is no record to work from', () => {
+    expect(profileFigures({ winRate: 61.2 })[3].value).toBe('61%');
   });
 
   it('draws a dash for what is not known', () => {
     expect(profileFigures({ elo: null, wins: 0, games: 0 }).map((figure) => figure.value)).toEqual(['—', '0', '0', '—']);
+    expect(profileFigures({ wins: 0, games: 0, winRate: 0 })[3].value).toBe('0%');
   });
 });
 

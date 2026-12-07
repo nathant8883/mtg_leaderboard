@@ -36,14 +36,26 @@ export interface ProfileFigureInput {
 
 const DASH = '—';
 
+/**
+ * Wins as a share of games, 0-100 and unrounded; null with no games. The API's rates are
+ * already rounded to a decimal, and rounding one again can land a point off (9 of 34 is
+ * 26.47, sent as 26.5, which would show as 27%).
+ */
+export function winRateOf(wins: number | null | undefined, games: number | null | undefined): number | null {
+  if (!isNumber(wins) || !isNumber(games) || games <= 0) return null;
+  return (wins / games) * 100;
+}
+
 /** The four figures under a profile's name: Elo, Wins, Games, Win rate */
 export function profileFigures({ elo, wins, games, winRate }: ProfileFigureInput): ProfileFigure[] {
   const count = (value: number | null | undefined) => (isNumber(value) ? String(Math.round(value)) : DASH);
+  // From the record itself when there is one; the given rate otherwise
+  const rate = winRateOf(wins, games) ?? (isNumber(winRate) ? winRate : null);
   return [
     { key: 'elo', label: 'Elo', value: count(elo) },
     { key: 'wins', label: 'Wins', value: count(wins) },
     { key: 'games', label: 'Games', value: count(games) },
-    { key: 'winRate', label: 'Win rate', value: isNumber(winRate) ? `${Math.round(winRate)}%` : DASH },
+    { key: 'winRate', label: 'Win rate', value: rate != null ? `${Math.round(rate)}%` : DASH },
   ];
 }
 
