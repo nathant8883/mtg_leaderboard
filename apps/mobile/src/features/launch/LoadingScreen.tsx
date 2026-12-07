@@ -34,11 +34,19 @@ const CUT = KNOT_SIZE / Math.SQRT2;
 const RISE = 64.5;
 const RISE_MS = 420;
 
-/** When the app took the screen over: the first time any loading screen drew its knot */
+/**
+ * How long the splash takes to fade away once it is told to go (expo-splash-screen's own default, said
+ * here so both know it). The knot under it holds still for as long: on a device a knot that had already
+ * begun to rise showed through the fading splash as a second knot.
+ */
+export const SPLASH_FADE_MS = 400;
+SplashScreen.setOptions({ duration: SPLASH_FADE_MS, fade: true });
+
+/** When the app had the screen to itself: the splash's fade after the first time any loading screen drew its knot */
 let takenOverAt: number | null = null;
 
 function sinceTakeover(): number {
-  return takenOverAt === null ? 0 : performance.now() - takenOverAt;
+  return takenOverAt === null ? 0 : Math.max(0, performance.now() - takenOverAt);
 }
 
 function frameNow(): LoadingKnotFrame {
@@ -64,7 +72,7 @@ function knotWhole(petals: LoadingKnotFrame['petals']): boolean {
 
 /** The knot is on screen: the splash can go, and the clock starts */
 function knotDrawn() {
-  takenOverAt ??= performance.now();
+  takenOverAt ??= performance.now() + SPLASH_FADE_MS;
   SplashScreen.hide();
 }
 
