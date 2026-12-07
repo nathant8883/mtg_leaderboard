@@ -499,10 +499,6 @@
   .home-textarea:disabled {
     opacity: 0.38;
   }
-  /* A row that removes or leaves */
-  .home-danger {
-    color: var(--color-action-danger-fg);
-  }
   .home-confirm {
     display: grid;
     gap: var(--space-2);
