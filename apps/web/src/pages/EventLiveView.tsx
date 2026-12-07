@@ -108,7 +108,7 @@ function LiveHeader({ event }: { event: TournamentEvent }) {
   const sets = draft ? (event.sets ?? []) : [];
 
   return (
-    <header className="relative flex items-center gap-4 overflow-hidden border-b border-line-subtle bg-bg-sunken px-6 py-4">
+    <header className="relative flex items-center gap-4 overflow-hidden border-b border-line-subtle bg-bg-sunken px-6 py-4 max-[359px]:flex-wrap max-[359px]:gap-y-2">
       {/* The draft's set codes, faint, behind the header */}
       {sets.length > 0 && (
         <div className="games-tv-watermark" aria-hidden="true">
@@ -133,7 +133,8 @@ function LiveHeader({ event }: { event: TournamentEvent }) {
         </div>
       </div>
 
-      <div className="flex flex-shrink-0 items-center gap-4">
+      {/* On the narrowest phones the round and its dots take a line of their own */}
+      <div className="flex flex-shrink-0 items-center gap-4 max-[359px]:w-full max-[359px]:justify-end">
         {active && (
           <span className="games-tv-name text-lg text-text-tertiary">
             Round {event.current_round} of {event.round_count}
