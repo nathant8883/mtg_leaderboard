@@ -14,15 +14,15 @@ export function useEnterPod(): (podId: string) => Promise<void> {
   const { userPods, currentPod, switchPod, refreshPods } = usePod();
   const [wanted, setWanted] = useState<string | null>(null);
   const started = useRef<string | null>(null);
-  const waiting = useRef<{ resolve: () => void; reject: (error: unknown) => void } | null>(null);
+  // Everyone waiting on the switch under way: two callers may ask for the same pod at once
+  const waiting = useRef<{ resolve: () => void; reject: (error: unknown) => void }[]>([]);
 
   useEffect(() => {
     if (!wanted) return;
     if (currentPod?.id === wanted) {
       started.current = null;
       setWanted(null);
-      waiting.current?.resolve();
-      waiting.current = null;
+      waiting.current.splice(0).forEach((waiter) => waiter.resolve());
       return;
     }
     if (started.current === wanted || !userPods.some((pod) => pod.id === wanted)) return;
@@ -30,8 +30,7 @@ export function useEnterPod(): (podId: string) => Promise<void> {
     switchPod(wanted).catch((error) => {
       started.current = null;
       setWanted(null);
-      waiting.current?.reject(error);
-      waiting.current = null;
+      waiting.current.splice(0).forEach((waiter) => waiter.reject(error));
     });
   }, [wanted, userPods, currentPod?.id, switchPod]);
 
@@ -39,7 +38,7 @@ export function useEnterPod(): (podId: string) => Promise<void> {
     async (podId: string) => {
       await refreshPods();
       await new Promise<void>((resolve, reject) => {
-        waiting.current = { resolve, reject };
+        waiting.current.push({ resolve, reject });
         setWanted(podId);
       });
     },

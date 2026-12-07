@@ -63,6 +63,14 @@ export function PodManagementModal({ open, pod, members, meId, onClose, onUpdate
   };
   const dirty = changes.name !== undefined || changes.description !== undefined || changes.picture !== undefined;
 
+  // The sheets that open over this one keep out of the browser's history (two of them closing at
+  // once, or one giving way to another, would leave entries behind): back closes them all here.
+  const close = () => {
+    setMember(null);
+    setAsking(null);
+    onClose();
+  };
+
   const save = async (event: FormEvent) => {
     event.preventDefault();
     if (!pod.id || !dirty || !name.trim() || saving) return;
@@ -135,17 +143,19 @@ export function PodManagementModal({ open, pod, members, meId, onClose, onUpdate
     }
   };
 
-  // The sheets that open over this one keep out of the browser's history (two of them closing at
-  // once, or one giving way to another, would leave entries behind): back closes them all here.
-  const close = () => {
-    setMember(null);
-    setAsking(null);
-    onClose();
-  };
+  // A sheet on its way out keeps the words it had
+  const [shownMember, setShownMember] = useState(member);
+  if (member && member !== shownMember) setShownMember(member);
+  const [shownAsking, setShownAsking] = useState(asking);
+  if (asking && asking !== shownAsking) setShownAsking(asking);
 
   const question =
-    asking?.kind === 'remove' ? `Remove ${asking.member.player_name}?` : asking?.kind === 'leave' ? `Leave ${pod.name}?` : `Delete ${pod.name}?`;
-  const answer = asking?.kind === 'remove' ? 'Remove' : asking?.kind === 'leave' ? 'Leave pod' : 'Delete pod';
+    shownAsking?.kind === 'remove'
+      ? `Remove ${shownAsking.member.player_name}?`
+      : shownAsking?.kind === 'leave'
+        ? `Leave ${pod.name}?`
+        : `Delete ${pod.name}?`;
+  const answer = shownAsking?.kind === 'remove' ? 'Remove' : shownAsking?.kind === 'leave' ? 'Leave pod' : 'Delete pod';
 
   return (
     <>
@@ -214,16 +224,16 @@ export function PodManagementModal({ open, pod, members, meId, onClose, onUpdate
         </div>
       </Sheet>
 
-      <Sheet open={member != null && asking == null} onClose={() => setMember(null)} title={member?.player_name} closeOnBack={false}>
-        {member ? (
+      <Sheet open={member != null && asking == null} onClose={() => setMember(null)} title={shownMember?.player_name} closeOnBack={false}>
+        {shownMember ? (
           <div className="home-confirm">
-            {member.is_admin ? (
+            {shownMember.is_admin ? (
               <Button
                 variant="secondary"
                 block
                 disabled={busy}
                 onClick={() =>
-                  change(() => podApi.demoteFromAdmin(pod.id!, member.player_id), `${member.player_name} is no longer an admin`, "Couldn't change them")
+                  change(() => podApi.demoteFromAdmin(pod.id!, shownMember.player_id), `${shownMember.player_name} is no longer an admin`, "Couldn't change them")
                 }
               >
                 Remove admin
@@ -233,12 +243,12 @@ export function PodManagementModal({ open, pod, members, meId, onClose, onUpdate
                 variant="secondary"
                 block
                 disabled={busy}
-                onClick={() => change(() => podApi.promoteToAdmin(pod.id!, member.player_id), `${member.player_name} is now an admin`, "Couldn't change them")}
+                onClick={() => change(() => podApi.promoteToAdmin(pod.id!, shownMember.player_id), `${shownMember.player_name} is now an admin`, "Couldn't change them")}
               >
                 Make admin
               </Button>
             )}
-            <Button variant="danger" block disabled={busy} onClick={() => setAsking({ kind: 'remove', member })}>
+            <Button variant="danger" block disabled={busy} onClick={() => setAsking({ kind: 'remove', member: shownMember })}>
               Remove from pod
             </Button>
           </div>
