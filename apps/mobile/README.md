@@ -1,4 +1,4 @@
-# Pod Pal mobile (`@podpal/mobile`)
+# PodPal mobile (`@podpal/mobile`)
 
 Expo (SDK 58) app for iOS and Android. It shares logic with the web app through
 `@podpal/core`, `@podpal/api-client` and `@podpal/tokens`.

@@ -1,7 +1,7 @@
 /**
  * What the tab bar's play disc does. With nothing saved it starts a game at once: a new game
- * for a player in a pod, Quick Play for one without. With a game saved it asks first: Resume,
- * New game or Quick Play. Starting over asks before the saved game is discarded.
+ * for a player in a pod, a quick game for one without. With a game saved it asks first: Resume,
+ * New game or Quick game. Starting over asks before the saved game is discarded.
  */
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
@@ -52,7 +52,7 @@ export function usePlayEntry(): { onPlay: () => void; sheet: ReactNode } {
         </Button>
       ) : null}
       <Button variant="secondary" onPress={() => startOver('quick')}>
-        Quick Play
+        Quick game
       </Button>
     </Sheet>
   );

@@ -184,7 +184,7 @@ function GamePage({ match, refreshing, onRefresh }: { match: MatchResponse; refr
               }
               title={seat.player_name}
               sub={seat.deck_name}
-              trailing={seat.elo_after != null ? <Elo value={Math.round(seat.elo_after)} delta={seat.elo_change != null ? Math.round(seat.elo_change) : null} size="m" /> : undefined}
+              trailing={seat.elo_after != null ? <Elo value={seat.elo_after} delta={seat.elo_change} size="m" /> : undefined}
             />
           ))}
         </Group>

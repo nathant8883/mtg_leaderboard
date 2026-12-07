@@ -23,7 +23,7 @@ export function useLeaveOrDeletePod(pod: PodSummary | undefined, onAsked?: () =>
 
   const askLeave = () => {
     if (!pod) return;
-    confirmDestructive(`Leave ${pod.name}?`, 'Leave', () =>
+    confirmDestructive(`Leave ${pod.name}?`, 'Leave pod', () =>
       leave.mutate(
         { path: { pod_id: pod.id } },
         { onSuccess: () => gone(`Left ${pod.name}`), onError: (error) => showToast(apiErrorMessage(error, "Couldn't leave the pod")) },
@@ -33,7 +33,7 @@ export function useLeaveOrDeletePod(pod: PodSummary | undefined, onAsked?: () =>
 
   const askDelete = () => {
     if (!pod) return;
-    confirmDestructive(`Delete ${pod.name}?`, 'Delete', async () => {
+    confirmDestructive(`Delete ${pod.name}?`, 'Delete pod', async () => {
       try {
         await remove.mutateAsync({ path: { pod_id: pod.id } });
         // The API moves the profile to another of your pods, or to none
