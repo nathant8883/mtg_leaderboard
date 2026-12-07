@@ -1,4 +1,4 @@
-import { homeSeasonLine } from '@podpal/core';
+import { homeSeasonLine, pickHomeEvent } from '@podpal/core';
 import { useMemo, useState } from 'react';
 
 import { CreatePodModal } from '../components/CreatePodModal';
@@ -95,14 +95,18 @@ export function Dashboard() {
       </>
     );
   } else {
+    // An event being played now leads the page, where today's banner for it was
+    const live = pickHomeEvent(data.events)?.state === 'live';
+    const event = <HomeEvent className="mt-[26px]" events={data.events} decks={data.decks} standings={data.players} meId={me.id} />;
     body = (
       <>
         <HomePulse className="mt-8" stats={data.stats} standings={data.players} />
+        {live ? event : null}
         <HomeStandings className="mt-[22px]" standings={data.players} />
         {last ? <LastGame className="mt-[26px]" game={last} /> : null}
         {games}
         <HomeDecks className="mt-[26px]" decks={data.decks} />
-        <HomeEvent className="mt-[26px]" events={data.events} decks={data.decks} standings={data.players} meId={me.id} />
+        {live ? null : event}
       </>
     );
   }

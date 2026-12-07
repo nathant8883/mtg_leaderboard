@@ -426,11 +426,7 @@
         ]
       }
     },
-    "steps": [
-      {
-        "scroll": "bottom"
-      }
-    ]
+    "at": 1600
   },
   {
     "name": "home-last-event",

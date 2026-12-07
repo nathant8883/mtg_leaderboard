@@ -38,8 +38,9 @@ const seen = new Map<string, HomeData>();
 const settled = <T,>(result: PromiseSettledResult<T>): T | undefined => (result.status === 'fulfilled' ? result.value : undefined);
 
 /**
- * Home's data for a pod and a season scope. Reloads when a game is saved or synced
- * (`refreshMatches`) and when the pod changes (`podSwitched`).
+ * Home's data for a pod and a season scope. Loads when either changes (the pod context only
+ * names a new pod once the server has switched to it) and again when a game is saved or
+ * synced (`refreshMatches`).
  */
 export function useHomeData(playerId: string | null, podId: string | null, season: SeasonParam) {
   const key = playerId && podId ? `${playerId}|${podId}|${season}` : null;
@@ -88,11 +89,7 @@ export function useHomeData(playerId: string | null, podId: string | null, seaso
   useEffect(() => {
     load();
     window.addEventListener('refreshMatches', load);
-    window.addEventListener('podSwitched', load);
-    return () => {
-      window.removeEventListener('refreshMatches', load);
-      window.removeEventListener('podSwitched', load);
-    };
+    return () => window.removeEventListener('refreshMatches', load);
   }, [load]);
 
   // Between a change of pod or season and the effect that loads it, show what that one last had
