@@ -243,14 +243,15 @@ export function install(apk) {
 
 const DEMO = 'am broadcast -a com.android.systemui.demo';
 
-/** Awake, unlocked, upright, and a status bar that reads the same in every picture (9:41, as in the mocks). */
+/** Awake, unlocked, upright, and a status bar that reads the same in every picture (9:41, Wi-Fi, a full battery). */
 export function prepare() {
   sh('input keyevent KEYCODE_WAKEUP; wm dismiss-keyguard; svc power stayon true');
   sh('settings put system accelerometer_rotation 0; settings put system user_rotation 0');
   sh('settings put secure immersive_mode_confirmations confirmed');
   // No on-screen keyboard, as in the mocks: a focused field would bring one up over half the picture.
-  // The AVD has a hardware keyboard, so Android can be told to leave the soft one down. Written as a
-  // change (1, then 0) because a value that is already there is not announced to the keyboard service.
+  // The AVD has a hardware keyboard, so Android can be told to leave the soft one down. Set as a change
+  // (1, then 0) so the keyboard service hears about it even when 0 was already stored. What is left is
+  // a bar along the bottom edge while a field has the focus; shots.mjs puts that away before it shoots.
   sh('settings put secure show_ime_with_hard_keyboard 1; settings put secure show_ime_with_hard_keyboard 0');
   sh('settings put global sysui_demo_allowed 1');
   sh(
@@ -259,7 +260,7 @@ export function prepare() {
       `${DEMO} -e command clock -e hhmm 0941`,
       `${DEMO} -e command battery -e level 100 -e plugged false`,
       `${DEMO} -e command network -e wifi show -e level 4 -e fully true`,
-      `${DEMO} -e command network -e mobile show -e datatype none -e level 4 -e fully true`,
+      `${DEMO} -e command network -e mobile hide`, // shown, it reads "3G" whatever data type it is given
       `${DEMO} -e command notifications -e visible false`,
     ].join(' > /dev/null; ') + ' > /dev/null',
   );
