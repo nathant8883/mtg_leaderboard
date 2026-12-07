@@ -1,3 +1,5 @@
+import { Icon } from '../ui';
+
 interface LandscapePromptProps {
   /**
    * Whether the orientation is successfully locked via Screen Orientation API.
@@ -18,6 +20,7 @@ function LandscapePrompt({ isOrientationLocked = false }: LandscapePromptProps) 
   }
   return (
     <div className="play-rotate">
+      <Icon name="rotate" size={40} />
       <h2>Rotate your phone</h2>
     </div>
   );

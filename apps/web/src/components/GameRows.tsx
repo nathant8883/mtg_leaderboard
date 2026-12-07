@@ -110,7 +110,7 @@ export function WaitingGameRow({ game, onOpen, compact }: { game: WaitingGame; o
       onClick={onOpen}
       leading={
         <span className={compact ? 'games-waiting games-waiting--square' : 'games-waiting'} aria-hidden="true">
-          {status === 'syncing' ? <Spinner label={null} /> : <Icon name="timer" size={20} />}
+          {status === 'syncing' ? <Spinner label={null} /> : <Icon name={status === 'error' ? 'warning' : 'timer'} size={20} />}
         </span>
       }
       title={game.winnerName}

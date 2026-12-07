@@ -239,7 +239,7 @@ function MatchDetail() {
         ) : (
           <>
             <Row className="pl-0" plain leading={<Icon name="edit" size={20} />} title="Edit" onClick={startEdit} />
-            <Row className="pl-0" plain leading={<Icon name="close" size={20} />} title="Delete" onClick={() => setConfirming(true)} />
+            <Row className="pl-0" plain leading={<Icon name="bin" size={20} />} title="Delete" onClick={() => setConfirming(true)} />
           </>
         )}
       </Sheet>

@@ -429,9 +429,9 @@ export function EventDashboard() {
         {menuFace === 'actions' ? (
           <>
             {event.status === 'active' ? (
-              <Row className="pl-0" plain leading={<Icon name="pause" size={20} />} title="Cancel event" onClick={() => setMenuFace('cancel')} />
+              <Row className="pl-0" plain leading={<Icon name="stop" size={20} />} title="Cancel event" onClick={() => setMenuFace('cancel')} />
             ) : null}
-            <Row className="pl-0" plain leading={<Icon name="close" size={20} />} title="Delete event" onClick={() => setMenuFace('delete')} />
+            <Row className="pl-0" plain leading={<Icon name="bin" size={20} />} title="Delete event" onClick={() => setMenuFace('delete')} />
           </>
         ) : (
           <SheetActions>

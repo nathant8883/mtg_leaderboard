@@ -313,6 +313,9 @@
     color: var(--color-text-tertiary);
   }
   .play-queue__status {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
     font: var(--type-label);
     color: var(--color-text-secondary);
   }
@@ -1060,10 +1063,15 @@
     position: fixed;
     inset: 0;
     z-index: 9999;
-    place-items: center;
+    place-content: center;
+    justify-items: center;
+    gap: var(--space-4);
     padding: var(--space-8);
     background: var(--color-bg-canvas);
     color: var(--color-text-primary);
+  }
+  .play-rotate > svg {
+    color: var(--color-text-secondary);
   }
   .play-rotate h2 {
     margin: 0;

@@ -89,7 +89,7 @@ function InstallPrompt() {
         {isIOS ? <p>Share, then Add to Home Screen</p> : null}
       </div>
       {isIOS ? null : (
-        <Button size="s" onClick={handleInstall}>
+        <Button size="s" icon="download" onClick={handleInstall}>
           Install
         </Button>
       )}

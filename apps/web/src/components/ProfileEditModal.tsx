@@ -191,7 +191,7 @@ function ProfileEditModal({ currentName, currentPicture, currentCustomAvatar, cu
                   title={message}
                   trailing={
                     <IconButton
-                      icon="close"
+                      icon="bin"
                       label={`Remove ${message}`}
                       variant="plain"
                       size="s"
