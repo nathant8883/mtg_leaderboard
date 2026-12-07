@@ -1,148 +1,175 @@
-import { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
-import RecentMatches from '../components/RecentMatches';
+import {
+  filterGames,
+  gameFilterChips,
+  groupGamesByWeek,
+  type GameFilter,
+  type QueuedMatch,
+  type RecordedGame,
+} from '@podpal/core';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+
+import { GameRow, WaitingGameRow, type WaitingGame } from '../components/GameRows';
+import { useShell } from '../components/MainLayout.context';
+import { NoPodPlaceholder } from '../components/NoPodPlaceholder';
 import { useAuth } from '../contexts/AuthContext';
 import { usePod } from '../contexts/PodContext';
-import { NoPodPlaceholder } from '../components/NoPodPlaceholder';
-import type { Match, Deck, EloHistoryPoint, TournamentEvent } from '../services/api';
-import { matchApi, deckApi, podDynamicsApi, eventApi } from '../services/api';
+import { routes } from '../routes';
+import { matchApi } from '../services/api';
+import offlineQueue from '../services/offlineQueue';
+import { Button, Chip, EmptyState, Group, TopBar } from '../ui';
 
-/**
- * Match History page - shows all matches for the current pod
- */
+const PAGE = 100;
+
+/** Every game of the current pod, newest first. The route answers a page at a time. */
+async function loadAllGames(): Promise<RecordedGame[]> {
+  const games: RecordedGame[] = [];
+  for (let skip = 0; ; skip += PAGE) {
+    const page = (await matchApi.getAll(PAGE, skip)) as RecordedGame[];
+    games.push(...page);
+    if (page.length < PAGE) return games;
+  }
+}
+
+/** A game in the device's queue, in the words its row shows. */
+function waitingGame(queued: QueuedMatch): WaitingGame {
+  const { matchData, metadata } = queued;
+  return {
+    id: queued.id,
+    winnerName: metadata.playerSnapshots.find((player) => player.id === matchData.winner_player_id)?.name ?? 'Unknown player',
+    deckName: metadata.deckSnapshots.find((deck) => deck.id === matchData.winner_deck_id)?.name ?? 'Unknown deck',
+    status: queued.status,
+  };
+}
+
+/** Games: every game the pod has played, by week, with the ones still waiting to sync on top. */
 export function MatchHistory() {
-  const navigate = useNavigate();
   const { currentPlayer, isGuest } = useAuth();
   const { currentPod, loading: podLoading } = usePod();
-  const [matches, setMatches] = useState<Match[]>([]);
-  const [loadingMatches, setLoadingMatches] = useState(true);
-  const [decks, setDecks] = useState<Deck[]>([]);
-  const [eloHistoryByPlayer, setEloHistoryByPlayer] = useState<Map<string, EloHistoryPoint[]>>(new Map());
-  const [allEvents, setAllEvents] = useState<TournamentEvent[]>([]);
+  const { openUnsynced, unsynced } = useShell();
+  const [games, setGames] = useState<RecordedGame[] | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [waiting, setWaiting] = useState<WaitingGame[]>([]);
+  const [filter, setFilter] = useState<GameFilter>('all');
+  const today = useMemo(() => new Date(), []);
 
+  const podId = currentPod?.id;
+  const myId = isGuest ? null : (currentPlayer?.id ?? null);
+
+  const load = useCallback(async () => {
+    try {
+      setFailed(false);
+      setGames(await loadAllGames());
+    } catch (err) {
+      console.error('Error loading games:', err);
+      setFailed(true);
+    }
+  }, []);
+
+  // The list belongs to the current pod: load it again when the pod changes
   useEffect(() => {
-    loadMatches();
-    loadDecks();
-    loadEvents();
-  }, [currentPod]);
+    setGames(null);
+    load();
+  }, [load, podId]);
 
-  const loadMatches = async () => {
-    try {
-      setLoadingMatches(true);
-      // Load all matches (no limit)
-      const matchesData = await matchApi.getAll();
-      setMatches(matchesData);
+  // A game recorded or synced elsewhere in the shell
+  useEffect(() => {
+    window.addEventListener('refreshMatches', load);
+    return () => window.removeEventListener('refreshMatches', load);
+  }, [load]);
 
-      // Load ELO history for all unique players in these matches
-      loadEloHistoryForMatches(matchesData);
-    } catch (err) {
-      console.error('Error loading matches:', err);
-    } finally {
-      setLoadingMatches(false);
-    }
-  };
+  // The queue is on the device; the shell's count says when it has changed
+  useEffect(() => {
+    let stale = false;
+    offlineQueue
+      .getPendingMatches()
+      .then((queued) => {
+        if (!stale) setWaiting(queued.map(waitingGame));
+      })
+      .catch((err) => console.error('Error loading the sync queue:', err));
+    return () => {
+      stale = true;
+    };
+  }, [unsynced]);
 
-  const loadDecks = async () => {
-    try {
-      const decksData = await deckApi.getAll();
-      setDecks(decksData);
-    } catch (err) {
-      console.error('Error loading decks:', err);
-    }
-  };
+  const chips = useMemo(() => gameFilterChips(games ?? [], myId), [games, myId]);
+  // A filter the list no longer offers (another pod, a reload) falls back to everything
+  const chosen = chips.some((chip) => chip.filter === filter) ? filter : 'all';
+  const shown = useMemo(() => filterGames(games ?? [], chosen, myId), [games, chosen, myId]);
+  const weeks = useMemo(() => groupGamesByWeek(shown, today), [shown, today]);
 
-  const loadEloHistoryForMatches = async (matchesData: Match[]) => {
-    try {
-      // Get unique player IDs from matches
-      const playerIds = new Set<string>();
-      matchesData.forEach((match) => {
-        match.players.forEach((player) => {
-          playerIds.add(player.player_id);
-        });
-      });
-
-      // Fetch ELO history for each player
-      const historyMap = new Map<string, EloHistoryPoint[]>();
-      await Promise.all(
-        Array.from(playerIds).map(async (playerId) => {
-          try {
-            const data = await podDynamicsApi.getEloHistory(playerId, 'all');
-            if (data.history && data.history.length > 0) {
-              historyMap.set(playerId, data.history);
-            }
-          } catch (err) {
-            // Silently fail for individual player - ELO just won't show
-            console.debug(`Failed to load ELO history for player ${playerId}:`, err);
-          }
-        })
-      );
-
-      setEloHistoryByPlayer(historyMap);
-    } catch (err) {
-      console.error('Error loading ELO history:', err);
-    }
-  };
-
-  const loadEvents = async () => {
-    if (!currentPod?.id) return;
-    try {
-      const events = await eventApi.getByPod(currentPod.id);
-      setAllEvents(events);
-    } catch (err) {
-      console.error('Error loading events:', err);
-    }
-  };
-
-  // Create deck lookup map for RecentMatches
-  const deckMap = useMemo(() => {
-    const map = new Map<string, Deck>();
-    decks.forEach((deck) => {
-      if (deck.id) {
-        map.set(deck.id, deck);
-      }
-    });
-    return map;
-  }, [decks]);
-
-  // Create event lookup map for RecentMatches
-  const eventMap = useMemo(() => {
-    const map = new Map<string, TournamentEvent>();
-    allEvents.forEach((event) => {
-      if (event.id) map.set(event.id, event);
-    });
-    return map;
-  }, [allEvents]);
-
-  // Show placeholder if authenticated but no pod selected
   if (!isGuest && currentPlayer && !currentPod && !podLoading) {
     return <NoPodPlaceholder />;
   }
 
-  return (
-    <div>
-      {/* Header with back button */}
-      <div className="flex items-center gap-3 mb-6">
-        <button
-          onClick={() => navigate('/')}
-          className="p-2 rounded-[8px] bg-[#25262B] border border-[#2C2E33] hover:bg-[#2C2E33] hover:border-[#667eea] transition-all"
-          title="Back to Dashboard"
-        >
-          <ArrowLeft className="w-5 h-5 text-[#C1C2C5]" />
-        </button>
-        <h1 className="text-2xl font-bold text-white m-0">Match History</h1>
-        <span className="text-[#909296] text-sm">
-          {matches.length} {matches.length === 1 ? 'match' : 'matches'}
-        </span>
-      </div>
+  const loading = games === null && !failed;
+  const nothing = !loading && (games?.length ?? 0) === 0 && waiting.length === 0;
 
-      <RecentMatches
-        matches={matches}
-        deckMap={deckMap}
-        eloHistoryByPlayer={eloHistoryByPlayer}
-        eventMap={eventMap}
-        loading={loadingMatches}
+  return (
+    <>
+      <TopBar
+        title="Games"
+        actions={
+          games && games.length > 0 ? (
+            <span className="type-label text-text-secondary tabular-nums" aria-label={`${shown.length} games`}>
+              {shown.length}
+            </span>
+          ) : undefined
+        }
       />
-    </div>
+
+      {chips.length > 1 && (
+        <div className="games-filters" role="group" aria-label="Show">
+          {chips.map((chip) => (
+            <Chip key={chip.filter} on={chosen === chip.filter} onClick={() => setFilter(chip.filter)}>
+              {chip.label}
+            </Chip>
+          ))}
+        </div>
+      )}
+
+      {loading && (
+        <div className="games-loading" role="status" aria-label="Loading">
+          <span className="pp-spinner" />
+        </div>
+      )}
+
+      {failed && games === null && waiting.length === 0 && (
+        <EmptyState className="mt-4" icon="list" title="Games didn't load">
+          <Button size="s" onClick={load}>
+            Try again
+          </Button>
+        </EmptyState>
+      )}
+
+      {nothing && !failed && (
+        <EmptyState className="mt-4" icon="dice" title="No games yet">
+          <Button size="s" to={isGuest ? routes.quickPlay() : routes.matchTracker()}>
+            Start a game
+          </Button>
+        </EmptyState>
+      )}
+
+      {waiting.length > 0 && (
+        <section>
+          <h2 className="games-week">Waiting to sync</h2>
+          <Group>
+            {waiting.map((game) => (
+              <WaitingGameRow key={game.id} game={game} onOpen={openUnsynced} />
+            ))}
+          </Group>
+        </section>
+      )}
+
+      {weeks.map((week) => (
+        <section key={week.key}>
+          <h2 className="games-week">{week.label}</h2>
+          <Group>
+            {week.games.map((game) => (
+              <GameRow key={game.id} game={game} today={today} />
+            ))}
+          </Group>
+        </section>
+      ))}
+    </>
   );
 }
