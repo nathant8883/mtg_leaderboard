@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 
 import { makeStyles } from '@/theme';
-import { Avatar, Group, LoadFailed, LoadingBlock, Row, Text } from '@/ui';
+import { Avatar, Group, LoadFailed, Loading, Row, Text } from '@/ui';
 
 import { useSeasonGames } from './games';
 import { loadState, Meter, NoGames, photo } from './parts';
@@ -20,7 +20,7 @@ export function CombatTab({ playerId, season }: { playerId: string; season: stri
   const targets = useMemo(() => statsKnockoutTargets(games.data ?? [], { start, end }), [games.data, start, end]);
 
   const state = loadState([stats]);
-  if (state === 'loading') return <LoadingBlock />;
+  if (state === 'loading') return <Loading />;
   if (state === 'failed' || !stats.data) return <LoadFailed onRetry={() => void stats.refetch()} style={styles.state} />;
 
   const rows = statsKnockouts(stats.data.kill_leaders);

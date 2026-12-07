@@ -10,7 +10,7 @@ import { useSeason } from '@/features/stats/season';
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { makeStyles } from '@/theme';
-import { ArtHero, Avatar, avatarSrc, Button, DeckRail, DeckTile, EmptyState, HeadToHead, IconFigures, LoadFailed, LoadingBlock, Screen, Text } from '@/ui';
+import { ArtHero, Avatar, avatarSrc, Button, DeckRail, DeckTile, EmptyState, HeadToHead, IconFigures, LoadFailed, Loading, Screen, Text } from '@/ui';
 
 /** Another player's page: their best deck's art, their figures, you against them, their decks and badges. */
 export default function PlayerScreen() {
@@ -49,7 +49,7 @@ export default function PlayerScreen() {
       <Screen>
         <Stack.Screen options={{ headerShown: false }} />
         {detail.isPending ? (
-          <LoadingBlock style={styles.state} />
+          <Loading style={styles.state} />
         ) : detail.error instanceof TypeError ? (
           <LoadFailed onRetry={() => void detail.refetch()} style={styles.state} />
         ) : (

@@ -5,7 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme';
-import { Art, Gem, LoadFailed, LoadingBlock, ManaSymbol, Text } from '@/ui';
+import { Art, Gem, LoadFailed, Loading, ManaSymbol, Text } from '@/ui';
 
 import { loadState, NoGames, StackedFigures, STATE_GAP, StatsTitle } from './parts';
 
@@ -40,7 +40,7 @@ export function DecksTab({ season }: { season: string }) {
   const board = useQuery(leaderboardGetDeckLeaderboardOptions({ query: { season } }));
 
   const state = loadState([deckStats, colorStats]);
-  if (state === 'loading' || (board.isPending && state === 'ready')) return <LoadingBlock />;
+  if (state === 'loading' || (board.isPending && state === 'ready')) return <Loading />;
   if (state === 'failed' || !deckStats.data || !colorStats.data) {
     return (
       <LoadFailed style={STATE_GAP}

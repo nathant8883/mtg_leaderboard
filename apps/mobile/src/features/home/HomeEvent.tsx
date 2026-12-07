@@ -8,7 +8,7 @@ import { startCompletionAutoRetry, usePendingCompletions } from '@/features/even
 import { isRecent, type SavedEventMatch } from '@/features/events/match/savedEventMatch';
 import { loadSavedEventMatch } from '@/features/events/match/savedEventMatchStore';
 import { makeStyles, useTheme } from '@/theme';
-import { Art, artInk, avatarSrc, AvatarStack, elevationStyle, Group, Icon, LiveMark, Press, Row, Section, Text } from '@/ui';
+import { Art, artInk, avatarSrc, AvatarStack, elevationStyle, Group, Icon, LiveDot, Press, Row, Section, Text } from '@/ui';
 
 /** How many faces the card shows before it counts the rest. */
 const FACES = 5;
@@ -108,7 +108,7 @@ export function HomeEvent({ events, decks, standings, meId, style }: HomeEventPr
             </View>
           </View>
           {state === 'live' ? (
-            <LiveMark style={styles.live} />
+            <LiveDot style={styles.live} />
           ) : (
             <Icon name="next" size={18} color={colors.textTertiary} />
           )}

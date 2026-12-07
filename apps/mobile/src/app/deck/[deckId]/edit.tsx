@@ -5,7 +5,7 @@ import { useState } from 'react';
 
 import { DeckSheet } from '@/features/manage/decks/DeckForm';
 import { makeStyles } from '@/theme';
-import { ArtHero, LoadFailed, LoadingBlock, ManaPips, Screen, Text } from '@/ui';
+import { ArtHero, LoadFailed, Loading, ManaPips, Screen, Text } from '@/ui';
 
 /** A deck's edit sheet at its own address, over the deck's art: where the deck page's Edit button leads. */
 export default function EditDeckScreen() {
@@ -45,7 +45,7 @@ export default function EditDeckScreen() {
           }
         />
       ) : deck.isPending ? (
-        <LoadingBlock style={styles.state} />
+        <Loading style={styles.state} />
       ) : (
         <LoadFailed onRetry={() => void deck.refetch()} style={styles.state} />
       )}

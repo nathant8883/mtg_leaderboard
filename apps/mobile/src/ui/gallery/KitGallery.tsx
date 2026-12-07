@@ -26,6 +26,7 @@ import {
   Elo,
   EloDelta,
   EmptyState,
+  Field,
   Figures,
   Gem,
   Group,
@@ -36,9 +37,9 @@ import {
   IdentityBar,
   Input,
   Knot,
-  LiveMark,
+  LiveDot,
   LoadFailed,
-  LoadingBlock,
+  Loading,
   ManaPips,
   ManaSymbol,
   PlaceChip,
@@ -57,12 +58,14 @@ import {
   SheetActions,
   showToast,
   Sparkline,
+  Spinner,
   Story,
   StoryItem,
   Switch,
   TabBar,
   Tabs,
   Text,
+  Textarea,
   TextField,
   Toast,
   Toasts,
@@ -542,21 +545,25 @@ export function KitGallery({ pulseAt }: KitGalleryProps) {
 
         <H2>States</H2>
         <View style={styles.stack}>
-          <LoadingBlock />
+          <Loading />
           <LoadFailed onRetry={nothing} />
           <Line>
-            <LiveMark />
+            <LiveDot />
+            <Spinner />
             <Art src={ART.teysa} style={styles.liveArt}>
-              <LiveMark onArt style={styles.liveOnArt} />
+              <LiveDot onArt style={styles.liveOnArt} />
             </Art>
             <Knot size={46} label="PodPal" />
           </Line>
         </View>
 
-        <H2>Switch and select</H2>
+        <H2>Switch, select and text area</H2>
         <View style={styles.stack}>
-          <Switch label="Alternative win" value={altWin} onChange={setAltWin} />
-          <Switch label="Alternative win" value={false} onChange={nothing} disabled />
+          <Field label="Description">
+            <Textarea accessibilityLabel="Description" placeholder="Thursdays at Kai's" />
+          </Field>
+          <Switch label="Alternative win" checked={altWin} onChange={setAltWin} />
+          <Switch label="Alternative win" checked={false} onChange={nothing} disabled />
           <Select
             label="Deck"
             placeholder="Choose a deck"
@@ -592,12 +599,12 @@ export function KitGallery({ pulseAt }: KitGalleryProps) {
 
         <H2>More states of a tile, a stack and a bar</H2>
         <DeckGrid>
-          <DeckTile name="Ninja Tax" sub="Yuriko, the Tiger's Shadow" art={ART.yuriko} colors="UB" winRate={18} wins={2} losses={9} bracket={4} inactive onPress={nothing} />
+          <DeckTile name="Ninja Tax" sub="Yuriko, the Tiger's Shadow" art={ART.yuriko} colors="UB" winRate={18} wins={2} losses={9} bracket={4} off="Disabled" onPress={nothing} />
           <CardFace src={ART.narset} name="Narset, Enlightened Master" selected onPress={nothing} />
         </DeckGrid>
         <Line style={styles.gapTopL}>
           <AvatarStack
-            gap={2}
+            apart
             people={[
               { name: 'Kai', onPress: nothing },
               { name: 'Owen', onPress: nothing },
@@ -610,7 +617,7 @@ export function KitGallery({ pulseAt }: KitGalleryProps) {
         <HeadToHead left={{ name: 'Nathan', me: true, wins: 1 }} right={{ name: 'Jess', wins: 7 }} style={styles.gapTopL} />
       </Screen>
 
-      <ConfirmSheet open={confirming} title="Delete Ninja Tax?" confirm="Delete" onConfirm={() => setConfirming(false)} onClose={() => setConfirming(false)} />
+      <ConfirmSheet open={confirming} title="Delete Ninja Tax?" action="Delete" onConfirm={() => setConfirming(false)} onClose={() => setConfirming(false)} />
 
       <Sheet open={sheet} onClose={() => setSheet(false)} title="New pod" testID="kit-sheet">
         <View style={styles.stack}>

@@ -3,11 +3,11 @@ import type { CommanderCard } from '@podpal/api-client';
 import { scryfallSearchCommandersOptions } from '@podpal/api-client/query';
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
 import { useDebouncedValue } from '@/features/manage/queries';
-import { makeStyles, useTheme } from '@/theme';
-import { ArtThumb, Group, Input, ManaPips, Row } from '@/ui';
+import { makeStyles } from '@/theme';
+import { ArtThumb, Group, Input, ManaPips, Row, Spinner } from '@/ui';
 
 const SEARCH_DEBOUNCE_MS = 300;
 const MAX_RESULTS = 8;
@@ -27,7 +27,6 @@ export function CommanderSearch({
   autoFocus?: boolean;
 }) {
   const styles = useStyles();
-  const { colors } = useTheme();
   const [text, setText] = useState('');
   const query = useDebouncedValue(text.trim(), SEARCH_DEBOUNCE_MS);
   const open = query.length >= 2 && text.trim().length >= 2;
@@ -52,7 +51,7 @@ export function CommanderSearch({
         autoFocus={autoFocus}
         editable={!disabled}
         returnKeyType="search"
-        trailing={open && search.isFetching ? <ActivityIndicator color={colors.textSecondary} /> : undefined}
+        trailing={open && search.isFetching ? <Spinner /> : undefined}
       />
       {results.length > 0 && (
         <Group plain style={styles.results}>

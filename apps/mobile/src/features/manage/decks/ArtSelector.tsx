@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { makeStyles } from '@/theme';
-import { CardFace, EmptyState, LoadFailed, LoadingBlock, Sheet, Text } from '@/ui';
+import { CardFace, EmptyState, LoadFailed, Loading, Sheet, Text } from '@/ui';
 
 const COLUMNS = 3;
 const GAP = 8;
@@ -43,7 +43,7 @@ export function ArtSelector({
   return (
     <Sheet open={visible} onClose={onClose} title={commander}>
       {printings.isPending ? (
-        <LoadingBlock />
+        <Loading />
       ) : printings.isError ? (
         <LoadFailed onRetry={() => void printings.refetch()} />
       ) : list.length === 0 ? (

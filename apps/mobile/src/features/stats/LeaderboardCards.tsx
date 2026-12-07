@@ -5,7 +5,7 @@ import { View } from 'react-native';
 
 import { useEloSeries } from '@/features/stats/meData';
 import { makeStyles } from '@/theme';
-import { Avatar, avatarSrc, AvatarStack, Button, DeckGrid, DeckTile, Elo, EmptyState, Group, LoadFailed, LoadingBlock, Row, Sparkline, Text, WinLossBar } from '@/ui';
+import { Avatar, avatarSrc, AvatarStack, Button, DeckGrid, DeckTile, Elo, EmptyState, Group, LoadFailed, Loading, Row, Sparkline, Text, WinLossBar } from '@/ui';
 
 const newGame = { pathname: '/tracker', params: { mode: 'new' } } as const;
 
@@ -29,7 +29,7 @@ export function PlayerStandingsList({ entries, loading, failed, onRetry, season,
   // On a row too narrow for both, the name keeps its room and the sparkline goes
   const [narrow, setNarrow] = useState(false);
 
-  if (loading && players.length === 0) return <LoadingBlock style={styles.state} />;
+  if (loading && players.length === 0) return <Loading style={styles.state} />;
   if (players.length === 0 && failed) return <LoadFailed onRetry={onRetry} style={styles.state} />;
   if (players.length === 0) {
     return (
@@ -74,7 +74,7 @@ export function PlayerStandingsList({ entries, loading, failed, onRetry, season,
           {provisional.map((group) => (
             <View key={group.played} style={styles.provGroup}>
               <AvatarStack
-                gap={2}
+                apart
                 max={group.entries.length}
                 people={group.entries.map((entry) => ({
                   key: entry.player_id,
@@ -101,7 +101,7 @@ export function DeckStandingsGrid({ entries, loading, failed, onRetry }: ListPro
   const styles = useStyles();
   const decks = entries ?? [];
 
-  if (loading && decks.length === 0) return <LoadingBlock style={styles.state} />;
+  if (loading && decks.length === 0) return <Loading style={styles.state} />;
   if (decks.length === 0 && failed) return <LoadFailed onRetry={onRetry} style={styles.state} />;
   if (decks.length === 0) {
     return (

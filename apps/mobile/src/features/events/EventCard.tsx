@@ -3,7 +3,7 @@ import { eventCardArt, eventChampion, eventDateBlock, eventIsLive, eventPlayerPh
 import { StyleSheet, View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme';
-import { alpha, Art, artInk, AvatarStack, elevationStyle, Icon, LiveMark, Press, Text } from '@/ui';
+import { alpha, Art, artInk, AvatarStack, elevationStyle, Icon, LiveDot, Press, Text } from '@/ui';
 
 export interface EventCardProps {
   event: EventResponse;
@@ -91,7 +91,7 @@ export function EventCard({ event, myId, fallbackArt, compact = false }: EventCa
             />
           )}
         </View>
-        {live ? <LiveMark /> : null}
+        {live ? <LiveDot /> : null}
       </View>
     </Press>
   );

@@ -5,7 +5,7 @@ import { useMemo } from 'react';
 import { View } from 'react-native';
 
 import { makeStyles } from '@/theme';
-import { ArtThumb, Button, EloDelta, EmptyState, Group, LoadFailed, LoadingBlock, Row, Text } from '@/ui';
+import { ArtThumb, Button, EloDelta, EmptyState, Group, LoadFailed, Loading, Row, Text } from '@/ui';
 
 /** A player's recent games: the deck they played, how it went, the day and what it did to their Elo. */
 export function ProfileGames({ playerId }: { playerId: string }) {
@@ -13,7 +13,7 @@ export function ProfileGames({ playerId }: { playerId: string }) {
   const matches = useQuery(matchesGetAllMatchesOptions());
   const games = useMemo(() => playerGames(matches.data, playerId), [matches.data, playerId]);
 
-  if (matches.isPending) return <LoadingBlock />;
+  if (matches.isPending) return <Loading />;
   if (games.length === 0 && matches.isError) return <LoadFailed onRetry={() => void matches.refetch()} />;
 
   if (games.length === 0) {

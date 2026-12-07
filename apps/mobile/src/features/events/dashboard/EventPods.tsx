@@ -3,7 +3,7 @@ import { eventPodName, eventPodSeats, initial, type EventPodSeat } from '@podpal
 import { View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme';
-import { Art, artInk, Icon, LiveMark, Press, Text } from '@/ui';
+import { Art, artInk, Icon, LiveDot, Press, Text } from '@/ui';
 
 /** One player's tile in a pod: their deck's art, the crown if they won, their name. */
 function SeatTile({ seat }: { seat: EventPodSeat }) {
@@ -67,7 +67,7 @@ function PodTile({ event, round, pod, alone }: PodTileProps) {
           {row.map((seat, column) => (seat ? <SeatTile key={seat.player_id} seat={seat} /> : <View key={`empty-${column}`} style={styles.seat} />))}
         </View>
       ))}
-      {live ? <LiveMark onArt style={styles.live} /> : null}
+      {live ? <LiveDot onArt style={styles.live} /> : null}
     </>
   );
   const shape = [styles.pod, pair || alone ? styles.podWide : styles.podSquare];

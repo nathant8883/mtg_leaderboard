@@ -23,7 +23,7 @@ import {
   Group,
   Icon,
   IconButton,
-  LoadingBlock,
+  Loading,
   Row,
   Screen,
   Section,
@@ -65,7 +65,7 @@ export default function GameScreen() {
         <Screen>
           <TopBar onBack={goBack} />
           {game.isPending ? (
-            <LoadingBlock />
+            <Loading />
           ) : game.isError ? (
             <EmptyState icon="dice" title="Game didn't load" style={styles.empty}>
               <Button size="s" onPress={() => void game.refetch()}>

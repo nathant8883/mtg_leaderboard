@@ -6,7 +6,7 @@ import { View } from 'react-native';
 
 import { useSeason } from '@/features/stats/season';
 import { makeStyles } from '@/theme';
-import { avatarSrc, Button, EmptyState, HeadToHead, LoadFailed, LoadingBlock } from '@/ui';
+import { avatarSrc, Button, EmptyState, HeadToHead, LoadFailed, Loading } from '@/ui';
 
 interface ProfileRivalsProps {
   playerId: string;
@@ -31,7 +31,7 @@ export function ProfileRivals({ playerId, playerName, playerPhoto }: ProfileRiva
     return photos;
   }, [players.data]);
 
-  if (matchups.isPending) return <LoadingBlock />;
+  if (matchups.isPending) return <Loading />;
   if (list.length === 0 && matchups.isError) return <LoadFailed onRetry={() => void matchups.refetch()} />;
 
   if (list.length === 0) {

@@ -12,30 +12,30 @@ import { Text } from '@/ui/Text';
 export interface SwitchProps {
   /** Written before the switch, and its name for screen readers. */
   label: string;
-  value: boolean;
-  onChange: (value: boolean) => void;
+  checked: boolean;
+  onChange: (checked: boolean) => void;
   disabled?: boolean;
   testID?: string;
   style?: StyleProp<ViewStyle>;
 }
 
 /** A labelled on/off switch: the whole line is pressed. */
-export function Switch({ label, value, onChange, disabled = false, testID, style }: SwitchProps) {
+export function Switch({ label, checked, onChange, disabled = false, testID, style }: SwitchProps) {
   const styles = useStyles();
   return (
     <Press
-      onPress={() => onChange(!value)}
+      onPress={() => onChange(!checked)}
       disabled={disabled}
       role="switch"
       label={label}
-      state={{ checked: value }}
+      state={{ checked }}
       testID={testID}
       style={[styles.switch, style]}
       disabledStyle={styles.disabled}
     >
       <Text variant="title">{label}</Text>
-      <View style={[styles.track, value && styles.trackOn]}>
-        <View style={[styles.thumb, value && styles.thumbOn]} />
+      <View style={[styles.track, checked && styles.trackOn]}>
+        <View style={[styles.thumb, checked && styles.thumbOn]} />
       </View>
     </Press>
   );

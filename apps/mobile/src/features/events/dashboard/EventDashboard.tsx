@@ -55,7 +55,7 @@ import {
   Group,
   Icon,
   IconButton,
-  LoadingBlock,
+  Loading,
   Podium,
   Row,
   Screen,
@@ -122,7 +122,7 @@ export function EventDashboard({ eventId }: { eventId: string }) {
         <Screen>
           <TopBar onBack={goBack} />
           {query.isPending ? (
-            <LoadingBlock />
+            <Loading />
           ) : missing ? (
             <EmptyState icon="events" title="Event not found" style={styles.empty}>
               <Button size="s" onPress={() => router.replace('/events')}>

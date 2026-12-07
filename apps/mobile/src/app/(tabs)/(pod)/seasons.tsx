@@ -9,7 +9,7 @@ import { useSeason } from '@/features/stats/season';
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { makeStyles } from '@/theme';
-import { alpha, Art, artInk, Avatar, avatarSrc, Button, Elo, EmptyState, Group, Icon, LoadFailed, LoadingBlock, ManaPips, Row, Screen, Section, SectionHead, Text, TopBar } from '@/ui';
+import { alpha, Art, artInk, Avatar, avatarSrc, Button, Elo, EmptyState, Group, Icon, LoadFailed, Loading, ManaPips, Row, Screen, Section, SectionHead, Text, TopBar } from '@/ui';
 
 const CHAMPION_SCRIM = `linear-gradient(90deg, ${alpha(artInk.sunken, 0.92)} 0%, ${alpha(artInk.sunken, 0.55)} 55%, ${alpha(artInk.sunken, 0.1)} 100%)`;
 
@@ -129,7 +129,7 @@ export default function SeasonsScreen() {
       <Stack.Screen options={{ headerShown: false }} />
       <TopBar title="Seasons" />
       {loading ? (
-        <LoadingBlock style={styles.state} />
+        <Loading style={styles.state} />
       ) : !live && history.length === 0 && failed ? (
         <LoadFailed onRetry={retry} style={styles.state} />
       ) : !live && history.length === 0 ? (

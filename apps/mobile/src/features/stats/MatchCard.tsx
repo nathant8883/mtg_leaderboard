@@ -9,10 +9,10 @@ import {
   type Game,
   type QueueStatus,
 } from '@podpal/core';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme';
-import { Art, ArtThumb, Icon, Row, Text } from '@/ui';
+import { Art, ArtThumb, Icon, Row, Spinner, Text } from '@/ui';
 
 /** A game at a glance: the winner's commander wide and in colour, the rest of the table beside it. */
 export function GameThumb({ arts }: { arts: readonly (string | null)[] }) {
@@ -118,7 +118,7 @@ export function WaitingGameRow({ game, onOpen }: { game: WaitingGame; onOpen: ()
       onPress={onOpen}
       leading={
         <View style={styles.waiting}>
-          {status === 'syncing' ? <ActivityIndicator color={colors.textSecondary} /> : <Icon name="timer" size={20} color={colors.textSecondary} />}
+          {status === 'syncing' ? <Spinner /> : <Icon name="timer" size={20} color={colors.textSecondary} />}
         </View>
       }
       title={game.winnerName}

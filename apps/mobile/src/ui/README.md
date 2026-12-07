@@ -82,12 +82,12 @@ The names and props follow the web kit (`apps/web/src/ui`) wherever the platform
 <Tabs tabs={['Trends', 'Decks', 'Combat', 'Rivals', 'Insights']} value={tab} onChange={setTab} label="Stats" />
 ```
 
-**`Switch`**: a labelled on/off switch; the whole line is pressed. `label`, `value`, `onChange`, `disabled`.
+**`Switch`**: a labelled on/off switch; the whole line is pressed. `label`, `checked`, `onChange`, `disabled`.
 
 **`Select`**: a picker in the look of the input box: the chosen value and a chevron; a tap opens the choices in a sheet. `label` (its name, and the sheet's heading), `options` (`{ value, label, sub?, leading?, disabled? }`), `value` (or null), `onChange`, `placeholder`, `disabled`, `invalid`. Put it in a `Field` for a written label.
 
 ```tsx
-<Switch label="Alternative win" value={altWin} onChange={setAltWin} />
+<Switch label="Alternative win" checked={altWin} onChange={setAltWin} />
 <Field label="Deck"><Select label="Deck" options={decks} value={deckId} onChange={setDeckId} placeholder="Choose a deck" /></Field>
 ```
 
@@ -104,6 +104,12 @@ The names and props follow the web kit (`apps/web/src/ui`) wherever the platform
 
 ```tsx
 <Input icon="search" placeholder="Commander" accessibilityLabel="Commander" value={q} onChangeText={setQ} />
+```
+
+**`Textarea`**: a text area in the input's look: several lines, 88 high. Props as `Input`. Put it in a `Field` for a written label.
+
+```tsx
+<Field label="Description"><Textarea accessibilityLabel="Description" value={text} onChangeText={setText} /></Field>
 ```
 
 **`Field`**: a label and an error around a control of your own. `label`, `error`, `children`.
@@ -146,7 +152,7 @@ The names and props follow the web kit (`apps/web/src/ui`) wherever the platform
 
 ## Deck tile
 
-**`DeckTile`**: a deck as a card: 63:88, card corners, art under the scrim, name, record, identity bar. `name`, `sub` (commander or owner), `art`, `colors`, `commander` (its initial is the no-art letter), `winRate` (0 to 100; null draws a dash), `wins`, `losses`, `place` (gem and number on the art), `listed` (the list chip), `bracket` (1 to 5, drawn as B3 by `bracketTag` in `@podpal/core`; implies `listed`), `large` (the profile grid's bigger name), `inactive` (the deck is switched off: dimmed, with `inactiveLabel`, default "Disabled", over it; it can still be pressed), `width` (outside a grid or rail); `PressTarget`.
+**`DeckTile`**: a deck as a card: 63:88, card corners, art under the scrim, name, record, identity bar. `name`, `sub` (commander or owner), `art`, `colors`, `commander` (its initial is the no-art letter), `winRate` (0 to 100; null draws a dash), `wins`, `losses`, `place` (gem and number on the art), `listed` (the list chip), `bracket` (1 to 5, drawn as B3 by `bracketTag` in `@podpal/core`; implies `listed`), `large` (the profile grid's bigger name), `off` (the deck is switched off: drawn faded with this word on the art, such as "Disabled"; it can still be pressed), `width` (outside a grid or rail); `PressTarget`.
 
 ```tsx
 <DeckTile name="Ninja Tax" sub="Yuriko, the Tiger's Shadow" art={deck.commander_image_url} colors={deck.colors}
@@ -175,7 +181,7 @@ The names and props follow the web kit (`apps/web/src/ui`) wherever the platform
 
 **`avatarSrc(customAvatar, picture)`**: a player's photos in the order to try them: their own, then their Google one.
 
-**`AvatarStack`**: overlapping faces with "+N". `people` (`{ name, src?, me?, key?, ...PressTarget }`: a face with `onPress` or `href` can be pressed, and the stack is then read face by face), `max` (faces shown, default 5; the rest are counted), `more` (people not in the list who belong in the count), `size` (default `s`), `on` `surface` (default) | `canvas` | `raised` (what it sits on), `gap` (faces side by side that far apart, in place of overlapping).
+**`AvatarStack`**: overlapping faces with "+N". `people` (`{ name, src?, me?, key?, ...PressTarget }`: a face with `onPress` or `href` can be pressed, and the stack is then read face by face), `max` (faces shown, default 5; the rest are counted), `more` (people not in the list who belong in the count), `size` (default `s`), `on` `surface` (default) | `canvas` | `raised` (what it sits on), `apart` (faces side by side with a hair between them, not overlapping).
 
 ```tsx
 <AvatarStack people={players} max={5} more={event.player_count - players.length} />
@@ -237,11 +243,17 @@ The names and props follow the web kit (`apps/web/src/ui`) wherever the platform
 
 **`SheetActions`**: the buttons at the foot of a sheet or a card. Two `Button`s side by side and equally wide (the one that leaves first); `stacked` puts them one over the other, each full width.
 
-**`ConfirmSheet`**: a sheet that asks before something that cannot be undone: the danger button over Cancel. `open`, `title` (the question: "Remove Jess?"), `confirm` (the words on the button that goes ahead), `onConfirm`, `onClose`, `busy` (both buttons wait), `cancel` (default "Cancel").
+**`ConfirmSheet`**: a sheet that asks before something that cannot be taken back: the question, Cancel and the action. `open`, `title` (the question: "Delete Ninja Tax?"), `action` (the word on the button that goes ahead), `cancel` (default "Cancel"), `variant` (the look of the button that goes ahead; default `danger`), `onConfirm`, `onClose`, `busy` (both buttons wait).
+
+**`useConfirm()`**: `ConfirmSheet` as a question you can await. `confirm({ title, action, cancel?, variant? })` resolves true when the action is pressed and false when the sheet is closed any other way. Draw `sheet` once in the screen.
 
 ```tsx
 <SheetActions><Button variant="secondary" onPress={close}>Keep playing</Button><Button onPress={end}>End game</Button></SheetActions>
-<ConfirmSheet open={asking} title="Delete Ninja Tax?" confirm="Delete" onConfirm={remove} onClose={() => setAsking(false)} busy={removing} />
+<ConfirmSheet open={asking} title="Delete Ninja Tax?" action="Delete" onConfirm={remove} onClose={() => setAsking(false)} busy={removing} />
+
+const { confirm, sheet } = useConfirm();
+if (await confirm({ title: 'Delete Ninja Tax?', action: 'Delete' })) remove();
+…{sheet}
 ```
 
 ## Tab bar
@@ -357,7 +369,7 @@ A card is `{ kind, title, foot?, key?, onPress?, href? }` plus, by `kind`:
 
 **`WinLossBar`**: a record as a bar. `wins`, `losses`, `height` (6). Set its width with `style`.
 
-**`HeadToHead`**: a panel with a player at each end and a split bar between; the leader is in the accent. `left`, `right` (`{ name, src?, me?, wins }`), `word` ("wins"), `singular` (the word after a count of one: "win" by default, so one win reads "1 win"); `PressTarget`. **`HeadToHeadBar`**: the bar and numbers alone. `left`, `right` (numbers), `word`, `singular`.
+**`HeadToHead`**: a panel with a player at each end and a split bar between; the leader is in the accent. `left`, `right` (`{ name, src?, me?, wins }`), `word` ("wins"), `singular` (the word after a 1: "win" with the default word, otherwise `word` itself); `PressTarget`. **`HeadToHeadBar`**: the bar and numbers alone. `left`, `right` (numbers), `word`, `singular`.
 
 ```tsx
 <WinLossBar wins={13} losses={22} style={{ width: 120 }} />
@@ -376,17 +388,19 @@ A card is `{ kind, title, foot?, key?, onPress?, href? }` plus, by `kind`:
 <EmptyState icon="deck" title="No decks yet"><Button size="s" onPress={addDeck}>Add deck</Button></EmptyState>
 ```
 
-**`LoadingBlock`**: what a list or a page shows while its request is under way: a centred spinner, 120 high. `fill` (the whole screen, on the canvas).
+**`Spinner`**: a turning ring: something is under way. `size` `s` (default, in an input) | `m`; `label` (default "Loading"; `null` when words beside it already say so).
 
-**`LoadFailed`**: what a list shows when its request failed and it has nothing from before: "Couldn't load" and Try again. `onRetry`.
+**`Loading`**: a block that holds a list's or a page's place while it loads: the spinner in the middle, 120 high. `size`, `label`, `fill` (the whole screen, on the canvas).
 
-**`LiveMark`**: a green dot in a halo, for an event or a pod being played right now. `onArt` (on a dark disc, over commander art), `label` (default "Live").
+**`LoadFailed`**: what a list shows when its request failed and it has nothing from before: "Couldn't load" and Try again. `onRetry`, `title`.
+
+**`LiveDot`**: the live mark, a green dot in a halo, for a game, pod or event being played right now. `onArt` (on a dark disc, over commander art), `label` (default "Live"; `null` when "Live" is written beside it).
 
 **`Knot`**: the mark, on nothing. `size` (40), `label` ("PodPal" where it stands for the name; without one it is decorative), `onDisplay`.
 
 ```tsx
-{query.isPending ? <LoadingBlock /> : query.isError && !query.data ? <LoadFailed onRetry={() => void query.refetch()} /> : …}
-<LiveMark />   <Knot size={84} />
+{query.isPending ? <Loading /> : query.isError && !query.data ? <LoadFailed onRetry={() => void query.refetch()} /> : …}
+<LiveDot />   <Knot size={84} />
 ```
 
 **`showToast(message, { actionLabel?, onAction?, duration?, id? })`**: a toast above the tab bar; returns its id. **`dismissToast(id?)`**. **`Toasts`** is the toaster: the root layout mounts it once (`offset` moves it). **`Toast`** is the look alone (`message`, `actionLabel`, `onAction`).

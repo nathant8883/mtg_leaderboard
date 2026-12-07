@@ -1,8 +1,8 @@
-import { Children, type ReactNode } from 'react';
+import { Children, useCallback, useRef, useState, type ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { makeStyles } from '@/theme';
-import { Button } from '@/ui/Button';
+import { Button, type ButtonVariant } from '@/ui/Button';
 import { Sheet } from '@/ui/Sheet';
 
 export interface SheetActionsProps {
@@ -30,34 +30,86 @@ export function SheetActions({ children, stacked = false, style }: SheetActionsP
 
 export interface ConfirmSheetProps {
   open: boolean;
-  /** What is about to happen, as a question: "Remove Jess?" */
+  /** What is about to happen, as a question: "Delete Ninja Tax?" */
   title: string;
-  /** The words on the button that goes ahead. */
-  confirm: string;
+  /** The word on the button that goes ahead: "Delete". */
+  action: string;
+  /** The word on the button that does not. Default "Cancel". */
+  cancel?: string;
+  /** The look of the button that goes ahead. Default `danger`. */
+  variant?: ButtonVariant;
   onConfirm: () => void;
   /** Cancel, a tap outside, the back button. Set `open` false in it. */
   onClose: () => void;
   /** The action is under way: both buttons wait. */
   busy?: boolean;
-  /** Default "Cancel". */
-  cancel?: string;
   testID?: string;
 }
 
-/** A sheet that asks before something that cannot be undone: the danger button over Cancel. */
-export function ConfirmSheet({ open, title, confirm, onConfirm, onClose, busy = false, cancel = 'Cancel', testID }: ConfirmSheetProps) {
+/** A sheet that asks before something that cannot be taken back: the question, Cancel and the action. */
+export function ConfirmSheet({ open, title, action, cancel = 'Cancel', variant = 'danger', onConfirm, onClose, busy = false, testID }: ConfirmSheetProps) {
   return (
     <Sheet open={open} onClose={onClose} title={title} testID={testID}>
-      <SheetActions stacked>
-        <Button variant="danger" block disabled={busy} onPress={onConfirm}>
-          {confirm}
-        </Button>
-        <Button variant="secondary" block disabled={busy} onPress={onClose}>
+      <SheetActions>
+        <Button variant="secondary" disabled={busy} onPress={onClose}>
           {cancel}
+        </Button>
+        <Button variant={variant} disabled={busy} onPress={onConfirm}>
+          {action}
         </Button>
       </SheetActions>
     </Sheet>
   );
+}
+
+export interface ConfirmOptions {
+  /** The question: "Delete Ninja Tax?" */
+  title: string;
+  /** The word on the button that goes ahead: "Delete". */
+  action: string;
+  cancel?: string;
+  variant?: ButtonVariant;
+}
+
+/**
+ * `ConfirmSheet` as a question you can await. `confirm(…)` resolves true when the action is
+ * pressed and false when the sheet is closed any other way. Draw `sheet` once in the screen.
+ */
+export function useConfirm(): { confirm: (options: ConfirmOptions) => Promise<boolean>; sheet: ReactNode } {
+  const [asking, setAsking] = useState<ConfirmOptions | null>(null);
+  // What was asked last stays drawn while the sheet slides away
+  const [shown, setShown] = useState<ConfirmOptions | null>(null);
+  const answer = useRef<((value: boolean) => void) | null>(null);
+
+  const settle = useCallback((value: boolean) => {
+    answer.current?.(value);
+    answer.current = null;
+    setAsking(null);
+  }, []);
+
+  const confirm = useCallback((options: ConfirmOptions) => {
+    // A second question while one is open answers the first with no
+    answer.current?.(false);
+    setAsking(options);
+    setShown(options);
+    return new Promise<boolean>((resolve) => {
+      answer.current = resolve;
+    });
+  }, []);
+
+  const sheet = (
+    <ConfirmSheet
+      open={asking != null}
+      title={shown?.title ?? ''}
+      action={shown?.action ?? ''}
+      cancel={shown?.cancel}
+      variant={shown?.variant}
+      onConfirm={() => settle(true)}
+      onClose={() => settle(false)}
+    />
+  );
+
+  return { confirm, sheet };
 }
 
 const useStyles = makeStyles(({ space }) => ({

@@ -11,7 +11,7 @@ import { useSeason } from '@/features/stats/season';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { API_URL } from '@/lib/config';
 import { makeStyles } from '@/theme';
-import { ArtHero, Button, EmptyState, Figures, IconButton, LoadFailed, LoadingBlock, ManaPips, Screen, Segmented, Text, TopBar } from '@/ui';
+import { ArtHero, Button, EmptyState, Figures, IconButton, LoadFailed, Loading, ManaPips, Screen, Segmented, Text, TopBar } from '@/ui';
 
 import { STATS_KEY } from '../games';
 import { STATE_GAP } from '../parts';
@@ -119,7 +119,7 @@ export function DeckScreen() {
     return (
       <Screen>
         <TopBar onBack={leave} />
-        {deck.isError ? <LoadFailed style={STATE_GAP} onRetry={retryAll} /> : <LoadingBlock />}
+        {deck.isError ? <LoadFailed style={STATE_GAP} onRetry={retryAll} /> : <Loading />}
       </Screen>
     );
   }
@@ -220,7 +220,7 @@ export function DeckScreen() {
       {full ? <Figures style={styles.figures} items={figures} /> : null}
 
       {!settled ? (
-        <LoadingBlock />
+        <Loading />
       ) : failedList ? (
         <LoadFailed style={STATE_GAP}
           onRetry={() => {
@@ -245,7 +245,7 @@ export function DeckScreen() {
             bracket.data ? (
               <DeckBracket bracket={bracket.data} cards={decklist?.cards} sourceUrl={decklist?.url} />
             ) : bracketLoading ? (
-              <LoadingBlock />
+              <Loading />
             ) : (
               <LoadFailed style={STATE_GAP} onRetry={() => void bracket.refetch()} />
             )

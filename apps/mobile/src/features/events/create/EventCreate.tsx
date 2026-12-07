@@ -22,7 +22,7 @@ import { apiErrorMessage } from '@/features/manage/apiError';
 import { ImageTooLargeError, pickPodImage } from '@/features/manage/pickImage';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { makeStyles, useTheme } from '@/theme';
-import { ArtThumb, Avatar, avatarSrc, Button, EmptyState, Field, Icon, IconButton, LoadingBlock, Press, Screen, Segmented, showToast, Text, TextField } from '@/ui';
+import { ArtThumb, Avatar, avatarSrc, Button, EmptyState, Field, Icon, IconButton, Loading, Press, Screen, Segmented, showToast, Text, TextField } from '@/ui';
 
 const TYPES = [
   { value: 'tournament', label: 'Tournament' },
@@ -176,7 +176,7 @@ export function EventCreate() {
             </View>
           </View>
           {members.isPending ? (
-            <LoadingBlock />
+            <Loading />
           ) : members.isError ? (
             <EmptyState icon="users" title="Players didn't load">
               <Button size="s" onPress={() => void members.refetch()}>

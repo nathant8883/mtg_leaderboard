@@ -7,7 +7,7 @@ import { pickPodImage } from '@/features/manage/pickImage';
 import { useCreatePod, useUpdatePod } from '@/features/manage/pods/podMutations';
 import { podNameError } from '@/features/manage/validation';
 import { makeStyles } from '@/theme';
-import { Avatar, Button, Sheet, showToast, TextField } from '@/ui';
+import { Avatar, Button, Field, Sheet, showToast, Textarea, TextField } from '@/ui';
 
 export interface PodPictureFieldProps {
   /** The pod's name, for the initial shown when it has no picture. */
@@ -64,19 +64,12 @@ export interface PodFieldsProps {
 
 /** Pod name and Description. */
 export function PodFields({ name, onName, description, onDescription, error, disabled, autoFocus }: PodFieldsProps) {
-  const styles = useStyles();
   return (
     <>
       <TextField label="Pod name" value={name} onChangeText={onName} error={error} editable={!disabled} autoFocus={autoFocus} />
-      <TextField
-        label="Description"
-        value={description}
-        onChangeText={onDescription}
-        editable={!disabled}
-        multiline
-        style={styles.area}
-        inputStyle={styles.areaText}
-      />
+      <Field label="Description">
+        <Textarea accessibilityLabel="Description" value={description} onChangeText={onDescription} editable={!disabled} />
+      </Field>
     </>
   );
 }
@@ -163,6 +156,4 @@ const useStyles = makeStyles(({ space }) => ({
   form: { gap: space[4], paddingTop: space[2], paddingBottom: space[4] },
   picture: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   pictureButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], flexShrink: 1 },
-  area: { height: 88, alignItems: 'flex-start', paddingVertical: space[3] },
-  areaText: { textAlignVertical: 'top' },
 }));

@@ -39,7 +39,7 @@ import { HttpStatusError, unwrap } from '@/features/tracker/queue/queueHttp';
 import { useLandscape } from '@/features/tracker/TrackerSession';
 import { WinnerStep } from '@/features/tracker/winner/WinnerStep';
 import { makeStyles } from '@/theme';
-import { Button, LoadingBlock, Text } from '@/ui';
+import { Button, Loading, Text } from '@/ui';
 
 type Setup = { type: 'loading' } | { type: 'ready'; round: number } | { type: 'blocked'; title: string };
 
@@ -320,7 +320,7 @@ function Blocked({ title, onBack, onRetry }: { title: string | null; onBack: () 
           {title}
         </Text>
       ) : (
-        <LoadingBlock />
+        <Loading />
       )}
       <View style={blocked.row}>
         {onRetry ? (

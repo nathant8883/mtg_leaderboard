@@ -55,10 +55,8 @@ export interface DeckTileProps extends PressTarget {
   bracket?: number | null;
   /** The profile grid's larger name. */
   large?: boolean;
-  /** The deck is switched off: the tile is dimmed and says so. It can still be pressed. */
-  inactive?: boolean;
-  /** The word on an inactive tile. Default "Disabled". */
-  inactiveLabel?: string;
+  /** The deck is switched off: drawn faded with this word on the art ("Disabled"). It can still be pressed; `disabled` is what stops that. */
+  off?: string | null;
   /** A fixed width. Without one the tile fills its place in a `DeckGrid` or a `DeckRail`. */
   width?: number;
   accessibilityLabel?: string;
@@ -80,8 +78,7 @@ export function DeckTile({
   listed = false,
   bracket,
   large = false,
-  inactive = false,
-  inactiveLabel = 'Disabled',
+  off,
   width,
   accessibilityLabel,
   testID,
@@ -99,7 +96,7 @@ export function DeckTile({
   const hasList = listed || bracket != null;
   const label =
     accessibilityLabel ??
-    [name, inactive ? inactiveLabel : null, sub, place != null ? `place ${place}` : null, winRate == null ? null : `win rate ${rate}`, `record ${wins} wins ${losses} losses`, tag ? `bracket ${bracket}` : null]
+    [name, off || null, sub, place != null ? `place ${place}` : null, winRate == null ? null : `win rate ${rate}`, `record ${wins} wins ${losses} losses`, tag ? `bracket ${bracket}` : null]
       .filter(Boolean)
       .join(', ');
 
@@ -110,7 +107,7 @@ export function DeckTile({
       label={label}
       plainRole="image"
       testID={testID}
-      style={[styles.tile, elevationStyle(themeName, 2), { borderRadius: card.radius }, width != null && { width }, inactive ? styles.inactive : style]}
+      style={[styles.tile, elevationStyle(themeName, 2), { borderRadius: card.radius }, width != null && { width }, off ? styles.off : style]}
     >
       <View style={[StyleSheet.absoluteFill, styles.clip, { borderRadius: card.radius }]} onLayout={card.onLayout}>
         {image.shown && art ? (
@@ -163,13 +160,13 @@ export function DeckTile({
       </View>
     </Press>
   );
-  if (!inactive) return tile;
+  if (!off) return tile;
   // The word sits over the dimmed tile at full strength
   return (
     <View style={style}>
       {tile}
-      <View style={styles.inactiveChip} pointerEvents="none">
-        <Chip>{inactiveLabel}</Chip>
+      <View style={styles.offChip} pointerEvents="none">
+        <Chip>{off}</Chip>
       </View>
     </View>
   );
@@ -304,8 +301,8 @@ const useStyles = makeStyles(({ colors, radius, space, type }) => ({
   mono: { alignItems: 'center', justifyContent: 'center', paddingBottom: 50 },
   monoText: { fontFamily: type.life.fontFamily, fontSize: 64, lineHeight: 72, color: alpha(onArt, 0.85) },
   place: { position: 'absolute', top: space[2], left: space[2] },
-  inactive: { opacity: 0.55 },
-  inactiveChip: { position: 'absolute', top: space[2], left: space[2] },
+  off: { opacity: 0.55 },
+  offChip: { position: 'absolute', top: space[2], left: space[2] },
   listed: {
     position: 'absolute',
     top: space[2],

@@ -4,7 +4,7 @@ import { Fragment, useState } from 'react';
 import { View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme';
-import { Button, EmptyState, Group, Icon, LoadFailed, LoadingBlock, Row, Text } from '@/ui';
+import { Button, EmptyState, Group, Icon, LoadFailed, Loading, Row, Text } from '@/ui';
 
 import { loadState, STATE_GAP } from '../parts';
 import { formatListDate } from './dates';
@@ -39,7 +39,7 @@ export function DeckHistory({ deckId }: { deckId: string }) {
   const [chosen, setChosen] = useState<number | null | undefined>(undefined);
 
   const state = loadState([versions]);
-  if (state === 'loading') return <LoadingBlock />;
+  if (state === 'loading') return <Loading />;
   if (state === 'failed' || !versions.data) return <LoadFailed style={STATE_GAP} onRetry={() => void versions.refetch()} />;
   if (versions.data.length === 0) {
     return (

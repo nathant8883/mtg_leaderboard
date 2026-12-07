@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme';
-import { Group, Icon, LoadFailed, LoadingBlock, Row, Section, Text } from '@/ui';
+import { Group, Icon, LoadFailed, Loading, Row, Section, Text } from '@/ui';
 
 import { loadState, Meter, NoGames, StackedFigures, STATE_GAP } from './parts';
 import { PlayCalendar } from './PlayCalendar';
@@ -18,7 +18,7 @@ export function InsightsTab({ season }: { season: string }) {
   const calendar = useQuery(podDynamicsGetPlayFrequencyCalendarOptions());
 
   const state = loadState([insights, calendar]);
-  if (state === 'loading') return <LoadingBlock />;
+  if (state === 'loading') return <Loading />;
   if (state === 'failed' || !insights.data || !calendar.data) {
     return (
       <LoadFailed style={STATE_GAP}

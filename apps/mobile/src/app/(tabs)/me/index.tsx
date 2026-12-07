@@ -155,7 +155,7 @@ export default function MeScreen() {
                   wins={deck.wins}
                   losses={deck.losses}
                   bracket={brackets[deck.deck_id]}
-                  inactive={deck.disabled}
+                  off={deck.disabled ? 'Disabled' : null}
                   href={{ pathname: '/deck/[deckId]', params: { deckId: deck.deck_id } }}
                 />
               ))}

@@ -34,15 +34,14 @@ export interface HeadToHeadBarProps {
   right: number;
   /** The word after each count. Default "wins". */
   word?: string;
-  /** The word after a count of one. Default "win", or `word` when `word` is given without it. */
+  /** The word after a 1. Default "win" with the default word; otherwise `word` itself. */
   singular?: string;
   style?: StyleProp<ViewStyle>;
 }
 
 /** The word a count takes: "1 win", "2 wins". */
-function countWord(count: number, word: string | undefined, singular: string | undefined): string {
-  const many = word ?? 'wins';
-  return count === 1 ? (singular ?? (word === undefined ? 'win' : many)) : many;
+function countWord(count: number, word = 'wins', singular?: string): string {
+  return count === 1 ? (singular ?? (word === 'wins' ? 'win' : word)) : word;
 }
 
 /** A split bar with each side's count under its end. The leader is in the accent. */
@@ -84,7 +83,7 @@ export interface HeadToHeadProps extends PressTarget {
   right: HeadToHeadSide;
   /** Default "wins". */
   word?: string;
-  /** The word after a count of one. Default "win", or `word` when `word` is given without it. */
+  /** The word after a 1. Default "win" with the default word; otherwise `word` itself. */
   singular?: string;
   testID?: string;
   style?: StyleProp<ViewStyle>;

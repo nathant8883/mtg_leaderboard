@@ -11,7 +11,7 @@ export { Button, IconButton, type ButtonProps, type ButtonSize, type ButtonVaria
 export { Chip, PlaceChip, type ChipProps, type PlaceChipProps } from '@/ui/Chip';
 export { Select, Switch, type SelectOption, type SelectProps, type SwitchProps } from '@/ui/Controls';
 export { Segmented, Tabs, type ChoiceOption, type SegmentedProps, type TabsProps } from '@/ui/Choices';
-export { Field, Input, TextField, type FieldProps, type InputProps, type TextFieldProps } from '@/ui/Field';
+export { Field, Input, Textarea, TextField, type FieldProps, type InputProps, type TextareaProps, type TextFieldProps } from '@/ui/Field';
 export {
   Elo,
   EloDelta,
@@ -47,7 +47,7 @@ export { Figures, IconFigures, type Figure, type FiguresProps, type IconFigure, 
 export { Award, AwardCoin, BadgeShelf, type AwardCoinProps, type AwardProps, type BadgeShelfProps, type CoinTone } from '@/ui/Award';
 export { GameStory, Story, StoryItem, type GameStoryProps, type StoryItemProps, type StoryProps } from '@/ui/Story';
 export { Sheet, type SheetProps } from '@/ui/Sheet';
-export { ConfirmSheet, SheetActions, type ConfirmSheetProps, type SheetActionsProps } from '@/ui/Confirm';
+export { ConfirmSheet, SheetActions, useConfirm, type ConfirmOptions, type ConfirmSheetProps, type SheetActionsProps } from '@/ui/Confirm';
 export { TAB_KEYS, TabBar, tabBarHeight, type TabBarProps, type TabKey } from '@/ui/TabBar';
 export { RouterTabBar, type RouterTabBarProps } from '@/ui/RouterTabBar';
 export {
@@ -69,7 +69,7 @@ export { Podium, type PodiumPlace, type PodiumProps } from '@/ui/Podium';
 export { Gem, IdentityBar, ManaPips, ManaSymbol, rarityColor, type GemProps, type IdentityBarProps, type ManaPipsProps, type ManaSymbolProps } from '@/ui/Mana';
 export { Art, ArtHero, ArtThumb, useArt, type ArtHeroProps, type ArtPosition, type ArtProps, type ArtThumbProps } from '@/ui/Art';
 export { EmptyState, SeasonLine, TopBar, type EmptyStateProps, type SeasonLineProps, type TopBarProps } from '@/ui/Page';
-export { LiveMark, LoadFailed, LoadingBlock, type LiveMarkProps, type LoadFailedProps, type LoadingBlockProps } from '@/ui/States';
+export { LiveDot, LoadFailed, Loading, Spinner, type LiveDotProps, type LoadFailedProps, type LoadingProps, type SpinnerProps } from '@/ui/States';
 export { Knot, type KnotProps } from '@/ui/Knot';
 export {
   HeadToHead,

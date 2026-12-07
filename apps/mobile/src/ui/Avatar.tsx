@@ -102,24 +102,23 @@ export interface AvatarStackProps {
   size?: AvatarSize;
   /** What the stack sits on: each face is cut out of it. Default `surface`. */
   on?: 'surface' | 'canvas' | 'raised';
-  /** Faces side by side, this far apart, in place of overlapping: a strip of faces to press. */
-  gap?: number;
+  /** Faces side by side with a hair between them, not overlapping. */
+  apart?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
 /** Overlapping faces with "+N" for the rest. */
-export function AvatarStack({ people, max = 5, more = 0, size = 's', on = 'surface', gap, style }: AvatarStackProps) {
+export function AvatarStack({ people, max = 5, more = 0, size = 's', on = 'surface', apart = false, style }: AvatarStackProps) {
   const styles = useStyles();
   const shown = people.slice(0, max);
   const rest = people.length - shown.length + more;
   const label = [...shown.map((person) => person.name), rest > 0 ? `${rest} more` : null].filter(Boolean).join(', ');
   const pressable = shown.some((person) => person.onPress || person.onLongPress || person.href);
-  const spread = gap != null;
   return (
-    <View style={[styles.stack, spread && { gap, flexWrap: 'wrap' }, style]} accessible={!pressable} accessibilityLabel={pressable ? undefined : label}>
+    <View style={[styles.stack, apart && styles.stackApart, style]} accessible={!pressable} accessibilityLabel={pressable ? undefined : label}>
       {shown.map((person, index) => {
         const key = person.key ?? `${person.name}-${index}`;
-        const overlap = !spread && index > 0 && styles.stackOverlap;
+        const overlap = !apart && index > 0 && styles.stackOverlap;
         const face = (
           <Avatar
             key={key}
@@ -127,7 +126,7 @@ export function AvatarStack({ people, max = 5, more = 0, size = 's', on = 'surfa
             src={person.src}
             me={person.me}
             size={size}
-            cutout={spread ? undefined : on}
+            cutout={apart ? undefined : on}
             decorative
             style={pressable ? undefined : overlap}
           />
@@ -168,6 +167,7 @@ const useStyles = makeStyles(({ colors, radius, type }) => ({
   stack: { flexDirection: 'row', alignItems: 'center' },
   cutout: { borderRadius: radius.full },
   stackFace: { borderRadius: radius.full },
+  stackApart: { gap: 2, flexWrap: 'wrap' },
   // Faces overlap by 6, as in the mocks: 2 of cut-out and 6 more
   stackOverlap: { marginLeft: -8 },
   stackMore: { marginLeft: 12, fontFamily: type.title.fontFamily, fontSize: 12, lineHeight: 16, color: colors.textTertiary },
