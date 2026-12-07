@@ -156,13 +156,7 @@
         "sort": "name"
       }
     },
-    "steps": [
-      {
-        "scroll": {
-          "selector": "h3:has-text('Lands')"
-        }
-      }
-    ]
+    "full": true
   },
   {
     "name": "deck-list-controls",
