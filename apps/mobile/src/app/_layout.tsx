@@ -10,15 +10,23 @@ import { CACHE_MAX_AGE, queryClient, queryPersister } from '@/lib/api';
 import { AuthProvider, useAuth } from '@/lib/auth/AuthProvider';
 import { APP_VERSION } from '@/lib/config';
 import { startQueueAutoSync } from '@/lib/offlineQueue';
-import { fontAssets, ThemeProvider, useTheme } from '@/theme';
+import { fontAssets, ThemeProvider } from '@/theme';
+import { PageStack, Toasts } from '@/ui';
 
 SplashScreen.preventAutoHideAsync();
-// Sync matches recorded offline on every launch, not just when the Track tab opens
+// Sync matches recorded offline on every launch, not just when the unsynced list is open
 startQueueAutoSync();
 
+// A page above the tabs that is opened from outside the app still has the tabs under it to go back to
+export const unstable_settings = { anchor: '(tabs)' };
+
+/**
+ * The root stack: the tabs, and above them the pages that have no tab bar (a game, a deck,
+ * a season recap, welcome, the tracker, an event's match). They get the app's header unless
+ * they switch it off.
+ */
 function RootNavigator() {
   const { status } = useAuth();
-  const { colors } = useTheme();
 
   useEffect(() => {
     if (status !== 'loading') SplashScreen.hideAsync();
@@ -27,18 +35,25 @@ function RootNavigator() {
   if (status === 'loading') return null;
 
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bgCanvas } }}>
-      <Stack.Protected guard={status === 'signedIn'}>
-        <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="(stats)" />
-        <Stack.Screen name="(dynamics)" />
-        <Stack.Screen name="(manage)" />
-        <Stack.Screen name="(events)" />
+    <PageStack home="/" root="(tabs)">
+      {/* Named, because the router's own pick of "the first screen left" is not the sign-in screen */}
+      <Stack.Protected guard={status === 'signedIn'} redirectTo="/login">
+        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="games/[matchId]" />
+        <Stack.Screen name="deck/[deckId]/index" />
+        <Stack.Screen name="deck/[deckId]/edit" />
+        <Stack.Screen name="recap/[season]" />
+        <Stack.Screen name="welcome" options={{ headerShown: false }} />
+        {/* No swipe-back mid-game, as in the tracker */}
+        <Stack.Screen name="event-match/[eventId]/[podIndex]" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />
       </Stack.Protected>
-      <Stack.Protected guard={status === 'signedOut'}>
-        <Stack.Screen name="login" />
+      <Stack.Protected guard={status === 'signedOut'} redirectTo="/">
+        <Stack.Screen name="login" options={{ headerShown: false }} />
       </Stack.Protected>
-    </Stack>
+      {/* Open to everyone: Quick Play starts from the sign-in screen too */}
+      <Stack.Screen name="tracker" options={{ headerShown: false }} />
+      <Stack.Screen name="kit" options={{ headerShown: false }} />
+    </PageStack>
   );
 }
 
@@ -57,6 +72,7 @@ export default function RootLayout() {
           <VersionGate>
             <AuthProvider>
               <RootNavigator />
+              <Toasts />
             </AuthProvider>
           </VersionGate>
         </ThemeProvider>

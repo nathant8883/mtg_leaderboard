@@ -1,8 +1,10 @@
-import { legacyColors as colors, legacySpacing as spacing } from '@podpal/tokens';
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { chartColors } from './theme';
+import { makeStyles } from '@/theme';
+import { Text } from '@/ui';
+
+import { useChartColors } from './theme';
 
 export interface BarListRow {
   key: string;
@@ -28,6 +30,8 @@ export function BarList({
   max?: number;
   labelWidth?: number;
 }) {
+  const styles = useStyles();
+  const chart = useChartColors();
   const scaleMax = max ?? Math.max(1, ...rows.map((r) => r.value));
   return (
     <View style={styles.list}>
@@ -37,15 +41,15 @@ export function BarList({
           <View key={row.key} style={styles.row} accessible accessibilityLabel={`${row.key}: ${row.valueLabel}`}>
             <View style={[styles.label, { width: labelWidth }]}>
               {typeof row.label === 'string' ? (
-                <Text style={styles.labelText} numberOfLines={1}>
+                <Text variant="bodyS" color="textSecondary" numberOfLines={1}>
                   {row.label}
                 </Text>
               ) : (
                 row.label
               )}
             </View>
-            <View style={styles.track}>
-              <View style={[styles.bar, { width: `${pct}%` }]} />
+            <View style={[styles.track, { backgroundColor: chart.track }]}>
+              <View style={[styles.bar, { width: `${pct}%`, backgroundColor: chart.series }]} />
             </View>
             <Text style={styles.value}>{row.valueLabel}</Text>
             {row.detail !== undefined && <Text style={styles.detail}>{row.detail}</Text>}
@@ -56,13 +60,12 @@ export function BarList({
   );
 }
 
-const styles = StyleSheet.create({
-  list: { gap: spacing.sm },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 24 },
+const useStyles = makeStyles(({ colors, radius, space, type }) => ({
+  list: { gap: space[2] },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: space[6] },
   label: { justifyContent: 'center' },
-  labelText: { color: colors.textBody, fontSize: 13 },
-  track: { flex: 1, justifyContent: 'center' },
-  bar: { height: 12, minWidth: 2, borderTopRightRadius: 4, borderBottomRightRadius: 4, backgroundColor: chartColors.series },
-  value: { color: colors.text, fontSize: 13, fontWeight: '600', minWidth: 40, textAlign: 'right', fontVariant: ['tabular-nums'] },
-  detail: { color: colors.textMuted, fontSize: 12, minWidth: 28, textAlign: 'right', fontVariant: ['tabular-nums'] },
-});
+  track: { flex: 1, height: 10, borderRadius: radius.xs / 2, overflow: 'hidden' },
+  bar: { height: '100%', minWidth: 2, borderRadius: radius.xs / 2 },
+  value: { ...type.statS, color: colors.textPrimary, minWidth: 40, textAlign: 'right' },
+  detail: { ...type.caption, color: colors.textTertiary, minWidth: 28, textAlign: 'right', fontVariant: ['tabular-nums'] },
+}));

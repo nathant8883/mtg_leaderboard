@@ -2,7 +2,8 @@
 # A local PodPal stack for looking at the app beside the v2 mocks.
 #
 #   stack.sh up <slot> [worktree]   seed the slot's database, start that worktree's backend and web app
-#   stack.sh native <slot>          export the worktree's mobile app for the browser and serve it
+#   stack.sh native <slot> [dev]    the worktree's mobile app in a browser: exported and served as files,
+#                                   or with "dev" from Expo's dev server (Fast Refresh)
 #   stack.sh down <slot>            stop what this script started for the slot
 #   stack.sh status                 every slot and what is running in it
 #
@@ -25,7 +26,7 @@ SERVICES=(backend web native)
 
 die() { echo "stack: $*" >&2; exit 1; }
 
-usage() { sed -n '2,18p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
+usage() { sed -n '2,19p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit "${1:-0}"; }
 
 slot_dir() { echo "$STATE_ROOT/slot-$1"; }
 
@@ -180,24 +181,50 @@ EOF
 cmd_native() {
   need_slot "${1:-}"
   load_slot "$1"
+  local mode="${2:-export}"
+  [[ "$mode" == export || "$mode" == dev ]] || die "native takes nothing or \"dev\" after the slot"
   [[ -f "$DIR/slot.env" ]] && is_ours "$DIR" backend || die "slot $SLOT is not up"
-  local worktree backend_port
+  local worktree backend_port url
   worktree="$(read_setting "$DIR" worktree)"
   backend_port="$(read_setting "$DIR" backend_port)"
   NATIVE_PORT="$(read_setting "$DIR" native_port)"  # the port the backend's CORS was opened for
+  url="http://127.0.0.1:$NATIVE_PORT"
+  [[ -f "$worktree/apps/mobile/metro.config.js" ]] || die "$worktree/apps/mobile has no metro.config.js: this commit's app does not run in a browser"
 
   stop "$DIR" native
   port_open "$NATIVE_PORT" && die "port $NATIVE_PORT is in use by something this script did not start"
 
-  echo "exporting $worktree/apps/mobile for the browser"
-  rm -rf "$DIR/native-dist"
-  ( cd "$worktree/apps/mobile" && EXPO_PUBLIC_API_URL="http://127.0.0.1:$backend_port" EXPO_PUBLIC_DEV_LOGIN=1 \
-      EXPO_NO_TELEMETRY=1 CI=1 npx --no-install expo export -p web --output-dir "$DIR/native-dist" > "$DIR/native-export.log" 2>&1 ) \
-    || { tail -n 40 "$DIR/native-export.log" >&2; die "expo export failed ($DIR/native-export.log)"; }
+  # The app reads both at build time (apps/mobile/src/lib/config.ts): the slot's backend, and the Dev Login button
+  local app_env=("EXPO_PUBLIC_API_URL=http://127.0.0.1:$backend_port" "EXPO_PUBLIC_DEV_LOGIN=1" "EXPO_NO_TELEMETRY=1")
 
-  launch "$DIR" native "$DIR" node "$HERE/serve-static.mjs" "$DIR/native-dist" "$NATIVE_PORT"
-  wait_for "$DIR" native "http://127.0.0.1:$NATIVE_PORT/" || { stop "$DIR" native; die "native web did not start"; }
-  echo "  native   http://127.0.0.1:$NATIVE_PORT"
+  if [[ "$mode" == dev ]]; then
+    # BROWSER=none: nothing is opened on this machine. No CI=1: that would turn Fast Refresh off.
+    launch "$DIR" native "$worktree/apps/mobile" env "${app_env[@]}" BROWSER=none \
+      npx --no-install expo start --localhost --port "$NATIVE_PORT"
+    wait_for "$DIR" native "$url/" || { stop "$DIR" native; die "expo start did not come up"; }
+    # The page answers at once but its bundle is built on first request: ask for it now, so the first look is not a blank wait
+    local bundle
+    bundle="$(curl -fsS "$url/" | grep -o 'src="[^"]*\.bundle[^"]*"' | head -n 1 | sed 's/^src="//; s/"$//; s/&amp;/\&/g')"
+    [[ -n "$bundle" ]] || { stop "$DIR" native; die "no bundle in the dev server's page ($DIR/native.log)"; }
+    echo "bundling $worktree/apps/mobile for the browser"
+    curl -fsS -o /dev/null "$url$bundle" \
+      || { tail -n 40 "$DIR/native.log" >&2; stop "$DIR" native; die "the dev server could not build the bundle"; }
+  else
+    echo "exporting $worktree/apps/mobile for the browser"
+    rm -rf "$DIR/native-dist"
+    ( cd "$worktree/apps/mobile" && env "${app_env[@]}" CI=1 \
+        npx --no-install expo export -p web --clear --output-dir "$DIR/native-dist" > "$DIR/native-export.log" 2>&1 ) \
+      || { tail -n 40 "$DIR/native-export.log" >&2; die "expo export failed ($DIR/native-export.log)"; }
+    # serve-static.mjs sends the cross-origin isolation headers the app's SQLite needs
+    launch "$DIR" native "$DIR" node "$HERE/serve-static.mjs" "$DIR/native-dist" "$NATIVE_PORT"
+    wait_for "$DIR" native "$url/" || { stop "$DIR" native; die "native web did not start"; }
+  fi
+
+  local headers
+  headers="$(curl -fsS -D - -o /dev/null "$url/")"
+  grep -qi '^cross-origin-embedder-policy:' <<<"$headers" \
+    || { stop "$DIR" native; die "the page at $url is not cross-origin isolated, so the app would not start"; }
+  echo "  native   $url   ($mode)"
 }
 
 cmd_down() {

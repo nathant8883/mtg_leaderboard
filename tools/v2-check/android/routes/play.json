@@ -1,0 +1,66 @@
+[
+  {"name": "track", "path": "/track", "mock": null},
+  {"name": "setup", "path": "/tracker", "landscape": true},
+  {"name": "seats", "path": "/tracker", "landscape": true, "mock": null, "steps": [{"tap": ["Next", "Choose seats"]}]},
+  {
+    "name": "live-game",
+    "path": "/tracker?mode=quick",
+    "landscape": true,
+    "mock": null,
+    "steps": [
+      {"tap": ["Start Game", "Skip seats"]},
+      {"tap": {"x": 0.25, "y": 0.75}},
+      {"tap": {"text": "Life down", "nth": 0}, "times": 2},
+      {"tap": {"text": "Life up", "nth": 1}, "times": 2},
+      {"tap": {"text": "Life down", "nth": 2}, "times": 7},
+      {"tap": {"text": "Life down", "nth": 3}, "times": 11},
+      {"wait": ["38", "42", "33", "29"]}
+    ]
+  },
+  {
+    "name": "live-game-menu",
+    "path": "/tracker?mode=quick",
+    "landscape": true,
+    "mock": null,
+    "settle": 1500,
+    "steps": [
+      {"tap": ["Start Game", "Skip seats"]},
+      {"tap": {"x": 0.25, "y": 0.75}},
+      {"wait": 2500},
+      {"tap": "Menu"}
+    ]
+  },
+  {
+    "name": "winner-quick",
+    "path": "/tracker?mode=quick",
+    "landscape": true,
+    "mock": "winner",
+    "steps": [
+      {"tap": ["Start Game", "Skip seats"]},
+      {"tap": {"x": 0.25, "y": 0.75}},
+      {"tap": "Menu"},
+      {"tap": {"x": 0.29, "y": 0.557}},
+      {"tap": {"text": "Player 3, Deck", "exact": false}},
+      {"wait": "Play Again"}
+    ]
+  },
+  {
+    "name": "winner",
+    "path": "/tracker",
+    "landscape": true,
+    "steps": [
+      {"tap": ["Next", "Choose seats"]},
+      {"tap": "Seat 1"}, {"tap": "Nathan"}, {"tap": "Ninja Tax"},
+      {"tap": "Seat 2"}, {"tap": "Jess"}, {"tap": "Death Taxes Twice"},
+      {"tap": "Seat 3"}, {"tap": "Priya"}, {"tap": "Zur Thing"},
+      {"tap": "Seat 4"}, {"tap": "Theo"}, {"tap": "Hasty Fatties"},
+      {"tap": {"x": 0.5, "y": 0.5}},
+      {"tap": {"x": 0.25, "y": 0.75}},
+      {"tap": "Menu"},
+      {"tap": {"x": 0.29, "y": 0.557}},
+      {"tap": {"text": "Jess, Death Taxes Twice", "exact": false}},
+      {"wait": "Save Match"}
+    ]
+  },
+  {"name": "login", "path": "/", "as": "nobody"}
+]

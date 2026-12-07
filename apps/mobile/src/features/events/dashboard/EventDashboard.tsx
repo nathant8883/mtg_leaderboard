@@ -53,7 +53,7 @@ import { useAuth } from '@/lib/auth/AuthProvider';
 const showError = (title: string) => (error: unknown) => Alert.alert(title, apiErrorMessage(error, 'Try again.'));
 
 function openMatch(eventId: string, podIndex: number) {
-  router.push({ pathname: '/events/[eventId]/match/[podIndex]', params: { eventId, podIndex: String(podIndex) } });
+  router.push({ pathname: '/event-match/[eventId]/[podIndex]', params: { eventId, podIndex: String(podIndex) } });
 }
 
 /** The device's saved event match, re-read whenever the screen is focused */

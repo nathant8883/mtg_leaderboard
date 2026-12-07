@@ -1,7 +1,7 @@
 import { View } from 'react-native';
 import { Bar, CartesianChart } from 'victory-native';
 
-import { chartColors, HAIRLINE, MAX_BAR_THICKNESS, useChartFont } from './theme';
+import { HAIRLINE, MAX_BAR_THICKNESS, useChartColors, useChartFont } from './theme';
 
 export interface Column {
   label: string;
@@ -16,8 +16,8 @@ interface Datum extends Record<string, unknown> {
 }
 
 /**
- * Columns over a category axis with the value on each cap. One series color;
- * `muted` columns switch to the de-emphasis gray.
+ * Columns over a category axis with the value on each cap. Columns are in the
+ * emphasis colour; `muted` ones stand back in grey.
  */
 export function ColumnChart({
   columns,
@@ -31,6 +31,7 @@ export function ColumnChart({
   formatValue: (value: number) => string;
   height?: number;
 }) {
+  const chart = useChartColors();
   const font = useChartFont();
   const labelFont = useChartFont(12);
   const data: Datum[] = columns.map(({ label, value }) => ({ label, value }));
@@ -49,15 +50,15 @@ export function ColumnChart({
         xAxis={{
           font: labelFont,
           tickCount: columns.length,
-          labelColor: chartColors.axisLabel,
+          labelColor: chart.axisLabel,
           lineWidth: 0,
         }}
         yAxis={[
           {
             font,
             tickCount: 3,
-            labelColor: chartColors.axisLabel,
-            lineColor: chartColors.grid,
+            labelColor: chart.axisLabel,
+            lineColor: chart.grid,
             lineWidth: HAIRLINE,
             formatYLabel: (v) => formatValue(v),
           },
@@ -73,11 +74,11 @@ export function ColumnChart({
               chartBounds={chartBounds}
               barWidth={barWidth}
               roundedCorners={{ topLeft: 4, topRight: 4 }}
-              color={columns[index]?.muted ? chartColors.muted : chartColors.series}
+              color={columns[index]?.muted ? chart.muted : chart.emphasis}
               labels={{
                 position: 'top',
                 font,
-                color: chartColors.label,
+                color: chart.label,
                 formatLabel: (v) => (v == null ? '' : formatValue(v)),
               }}
             />

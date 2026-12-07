@@ -1,0 +1,7 @@
+[
+  { "name": "games", "path": "/games" },
+  { "name": "match", "path": "/games/{match:1}" },
+  { "name": "events-list", "path": "/events" },
+  { "name": "events", "path": "/events", "mock": { "**/api/v1/events/pod/*": { "json": [] } } },
+  { "name": "event", "path": "/events/{event:Fall Brawl}" }
+]

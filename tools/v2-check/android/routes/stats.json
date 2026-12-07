@@ -1,0 +1,15 @@
+[
+  {"name": "stats", "path": ["/dynamics", "/stats"]},
+  {"name": "stats-rivals", "path": ["/dynamics", "/stats"], "steps": [{"tap": ["Relationships", "Rivals"]}]},
+  {"name": "stats-combat", "path": ["/dynamics", "/stats"], "steps": [{"tap": "Combat"}]},
+  {"name": "stats-decks", "path": ["/dynamics", "/stats"], "steps": [{"tap": ["Decks & Meta", "Decks"]}]},
+  {
+    "name": "stats-insights",
+    "path": ["/dynamics", "/stats"],
+    "mock": null,
+    "steps": [{"swipe": {"from": {"x": 0.85, "y": 0.3}, "to": {"x": 0.15, "y": 0.3}}}, {"tap": "Insights"}]
+  },
+  {"name": "deck", "path": "/deck/{deck:Extra Turns, Sorry}", "steps": [{"tap": "Stats"}], "pending": true},
+  {"name": "deck-list", "path": "/deck/{deck:Extra Turns, Sorry}", "steps": [{"tap": "List"}], "pending": true},
+  {"name": "deck-bracket", "path": "/deck/{deck:Extra Turns, Sorry}", "steps": [{"tap": "Bracket"}], "pending": true}
+]

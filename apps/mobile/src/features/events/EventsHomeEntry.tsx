@@ -51,7 +51,7 @@ export function EventsHomeEntry() {
           label="Resume"
           onPress={() =>
             router.push({
-              pathname: '/events/[eventId]/match/[podIndex]',
+              pathname: '/event-match/[eventId]/[podIndex]',
               params: { eventId: saved.eventId, podIndex: String(saved.podIndex) },
             })
           }

@@ -1,9 +1,16 @@
-/** Layout bits shared by the management screens */
-import { legacyColors as colors, legacyFontSizes as fontSizes, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
-import type { LucideIcon } from 'lucide-react-native';
+/**
+ * Layout bits the management screens (and a few others) share, kept with their old props
+ * and drawn with the v2 kit. A screen that has moved uses the kit directly: `Screen`,
+ * `IconButton`, `Button size="s"`, `Chip`, `Row`.
+ */
+import { legacyColors, nightColors, space, type } from '@podpal/tokens';
+import { Pencil, Plus, Share2, type LucideIcon } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, RefreshControl, ScrollView, StyleSheet } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { makeStyles, useTheme, type ThemeColors } from '@/theme';
+import { Button, Chip as KitChip, IconButton, Text, useRefreshTint, type IconName } from '@/ui';
 
 /** Scrolling body for stack screens; keeps focused inputs above the keyboard */
 export function FormScroll({
@@ -15,18 +22,18 @@ export function FormScroll({
   refreshing?: boolean;
   onRefresh?: () => void;
 }) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const tint = useRefreshTint();
   return (
     <ScrollView
-      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.xl }]}
+      style={styles.scroll}
+      contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space[8] }]}
       keyboardShouldPersistTaps="handled"
       keyboardDismissMode="on-drag"
       automaticallyAdjustKeyboardInsets
-      refreshControl={
-        onRefresh ? (
-          <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={colors.primary} />
-        ) : undefined
-      }
+      showsVerticalScrollIndicator={false}
+      refreshControl={onRefresh ? <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} {...tint} /> : undefined}
     >
       {children}
     </ScrollView>
@@ -36,20 +43,33 @@ export function FormScroll({
 export function ErrorText({ children }: { children: ReactNode }) {
   if (!children) return null;
   return (
-    <Text style={styles.error} accessibilityRole="alert">
+    <Text variant="bodyS" color="signalLoss" accessibilityRole="alert">
       {children}
     </Text>
   );
 }
 
-/** Icon button for a stack header */
-export function HeaderIconButton({ icon: Icon, label, onPress }: { icon: LucideIcon; label: string; onPress: () => void }) {
+/** The icons screens hand over from the old icon library, as the set's own. */
+const SET_ICONS = new Map<LucideIcon, IconName>([
+  [Plus, 'plus'],
+  [Pencil, 'edit'],
+  [Share2, 'share'],
+]);
+
+/** Icon button for a stack header. `icon` is one of the old library's; it is drawn from the icon set when the set has it. */
+export function HeaderIconButton({ icon: LegacyIcon, label, onPress }: { icon: LucideIcon; label: string; onPress: () => void }) {
+  const styles = useStyles();
+  const { colors, size } = useTheme();
+  const name = SET_ICONS.get(LegacyIcon);
+  if (name) return <IconButton icon={name} label={label} onPress={onPress} />;
   return (
-    <Pressable onPress={onPress} hitSlop={10} accessibilityRole="button" accessibilityLabel={label} style={styles.headerButton}>
-      <Icon color={colors.text} size={22} />
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel={label} style={styles.headerButton}>
+      <LegacyIcon color={colors.textPrimary} size={size.iconM} strokeWidth={1.75} />
     </Pressable>
   );
 }
+
+const PILL_VARIANTS = { neutral: 'secondary', primary: 'primary', success: 'primary', danger: 'danger' } as const;
 
 /** Small inline action, e.g. "Keep" / "Switch" on a row */
 export function PillButton({
@@ -64,65 +84,49 @@ export function PillButton({
   disabled?: boolean;
 }) {
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      hitSlop={6}
-      accessibilityRole="button"
-      style={({ pressed }) => [styles.pill, pillTones[tone], pressed && styles.pressed, disabled && styles.disabled]}
-    >
-      <Text style={[styles.pillLabel, { color: pillText[tone] }]}>{label}</Text>
-    </Pressable>
+    <Button size="s" variant={PILL_VARIANTS[tone]} onPress={onPress} disabled={disabled}>
+      {label}
+    </Button>
   );
 }
 
-/** Small uppercase chip, e.g. a member's role */
-export function Chip({ label, color = colors.primary }: { label: string; color?: string }) {
-  return (
-    <View style={[styles.chip, { borderColor: color }]}>
-      <Text style={[styles.chipLabel, { color }]}>{label}</Text>
-    </View>
-  );
+/** What the old status colours screens still pass mean in the theme. */
+const CHIP_INK: Record<string, keyof ThemeColors> = {
+  [legacyColors.warning]: 'signalWarn',
+  [legacyColors.danger]: 'signalLoss',
+  [legacyColors.success]: 'signalGain',
+};
+
+/** Small chip, e.g. a member's role or an event's status. `color` is one of the old status colours. */
+export function Chip({ label, color }: { label: string; color?: string }) {
+  const { colors } = useTheme();
+  const ink = color ? CHIP_INK[color] : undefined;
+  return <KitChip labelStyle={ink ? { color: colors[ink] } : undefined}>{label}</KitChip>;
 }
 
-export const manageStyles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  grow: { flex: 1, minWidth: 0 },
-  name: { color: colors.text, fontSize: fontSizes.md, fontWeight: '600' },
-  sub: { color: colors.textMuted, fontSize: fontSizes.sm },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.border },
-  actions: { flexDirection: 'row', gap: spacing.sm },
-});
+/**
+ * Row layouts and text styles for screens that have not moved. A StyleSheet cannot follow
+ * the theme, so `name`, `sub` and `divider` are the night colours whatever the theme is:
+ * use `useManageStyles()` for the same styles in the theme on screen, or the kit's `Row`.
+ */
+export const manageStyles = StyleSheet.create(manageSheet(nightColors));
 
-const styles = StyleSheet.create({
-  content: { padding: spacing.lg, gap: spacing.md },
-  error: { color: colors.danger, fontSize: fontSizes.sm },
-  headerButton: { padding: spacing.xs },
-  pill: {
-    minHeight: 34,
-    paddingHorizontal: spacing.md,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  pillLabel: { fontSize: fontSizes.sm, fontWeight: '700' },
-  pressed: { opacity: 0.7 },
-  disabled: { opacity: 0.5 },
-  chip: { borderWidth: 1, borderRadius: radii.sm, paddingHorizontal: 6, paddingVertical: 1 },
-  chipLabel: { fontSize: 10, fontWeight: '800', textTransform: 'uppercase' },
-});
+/** `manageStyles` in the theme on screen. */
+export const useManageStyles = makeStyles(({ colors }) => manageSheet(colors));
 
-const pillTones = StyleSheet.create({
-  neutral: { backgroundColor: colors.surfaceRaised, borderColor: colors.border },
-  primary: { backgroundColor: 'rgba(102,126,234,0.15)', borderColor: 'rgba(102,126,234,0.4)' },
-  danger: { backgroundColor: 'rgba(250,82,82,0.12)', borderColor: 'rgba(250,82,82,0.35)' },
-  success: { backgroundColor: 'rgba(16,185,129,0.12)', borderColor: 'rgba(16,185,129,0.35)' },
-});
+function manageSheet(colors: ThemeColors) {
+  return {
+    row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+    grow: { flex: 1, minWidth: 0 },
+    name: { ...type.title, color: colors.textPrimary },
+    sub: { ...type.bodyS, color: colors.textSecondary },
+    divider: { height: StyleSheet.hairlineWidth, backgroundColor: colors.lineSubtle },
+    actions: { flexDirection: 'row', gap: space[2] },
+  } as const;
+}
 
-const pillText = {
-  neutral: colors.textBody,
-  primary: colors.primary,
-  danger: colors.danger,
-  success: colors.success,
-} as const;
+const useStyles = makeStyles(({ colors, radius, size, space: gap }) => ({
+  scroll: { flex: 1, backgroundColor: colors.bgCanvas },
+  content: { paddingTop: gap[4], paddingHorizontal: gap.gutter, gap: gap[3] },
+  headerButton: { width: size.touch, height: size.touch, alignItems: 'center', justifyContent: 'center', borderRadius: radius.sm, backgroundColor: colors.bgRaised },
+}));
