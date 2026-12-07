@@ -28,7 +28,7 @@ The names and props follow the web kit (`apps/web/src/ui`) wherever the platform
 <Text variant="bodyS" color="textSecondary">Last one <Text color="textPrimary">2d</Text> ago</Text>
 ```
 
-**`Screen`**: what a screen sits in: the canvas, safe areas, the gutter, a scroll. `scroll` (default true); `edges` (default `['top','left','right']`, and without `top` under a stack header, which has taken it; leave out `top` under an `ArtHero`); `gutter` (default true); `refreshing` + `onRefresh` (pull to refresh, themed) or `refreshControl` (your own: spread `useRefreshTint()` onto it for the themed colours); `header`, `footer` (pinned above and below the scroll); `scrollProps`, `scrollRef`; `contentStyle`. The scroll ends with room for the tab bar's disc.
+**`Screen`**: what a screen sits in: the canvas, safe areas, the gutter, a scroll. `scroll` (default true); `form` (a page of fields: spaced children, room under the header, a drag puts the keyboard away and the focused field stays above it); `edges` (default `['top','left','right']`, and without `top` under a stack header, which has taken it; leave out `top` under an `ArtHero`); `gutter` (default true); `refreshing` + `onRefresh` (pull to refresh, themed) or `refreshControl` (your own: spread `useRefreshTint()` onto it for the themed colours); `header`, `footer` (pinned above and below the scroll); `scrollProps`, `scrollRef`; `contentStyle`. The scroll ends with room for the tab bar's disc.
 
 ```tsx
 <Screen refreshing={query.isRefetching} onRefresh={query.refetch}>
@@ -54,7 +54,7 @@ The names and props follow the web kit (`apps/web/src/ui`) wherever the platform
 
 ## Chips
 
-**`Chip`**: a small label, filter or picker. `children`; `on` (the chosen filter); `variant` `default` | `accent`; `icon`, `iconAfter`; `gem` (a rarity); `pips` (colours); `labelStyle`; `PressTarget`.
+**`Chip`**: a small label, filter or picker. `children`; `on` (the chosen filter); `variant` `default` | `accent`; `icon`, `iconAfter`; `gem` (a rarity); `pips` (colours); `leading`, `trailing` (something of your own before or after the words: a set's symbol); `labelStyle`; `PressTarget`.
 
 ```tsx
 <Chip on={filter === 'all'} onPress={() => setFilter('all')}>All</Chip>
@@ -80,6 +80,15 @@ The names and props follow the web kit (`apps/web/src/ui`) wherever the platform
 
 ```tsx
 <Tabs tabs={['Trends', 'Decks', 'Combat', 'Rivals', 'Insights']} value={tab} onChange={setTab} label="Stats" />
+```
+
+**`Switch`**: a labelled on/off switch; the whole line is pressed. `label`, `value`, `onChange`, `disabled`.
+
+**`Select`**: a picker in the look of the input box: the chosen value and a chevron; a tap opens the choices in a sheet. `label` (its name, and the sheet's heading), `options` (`{ value, label, sub?, leading?, disabled? }`), `value` (or null), `onChange`, `placeholder`, `disabled`, `invalid`. Put it in a `Field` for a written label.
+
+```tsx
+<Switch label="Alternative win" value={altWin} onChange={setAltWin} />
+<Field label="Deck"><Select label="Deck" options={decks} value={deckId} onChange={setDeckId} placeholder="Choose a deck" /></Field>
 ```
 
 ## Fields
@@ -118,9 +127,9 @@ The names and props follow the web kit (`apps/web/src/ui`) wherever the platform
 
 **`Rank`**: the number at the head of a row, alone. `place`; `variant` `rank` (rarity colour for 1 to 3) | `place` (larger numeral, first in the accent: a game's finishing order).
 
-**`Elo`**: a rating in condensed numerals with its change under it, for `trailing`. `value` (number or text, such as event points), `delta?`, `size` `l` 22 (default) | `m` 19 | `s` 17 | any number.
+**`Elo`**: a rating in condensed numerals with its change under it, for `trailing`. `value` (number or text, such as event points), `delta?`, `size` `l` 22 (default) | `m` 19 | `s` 17 | any number. A number is written in whole points: do not round it yourself.
 
-**`EloDelta`**: the signed change alone, in the gain or loss colour. `value` (null draws nothing).
+**`EloDelta`**: the signed change alone, in the gain or loss colour, in whole points. `value` (null draws nothing).
 
 ```tsx
 <Elo value={1001} delta={-8} size="m" />   <EloDelta value={15} />
@@ -137,7 +146,7 @@ The names and props follow the web kit (`apps/web/src/ui`) wherever the platform
 
 ## Deck tile
 
-**`DeckTile`**: a deck as a card: 63:88, card corners, art under the scrim, name, record, identity bar. `name`, `sub` (commander or owner), `art`, `colors`, `commander` (its initial is the no-art letter), `winRate` (0 to 100; null draws a dash), `wins`, `losses`, `place` (gem and number on the art), `listed` (the list chip), `bracket` (1 to 5, drawn as B3; implies `listed`), `large` (the profile grid's bigger name), `width` (outside a grid or rail); `PressTarget`.
+**`DeckTile`**: a deck as a card: 63:88, card corners, art under the scrim, name, record, identity bar. `name`, `sub` (commander or owner), `art`, `colors`, `commander` (its initial is the no-art letter), `winRate` (0 to 100; null draws a dash), `wins`, `losses`, `place` (gem and number on the art), `listed` (the list chip), `bracket` (1 to 5, drawn as B3 by `bracketTag` in `@podpal/core`; implies `listed`), `large` (the profile grid's bigger name), `inactive` (the deck is switched off: dimmed, with `inactiveLabel`, default "Disabled", over it; it can still be pressed), `width` (outside a grid or rail); `PressTarget`.
 
 ```tsx
 <DeckTile name="Ninja Tax" sub="Yuriko, the Tiger's Shadow" art={deck.commander_image_url} colors={deck.colors}
@@ -146,7 +155,7 @@ The names and props follow the web kit (`apps/web/src/ui`) wherever the platform
 
 **`AddDeckTile`**: the outlined "Add deck" tile. `children` (other words); `PressTarget`.
 
-**`CardFace`**: a card's own picture in the same card shape, for lists of cards. `src`, `name` (read by screen readers; written on the tile when there is no picture), `width`; `PressTarget`. Lay them out with your own grid.
+**`CardFace`**: a card's own picture in the same card shape, for lists of cards. `src`, `name` (read by screen readers; written on the tile when there is no picture), `selected` (the chosen one of several: an accent ring and a check), `width`; `PressTarget`. Lay them out with your own grid.
 
 **`DeckGrid`**: tiles two to a row. **`DeckRail`**: tiles in a row that scrolls sideways, each 148 wide (`RAIL_TILE_WIDTH`); `bleed` (default true) runs it past the page gutter to the screen edges.
 
@@ -166,7 +175,7 @@ The names and props follow the web kit (`apps/web/src/ui`) wherever the platform
 
 **`avatarSrc(customAvatar, picture)`**: a player's photos in the order to try them: their own, then their Google one.
 
-**`AvatarStack`**: overlapping faces with "+N". `people` (`{ name, src?, me?, key? }`), `max` (faces shown, default 5; the rest are counted), `more` (people not in the list who belong in the count), `size` (default `s`), `on` `surface` (default) | `canvas` | `raised` (what it sits on).
+**`AvatarStack`**: overlapping faces with "+N". `people` (`{ name, src?, me?, key?, ...PressTarget }`: a face with `onPress` or `href` can be pressed, and the stack is then read face by face), `max` (faces shown, default 5; the rest are counted), `more` (people not in the list who belong in the count), `size` (default `s`), `on` `surface` (default) | `canvas` | `raised` (what it sits on), `gap` (faces side by side that far apart, in place of overlapping).
 
 ```tsx
 <AvatarStack people={players} max={5} more={event.player_count - players.length} />
@@ -224,6 +233,15 @@ The names and props follow the web kit (`apps/web/src/ui`) wherever the platform
 <Sheet open={open} onClose={() => setOpen(false)} title="Pods">
   <Group plain>{pods.map((pod) => <Row key={pod.id} flush title={pod.name} onPress={() => pick(pod)} />)}</Group>
 </Sheet>
+```
+
+**`SheetActions`**: the buttons at the foot of a sheet or a card. Two `Button`s side by side and equally wide (the one that leaves first); `stacked` puts them one over the other, each full width.
+
+**`ConfirmSheet`**: a sheet that asks before something that cannot be undone: the danger button over Cancel. `open`, `title` (the question: "Remove Jess?"), `confirm` (the words on the button that goes ahead), `onConfirm`, `onClose`, `busy` (both buttons wait), `cancel` (default "Cancel").
+
+```tsx
+<SheetActions><Button variant="secondary" onPress={close}>Keep playing</Button><Button onPress={end}>End game</Button></SheetActions>
+<ConfirmSheet open={asking} title="Delete Ninja Tax?" confirm="Delete" onConfirm={remove} onClose={() => setAsking(false)} busy={removing} />
 ```
 
 ## Tab bar
@@ -308,9 +326,9 @@ A card is `{ kind, title, foot?, key?, onPress?, href? }` plus, by `kind`:
 <Gem rarity="rare" />   <IdentityBar colors="WUR" style={{ width: 96 }} />   <ManaPips colors={deck.colors} size={18} />
 ```
 
-**`Art`**: a box of commander art; size and shape it with `style`. `src`, `position` (`{ top: '30%', left: '50%' }`), `muted` (greyed down), `scrim` (`true` for the token scrim, or a gradient string), `fallback` (in place of a missing picture), `children` (drawn over it), `label`.
+**`Art`**: a box of commander art; size and shape it with `style`. `src`, `position` (`{ top: '30%', left: '50%' }`), `muted` (greyed down), `scrim` (`true` for the token scrim, or a gradient string), `fallback` (in place of a missing picture), `children` (drawn over it), `label`; `PressTarget`.
 
-**`ArtThumb`**: a small block of commander art for rows. `src`, `width` (44), `height` (the width), `muted`.
+**`ArtThumb`**: a small block of commander art for rows. `src`, `width` (44), `height` (the width), `muted`, `label`; `PressTarget`.
 
 ```tsx
 <Art src={deck.art} scrim style={{ height: 168, borderRadius: radius.md }}>{crown}</Art>
@@ -339,7 +357,7 @@ A card is `{ kind, title, foot?, key?, onPress?, href? }` plus, by `kind`:
 
 **`WinLossBar`**: a record as a bar. `wins`, `losses`, `height` (6). Set its width with `style`.
 
-**`HeadToHead`**: a panel with a player at each end and a split bar between; the leader is in the accent. `left`, `right` (`{ name, src?, me?, wins }`), `word` ("wins"); `PressTarget`. **`HeadToHeadBar`**: the bar and numbers alone. `left`, `right` (numbers), `word`.
+**`HeadToHead`**: a panel with a player at each end and a split bar between; the leader is in the accent. `left`, `right` (`{ name, src?, me?, wins }`), `word` ("wins"), `singular` (the word after a count of one: "win" by default, so one win reads "1 win"); `PressTarget`. **`HeadToHeadBar`**: the bar and numbers alone. `left`, `right` (numbers), `word`, `singular`.
 
 ```tsx
 <WinLossBar wins={13} losses={22} style={{ width: 120 }} />
@@ -352,10 +370,23 @@ A card is `{ kind, title, foot?, key?, onPress?, href? }` plus, by `kind`:
 <Sparkline values={eloHistory} label="Elo over the season" />
 ```
 
-**`EmptyState`**: what a list shows when it has nothing. `icon`, `title`, `children` (one small primary button).
+**`EmptyState`**: what a list shows when it has nothing. `icon` (leave it out for a state that is not about a thing), `title`, `children` (one small primary button).
 
 ```tsx
 <EmptyState icon="deck" title="No decks yet"><Button size="s" onPress={addDeck}>Add deck</Button></EmptyState>
+```
+
+**`LoadingBlock`**: what a list or a page shows while its request is under way: a centred spinner, 120 high. `fill` (the whole screen, on the canvas).
+
+**`LoadFailed`**: what a list shows when its request failed and it has nothing from before: "Couldn't load" and Try again. `onRetry`.
+
+**`LiveMark`**: a green dot in a halo, for an event or a pod being played right now. `onArt` (on a dark disc, over commander art), `label` (default "Live").
+
+**`Knot`**: the mark, on nothing. `size` (40), `label` ("PodPal" where it stands for the name; without one it is decorative), `onDisplay`.
+
+```tsx
+{query.isPending ? <LoadingBlock /> : query.isError && !query.data ? <LoadFailed onRetry={() => void query.refetch()} /> : …}
+<LiveMark />   <Knot size={84} />
 ```
 
 **`showToast(message, { actionLabel?, onAction?, duration?, id? })`**: a toast above the tab bar; returns its id. **`dismissToast(id?)`**. **`Toasts`** is the toaster: the root layout mounts it once (`offset` moves it). **`Toast`** is the look alone (`message`, `actionLabel`, `onAction`).
@@ -364,9 +395,25 @@ A card is `{ kind, title, foot?, key?, onPress?, href? }` plus, by `kind`:
 showToast('Game saved', { actionLabel: 'Undo', onAction: undo });
 ```
 
+## Pieces for what the kit has no component for
+
+**`Press`**: the kit's pressable, for a card or a cell of your own: press feedback (`scale`, 0.98 for cards and tiles; `pressedStyle`), the focus ring (`focusRing` `outside` | `inside`), `role`, `label`, `state`, `hitSlop`, `disabledStyle`; `PressTarget`. With nothing to press it is a plain `View`.
+
+**`Ring`**: a hairline drawn inside a box's edge without taking room. `color`, `width` (1), `radius`.
+
+**`useReducedMotion()`**: true while the device asks for less motion.
+
+**`alpha(hex, opacity)`**: a token colour at an opacity. **`mix(hex, under, share)`**: two token colours mixed. **`artInk`**: the colours of words, marks and shades on commander art, the same in night and day (`text`, `secondary`, `tertiary`, `inverse`, `accent`, `gain`, `loss`, `canvas`, `raised`, `sunken`, `overlay`, `line`). **`elevationStyle(theme, level)`**: a card's lift, as the kit's panels have it (`useTheme().name`, 1 to 3). **`artScrim(theme)`**: the token scrim over art.
+
+**`ThemeScope`** (from `@/theme`): draws its children in one theme whatever the app is in. `theme` `night` | `day`. The season recap is night in both.
+
+```tsx
+<Press href={`/events/${event.id}`} label={event.name} scale={0.98} style={[styles.card, elevationStyle(name, 1)]}>…</Press>
+```
+
 ## Types
 
-`PressTarget` (`onPress`, `onLongPress`, `href`, `disabled`), `HeldState`, `ManaColors`, `IconName`, `TextVariant`, `TextColor`, `TabKey`, `ArtPosition`, `CoinTone`, and each component's `…Props`. `Rarity` comes from `@podpal/core`.
+`PressTarget` (`onPress`, `onLongPress`, `href`, `disabled`), `PressProps`, `HeldState`, `ManaColors`, `IconName`, `TextVariant`, `TextColor`, `TabKey`, `ArtPosition`, `CoinTone`, and each component's `…Props`. `Rarity` comes from `@podpal/core`.
 
 ## What a device still has to show
 

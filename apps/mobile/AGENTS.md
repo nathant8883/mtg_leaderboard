@@ -23,6 +23,12 @@ npx expo install --fix      # fix incompatible package versions
 
 Run lint and typecheck before declaring any task done.
 
+## UI
+
+- Build screens from the kit in `src/ui` (import from `@/ui`; one entry per component in `src/ui/README.md`, all of it on screen at `/kit`). Colours, type, spacing and motion come from `@podpal/tokens` through `useTheme()` and `makeStyles()` in `src/theme`: no hex colours, no `fontWeight`, no gradients except scrims over art, no emoji as icons. Night and day both.
+- The bottom bar is Pod, Stats, the raised disc (starts a game), Events, Me: `src/app/(tabs)/_layout.tsx`. Each tab is a stack.
+- The live game (`src/features/tracker/game`, `liveGameTheme.ts`) is frozen: it does not take the kit or the theme.
+
 ## Navigation & Routing
 
 - Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.

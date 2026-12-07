@@ -14,14 +14,20 @@ npx tsc --noEmit && npx expo lint   # from apps/mobile
   staging, `https://mtg-staging.turner-labs.net`. Staging is LAN-only.
 - **Builds:** EAS (`npx eas-cli@latest build --profile development|preview|production`).
   `development` and `preview` point at staging; `production` points at podpal.app.
-- **Same on both platforms:** UI is built from `src/components/ui.tsx` and
-  `@podpal/tokens`, with one icon set (lucide). Platform branches only where
-  the OS forces it, such as Sign in with Apple being native on iOS only.
+- **Layout:** five places in the bottom bar: Pod, Stats, the raised disc (starts a game; it is
+  not a tab), Events, Me. Each tab is its own stack under `src/app/(tabs)/`. The tracker, a
+  game's page, the deck page and the recap open over the tabs. Settings is under Me.
+- **Same on both platforms:** screens are built from the kit in `src/ui` (`src/ui/README.md`;
+  see it all at `/kit` in a development build) and `@podpal/tokens`, in night and day
+  (`src/theme`), with the tokens' own icon set. Platform branches only where the OS forces it,
+  such as Sign in with Apple being native on iOS only. The live game keeps its own frozen look
+  (`src/features/tracker/liveGameTheme.ts`) and its lucide icons.
+- **In a browser:** `tools/v2-check/stack.sh native <slot>` runs the app in Chrome for
+  screenshots; see `docs/plans/2026-12-06-design-v2-app-notes/native-preview.md`.
 - **Still needed before store builds:**
   - Google Sign-In client IDs: iOS + Android OAuth clients, plus
     `@react-native-google-signin/google-signin`.
   - Apple Services ID for Sign in with Apple on Android.
-  - Android adaptive icon artwork.
   - Sentry DSN.
 
 ## Testing
