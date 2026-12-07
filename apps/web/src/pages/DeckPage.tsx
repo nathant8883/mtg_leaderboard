@@ -1,49 +1,275 @@
-import { useEffect, useState } from 'react';
+import { deckFigures, type DeckBracket as Bracket, type Decklist, type DecklistVisibility } from '@podpal/core';
+import { isAxiosError } from 'axios';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
-import DecklistModal from '../components/DecklistModal';
+import { announceDecklistChange, editDeckAddress } from '../components/deck/addresses';
+import { BracketTicks, DeckBracket } from '../components/deck/DeckBracket';
+import { DeckCards } from '../components/deck/DeckCards';
+import { DeckCurve } from '../components/deck/DeckCurve';
+import { DeckGames } from '../components/deck/DeckGames';
+import { DeckHistory } from '../components/deck/DeckHistory';
+import { DeckListSheet, type ListSheetFace } from '../components/deck/DeckListSheet';
+import { LoadFailed, Loading, useLoad } from '../components/pod-dynamics/shared';
 import { useAuth } from '../contexts/AuthContext';
-import { routes } from '../routes';
-import { deckApi, type Deck } from '../services/api';
+import { useSeason } from '../contexts/SeasonContext';
+import { DECK_TABS, routes, tabFrom, type DeckTab } from '../routes';
+import { deckApi, decklistApi, playerApi } from '../services/api';
+import { ArtHero, Button, EmptyState, Figures, IconButton, ManaPips, Segmented, TopBar, showToast } from '../ui';
 import { NotFound } from './NotFound';
 
+const TAB_LABELS: Record<DeckTab, string> = { list: 'List', stats: 'Stats', bracket: 'Bracket', history: 'History' };
+
+/** A request the server answered "no such thing" to, as against one that did not get through. */
+function isMissing(error: unknown): boolean {
+  const status = isAxiosError(error) ? error.response?.status : undefined;
+  return status === 404 || status === 422;
+}
+
+function detailOf(error: unknown): string {
+  const detail = isAxiosError(error) ? error.response?.data?.detail : null;
+  return typeof detail === 'string' ? detail : 'Something went wrong';
+}
+
+type ListState = { status: 'loading' | 'failed' } | { status: 'ready'; decklist: Decklist | null };
+
 /**
- * PLACEHOLDER for the stats team. A deck at its own address, drawn by today's decklist modal
- * (list, stats, bracket, history, linking and unlinking). The deck page of the design replaces
- * it and reads its tab from `?tab=` with `tabFrom(search, DECK_TABS)`.
+ * A deck: its commander's art, figures, and its list in four tabs (List, Stats, Bracket,
+ * History), with the tab in the address (`?tab=`). A list hidden from this player leaves Stats
+ * and Bracket; a deck with no list shows its games, and its owner the way to link one.
  */
 export function DeckPage() {
-  const { deckId } = useParams<{ deckId: string }>();
-  const navigate = useNavigate();
+  const { deckId = '' } = useParams<{ deckId: string }>();
   const location = useLocation();
+  const navigate = useNavigate();
   const { currentPlayer } = useAuth();
-  const [deck, setDeck] = useState<Deck | null>(null);
-  const [missing, setMissing] = useState(false);
+  const { selected: season } = useSeason();
+  // Opened by its address, with no page of the app behind it to go back to
+  const cold = useRef(location.key === 'default');
 
+  const deck = useLoad(() => deckApi.getById(deckId).catch((error) => (isMissing(error) ? null : Promise.reject(error))), [deckId]);
+  const ownerId = deck.data?.player_id;
+  const isOwner = Boolean(ownerId) && ownerId === currentPlayer?.id;
+
+  // Games, wins and losses come with the owner's decks, counted over the chosen season
+  const owner = useLoad(() => (ownerId ? playerApi.getDetail(ownerId, season) : Promise.resolve(null)), [ownerId, season]);
+  const record = owner.data?.decks.find((entry) => entry.deck_id === deckId);
+
+  // The list; `stamp` moves when the owner changes it, so what is read from it is asked for again
+  const [list, setList] = useState<ListState>({ status: 'loading' });
+  const [stamp, setStamp] = useState(0);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    if (!deckId) return;
     let stale = false;
-    setDeck(null);
-    setMissing(false);
-    deckApi
-      .getById(deckId)
-      .then((data) => {
-        if (!stale) setDeck(data);
-      })
-      .catch((err) => {
-        console.error('Error loading deck:', err);
-        if (!stale) setMissing(true);
-      });
+    setList({ status: 'loading' });
+    decklistApi.get(deckId).then(
+      (decklist) => {
+        if (!stale) setList({ status: 'ready', decklist });
+      },
+      (error) => {
+        console.error('Error loading the list:', error);
+        if (!stale) setList({ status: 'failed' });
+      },
+    );
     return () => {
       stale = true;
     };
-  }, [deckId]);
+  }, [deckId, attempt]);
+  const decklist = list.status === 'ready' ? list.decklist : null;
 
-  if (!deckId || missing) return <NotFound />;
-  if (!deck) return null;
+  // The bracket answers for a hidden list too, without its cards; "no such thing" means no list at all
+  const bracket = useLoad<Bracket | null>(
+    () => decklistApi.bracket(deckId).catch((error) => (isMissing(error) ? null : Promise.reject(error))),
+    [deckId, stamp, attempt],
+  );
 
-  // Back to where it was opened from; opened cold, to its owner's page
-  const close = () => (location.key === 'default' ? navigate(routes.player(deck.player_id), { replace: true }) : navigate(-1));
+  // The owner's list controls
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetFace, setSheetFace] = useState<ListSheetFace>('controls');
+  const [busy, setBusy] = useState<string | null>(null);
+  const openSheet = (face: ListSheetFace) => {
+    setSheetFace(face);
+    setSheetOpen(true);
+  };
 
-  return <DecklistModal deckId={deckId} deckName={deck.name} isOwner={deck.player_id === currentPlayer?.id} onClose={close} />;
+  /** Runs one of the owner's changes to the list. Null when it worked, otherwise what to say. */
+  const change = useCallback(
+    async (label: string, action: () => Promise<Decklist | null>): Promise<string | null> => {
+      setBusy(label);
+      try {
+        const next = await action();
+        setList({ status: 'ready', decklist: next });
+        setStamp((count) => count + 1);
+        announceDecklistChange(deckId);
+        return null;
+      } catch (error) {
+        return detailOf(error);
+      } finally {
+        setBusy(null);
+      }
+    },
+    [deckId],
+  );
+
+  if (!deckId || (!deck.loading && !deck.failed && !deck.data)) return <NotFound />;
+  if (deck.loading) return <Loading />;
+  if (deck.failed || !deck.data) {
+    return (
+      <>
+        <TopBar onBack={() => (cold.current ? navigate(routes.home(), { replace: true }) : navigate(-1))} />
+        <LoadFailed onRetry={deck.retry} className="mt-5" />
+      </>
+    );
+  }
+  const found = deck.data;
+
+  const back = () => (cold.current ? navigate(routes.player(found.player_id), { replace: true }) : navigate(-1));
+
+  const share = async () => {
+    const url = `${window.location.origin}${routes.deck(deckId)}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: found.name, url });
+      } catch {
+        // Closed without sharing
+      }
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      showToast('Link copied');
+    } catch {
+      showToast("Couldn't copy the link");
+    }
+  };
+
+  // Which tabs there are: all four for a list this player can open, Stats and Bracket for one
+  // that is hidden from them, none for a deck with no list
+  const listed = decklist != null;
+  const hidden = !listed && list.status === 'ready' && bracket.data != null;
+  const settled = listed || (list.status !== 'loading' && !bracket.loading);
+  const tabs: DeckTab[] = listed ? [...DECK_TABS] : hidden ? ['stats', 'bracket'] : [];
+  const wanted = tabFrom(location.search, DECK_TABS);
+  const tab: DeckTab | undefined = tabs.includes(wanted) ? wanted : tabs[0];
+  const version = decklist?.version ?? stamp;
+
+  const figures = deckFigures(record, bracket.data?.bracket).map((figure) => ({
+    key: figure.key,
+    label: figure.label,
+    // Until the record is in, a dash holds each figure's place
+    value: figure.key !== 'bracket' && !record ? '—' : figure.value,
+    extra: figure.key === 'bracket' && bracket.data ? <BracketTicks bracket={bracket.data.bracket} /> : undefined,
+  }));
+
+  const link = async (url: string) => {
+    const problem = await change('link', () => decklistApi.link(deckId, url));
+    if (!problem) {
+      setSheetOpen(false);
+      navigate(routes.deck(deckId), { replace: true });
+    }
+    return problem;
+  };
+  const refresh = async () => {
+    const problem = await change('refresh', () => decklistApi.refresh(deckId));
+    showToast(problem ?? 'List refreshed');
+  };
+  const setVisibility = async (visibility: DecklistVisibility) => {
+    if (!decklist || decklist.visibility === visibility) return;
+    const problem = await change('visibility', () => decklistApi.setVisibility(deckId, visibility));
+    if (problem) showToast(problem);
+  };
+  const unlink = async () => {
+    const problem = await change('unlink', async () => {
+      await decklistApi.unlink(deckId);
+      return null;
+    });
+    if (problem) {
+      showToast(problem);
+      return;
+    }
+    setSheetOpen(false);
+    showToast('List unlinked');
+  };
+
+  return (
+    <>
+      <ArtHero
+        art={found.commander_image_url}
+        height={300}
+        onBack={back}
+        actions={
+          <>
+            <IconButton icon="share" label="Share" variant="scrim" onClick={share} />
+            {isOwner ? <IconButton icon="edit" label="Edit deck" variant="scrim" to={editDeckAddress(deckId)} /> : null}
+          </>
+        }
+        title={found.name}
+        sub={
+          <>
+            <ManaPips colors={found.colors} />
+            {found.commander}
+          </>
+        }
+      />
+      <Figures className="mt-[18px]" items={figures} />
+
+      {!settled ? (
+        <Loading />
+      ) : list.status === 'failed' || (!listed && bracket.failed) ? (
+        <LoadFailed onRetry={() => setAttempt((count) => count + 1)} className="mt-5" />
+      ) : tab ? (
+        <>
+          <Segmented
+            className="mt-5"
+            kind="tabs"
+            options={tabs.map((value) => ({ value, label: TAB_LABELS[value] }))}
+            value={tab}
+            // Tabs are one page: moving between them leaves a single entry for back
+            onChange={(next) => navigate(routes.deck(deckId, next), { replace: true })}
+            label="Deck"
+            idBase="deck"
+          />
+          <div role="tabpanel" id={`deck-panel-${tab}`} aria-labelledby={`deck-tab-${tab}`}>
+            {tab === 'list' && decklist ? <DeckCards decklist={decklist} isOwner={isOwner} onManage={() => openSheet('controls')} /> : null}
+            {tab === 'stats' ? <DeckCurve deckId={deckId} version={version} /> : null}
+            {tab === 'bracket' ? (
+              bracket.loading ? (
+                <Loading />
+              ) : bracket.data ? (
+                <DeckBracket bracket={bracket.data} cards={decklist?.cards} sourceUrl={decklist?.url} />
+              ) : (
+                <LoadFailed onRetry={bracket.retry} className="mt-5" />
+              )
+            ) : null}
+            {tab === 'history' ? <DeckHistory deckId={deckId} version={version} /> : null}
+          </div>
+        </>
+      ) : (
+        <>
+          {isOwner ? (
+            <EmptyState icon="list" title="No list linked" className="mt-5">
+              <Button size="s" onClick={() => openSheet('link')}>
+                Link a list
+              </Button>
+            </EmptyState>
+          ) : null}
+          <DeckGames deckId={deckId} ownerId={found.player_id} showEmpty={!isOwner} />
+        </>
+      )}
+
+      {isOwner ? (
+        <DeckListSheet
+          open={sheetOpen}
+          onClose={() => setSheetOpen(false)}
+          start={sheetFace}
+          decklist={decklist}
+          busy={busy}
+          onLink={link}
+          onRefresh={refresh}
+          onVisibility={setVisibility}
+          onUnlink={unlink}
+        />
+      ) : null}
+    </>
+  );
 }
