@@ -328,7 +328,11 @@ function CommanderPanel({ onExitCommander, onForceEliminate, shakeKey, fit }: Pa
           <Text style={title}>Commander</Text>
           <Text style={title}>Damage</Text>
         </Pressable>
-        <Pressable onPress={onExitCommander} accessibilityRole="button" style={styles.returnBtn}>
+        <Pressable
+          onPress={onExitCommander}
+          accessibilityRole="button"
+          style={[styles.returnBtn, fit && { paddingHorizontal: fit.returnInset }]}
+        >
           <Text style={styles.returnText}>Return to Game</Text>
         </Pressable>
       </Animated.View>

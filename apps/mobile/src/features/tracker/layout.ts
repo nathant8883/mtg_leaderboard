@@ -215,6 +215,8 @@ export interface SeatFit {
    * lines clear of a button on the near edge.
    */
   eliminate: { edge: 'far' | 'near'; size: number; lift: number };
+  /** Padding left and right of "Return to Game": less in a panel too narrow for it on one line */
+  returnInset: number;
   /** The eliminated card's revive button: the far corner the centre button is not in */
   revive: { side: 'left' | 'right'; size: number };
 }
@@ -243,6 +245,7 @@ export function seatFit(width: number, height: number, hub: SeatHub | null): Sea
       // In a narrow panel the last line would run into a button on the near edge
       lift: eliminateNear && width < NARROW ? ELIMINATE_LIFT : 0,
     },
+    returnInset: width < VERY_NARROW ? spacing.sm : spacing.lg,
     revive: {
       side: hubOnFarEdge === 'right' ? 'left' : 'right',
       size: width < DRAWN_FOR.width ? SMALL_CORNER_BUTTON : CORNER_BUTTON,

@@ -399,7 +399,8 @@ function QuickDeckForm({
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: spacing.md },
-  grow: { flex: 1 },
+  // minWidth: a text field in a row gives way in a form turned to a short side
+  grow: { flex: 1, minWidth: 0 },
   input: {
     minHeight: 48,
     paddingHorizontal: spacing.lg,

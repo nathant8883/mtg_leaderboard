@@ -276,6 +276,11 @@ describe('fitting a panel facing outward or one way', () => {
     expect(seatFit(180, 180, null).eliminate.size).toBe(32);
   });
 
+  it('closes up "Return to Game" in a panel too narrow for it on one line', () => {
+    expect(seatFit(175, 180, null).returnInset).toBeLessThan(seatFit(224, 187, null).returnInset);
+    expect(seatFit(224, 187, null).returnInset).toBe(seatFit(414, 187, null).returnInset);
+  });
+
   it('shrinks the titles and the revive button in a panel too narrow for them', () => {
     const fit = seatFit(229, 187, null);
     expect(fit.title).toBeCloseTo(229 / 275);
