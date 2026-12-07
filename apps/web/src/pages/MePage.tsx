@@ -118,9 +118,10 @@ function Profile() {
   // Back to where the sheet was opened from; opened cold, to the profile under it
   const closeDeckSheet = () => (location.key === 'default' ? navigate(here(), { replace: true }) : navigate(-1));
 
-  const decksChanged = () => {
+  // The decks first, so a deck that lost its list is no longer asked for its bracket
+  const decksChanged = async () => {
+    await load();
     setListStamp((stamp) => stamp + 1);
-    load();
   };
 
   const keepPending = async (deckId: string) => {
