@@ -1,60 +1,29 @@
-import { legacyColors as colors, legacyGradients as gradients } from '@podpal/tokens';
-import { Image } from 'expo-image';
-import { useState } from 'react';
-import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import type { StyleProp, ViewStyle } from 'react-native';
+
+import { Avatar } from '@/ui';
+
+/** Some lists hand over a player's letter where a picture's address belongs; only an address is tried as a picture. */
+const ADDRESS = /^(https?:|data:|file:|blob:|content:|asset:|\/)/i;
 
 /**
- * Player avatar with web's fallback order: custom avatar, then profile
- * picture, then the avatar letter (or the name's first letter).
+ * A player's (or pod's) face: their own picture, then their profile picture, then their
+ * initial in a ring. New screens use `Avatar` from the kit directly.
  */
 export function PlayerAvatar({
   name,
   customAvatar,
   picture,
-  avatar,
   size = 40,
   style,
 }: {
   name: string;
   customAvatar?: string | null;
   picture?: string | null;
+  /** The old avatar letter. The initial now comes from the name. */
   avatar?: string | null;
   size?: number;
   style?: StyleProp<ViewStyle>;
 }) {
-  const [failed, setFailed] = useState<string[]>([]);
-  const src = [customAvatar, picture].find((url): url is string => !!url && !failed.includes(url));
-  const letter = (avatar || name.charAt(0) || '?').toUpperCase();
-
-  return (
-    <View
-      style={[styles.circle, { width: size, height: size, borderRadius: size / 2 }, src && styles.bordered, style]}
-      accessibilityLabel={name}
-    >
-      {src ? (
-        <Image
-          source={src}
-          style={StyleSheet.absoluteFill}
-          contentFit="cover"
-          transition={150}
-          recyclingKey={src}
-          onError={() => setFailed((urls) => [...urls, src])}
-        />
-      ) : (
-        <Text style={[styles.letter, { fontSize: size * 0.42 }]}>{letter}</Text>
-      )}
-    </View>
-  );
+  const photos = [customAvatar, picture].filter((url): url is string => !!url && ADDRESS.test(url));
+  return <Avatar name={name} src={photos} size={size} style={style} />;
 }
-
-const styles = StyleSheet.create({
-  circle: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-    backgroundImage: `linear-gradient(135deg, ${gradients.primary[0]}, ${gradients.primary[1]})`,
-    backgroundColor: colors.primary,
-  },
-  bordered: { borderWidth: 2, borderColor: colors.border },
-  letter: { color: colors.text, fontWeight: '700' },
-});

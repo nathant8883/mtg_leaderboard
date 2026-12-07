@@ -1,9 +1,10 @@
-import { legacyColors as colors, legacyFontSizes as fontSizes, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
-import { ChevronRight } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 
-/** Tappable settings-style row: optional leading element, title, count badge, chevron */
+import { makeStyles } from '@/theme';
+import { Row, Text } from '@/ui';
+
+/** A settings-style row: optional leading element, title, a count, a chevron. New screens use `Row` from the kit. */
 export function ListRow({
   title,
   leading,
@@ -18,50 +19,40 @@ export function ListRow({
   disabled?: boolean;
 }) {
   return (
-    <Pressable
+    <Row
+      plain
+      flush
+      chevron
+      minHeight={48}
+      title={title}
+      leading={leading}
+      trailing={badge ? <CountBadge count={badge} /> : null}
+      accessibilityLabel={badge ? `${title}, ${badge}` : title}
       onPress={onPress}
       disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={badge ? `${title}, ${badge}` : title}
-      style={({ pressed }) => [styles.row, pressed && styles.pressed, disabled && styles.disabled]}
-    >
-      {leading}
-      <Text style={styles.title} numberOfLines={1}>
-        {title}
-      </Text>
-      {badge ? <CountBadge count={badge} /> : null}
-      <ChevronRight color={colors.textMuted} size={18} />
-    </Pressable>
+    />
   );
 }
 
+/** A count on the accent, as the tab bar draws it. */
 export function CountBadge({ count }: { count: number }) {
+  const styles = useStyles();
   return (
     <View style={styles.badge}>
-      <Text style={styles.badgeText}>{count}</Text>
+      <Text style={styles.count}>{count}</Text>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    minHeight: 48,
-    paddingVertical: spacing.sm,
-  },
-  pressed: { opacity: 0.7 },
-  disabled: { opacity: 0.5 },
-  title: { flex: 1, color: colors.text, fontSize: fontSizes.md, fontWeight: '500' },
+const useStyles = makeStyles(({ colors, radius, space, type }) => ({
   badge: {
     minWidth: 22,
     height: 22,
-    paddingHorizontal: 6,
-    borderRadius: radii.pill,
-    backgroundColor: colors.warning,
+    paddingHorizontal: space[1] + 2,
     alignItems: 'center',
     justifyContent: 'center',
+    borderRadius: radius.full,
+    backgroundColor: colors.accent,
   },
-  badgeText: { color: colors.background, fontSize: fontSizes.xs, fontWeight: '800' },
-});
+  count: { fontFamily: type.title.fontFamily, fontSize: 12, lineHeight: 15, color: colors.textInverse, fontVariant: ['tabular-nums'] },
+}));

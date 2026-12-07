@@ -1,11 +1,14 @@
-import { legacyColors as colors, legacyFontSizes as fontSizes, legacySpacing as spacing } from '@podpal/tokens';
-import { ChevronRight } from 'lucide-react-native';
 import type { ReactNode } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { Button, Card } from '@/components/ui';
+import { Card } from '@/components/ui';
+import { makeStyles } from '@/theme';
+import { Button, SectionHead, Text } from '@/ui';
 
-/** Card with a heading and an optional "View All"-style action */
+/**
+ * A titled block: the heading with its "View All"-style link, over a panel holding the
+ * rows. New screens use `Section` and `Group` from the kit.
+ */
 export function Section({
   title,
   action,
@@ -17,38 +20,33 @@ export function Section({
   onAction?: () => void;
   children: ReactNode;
 }) {
+  const styles = useStyles();
   return (
-    <Card style={styles.card}>
-      <View style={styles.header}>
-        <Text style={styles.title}>{title}</Text>
-        {action && onAction && (
-          <Pressable onPress={onAction} hitSlop={8} accessibilityRole="link" style={styles.action}>
-            <Text style={styles.actionLabel}>{action}</Text>
-            <ChevronRight color={colors.primary} size={16} />
-          </Pressable>
-        )}
-      </View>
-      {children}
-    </Card>
-  );
-}
-
-/** Error with a retry button, for any failed query */
-export function ErrorState({ title = "Couldn't load", onRetry }: { title?: string; onRetry?: () => void }) {
-  return (
-    <View style={styles.error}>
-      <Text style={styles.errorText}>{title}</Text>
-      {onRetry && <Button label="Retry" variant="secondary" onPress={onRetry} />}
+    <View>
+      <SectionHead title={title} link={action && onAction ? { label: action, onPress: onAction } : undefined} />
+      <Card style={styles.panel}>{children}</Card>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  card: { gap: spacing.md },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: { color: colors.text, fontSize: fontSizes.lg, fontWeight: '600' },
-  action: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  actionLabel: { color: colors.primary, fontSize: fontSizes.sm, fontWeight: '600' },
-  error: { alignItems: 'center', justifyContent: 'center', gap: spacing.md, paddingVertical: spacing.xxl },
-  errorText: { color: colors.textMuted, fontSize: fontSizes.sm },
-});
+/** What a failed load shows, with a way to try again. */
+export function ErrorState({ title = "Couldn't load", onRetry }: { title?: string; onRetry?: () => void }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.error}>
+      <Text variant="bodyS" color="textSecondary" align="center">
+        {title}
+      </Text>
+      {onRetry ? (
+        <Button variant="secondary" size="s" onPress={onRetry}>
+          Retry
+        </Button>
+      ) : null}
+    </View>
+  );
+}
+
+const useStyles = makeStyles(({ space }) => ({
+  panel: { gap: space[3] },
+  error: { alignItems: 'center', justifyContent: 'center', gap: space[3], paddingVertical: space[8] },
+}));

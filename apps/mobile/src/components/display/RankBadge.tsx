@@ -1,43 +1,37 @@
-import { legacyColors as colors, legacyGradients as gradients } from '@podpal/tokens';
-import { StyleSheet, Text, View } from 'react-native';
+import { rarityForPlace } from '@podpal/core';
+import { View } from 'react-native';
 
-const MEDALS = {
-  1: { gradient: gradients.gold, text: colors.surface, glow: 'rgba(255, 215, 0, 0.6)' },
-  2: { gradient: gradients.silver, text: colors.surface, glow: 'rgba(192, 192, 192, 0.5)' },
-  3: { gradient: gradients.bronze, text: colors.text, glow: 'rgba(205, 127, 50, 0.5)' },
-} as const;
+import { makeStyles, useTheme } from '@/theme';
+import { rarityColor, Text } from '@/ui';
+import { Ring } from '@/ui/internal/Ring';
+import { EM_DASH } from '@/ui/internal/util';
 
-/** Round rank number: gold, silver and bronze for the top three; "—" when unranked */
+/**
+ * A place on a disc: first, second and third in mythic, rare and uncommon; a dash when
+ * unranked. New screens put the place at the head of a `Row` (`rank`) or use `Rank`.
+ */
 export function RankBadge({ rank, size = 28 }: { rank: number | null; size?: number }) {
-  const medal = rank !== null && rank <= 3 ? MEDALS[rank as 1 | 2 | 3] : null;
+  const styles = useStyles();
+  const { colors, radius } = useTheme();
+  const placed = rank !== null && rank >= 1 && rank <= 3;
 
   return (
     <View
-      style={[
-        styles.badge,
-        { width: size, height: size, borderRadius: size / 2 },
-        medal
-          ? {
-              backgroundImage: `linear-gradient(135deg, ${medal.gradient[0]}, ${medal.gradient[1]})`,
-              boxShadow: `0 0 8px ${medal.glow}`,
-            }
-          : styles.plain,
-      ]}
+      style={[styles.badge, { width: size, height: size }, placed && { backgroundColor: rarityColor(colors, rarityForPlace(rank)) }]}
+      accessible
+      accessibilityLabel={rank === null ? 'Unranked' : `Place ${rank}`}
     >
-      <Text style={[styles.text, { fontSize: size * 0.45, color: medal ? medal.text : colors.textMuted }]}>
-        {rank ?? '—'}
+      {placed ? null : <Ring color={colors.lineStrong} radius={radius.full} />}
+      <Text style={[styles.number, { fontSize: size * 0.54, lineHeight: size * 0.62 }, placed ? styles.onPlace : rank === null && styles.none]}>
+        {rank ?? EM_DASH}
       </Text>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  badge: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.15)',
-  },
-  plain: { backgroundColor: colors.border },
-  text: { fontWeight: '800' },
-});
+const useStyles = makeStyles(({ colors, radius, type }) => ({
+  badge: { alignItems: 'center', justifyContent: 'center', borderRadius: radius.full, backgroundColor: colors.bgRaised },
+  number: { fontFamily: type.statM.fontFamily, color: colors.textSecondary, textAlign: 'center', fontVariant: ['tabular-nums'] },
+  onPlace: { color: colors.textInverse },
+  none: { color: colors.textTertiary },
+}));
