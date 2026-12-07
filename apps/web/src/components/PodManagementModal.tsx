@@ -1,11 +1,12 @@
 import { canManagePodMember, homeFace, podMemberRole } from '@podpal/core';
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 
 import { usePod } from '../contexts/PodContext';
 import { podApi, type Pod, type PodMember } from '../services/api';
 import { Avatar, Button, Field, Icon, Row, Section, Sheet, showToast, TextField } from '../ui';
 import { apiDetail } from './home/apiDetail';
 import { ConfirmSheet } from './pod/ConfirmSheet';
+import { holdFocus } from './pod/holdFocus';
 import { PodPictureField } from './pod/PodPictureField';
 
 interface PodManagementModalProps {
@@ -33,6 +34,7 @@ type Asking = { kind: 'remove'; member: PodMember } | { kind: 'leave' } | { kind
 export function PodManagementModal({ open, pod, members, meId, onClose, onUpdate, onInvite, onGone }: PodManagementModalProps) {
   const { refreshPods } = usePod();
   const descriptionId = useId();
+  const inside = useRef<HTMLDivElement>(null);
   const isAdmin = Boolean(pod.is_admin);
   const [name, setName] = useState(pod.name);
   const [description, setDescription] = useState(pod.description ?? '');
@@ -64,6 +66,7 @@ export function PodManagementModal({ open, pod, members, meId, onClose, onUpdate
   const save = async (event: FormEvent) => {
     event.preventDefault();
     if (!pod.id || !dirty || !name.trim() || saving) return;
+    const release = holdFocus(inside.current);
     try {
       setSaving(true);
       await podApi.update(pod.id, changes.name, changes.description, changes.picture);
@@ -75,11 +78,13 @@ export function PodManagementModal({ open, pod, members, meId, onClose, onUpdate
       showToast(apiDetail(error) ?? "Couldn't update the pod");
     } finally {
       setSaving(false);
+      release();
     }
   };
 
   /** One change to a member, then the lists again. */
   const change = async (work: () => Promise<unknown>, done: string, failed: string) => {
+    const release = holdFocus(inside.current);
     try {
       setBusy(true);
       await work();
@@ -93,17 +98,18 @@ export function PodManagementModal({ open, pod, members, meId, onClose, onUpdate
       showToast(apiDetail(error) ?? failed);
     } finally {
       setBusy(false);
+      release();
     }
   };
 
   /** Leaving or deleting: the pod is no longer this player's. */
   const go = async (work: () => Promise<unknown>, done: string, failed: string) => {
+    const release = holdFocus(inside.current);
     try {
       setBusy(true);
       await work();
       showToast(done);
-      setAsking(null);
-      onClose();
+      close();
       await refreshPods();
       onGone();
     } catch (error) {
@@ -112,6 +118,7 @@ export function PodManagementModal({ open, pod, members, meId, onClose, onUpdate
       setAsking(null);
     } finally {
       setBusy(false);
+      release();
     }
   };
 
@@ -128,13 +135,22 @@ export function PodManagementModal({ open, pod, members, meId, onClose, onUpdate
     }
   };
 
+  // The sheets that open over this one keep out of the browser's history (two of them closing at
+  // once, or one giving way to another, would leave entries behind): back closes them all here.
+  const close = () => {
+    setMember(null);
+    setAsking(null);
+    onClose();
+  };
+
   const question =
     asking?.kind === 'remove' ? `Remove ${asking.member.player_name}?` : asking?.kind === 'leave' ? `Leave ${pod.name}?` : `Delete ${pod.name}?`;
   const answer = asking?.kind === 'remove' ? 'Remove' : asking?.kind === 'leave' ? 'Leave pod' : 'Delete pod';
 
   return (
     <>
-      <Sheet open={open} onClose={onClose} title={isAdmin ? 'Manage pod' : pod.name}>
+      <Sheet open={open} onClose={close} title={isAdmin ? 'Manage pod' : pod.name}>
+        <div ref={inside} />
         {isAdmin ? (
           <>
             <form className="home-form" onSubmit={save}>
@@ -198,7 +214,7 @@ export function PodManagementModal({ open, pod, members, meId, onClose, onUpdate
         </div>
       </Sheet>
 
-      <Sheet open={member != null && asking == null} onClose={() => setMember(null)} title={member?.player_name}>
+      <Sheet open={member != null && asking == null} onClose={() => setMember(null)} title={member?.player_name} closeOnBack={false}>
         {member ? (
           <div className="home-confirm">
             {member.is_admin ? (
@@ -229,7 +245,15 @@ export function PodManagementModal({ open, pod, members, meId, onClose, onUpdate
         ) : null}
       </Sheet>
 
-      <ConfirmSheet open={asking != null} title={question} confirm={answer} onConfirm={confirm} onClose={() => setAsking(null)} busy={busy} />
+      <ConfirmSheet
+        open={asking != null}
+        title={question}
+        confirm={answer}
+        onConfirm={confirm}
+        onClose={() => setAsking(null)}
+        busy={busy}
+        closeOnBack={false}
+      />
     </>
   );
 }

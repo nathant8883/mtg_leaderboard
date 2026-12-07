@@ -5,6 +5,7 @@ import { podApi, type Pod } from '../services/api';
 import { Button, Field, Sheet, showToast, TextField } from '../ui';
 import { apiDetail } from './home/apiDetail';
 import { useEnterPod } from './home/useEnterPod';
+import { holdFocus } from './pod/holdFocus';
 import { PodPictureField } from './pod/PodPictureField';
 
 interface CreatePodModalProps {
@@ -29,6 +30,7 @@ export function CreatePodModal({ onClose, onSubmit, initialData }: CreatePodModa
     event.preventDefault();
     const trimmed = name.trim();
     if (!trimmed || saving) return;
+    const release = holdFocus(event.currentTarget as Element);
     try {
       setSaving(true);
       if (onSubmit) {
@@ -38,6 +40,7 @@ export function CreatePodModal({ onClose, onSubmit, initialData }: CreatePodModa
         if (pod.id) {
           // Creating takes a name and a description; the picture is set on the new pod
           if (picture) await podApi.update(pod.id, undefined, undefined, picture);
+          // The sheet stays until the new pod is the one on screen
           await enterPod(pod.id);
         }
       }
@@ -48,6 +51,7 @@ export function CreatePodModal({ onClose, onSubmit, initialData }: CreatePodModa
       showToast(apiDetail(error) ?? (initialData ? "Couldn't update the pod" : "Couldn't create the pod"));
     } finally {
       setSaving(false);
+      release();
     }
   };
 

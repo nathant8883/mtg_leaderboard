@@ -58,16 +58,21 @@
     text-overflow: ellipsis;
   }
   .home-head__chevron {
+    position: relative;
     flex: none;
+    display: grid;
     color: var(--color-text-tertiary);
   }
-  /* Invites are waiting in the sheet */
+  /* Invites are waiting in the sheet: a light on the chevron, so the name keeps its room */
   .home-head__dot {
-    flex: none;
+    position: absolute;
+    top: -3px;
+    right: -5px;
     width: var(--space-2);
     height: var(--space-2);
     border-radius: var(--radius-full);
     background: var(--color-accent);
+    box-shadow: 0 0 0 2px var(--color-bg-surface);
   }
   .home-head__season {
     position: relative;
@@ -444,6 +449,7 @@
   .home-form {
     display: grid;
     gap: var(--space-4);
+    margin-top: var(--space-2);
   }
   .home-form__picture {
     display: flex;

@@ -22,6 +22,7 @@ export function Welcome() {
   const [code, setCode] = useState('');
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const field = useRef<HTMLInputElement>(null);
 
   // In a pod already but with none current (a first invite accepted elsewhere): go into it
   const entered = useRef<string | null>(null);
@@ -45,6 +46,8 @@ export function Welcome() {
       console.error('Error joining with code:', err);
       setError(apiStatus(err) === 404 ? 'No pod has this code' : (apiDetail(err) ?? "Couldn't join"));
       setJoining(false);
+      // The field was disabled while joining, which dropped the focus it had
+      requestAnimationFrame(() => field.current?.focus());
     }
   };
 
@@ -66,6 +69,7 @@ export function Welcome() {
 
         <form className="home-welcome__code" onSubmit={join} noValidate>
           <Input
+            ref={field}
             className="h-[52px] tracking-[0.06em] tabular-nums"
             aria-label="Invite code"
             aria-describedby={error ? 'home-welcome-error' : undefined}

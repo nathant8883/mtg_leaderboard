@@ -58,8 +58,10 @@ export function HomeHeader({ name, onPods, invites = 0, season, me }: HomeHeader
                 aria-label={invites > 0 ? `${name}. Pods, ${invites} ${invites === 1 ? 'invite' : 'invites'}` : `${name}. Pods`}
               >
                 <span className="home-head__name">{name}</span>
-                <Icon name="chevron" size={16} className="home-head__chevron" />
-                {invites > 0 ? <span className="home-head__dot" /> : null}
+                <span className="home-head__chevron">
+                  <Icon name="chevron" size={16} />
+                  {invites > 0 ? <span className="home-head__dot" /> : null}
+                </span>
               </button>
             ) : (
               <span className="home-head__pod">

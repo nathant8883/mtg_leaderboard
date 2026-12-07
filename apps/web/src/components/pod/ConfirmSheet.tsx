@@ -12,12 +12,14 @@ export interface ConfirmSheetProps {
   onClose: () => void;
   /** The action is under way: both buttons wait. */
   busy?: boolean;
+  /** Whether going back closes it. Off when it sits on another sheet, which back closes instead. Default true. */
+  closeOnBack?: boolean;
 }
 
 /** A sheet that asks before something that cannot be undone. */
-export function ConfirmSheet({ open, title, confirm, onConfirm, onClose, busy }: ConfirmSheetProps) {
+export function ConfirmSheet({ open, title, confirm, onConfirm, onClose, busy, closeOnBack }: ConfirmSheetProps) {
   return (
-    <Sheet open={open} onClose={onClose} title={title}>
+    <Sheet open={open} onClose={onClose} title={title} closeOnBack={closeOnBack}>
       <div className="home-confirm">
         <Button variant="danger" block disabled={busy} onClick={onConfirm}>
           {confirm}

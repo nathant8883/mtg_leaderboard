@@ -19,6 +19,7 @@ function PlayerAutocomplete({ onSelect, placeholder = 'Player', disabled = false
   const [picked, setPicked] = useState<Player | null>(null);
   const [active, setActive] = useState(-1);
   const latest = useRef(0);
+  const field = useRef<HTMLInputElement>(null);
 
   // Search a moment after the typing stops, from the second letter on
   useEffect(() => {
@@ -50,6 +51,8 @@ function PlayerAutocomplete({ onSelect, placeholder = 'Player', disabled = false
     setMatches([]);
     setActive(-1);
     onSelect(player);
+    // The row that was pressed goes away with the list: the field takes the focus back
+    field.current?.focus();
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -72,6 +75,7 @@ function PlayerAutocomplete({ onSelect, placeholder = 'Player', disabled = false
   return (
     <div>
       <Input
+        ref={field}
         icon="search"
         role="combobox"
         aria-label={placeholder}

@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import { podApi, type Player } from '../../services/api';
 import { Button, Segmented, Sheet, showToast, TextField } from '../../ui';
 import { apiDetail } from '../home/apiDetail';
+import { holdFocus } from './holdFocus';
 import PlayerAutocomplete from '../PlayerAutocomplete';
 
 type Method = 'player' | 'email';
@@ -32,6 +33,7 @@ export function PodInviteSheet({ open, podId, onClose }: PodInviteSheetProps) {
   const send = async (event: FormEvent) => {
     event.preventDefault();
     if (!ready || sending) return;
+    const release = holdFocus(event.currentTarget as Element);
     try {
       setSending(true);
       if (method === 'player' && player) {
@@ -49,6 +51,7 @@ export function PodInviteSheet({ open, podId, onClose }: PodInviteSheetProps) {
       showToast(apiDetail(error) ?? "Couldn't send the invite");
     } finally {
       setSending(false);
+      release();
     }
   };
 

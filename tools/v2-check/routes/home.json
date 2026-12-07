@@ -27,6 +27,294 @@
   },
   {
     "name": "pod",
-    "path": "/pod"
+    "path": "/pod",
+    "mock": {
+      "**/api/pods/": {
+        "json": [
+          {
+            "id": "{pod}",
+            "name": "Thursday Night Magic",
+            "description": null,
+            "custom_image": "{art:Hasty Fatties}",
+            "creator_id": "{me}",
+            "member_count": 6,
+            "is_admin": true,
+            "is_creator": true
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "home-pulse-3",
+    "path": "/",
+    "element": "[aria-label='Pod stats']",
+    "at": 6800
+  },
+  {
+    "name": "home-pulse-5",
+    "path": "/",
+    "element": "[aria-label='Pod stats']",
+    "at": 12000
+  },
+  {
+    "name": "home-pulse-6",
+    "path": "/",
+    "element": "[aria-label='Pod stats']",
+    "at": 14600
+  },
+  {
+    "name": "home-pods",
+    "path": "/",
+    "mock": {
+      "**/api/pods/": {
+        "json": [
+          {
+            "id": "{pod}",
+            "name": "Thursday Night Magic",
+            "description": null,
+            "custom_image": "{art:Hasty Fatties}",
+            "creator_id": "{me}",
+            "member_count": 6,
+            "is_admin": true,
+            "is_creator": true
+          },
+          {
+            "id": "pod-cousins",
+            "name": "Cousins",
+            "description": null,
+            "custom_image": null,
+            "creator_id": "{player:Jess}",
+            "member_count": 4,
+            "is_admin": false,
+            "is_creator": false
+          }
+        ]
+      }
+    },
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Thursday Night Magic. Pods",
+          "exact": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "home-pods-invites",
+    "path": "/",
+    "mock": {
+      "**/api/pods/invites/": {
+        "json": [
+          {
+            "id": "invite-1",
+            "pod_id": "pod-x",
+            "pod_name": "Sunday Brawlers",
+            "inviter_id": "{player:Jess}",
+            "inviter_name": "Jess",
+            "status": "pending"
+          }
+        ]
+      }
+    },
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Thursday Night Magic. Pods",
+          "exact": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "home-new-pod",
+    "path": "/",
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Thursday Night Magic. Pods",
+          "exact": false
+        }
+      },
+      {
+        "click": "New pod"
+      }
+    ]
+  },
+  {
+    "name": "home-empty",
+    "path": "/",
+    "mock": {
+      "**/api/leaderboard/stats*": {
+        "json": {
+          "total_games": 0,
+          "total_players": 0,
+          "total_decks": 0,
+          "avg_pod_size": 0,
+          "current_leader": null,
+          "last_game_date": null,
+          "most_games_player": null,
+          "most_played_deck": null,
+          "most_popular_color": null,
+          "most_popular_identity": null,
+          "elo_leader": null,
+          "rising_star": null,
+          "pod_balance": null
+        }
+      },
+      "**/api/leaderboard/players*": {
+        "json": []
+      },
+      "**/api/leaderboard/decks*": {
+        "json": []
+      },
+      "**/api/matches/recent*": {
+        "json": []
+      },
+      "**/api/events/pod/*": {
+        "json": []
+      }
+    }
+  },
+  {
+    "name": "home-failed",
+    "path": "/",
+    "mock": {
+      "**/api/leaderboard/**": {
+        "status": 503,
+        "json": {
+          "detail": "down"
+        }
+      },
+      "**/api/matches/recent*": {
+        "status": 503,
+        "json": {
+          "detail": "down"
+        }
+      },
+      "**/api/events/pod/*": {
+        "status": 503,
+        "json": {
+          "detail": "down"
+        }
+      }
+    }
+  },
+  {
+    "name": "welcome-invite",
+    "path": "/",
+    "mock": {
+      "**/api/pods/": {
+        "json": []
+      },
+      "**/api/pods/invites/": {
+        "json": [
+          {
+            "id": "invite-1",
+            "pod_id": "pod-x",
+            "pod_name": "Sunday Brawlers",
+            "inviter_id": "{player:Jess}",
+            "inviter_name": "Jess",
+            "status": "pending"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "welcome-code-error",
+    "path": "/",
+    "mock": {
+      "**/api/pods/": {
+        "json": []
+      },
+      "**/api/pods/join": {
+        "status": 404,
+        "json": {
+          "detail": "Invite code not found"
+        }
+      }
+    },
+    "steps": [
+      {
+        "type": "zzz000",
+        "into": {
+          "selector": "input[aria-label='Invite code']"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Join"
+        }
+      }
+    ]
+  },
+  {
+    "name": "pod-member",
+    "path": "/pod",
+    "mock": {
+      "**/api/pods/": {
+        "json": [
+          {
+            "id": "{pod}",
+            "name": "Thursday Night Magic",
+            "description": null,
+            "custom_image": "{art:Hasty Fatties}",
+            "creator_id": "{player:Jess}",
+            "member_count": 6,
+            "is_admin": false,
+            "is_creator": false
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "pod-manage",
+    "path": "/pod",
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Manage pod"
+        }
+      }
+    ]
+  },
+  {
+    "name": "pod-manage-member",
+    "path": "/pod",
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Manage pod"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Jess",
+          "exact": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "pod-invite",
+    "path": "/pod",
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Invite"
+        }
+      }
+    ]
   }
 ]
