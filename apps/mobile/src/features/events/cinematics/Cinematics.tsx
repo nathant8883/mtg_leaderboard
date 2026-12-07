@@ -106,7 +106,7 @@ function ShuffleCinematic({ event, onDone }: { event: EventResponse; onDone: () 
             pods={pods}
             title={
               <Text variant="displayM" align="center" color="signalGain">
-                {isDraft(event) ? 'Matches Set!' : 'Pods Assigned!'}
+                {isDraft(event) ? 'Matches set!' : 'Pods assigned!'}
               </Text>
             }
           />
@@ -275,7 +275,7 @@ function ReseedCinematic({ event, onDone }: { event: EventResponse; onDone: () =
                 <Badge>
                   <Icon name="check" size={40} color={colors.signalGain} />
                 </Badge>
-                <SlamText size={34}>Round {finished} Complete</SlamText>
+                <SlamText size={34}>Round {finished} complete</SlamText>
               </Phase>
             );
           case 'standings':
@@ -321,11 +321,11 @@ function ClosingCinematic({ event, onDone }: { event: EventResponse; onDone: () 
                 <Badge tone="accent">
                   <Icon name="crown" size={40} color={colors.accent} />
                 </Badge>
-                <SlamText size={34}>{isDraft(event) ? 'Draft Complete' : 'Tournament Complete'}</SlamText>
+                <SlamText size={34}>{isDraft(event) ? 'Draft complete' : 'Tournament complete'}</SlamText>
               </Phase>
             );
           case 'standings':
-            return <ShiftPhase event={event} before={before} title="Final Standings" accent />;
+            return <ShiftPhase event={event} before={before} title="Final standings" accent />;
           case 'champion':
             return champion ? <Champion event={event} entry={champion} /> : <Phase>{null}</Phase>;
           case 'podium':
@@ -397,7 +397,7 @@ function Podium({ event, top }: { event: EventResponse; top: EventStandingsEntry
   return (
     <Phase>
       <Text variant="displayM" align="center">
-        Final Results
+        Final results
       </Text>
       <View style={styles.podium}>
         {PODIUM.map((slot) => {

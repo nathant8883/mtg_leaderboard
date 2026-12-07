@@ -192,7 +192,7 @@ function Flicker({ children }: { children: ReactNode }) {
   return <Animated.View style={style}>{children}</Animated.View>;
 }
 
-/** A rounded label that drops in: "Round 2 Ready", "Ready!", the closing line */
+/** A rounded label that drops in: "Round 2 ready", "Ready!", the closing line */
 export function Pill({ children, tone = 'gain' }: { children: ReactNode; tone?: 'gain' | 'accent' }) {
   const styles = useStyles();
   return (
@@ -204,11 +204,11 @@ export function Pill({ children, tone = 'gain' }: { children: ReactNode; tone?: 
   );
 }
 
-/** "Round N Ready" resting state */
+/** "Round N ready" resting state */
 export function Settled({ round, total, completed }: { round: number; total: number; completed: number }) {
   return (
     <Phase>
-      <Pill>Round {round} Ready</Pill>
+      <Pill>Round {round} ready</Pill>
       <RoundDots total={total} current={round} completed={completed} />
     </Phase>
   );

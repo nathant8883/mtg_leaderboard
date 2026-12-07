@@ -87,7 +87,7 @@ function Home() {
     body = (
       <>
         {games}
-        <EmptyState style={styles.empty} icon="users" title="Couldn't load the pod">
+        <EmptyState style={styles.empty} title="Couldn't load the pod">
           <Button size="s" onPress={onRefresh}>
             Try again
           </Button>

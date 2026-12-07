@@ -9,6 +9,7 @@ import { Alert, View } from 'react-native';
 
 import { UnsyncedGamesSheet, useUnsyncedGames } from '@/components/shell/UnsyncedGames';
 import { apiErrorMessage } from '@/features/manage/apiError';
+import { confirmDestructive } from '@/features/manage/confirm';
 import { shareAccountExport } from '@/features/manage/exportAccount';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { API_URL, APP_VERSION } from '@/lib/config';
@@ -42,24 +43,14 @@ export function SettingsScreen() {
     }
   };
 
-  const confirmDelete = () => {
-    Alert.alert('Delete your account?', "This can't be undone.", [
-      { text: 'Keep Account', style: 'cancel' },
-      {
-        text: 'Delete Permanently',
-        style: 'destructive',
-        onPress: async () => {
-          setDeleting(true);
-          try {
-            await deleteAccount();
-          } catch {
-            setDeleting(false);
-            Alert.alert('Delete failed', 'Check your connection and try again.');
-          }
-        },
-      },
-    ]);
-  };
+  const confirmDelete = () =>
+    confirmDestructive('Delete your account?', 'Delete', () => {
+      setDeleting(true);
+      deleteAccount().catch(() => {
+        setDeleting(false);
+        Alert.alert('Delete failed', 'Check your connection and try again.');
+      });
+    });
 
   return (
     <Screen contentStyle={styles.content}>
