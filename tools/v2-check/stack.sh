@@ -213,7 +213,7 @@ cmd_native() {
     echo "exporting $worktree/apps/mobile for the browser"
     rm -rf "$DIR/native-dist"
     ( cd "$worktree/apps/mobile" && env "${app_env[@]}" CI=1 \
-        npx --no-install expo export -p web --output-dir "$DIR/native-dist" > "$DIR/native-export.log" 2>&1 ) \
+        npx --no-install expo export -p web --clear --output-dir "$DIR/native-dist" > "$DIR/native-export.log" 2>&1 ) \
       || { tail -n 40 "$DIR/native-export.log" >&2; die "expo export failed ($DIR/native-export.log)"; }
     # serve-static.mjs sends the cross-origin isolation headers the app's SQLite needs
     launch "$DIR" native "$DIR" node "$HERE/serve-static.mjs" "$DIR/native-dist" "$NATIVE_PORT"

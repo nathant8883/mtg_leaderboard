@@ -1,8 +1,8 @@
 [
-  { "name": "stats", "path": "/dynamics" },
-  { "name": "stats-decks", "path": "/dynamics", "steps": [{ "click": "Decks & Meta" }] },
-  { "name": "stats-combat", "path": "/dynamics", "steps": [{ "click": "Combat" }] },
-  { "name": "stats-rivals", "path": "/dynamics", "steps": [{ "click": "Relationships" }] },
+  { "name": "stats", "path": "/stats" },
+  { "name": "stats-decks", "path": "/stats", "steps": [{ "click": "Decks & Meta" }] },
+  { "name": "stats-combat", "path": "/stats", "steps": [{ "click": "Combat" }] },
+  { "name": "stats-rivals", "path": "/stats", "steps": [{ "click": "Relationships" }] },
   { "name": "deck", "path": "/deck/{deck:Extra Turns, Sorry}", "steps": [{ "click": "Stats" }], "pending": true },
   { "name": "deck-list", "path": "/deck/{deck:Extra Turns, Sorry}", "steps": [{ "click": "List" }], "pending": true },
   { "name": "deck-bracket", "path": "/deck/{deck:Extra Turns, Sorry}", "steps": [{ "click": "Bracket" }], "pending": true }
