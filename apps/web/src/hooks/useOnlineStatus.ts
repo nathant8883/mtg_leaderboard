@@ -59,7 +59,7 @@ export function useOnlineStatus() {
       // ONLY if connection is NOT metered (WiFi) to save mobile data
       const pendingCount = await offlineQueue.getPendingCount();
       if (pendingCount > 0) {
-        // @ts-expect-error
+        // @ts-expect-error - Network Information API not in TS types yet
         const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
         const currentlyMetered = connection?.saveData ||
           connection?.type === 'cellular' ||
@@ -100,7 +100,7 @@ export function useOnlineStatus() {
     window.addEventListener('offline', handleOffline);
 
     // Listen for connection type changes (if API available)
-    // @ts-expect-error
+    // @ts-expect-error - Network Information API not in TS types yet
     const connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
     if (connection) {
       connection.addEventListener('change', handleConnectionChange);

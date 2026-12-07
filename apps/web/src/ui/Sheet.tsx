@@ -187,6 +187,8 @@ export function Sheet({ open, onClose, title, label, closeOnBack = true, inline,
     return () => {
       const at = openSheets.indexOf(entry);
       if (at >= 0) openSheets.splice(at, 1);
+      // The panel as it is when the sheet closes, not as it was when it opened
+      // eslint-disable-next-line react-hooks/exhaustive-deps
       const mine = panel.current;
       const active = document.activeElement;
       // Another sheet has taken focus already (a row here opened it): it keeps it, and gives
