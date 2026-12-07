@@ -170,6 +170,39 @@ const set = {
   arrow: [
     ['path', { d: 'M4 12h15M13 6l6 6-6 6' }],
   ],
+  bin: [
+    ['path', { d: 'M4 6.5h16M9.5 6.5v-3h5v3' }],
+    ['path', { d: 'M6 6.5l1 14h10l1-14' }],
+    ['path', { d: 'M10 10.5v6M14 10.5v6' }],
+  ],
+  refresh: [
+    ['path', { d: 'M4.5 12a7.5 7.5 0 0 1 13.2-4.9' }],
+    ['path', { d: 'M18.5 3v4.5H14' }],
+    ['path', { d: 'M19.5 12a7.5 7.5 0 0 1-13.2 4.9' }],
+    ['path', { d: 'M5.5 21v-4.5H10' }],
+  ],
+  warning: [
+    ['path', { d: 'M12 4 21.5 20h-19z' }],
+    ['path', { d: 'M12 10v4.5' }],
+    ['circle', { cx: 12, cy: 17.25, r: 1, fill: 'currentColor', stroke: 'none' }],
+  ],
+  swap: [
+    ['path', { d: 'M4 8h15.5M15.5 4l4 4-4 4' }],
+    ['path', { d: 'M20 16H4.5M8.5 12l-4 4 4 4' }],
+  ],
+  download: [
+    ['path', { d: 'M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5' }],
+    ['path', { d: 'M5 14v5.75h14V14' }],
+  ],
+  rotate: [
+    ['rect', { x: 2.5, y: 11.5, width: 19, height: 9, rx: 1.25 }],
+    ['path', { d: 'M18 16h.5' }],
+    ['path', { d: 'M5.5 8.5c1-2.9 3.5-4.75 6.5-4.75 2 0 3.8.8 5.1 2.2' }],
+    ['path', { d: 'M17.75 2.5v3.75H14' }],
+  ],
+  stop: [
+    ['rect', { x: 5.5, y: 5.5, width: 13, height: 13, rx: 1.25 }],
+  ],
 } satisfies Record<string, IconNode[]>;
 
 export type IconName = keyof typeof set;
