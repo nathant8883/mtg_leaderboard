@@ -5,7 +5,6 @@ import toast from 'react-hot-toast';
 import { useAuth } from '../contexts/AuthContext';
 import { usePendingDecks } from '../contexts/PendingDecksContext';
 import { usePod } from '../contexts/PodContext';
-import { useMobileLandscape } from '../hooks/useMobileLandscape';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { usePortraitLock } from '../hooks/usePortraitLock';
 import { useServiceWorkerUpdate } from '../hooks/useServiceWorkerUpdate';
@@ -44,9 +43,6 @@ export function MainLayout() {
 
   // Lock orientation to portrait outside the tracker (fails silently on iOS)
   usePortraitLock();
-
-  // Older screens switch to their phone layout on a phone held sideways
-  useMobileLandscape();
 
   const [showMatchForm, setShowMatchForm] = useState(false);
   const [showSyncQueue, setShowSyncQueue] = useState(false);
