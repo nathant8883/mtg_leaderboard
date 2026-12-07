@@ -5,16 +5,7 @@
   },
   {
     "name": "leaderboard-decks",
-    "path": "/leaderboard?tab=decks",
-    "steps": [
-      {
-        "click": {
-          "role": "button",
-          "name": "Decks",
-          "exact": false
-        }
-      }
-    ]
+    "path": "/leaderboard?tab=decks"
   },
   {
     "name": "player",
@@ -29,7 +20,7 @@
     "path": "/me",
     "steps": [
       {
-        "scroll": "Decks"
+        "scroll": 440
       }
     ]
   },
@@ -39,21 +30,25 @@
     "steps": [
       {
         "click": {
-          "selector": "button[title*='Season Champion']"
+          "role": "button",
+          "name": "Champion",
+          "exact": false
         }
       }
     ]
   },
   {
     "name": "add-deck",
-    "path": "/me",
+    "path": "/me?deck=new",
     "steps": [
       {
-        "click": {
-          "role": "button",
-          "name": "Add Deck",
-          "exact": false
+        "type": "Nars",
+        "into": {
+          "selector": "input[aria-label='Commander']"
         }
+      },
+      {
+        "wait": "Narset, Enlightened Master"
       }
     ]
   },
@@ -67,6 +62,190 @@
     "steps": [
       {
         "wait": 4000
+      }
+    ]
+  },
+  {
+    "name": "profile-full",
+    "path": "/me",
+    "full": true
+  },
+  {
+    "name": "profile-games",
+    "path": "/me?tab=games",
+    "full": true
+  },
+  {
+    "name": "profile-rivals",
+    "path": "/me?tab=rivals",
+    "full": true
+  },
+  {
+    "name": "profile-badges-all",
+    "path": "/me",
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "All",
+          "exact": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "profile-badge-event",
+    "path": "/me",
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Fall Brawl",
+          "exact": false
+        }
+      },
+      {
+        "wait": "Record"
+      }
+    ]
+  },
+  {
+    "name": "profile-pending",
+    "path": "/me",
+    "mock": {
+      "**/api/decks/pending": {
+        "json": [
+          {
+            "id": "deck-x",
+            "name": "Quick Deck",
+            "player_id": "{me}",
+            "commander": "Atraxa, Praetors' Voice",
+            "commander_image_url": "{art:Ninja Tax}",
+            "colors": [
+              "W",
+              "U",
+              "B",
+              "G"
+            ],
+            "is_quick_deck": true,
+            "created_by_player_id": "{player:Jess}",
+            "created_by_player_name": "Jess",
+            "created_at": "2026-12-03T20:15:00"
+          }
+        ]
+      }
+    },
+    "steps": [
+      {
+        "scroll": 440
+      }
+    ]
+  },
+  {
+    "name": "edit-decks",
+    "path": "/me",
+    "steps": [
+      {
+        "scroll": "bottom"
+      },
+      {
+        "click": "Edit decks"
+      }
+    ]
+  },
+  {
+    "name": "edit-deck",
+    "path": "/me?deck={deck:Extra Turns, Sorry}"
+  },
+  {
+    "name": "add-deck-chosen",
+    "path": "/me?deck=new",
+    "steps": [
+      {
+        "type": "Nars",
+        "into": {
+          "selector": "input[aria-label='Commander']"
+        }
+      },
+      {
+        "click": {
+          "role": "option",
+          "name": "Narset, Enlightened Master",
+          "exact": false
+        }
+      }
+    ]
+  },
+  {
+    "name": "edit-profile",
+    "path": "/me",
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Edit profile"
+        }
+      }
+    ]
+  },
+  {
+    "name": "player-full",
+    "path": "/players/{player:Jess}",
+    "full": true
+  },
+  {
+    "name": "leaderboard-all-time",
+    "path": "/leaderboard",
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Season 1"
+        }
+      },
+      {
+        "click": "All time"
+      }
+    ]
+  },
+  {
+    "name": "leaderboard-guest",
+    "path": "/leaderboard",
+    "as": "guest"
+  },
+  {
+    "name": "admin-decks",
+    "path": "/admin",
+    "steps": [
+      {
+        "click": {
+          "role": "tab",
+          "name": "Decks"
+        }
+      }
+    ]
+  },
+  {
+    "name": "admin-games",
+    "path": "/admin",
+    "steps": [
+      {
+        "click": {
+          "role": "tab",
+          "name": "Games"
+        }
+      }
+    ]
+  },
+  {
+    "name": "admin-pods",
+    "path": "/admin",
+    "steps": [
+      {
+        "click": {
+          "role": "tab",
+          "name": "Pods"
+        }
       }
     ]
   }

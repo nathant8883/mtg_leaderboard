@@ -1,0 +1,51 @@
+import { useCallback, useRef, useState, type ReactNode } from 'react';
+
+import { Button, Sheet } from '../../ui';
+
+export interface ConfirmOptions {
+  /** The question: "Delete Ninja Tax?" */
+  title: string;
+  /** The word on the button that goes ahead: "Delete" */
+  action: string;
+}
+
+/**
+ * Asks before something that cannot be taken back. `confirm(…)` resolves true when the action
+ * is pressed and false when the sheet is closed any other way. Draw `sheet` once in the page.
+ */
+export function useConfirm(): { confirm: (options: ConfirmOptions) => Promise<boolean>; sheet: ReactNode } {
+  const [asking, setAsking] = useState<ConfirmOptions | null>(null);
+  const [shown, setShown] = useState<ConfirmOptions | null>(null);
+  const answer = useRef<((value: boolean) => void) | null>(null);
+
+  const settle = useCallback((value: boolean) => {
+    answer.current?.(value);
+    answer.current = null;
+    setAsking(null);
+  }, []);
+
+  const confirm = useCallback((options: ConfirmOptions) => {
+    // A second question while one is open answers the first with no
+    answer.current?.(false);
+    setAsking(options);
+    setShown(options);
+    return new Promise<boolean>((resolve) => {
+      answer.current = resolve;
+    });
+  }, []);
+
+  const sheet = (
+    <Sheet open={asking != null} onClose={() => settle(false)} title={shown?.title}>
+      <div className="mt-4 flex gap-3">
+        <Button variant="secondary" block onClick={() => settle(false)}>
+          Cancel
+        </Button>
+        <Button variant="danger" block data-autofocus onClick={() => settle(true)}>
+          {shown?.action}
+        </Button>
+      </div>
+    </Sheet>
+  );
+
+  return { confirm, sheet };
+}

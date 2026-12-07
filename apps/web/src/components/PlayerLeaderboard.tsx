@@ -1,163 +1,102 @@
-import type { PlayerLeaderboardEntry } from '../services/api';
-import PlayerAvatar from './PlayerAvatar';
-import TierBadge from './TierBadge';
-import { getEloTier } from '../utils/tierConfig';
-import { PlayerLeaderboardCard } from './leaderboard';
-import SeasonBadgeChips from './SeasonBadgeChips';
-import { useSeason } from '../contexts/SeasonContext';
+import { playerStandings } from '@podpal/core';
+import { Link } from 'react-router-dom';
 
-const MIN_GAMES_FOR_RANKING = 4;
+import { useAuth } from '../contexts/AuthContext';
+import { usePod } from '../contexts/PodContext';
+import { useSeason } from '../contexts/SeasonContext';
+import { routes } from '../routes';
+import type { PlayerLeaderboardEntry } from '../services/api';
+import { Avatar, Button, Elo, EmptyState, Group, Row, Sparkline, WinLossBar, avatarSrc } from '../ui';
+import { useEloSeries } from './me/caches';
+import { LoadFailed } from './me/LoadFailed';
 
 interface PlayerLeaderboardProps {
   players: PlayerLeaderboardEntry[];
   loading?: boolean;
-  onPlayerClick: (playerId: string) => void;
+  /** The request failed: with nothing from before, the list offers to ask again. */
+  failed?: boolean;
+  onRetry?: () => void;
 }
 
-function PlayerLeaderboard({ players, loading = false, onPlayerClick }: PlayerLeaderboardProps) {
-  const getRankBadgeClass = (rank: number): string => {
-    const baseClass = 'rank-badge';
-    if (rank === 1) return `${baseClass} rank-badge-gold`;
-    if (rank === 2) return `${baseClass} rank-badge-silver`;
-    if (rank === 3) return `${baseClass} rank-badge-bronze`;
-    return baseClass;
-  };
+/** The pod's standings: ranked players as rows, and those yet to rank as a strip of faces under them. */
+function PlayerLeaderboard({ players, loading = false, failed = false, onRetry }: PlayerLeaderboardProps) {
+  const { currentPlayer } = useAuth();
+  const { currentPod } = usePod();
+  const { selected: season } = useSeason();
+  const { ranked, provisional } = playerStandings(players);
+  // The lines are kept by pod: none is asked for until the pod is known
+  const podId = currentPod?.id;
+  const series = useEloSeries(podId ? ranked.map(({ entry }) => entry.player_id) : [], season, podId);
 
-  const seasonView = useSeason().selected !== 'all';
-
-  // Get all ranked player Elos for percentile calculation
-  const rankedElos = players
-    .filter(p => p.ranked && p.elo)
-    .map(p => p.elo!)
-    .sort((a, b) => b - a);
-
-  if (loading) {
+  if (loading && players.length === 0) {
     return (
-      <div className="text-center py-[60px] px-5">
-        <div className="loading-spinner"></div>
-        <p className="text-[#909296] text-sm">Loading player leaderboard...</p>
+      <div className="grid place-items-center py-16">
+        <span className="pp-spinner" role="status" aria-label="Loading" />
       </div>
     );
   }
+
+  if (players.length === 0 && failed && onRetry) return <LoadFailed onRetry={onRetry} className="mt-10" />;
 
   if (players.length === 0) {
     return (
-      <div className="text-center py-[60px] px-5">
-        <div className="text-[64px] mb-4">🏆</div>
-        <h3 className="text-white text-xl mb-2">No player data yet</h3>
-        <p className="text-[#909296] text-sm">Record some matches to see the leaderboard!</p>
-      </div>
+      <EmptyState icon="d20" title="No games yet" className="mt-10">
+        <Button size="s" to={routes.matchTracker()}>
+          New game
+        </Button>
+      </EmptyState>
     );
   }
 
-  // Calculate ranks for both views
-  const playersWithRanks = (() => {
-    let rankedCount = 0;
-    return players.map((player) => {
-      const isRanked = player.ranked;
-      if (isRanked) rankedCount++;
-      const rank = isRanked ? rankedCount : null;
-      return { player, rank };
-    });
-  })();
-
   return (
-    <div className="mt-6">
-      {/* Mobile Card View */}
-      <div className="flex flex-col gap-3 md:hidden">
-        {playersWithRanks.map(({ player, rank }) => (
-          <PlayerLeaderboardCard
-            key={player.player_id}
-            player={player}
-            rank={rank}
-            rankedElos={rankedElos}
-            onTap={() => onPlayerClick(player.player_id)}
-          />
-        ))}
-      </div>
+    <>
+      {ranked.length > 0 && (
+        <Group>
+          {ranked.map(({ rank, entry }) => (
+            <Row
+              key={entry.player_id}
+              // On a row too narrow for both, the name keeps its room and the sparkline goes
+              className="@container min-h-[68px]"
+              rank={rank}
+              leading={
+                <Avatar name={entry.player_name} src={avatarSrc(entry.custom_avatar, entry.picture)} me={entry.player_id === currentPlayer?.id} decorative />
+              }
+              trailing={
+                <>
+                  <Sparkline values={series[entry.player_id] ?? []} className="@max-[300px]:hidden" />
+                  <Elo className="w-14" value={entry.elo ?? '—'} delta={entry.elo_change} />
+                </>
+              }
+              to={routes.player(entry.player_id)}
+            >
+              <span className="block truncate type-title">{entry.player_name}</span>
+              <WinLossBar wins={entry.wins} losses={entry.losses} className="mt-2 w-[120px] @max-[300px]:max-w-full" />
+            </Row>
+          ))}
+        </Group>
+      )}
 
-      {/* Desktop Table View */}
-      <div className="hidden md:block overflow-x-auto">
-        <table className="w-full border-collapse">
-          <thead>
-            <tr>
-              <th className="text-[#909296] text-xs font-semibold py-3 px-3 text-left uppercase border-b border-[#2C2E33]">Rank</th>
-              <th className="text-[#909296] text-xs font-semibold py-3 px-3 text-left uppercase border-b border-[#2C2E33]">Player</th>
-              <th className="text-[#909296] text-xs font-semibold py-3 px-3 text-center uppercase border-b border-[#2C2E33]">{seasonView ? 'Season Elo' : 'Elo'}</th>
-              <th className="text-[#909296] text-xs font-semibold py-3 px-3 text-center uppercase border-b border-[#2C2E33]">Record</th>
-              <th className="text-[#909296] text-xs font-semibold py-3 px-3 text-center uppercase border-b border-[#2C2E33]">Tier</th>
-            </tr>
-          </thead>
-          <tbody>
-            {playersWithRanks.map(({ player, rank }) => {
-              const isRanked = player.ranked;
-              const gamesNeeded = MIN_GAMES_FOR_RANKING - player.games_played;
-
-              return (
-                <tr key={player.player_id} className={`transition-all duration-200 hover:bg-[#25262B] ${!isRanked ? 'opacity-60' : ''}`}>
-                  <td className="py-4 px-3 border-b border-[#2C2E33]">
-                    {isRanked && rank ? (
-                      <div className={getRankBadgeClass(rank)}>
-                        {rank}
-                      </div>
-                    ) : (
-                      <div className="rank-badge bg-[#2C2E33] text-[#909296]">
-                        —
-                      </div>
-                    )}
-                  </td>
-                  <td className="py-4 px-3 border-b border-[#2C2E33]">
-                    <div className="flex items-center gap-3">
-                      <PlayerAvatar
-                        playerName={player.player_name}
-                        customAvatar={player.custom_avatar}
-                        picture={player.picture}
-                        size="small"
-                      />
-                      <span
-                        className="text-white font-medium text-[15px] player-name-clickable"
-                        onClick={() => onPlayerClick(player.player_id)}
-                      >
-                        {player.player_name}
-                      </span>
-                      <SeasonBadgeChips badges={player.season_badges} />
-                    </div>
-                  </td>
-                  <td className="py-4 px-3 border-b border-[#2C2E33] text-center">
-                    {player.elo ? (
-                      <div className="flex items-center justify-center gap-2">
-                        <span className="text-[#667eea] font-bold text-xl">{player.elo}</span>
-                        {player.elo_change !== undefined && player.elo_change !== 0 && (
-                          <span className={`text-xs font-medium ${player.elo_change > 0 ? 'text-[#33D9B2]' : 'text-[#FF6B6B]'}`}>
-                            {player.elo_change > 0 ? '+' : ''}{player.elo_change.toFixed(0)}
-                          </span>
-                        )}
-                      </div>
-                    ) : (
-                      <span className="text-[#909296]">-</span>
-                    )}
-                  </td>
-                  <td className="py-4 px-3 border-b border-[#2C2E33] text-center">
-                    <span className="text-[#C1C2C5] font-medium text-[15px]">
-                      {player.wins}-{player.losses} <span className="text-[#909296]">({player.win_rate.toFixed(0)}%)</span>
-                    </span>
-                  </td>
-                  <td className="py-4 px-3 border-b border-[#2C2E33] text-center">
-                    {isRanked ? (
-                      <TierBadge tier={getEloTier(player.elo, rankedElos)} size="md" />
-                    ) : (
-                      <div className="text-center">
-                        <div className="text-[10px] text-[#909296] uppercase font-semibold tracking-[0.5px]">+{gamesNeeded} game{gamesNeeded !== 1 ? 's' : ''}</div>
-                      </div>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-    </div>
+      {provisional.length > 0 && (
+        <div className="me-prov">
+          {provisional.map((group) => (
+            <div key={group.played} className="me-prov__group">
+              <span className="me-prov__faces">
+                {group.entries.map((entry) => (
+                  <Link key={entry.player_id} to={routes.player(entry.player_id)} aria-label={entry.player_name}>
+                    <Avatar name={entry.player_name} src={avatarSrc(entry.custom_avatar, entry.picture)} size="s" decorative />
+                  </Link>
+                ))}
+              </span>
+              <span className="me-prov__dots" role="img" aria-label={`${group.played} of ${group.needed} games`}>
+                {Array.from({ length: group.needed }, (_, index) => (
+                  <i key={index} className={index < group.played ? 'me-prov__dot me-prov__dot--on' : 'me-prov__dot'} />
+                ))}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+    </>
   );
 }
 
