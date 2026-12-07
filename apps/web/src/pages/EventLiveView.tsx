@@ -7,7 +7,7 @@ import { byPoints, draftRecord, plural, rankColor } from '../components/events/r
 import { TVCinematicAnimation } from '../components/events/TVCinematicAnimation';
 import { eventApi } from '../services/api';
 import type { EventRound, PodAssignment, StandingsEntry, TournamentEvent } from '../services/api';
-import { Avatar, Icon, IdentityBar, LiveDot, ManaPips, Spinner } from '../ui';
+import { Avatar, Icon, IdentityBar, Knot, LiveDot, ManaPips, Spinner } from '../ui';
 
 /*
  * The live view: an event on a TV, for the room to watch. Public, outside the shell, and read
@@ -546,7 +546,7 @@ function TVSplashScreen({ event }: { event: TournamentEvent }) {
       <p className="games-tv-name games-tv-waiting text-2xl text-text-tertiary">Starting soon</p>
 
       <div className="absolute bottom-8 flex items-center gap-2 text-text-secondary">
-        <img src="/logo.png" alt="" className="size-8 object-contain" />
+        <Knot size={32} />
         <span className="games-tv-name text-sm">PodPal</span>
       </div>
     </div>

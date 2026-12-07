@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router-dom';
 import { useShell } from '../components/MainLayout.context';
 import ProfileEditModal from '../components/ProfileEditModal';
 import { useAuth } from '../contexts/AuthContext';
-import { usePod } from '../contexts/PodContext';
 import { routes } from '../routes';
 import { authService } from '../services/auth';
 import { useTheme, type ThemePreference } from '../theme';
@@ -56,7 +55,6 @@ const THEMES: { value: ThemePreference; label: string }[] = [
 export function Settings() {
   const navigate = useNavigate();
   const { currentPlayer, isGuest, logout, refreshPlayer } = useAuth();
-  const { currentPod } = usePod();
   const { preference, setPreference } = useTheme();
   const { recordGame, openUnsynced, unsynced } = useShell();
   const browserInstall = useSyncExternalStore(subscribeInstall, () => installEvent);
@@ -104,7 +102,6 @@ export function Settings() {
         {signedIn && (
           <Group>
             <Row plain title="Edit profile" chevron onClick={() => setEditingProfile(true)} />
-            <Row plain title="Pods" value={currentPod?.name} chevron to={routes.pod()} />
           </Group>
         )}
 
