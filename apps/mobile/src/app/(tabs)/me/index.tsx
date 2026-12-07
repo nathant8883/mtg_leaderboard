@@ -6,7 +6,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { SeasonSelector } from '@/components/display/SeasonSelector';
+import { SeasonSelector } from '@/features/stats/SeasonSelector';
 import { DeckSheet, type EditableDeck } from '@/features/manage/decks/DeckForm';
 import { PendingDecks } from '@/features/manage/decks/PendingDecks';
 import { invalidateEndpoints } from '@/features/manage/queries';
