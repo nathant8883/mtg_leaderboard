@@ -1,8 +1,9 @@
 # v2-check
 
 Tools for looking at the app beside the v2 mocks: a seeded local stack, screenshots of every mock's
-screen in night and day, side-by-sides against the mock renders, a pixel diff, and a fixed live game
-for proving the tracker hasn't changed.
+screen in night and day, side-by-sides against the mock renders, a pixel diff, a fixed live game and
+its states for proving the tracker hasn't changed, and a check of the production build as an
+installed PWA.
 
 Needs the throwaway MongoDB on `127.0.0.1:27099`, `uv`, Node, the worktree's dependencies installed
 (`npm ci` at its root), and Chrome at `/usr/bin/google-chrome` (set `CHROME` for another). Mock renders come from `docs/design/v2/after/` in this repo if it is
@@ -11,11 +12,14 @@ there, otherwise `~/mtg_leaderboard-design/docs/design/v2/after/` (set `V2_DESIG
 ## The usual run
 
 ```bash
-tools/v2-check/stack.sh up 1                      # seed, backend, web app for slot 1 (this worktree)
-node tools/v2-check/shots.mjs --slot 1            # every route, night and day
-node tools/v2-check/compare.mjs --slot 1          # mock beside app, and a sheet per area
+SEED_TODAY=2026-12-06 tools/v2-check/stack.sh up 1   # seed, backend, web app for slot 1 (this worktree)
+node tools/v2-check/shots.mjs --slot 1               # every route, night and day
+node tools/v2-check/compare.mjs --slot 1             # mock beside app, and a sheet per area
 tools/v2-check/stack.sh down 1
 ```
+
+`SEED_TODAY=2026-12-06` is the day the mocks show: with it the app's dates, the season's day count
+and "2d ago" match them. Leave it out and the seed is as of today (see The demo pod).
 
 Pictures land in `tools/v2-check/out/slot-1/` (ignored by git), or under `--out <dir>`:
 
@@ -28,6 +32,17 @@ Pictures land in `tools/v2-check/out/slot-1/` (ignored by git), or under `--out 
 
 Narrow a run with `--area home,me`, `--only home,profile`, `--theme night`. A partial run keeps the
 rest of the manifest, so `compare.mjs` still sees earlier shots.
+
+Other screens: `--size 320x568` shoots every entry on that screen (given upright; landscape entries
+get it turned; 1000 wide or more is a desktop window with a mouse and no touch), and
+`--reduced-motion` asks the app for less motion. Give those runs their own `--out`, or they
+overwrite the 390x844 shots the side-by-sides are made from:
+
+```bash
+node tools/v2-check/shots.mjs --slot 1 --size 320x568 --theme night --out /tmp/w320
+node tools/v2-check/shots.mjs --slot 1 --size 1280x800 --theme night --out /tmp/wide
+node tools/v2-check/shots.mjs --slot 1 --reduced-motion --out /tmp/still
+```
 
 ## Slots and ports
 
@@ -99,7 +114,9 @@ lists (the weekly refresh) and record an error on them. `up` again clears it.
 
 ## Route tables
 
-`routes/<area>.json` (`home`, `stats`, `me`, `games`, `play`) is a list of entries, one per mock:
+`routes/<area>.json` (`home`, `stats`, `me`, `games`, `play`, `shell`) is a list of entries: one per
+mock, named as the mock is, and one for every other screen and state worth looking at (151 in all).
+Entries whose name is not a mock's have no side-by-side, only the shot:
 
 ```json
 { "name": "leaderboard-decks", "path": "/leaderboard", "steps": [{ "click": "Decks" }] }
@@ -111,14 +128,14 @@ lists (the weekly refresh) and record an error on them. `up` again clears it.
 | `path` | where the screen is. Placeholders below |
 | `landscape` | `true` for 844x390 |
 | `steps` | what to do after the page has loaded, in order |
-| `via` | open this path first, then move to `path` inside the app, as a tap on a link would |
+| `via` | open this path first, then move to `path` inside the app, as a tap on a link would. No entry needs it today: every route opens cold |
 | `full` | `true` for the whole scroll, not just the first screen |
 | `element` | a CSS selector: shoot only that element |
 | `at` | milliseconds. Shoot that long after the page opens with every animation held at that moment, instead of settled |
-| `as` | `"player"` (default, the dev login), `"guest"`, or `"nobody"` (signed out) |
+| `as` | `"player"` (default, the dev login), `"guest"`, or `"nobody"` (signed out). Placeholders work for all three: the dev login looks them up |
 | `storage` | localStorage to set before the app starts; objects are stored as JSON |
 | `mock` | API answers to fake: `{ "**/api/pods/": { "json": [] } }`, or `"hold"` to leave a request unanswered |
-| `pending` | `true` while `path` is a planned route that doesn't exist yet |
+| `pending` | `true` while `path` is a planned route that doesn't exist yet. No web entry is pending today |
 | `today` | for a pending entry: `path`, `via`, `steps`, `storage`, `mock` that reach the same screen in today's app |
 
 Steps:
@@ -146,11 +163,7 @@ Day shots are compared with `after/<name>-day.jpg` where the design has one (`ho
 2. `node tools/v2-check/shots.mjs --slot <n> --only <name> && node tools/v2-check/compare.mjs --slot <n> --only <name>`
 3. Read `out/slot-<n>/compare/<area>/<name>.night.jpg`.
 
-When you build a planned route, delete `pending` and `today` from its entry. A pending entry without
-`today` is skipped unless you name it with `--only` or pass `--pending`.
-
-Entries that use `via` do so because `/leaderboard`, `/players/:id` and `/match-tracker` send a signed-in
-player back to `/` when opened cold today. Drop `via` once the route survives a reload.
+A pending entry without `today` is skipped unless you name it with `--only` or pass `--pending`.
 
 ### How a shot is taken
 
@@ -161,7 +174,11 @@ animations are ended where they can end. So the same app gives the same pixels t
 localStorage and the browser's colour scheme is set to match.
 
 Warnings in the output and the manifest: images that failed to load, page errors, a page that never
-stopped loading.
+stopped loading, a page wider than its screen, and anything cut off at the screen's right edge
+(outside a strip that scrolls sideways).
+
+Two entries are not the same pixels twice: `loading` is shot mid-animation (`at`), and its glow lands
+differently each run.
 
 This machine has no emoji font, so emoji in today's app draw as empty boxes.
 
@@ -172,35 +189,91 @@ node tools/v2-check/pixeldiff.mjs a.png b.png --out diff.png
 ```
 
 Prints one JSON line (`different`, `total`, `percent`, sizes) and exits 1 when anything differs.
-`--tolerance 2` forgives small per-channel differences.
+`--tolerance 2` forgives small per-channel differences. The diff picture is written only when `--out`
+is given.
 
 ## The live game check
 
+Two tools, both driving the web tracker in a guest session with the clock held:
+
 ```bash
-tools/v2-check/stack.sh up 1                         # the commit under test
-tools/v2-check/stack.sh up 2 ../podpal-at-cdd719e    # a worktree of the baseline, with its own npm ci
-node tools/v2-check/live-game.mjs --slot 1
-node tools/v2-check/live-game.mjs --slot 2
-cd tools/v2-check/out
-for shot in table menu; do
-  node ../pixeldiff.mjs slot-1/live-game/$shot.png slot-2/live-game/$shot.png --out live-$shot-diff.png
-done
+node tools/v2-check/live-game.mjs --slot 1 [--players 2,3,4,5,6] [--facing across,outward,oneway] [--out dir]
+node tools/v2-check/live-states.mjs --slot 1 [--players 2,3,4,5,6] [--facing across,outward,oneway]
+     [--size 844x390,667x375,568x320] [--states first,table,menu,damage,out,question] [--out dir]
 ```
 
-`live-game.mjs` opens Quick Play as a guest at 844x390 with the clock held at a fixed moment,
-starts a 4-player game at 40 life, taps seat 1 to go first, plays a fixed run of taps and one
-press-and-hold, checks the totals are 38, 42, 33, 29, and shoots the table and then the open menu.
+**`live-game.mjs`** plays a game: it opens Quick Play at 844x390, picks the players, 40 life and the
+facing, taps seat 1 to go first, plays a fixed run of taps and one press-and-hold, checks the totals
+(38, 42, 33, 29 for four players) and shoots the table and then the open menu. Without `--players`
+and `--facing` it is one 4-player game facing across, saved as `live-game/table.png` and `menu.png`;
+with either it is one game per count and facing, saved as `table-<players>-<facing>.png` and
+`menu-<players>-<facing>.png`.
 
-What it depends on in the app:
+**`live-states.mjs`** opens each state straight from a saved game (written to `mtg_active_match`, as
+the tracker saves one) at each size asked for: before anyone goes first, the table, the open menu,
+commander damage, seats knocked out and scooped, and "Who took them out?" in every seat. Output:
+`live-states/<width>x<height>/<players>-<facing>-<state>.png`. For every question shot the card is
+measured (each answer, the title and the line under it inside the card; none of them, the revive
+button, the first-player marker or the centre menu overlapping another); what does not fit is
+printed and the exit code is 1. The seats' arrival animation and the centre ring's glow are held
+still, because Chrome draws them a fraction of a pixel differently from run to run.
+
+To prove a change left the live game alone, run both on the baseline and on the change and compare:
+
+```bash
+tools/v2-check/stack.sh up 1                         # the commit under test
+tools/v2-check/stack.sh up 2 ../podpal-at-baseline   # a worktree of the baseline, with its own npm ci
+for slot in 1 2; do
+  node tools/v2-check/live-game.mjs --slot $slot --players 2,3,4,5,6 --facing across,outward,oneway
+  node tools/v2-check/live-states.mjs --slot $slot --players 2,3,4,5,6 --size 844x390,667x375,568x320
+done
+node tools/v2-check/pixeldiff.mjs out/slot-1/live-game/table-4-across.png out/slot-2/live-game/table-4-across.png
+```
+
+(The same slot works too: stash the change, run with `--out before`, restore it, run with `--out after`.)
+
+What they depend on in the app:
 
 | Where | What |
 |---|---|
-| Session | localStorage `mtg_guest_mode = "true"`; path `/match-tracker?mode=quick` |
-| Setup | buttons named `4` and `40` (pressed if they are there); then the first of `Start Game`, `Skip seats`, `Start`, `Play` it can see, pressed until four seats are on screen |
-| Live game (frozen, so class names are safe) | `.players-grid .player-slot`, `.life-btn-left`, `.life-btn-right`, `.life-total`, `.floating-menu-btn` |
+| Session | localStorage `mtg_guest_mode = "true"`; path `/match-tracker?mode=quick`, or `/match-tracker` with a saved game in `mtg_active_match` |
+| Setup | buttons named `2` to `6`, `40`, `Across`, `Outward`, `One way`; then the first of `Start Game`, `Skip seats`, `Start`, `Play` it can see, pressed until the seats are on screen |
+| Live game (frozen, so class names are safe) | `.players-grid .player-slot`, `.life-btn-left`, `.life-btn-right`, `.life-total`, `.floating-menu-btn`, `.elimination-selection-card`, `.killer-btn-with-color`, `.revive-btn-corner`, `.crown-badge` |
 
 If setup grows a different way into a Quick Play game, add its button name to `START` in
 `live-game.mjs`.
+
+Known today: facing across, the card fits at every table size from 568x320 up. Facing outward and
+one way it fits from 667x375 up, and at 568x320 with five or six players it does not (19 of the 20
+question shots fail there).
+
+## The PWA check
+
+```bash
+npm run build:web
+tools/v2-check/stack.sh up 1
+node tools/v2-check/pwa.mjs --slot 1 [--dist apps/web/dist] [--port 6901] [--only launch,queue] [--out dir]
+```
+
+A copy of the build is served by `serve-static.mjs` the way `apps/web/nginx.conf` serves it (the SPA
+fallback, `/api` passed on to the slot's backend) on the slot's native preview port, which must be
+free, and each check runs in a browser profile of its own:
+
+| Check | Passes when |
+|---|---|
+| `manifest` | name and short name are PodPal, both colours are the night canvas, every icon is there at its declared size, `any` and `maskable` at 192 and 512 |
+| `ios` | `apple-touch-icon` is 180px, the home-screen title is PodPal, and every `apple-touch-startup-image` is there at its screen's pixel size, in night and in day. Files only: nothing here runs iOS |
+| `installable` | Chrome's `Page.getAppManifest` reports no errors and `Page.getInstallabilityErrors` is empty |
+| `worker` | the service worker takes control and its precache holds `index.html`, the script, the styles, both fonts, the manifest and an icon |
+| `launch` | night and day, with the app's script held back: every frame Chrome paints is the canvas with the knot and the wordmark; no frame of another colour comes first |
+| `offline` | signed in: with the connection lost the open app keeps the pod under "You're offline"; opened cold with no connection the shell loads from the precache in Offline mode, and the session is kept |
+| `quickplay` | offline and cold: Quick Play opens, a 4-player game starts, life totals change, the centre menu has its picture |
+| `queue` | a game saved offline is queued and nothing is sent; when two `online` events arrive together it is posted once and the pod has one more game |
+| `metered` | on a metered connection the queued game waits; home offers "Sync now"; pressing it syncs the game once |
+| `update` | `index.html` and the worker that lists it are changed in place, as a new build would: the Update banner shows, and pressing it loads the new build |
+
+Pictures of each go to `<out>/pwa/`. `queue` and `metered` each add a game to the slot's database:
+run `stack.sh up` again before shooting. Not covered: a real install on a phone, and anything on iOS.
 
 ## Native in the browser
 
@@ -244,9 +317,8 @@ for anything logged as an error.
 ### Native route tables
 
 Same fields, steps and placeholders as the web tables. `routes-native/` has an entry for every mock
-with the path its screen has in the mobile app today. Mocks with no native screen yet (`welcome`,
-`recap`, `deck`, `deck-list`, `deck-bracket`, `loading`) are `pending` with a planned path. Three
-entries have no mock and are there for the tracker: `quick-play`, `seats` and `live-game`.
+with the path its screen has in the mobile app, and entries for the other screens and states (155 in
+all). None is `pending` today.
 
 A path is the route file's path under `apps/mobile/src/app` without the `(group)` folders:
 `(stats)/matches/[matchId].tsx` is `/matches/{match:1}`. When a route moves, change `path`.
@@ -262,11 +334,6 @@ A path is the route file's path under `apps/mobile/src/app` without the `(group)
 - Two runs give the same pixels, with one exception: a control that pulses for ever is drawn from
   JavaScript and lands a few milliseconds apart each run. Today that is the ring around GO on
   `seats`. `pixeldiff.mjs` on that shot always finds the ring.
-
-Both need changes in `apps/mobile`. With those in, write tables in a `routes-native/` folder and run
-`node tools/v2-check/shots.mjs --slot <n> --base http://127.0.0.1:<6900 + n> --routes tools/v2-check/routes-native`.
-How a session is stored on the web will depend on the secure-store replacement, so entries will need
-`"as": "nobody"` and a first step that presses the app's own dev login.
 
 ## Android on the emulator
 

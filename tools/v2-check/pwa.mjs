@@ -19,6 +19,7 @@
 //                opened cold with no connection the shell loads from the precache, in Offline mode
 //   quickplay    offline, cold: Quick Play opens, a game starts and life totals change
 //   queue        a game saved offline is queued; two "online" events together post it once
+//   metered      on a metered connection a queued game waits for the banner's Sync now, then syncs once
 //   update       a changed build put in place of the old one: the update banner is offered, and
 //                pressing it loads the new build
 //
@@ -121,6 +122,34 @@ async function workerReady(page) {
   await page.reload({ waitUntil: 'load' });
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null, null, { timeout: 15000 });
 }
+
+/** A finished three-player game of real players and decks, as the tracker keeps one, ready to save. */
+async function finishedGame(session) {
+  const [players, decks] = [await get(session, '/players/'), await get(session, '/decks/')];
+  const seat = (position, playerName, deckName) => {
+    const player = players.find((p) => p.name === playerName);
+    const deck = decks.find((d) => d.name === deckName);
+    return { position, playerId: player.id, playerName, deckId: deck.id, deckName, commanderName: deck.commander, commanderImageUrl: deck.commander_image_url, isGuest: false };
+  };
+  const alive = { life: 20, eliminated: false, eliminatedAt: null, revived: false, forceEliminated: false, commanderDamage: {}, eliminationConfirmed: false };
+  const out = (at, by) => ({ ...alive, life: 0, eliminated: true, eliminatedAt: at, eliminatedByPlayerId: by, eliminationType: 'kill', eliminationConfirmed: true });
+  const theo = players.find((p) => p.name === 'Theo').id;
+  return {
+    playerCount: 3, layout: 'table', startingLife: 40, currentStep: 'winner', winnerPosition: 1, isQuickPlay: false,
+    players: [seat(1, 'Theo', 'Hasty Fatties'), seat(2, 'Nathan', 'Ninja Tax'), seat(3, 'Jess', 'Death Taxes Twice')],
+    // Each call is a different game: the queue drops a second copy of the same one
+    gameState: { startTime: new Date(Date.now() - 3600e3).toISOString(), elapsedSeconds: 3000 + Math.floor(Math.random() * 600), firstPlayerPosition: 2, playerStates: { 1: alive, 2: out(Date.now() - 60e3, theo), 3: out(Date.now() - 120e3, theo) } },
+  };
+}
+
+const QUEUED = () => new Promise((done, fail) => {
+  const open = indexedDB.open('OfflineQueueDB');
+  open.onerror = () => fail(open.error);
+  open.onsuccess = () => {
+    const count = open.result.transaction('queuedMatches').objectStore('queuedMatches').count();
+    count.onsuccess = () => done(count.result);
+  };
+});
 
 const checks = {
   async manifest() {
@@ -347,20 +376,7 @@ const checks = {
 
   async queue() {
     const session = await devLogin();
-    const [players, decks] = [await get(session, '/players/'), await get(session, '/decks/')];
-    const seat = (position, playerName, deckName) => {
-      const player = players.find((p) => p.name === playerName);
-      const deck = decks.find((d) => d.name === deckName);
-      return { position, playerId: player.id, playerName, deckId: deck.id, deckName, commanderName: deck.commander, commanderImageUrl: deck.commander_image_url, isGuest: false };
-    };
-    const alive = { life: 20, eliminated: false, eliminatedAt: null, revived: false, forceEliminated: false, commanderDamage: {}, eliminationConfirmed: false };
-    const out = (at, by) => ({ ...alive, life: 0, eliminated: true, eliminatedAt: at, eliminatedByPlayerId: by, eliminationType: 'kill', eliminationConfirmed: true });
-    const theo = players.find((p) => p.name === 'Theo').id;
-    const game = {
-      playerCount: 3, layout: 'table', startingLife: 40, currentStep: 'winner', winnerPosition: 1, isQuickPlay: false,
-      players: [seat(1, 'Theo', 'Hasty Fatties'), seat(2, 'Nathan', 'Ninja Tax'), seat(3, 'Jess', 'Death Taxes Twice')],
-      gameState: { startTime: new Date(Date.now() - 3600e3).toISOString(), elapsedSeconds: 3600, firstPlayerPosition: 2, playerStates: { 1: alive, 2: out(Date.now() - 60e3, theo), 3: out(Date.now() - 120e3, theo) } },
-    };
+    const game = await finishedGame(session);
     const before = (await get(session, '/matches/recent?limit=200')).length;
     const context = await profile({ landscape: true });
     try {
@@ -375,14 +391,7 @@ const checks = {
       await page.goto(`${origin}/match-tracker`, { waitUntil: 'domcontentloaded' });
       await page.getByRole('button', { name: 'Save', exact: true }).click({ timeout: 15000 });
       await sleep(1500);
-      const queued = await page.evaluate(() => new Promise((done, fail) => {
-        const open = indexedDB.open('OfflineQueueDB');
-        open.onerror = () => fail(open.error);
-        open.onsuccess = () => {
-          const all = open.result.transaction('queuedMatches').objectStore('queuedMatches').getAll();
-          all.onsuccess = () => done(all.result.length);
-        };
-      }));
+      const queued = await page.evaluate(QUEUED);
       await page.screenshot({ path: join(outDir, 'queue-offline.png') });
       if (queued !== 1) throw new Error(`${queued} games are queued after saving offline, not 1`);
       const postsOffline = posts.length;
@@ -392,10 +401,7 @@ const checks = {
       let left = 1;
       for (let tries = 0; tries < 100 && left > 0; tries += 1) {
         await sleep(200);
-        left = await page.evaluate(() => new Promise((done) => {
-          const open = indexedDB.open('OfflineQueueDB');
-          open.onsuccess = () => { const count = open.result.transaction('queuedMatches').objectStore('queuedMatches').count(); count.onsuccess = () => done(count.result); };
-        }));
+        left = await page.evaluate(QUEUED);
       }
       await sleep(1500);
       const after = (await get(session, '/matches/recent?limit=200')).length;
@@ -403,6 +409,52 @@ const checks = {
       if (left !== 0) throw new Error(`the queue still holds ${left} after the network returned`);
       if (after - before !== 1 || sent !== 1) throw new Error(`the game was posted ${sent} times and the pod has ${after - before} more games; both should be 1`);
       return `saved offline: 1 queued, nothing sent; back online with two "online" events: posted once, the pod has 1 more game, queue empty`;
+    } finally {
+      await context.close();
+    }
+  },
+
+  async metered() {
+    const session = await devLogin();
+    const game = await finishedGame(session);
+    const before = (await get(session, '/matches/recent?limit=200')).length;
+    const context = await profile({ landscape: true });
+    try {
+      await asPlayer(context, session);
+      // A phone on mobile data with Data Saver on (the Network Information API, where a browser has it)
+      await context.addInitScript(() => {
+        Object.defineProperty(Navigator.prototype, 'connection', { configurable: true, get: () => ({ saveData: true, effectiveType: '4g', type: 'cellular', addEventListener() {}, removeEventListener() {} }) });
+      });
+      const page = context.pages()[0] ?? (await context.newPage());
+      await page.goto(`${origin}/`, { waitUntil: 'load' });
+      await workerReady(page);
+      await context.setOffline(true);
+      await page.evaluate((saved) => localStorage.setItem('mtg_active_match', saved), JSON.stringify(game));
+      await page.goto(`${origin}/match-tracker`, { waitUntil: 'domcontentloaded' });
+      await page.getByRole('button', { name: 'Save', exact: true }).click({ timeout: 15000 });
+      await sleep(1500);
+      if ((await page.evaluate(QUEUED)) !== 1) throw new Error('the game saved offline is not in the queue');
+      await context.setOffline(false);
+      await page.evaluate(() => window.dispatchEvent(new Event('online')));
+      await sleep(4000);
+      const held = await page.evaluate(QUEUED);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.goto(`${origin}/`, { waitUntil: 'load' });
+      const sync = page.getByRole('button', { name: 'Sync now' });
+      await sync.waitFor({ timeout: 15000 });
+      await page.screenshot({ path: join(outDir, 'metered-banner.png') });
+      const words = await sync.evaluate((el) => el.parentElement.innerText.replace(/\s+/g, ' ').trim());
+      await sync.click();
+      let left = 1;
+      for (let tries = 0; tries < 100 && left > 0; tries += 1) {
+        await sleep(200);
+        left = await page.evaluate(QUEUED);
+      }
+      await sleep(1000);
+      const after = (await get(session, '/matches/recent?limit=200')).length;
+      if (held !== 1) throw new Error(`back online on a metered connection the queue holds ${held}; it should wait for Sync now`);
+      if (left !== 0 || after - before !== 1) throw new Error(`after Sync now the queue holds ${left} and the pod has ${after - before} more games`);
+      return `back online on a metered connection the game waits; home shows "${words}"; pressed: synced once`;
     } finally {
       await context.close();
     }
