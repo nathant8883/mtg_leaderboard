@@ -669,6 +669,13 @@ describe('rivals', () => {
     expect(statsMatrixTint(null)).toEqual({ strength: 0, inverse: false });
   });
 
+  it('keeps dark numbers longer on the day accent', () => {
+    expect(statsMatrixTint(62, 'day')).toEqual({ strength: 0.62, inverse: false });
+    expect(statsMatrixTint(75, 'day')).toEqual({ strength: 0.83, inverse: false });
+    expect(statsMatrixTint(76, 'day')).toEqual({ strength: 0.85, inverse: true });
+    expect(statsMatrixTint(100, 'day')).toEqual({ strength: 1, inverse: true });
+  });
+
   const partners = [
     { player_id: 'theo', player_name: 'Theo', games_together: 28, my_wins: 8, their_wins: 5 },
     { player_id: 'jess', player_name: 'Jess', avatar: 'jess.jpg', games_together: 26, my_wins: 4, their_wins: 7 },

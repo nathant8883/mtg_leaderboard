@@ -805,13 +805,15 @@ export function statsMatrix(data: StatsMatrixInput | null | undefined): StatsMat
 }
 
 /**
- * How strongly a matrix cell is tinted with the accent, 0 to 1, and whether its number sits on
- * enough accent to need the inverse text colour. 25% and under is bare; 85% and over is full.
+ * How strongly a matrix cell is tinted with the accent, 0 to 1 (25% and under is bare, 85% and
+ * over is full), and whether its number then needs the inverse text colour to stay readable.
+ * The night accent is bright, so dark numbers take over from a strength of 0.6; the day accent
+ * is deep, and light numbers only read on it from 0.85.
  */
-export function statsMatrixTint(percent: number | null | undefined): { strength: number; inverse: boolean } {
+export function statsMatrixTint(percent: number | null | undefined, theme: 'night' | 'day' = 'night'): { strength: number; inverse: boolean } {
   if (percent == null || !Number.isFinite(percent)) return { strength: 0, inverse: false };
-  const strength = Math.min(1, Math.max(0, (percent - 25) / 60));
-  return { strength: Math.round(strength * 100) / 100, inverse: strength >= 0.6 };
+  const strength = Math.round(Math.min(1, Math.max(0, (percent - 25) / 60)) * 100) / 100;
+  return { strength, inverse: strength >= (theme === 'day' ? 0.85 : 0.6) };
 }
 
 export interface StatsPartnerInput {
