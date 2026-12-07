@@ -161,4 +161,3 @@ export const motion = {
 export * from './web';
 export * from './icons';
 export * from './mana';
-export * from './legacy';

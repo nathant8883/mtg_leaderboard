@@ -8,7 +8,6 @@ The PodPal v2 design tokens ("Command Zone", Graphite), the icon set and the man
 | `src/web.ts` | Web-only values: `fontStacks`, `condensedWidth`, `webElevation` (box shadows), `scrims` |
 | `src/icons.ts` | `icons`, `iconNames`, `IconName`, `iconGrid`, `iconStroke` |
 | `src/mana.ts` | `manaSymbols`, `manaViewBox`, `manaFiles`, `ManaLetter` (generated from `assets/mana/*.svg`) |
-| `src/legacy.ts` | The v1 tokens as `legacy*`, until every screen has moved |
 | `tokens.css` | Generated: every token as a CSS variable, night and day |
 | `tailwind.css` | Generated: the Tailwind v4 theme map and the text-style utilities |
 
@@ -74,8 +73,6 @@ function Panel() {
 
 `icons[name]` is a list of `['path' | 'circle' | 'rect', attributes]`, on a 24 grid, 1.75 stroke, square caps, mitre joins (`iconGrid`, `iconStroke`). The root sets `fill="none"` and `stroke="currentColor"`; filled dots and the Google mark carry their own `fill` and `stroke: 'none'`.
 
-## Legacy
 
-`legacyColors`, `legacyGradients`, `legacyTierColors`, `legacySpacing`, `legacyRadii`, `legacyFontSizes` (and the `Tier` type) are the v1 tokens. Screens not yet moved import them under their old names (`import { legacyColors as colors } from '@podpal/tokens'`). Move a screen by switching it to `useTheme()`; when `grep -r legacy apps packages` finds only `src/legacy.ts`, delete that file and its export.
 
 The live game does not read this package: web pins its look under `.live-game` in `apps/web/src/index.css`, native reads `apps/mobile/src/features/tracker/liveGameTheme.ts`.
