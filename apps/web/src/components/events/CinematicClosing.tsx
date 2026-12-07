@@ -1,101 +1,68 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
-import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
-import type { TournamentEvent, StandingsEntry } from '../../services/api';
+import { eventPlayerPhoto } from '@podpal/core';
+import { AnimatePresence, LayoutGroup, motion } from 'framer-motion';
+import { useEffect, useMemo, useRef, useState } from 'react';
+
+import type { EventPlayer, StandingsEntry, TournamentEvent } from '../../services/api';
+import { Avatar, Icon } from '../../ui';
 import { RankRow, RoundProgressDots } from './CinematicParts';
-import PlayerAvatar from '../PlayerAvatar';
-import './cinematic-effects.css';
+import { byPoints, draftRecord, plural, rankColor, rankMoves } from './ranks';
 
 type ClosingPhase = 'final-round' | 'final-standings' | 'champion' | 'podium' | 'done';
 
 interface CinematicClosingProps {
   event: TournamentEvent;
+  /** The standings as they stood before the last round. */
   previousStandings?: StandingsEntry[];
   onComplete: () => void;
 }
 
+/** The event ends: the last standings shift, the champion, the podium. */
 export function CinematicClosing({ event, previousStandings, onComplete }: CinematicClosingProps) {
   const [phase, setPhase] = useState<ClosingPhase>('final-round');
-  const completedRef = useRef(false);
+  const [showNewRanks, setShowNewRanks] = useState(false);
+  // The live view re-renders on every poll: the timers must not start again when it does
   const onCompleteRef = useRef(onComplete);
   onCompleteRef.current = onComplete;
 
-  const finalStandings = useMemo(
-    () => [...event.standings].sort((a, b) => b.total_points - a.total_points),
-    [event.standings],
-  );
+  const draft = event.event_type === 'draft';
+  const finalStandings = useMemo(() => byPoints(event.standings), [event.standings]);
+  const oldStandings = useMemo(() => (previousStandings ? byPoints(previousStandings) : finalStandings), [previousStandings, finalStandings]);
+  const { deltas, topMoverId } = useMemo(() => rankMoves(oldStandings, finalStandings), [oldStandings, finalStandings]);
 
-  const prevSorted = useMemo(
-    () =>
-      previousStandings
-        ? [...previousStandings].sort((a, b) => b.total_points - a.total_points)
-        : finalStandings,
-    [previousStandings, finalStandings],
-  );
-
-  // Rank deltas
-  const rankDeltas = useMemo(() => {
-    const deltas: Record<string, number> = {};
-    finalStandings.forEach((entry, newIdx) => {
-      const oldIdx = prevSorted.findIndex((p) => p.player_id === entry.player_id);
-      if (oldIdx >= 0) deltas[entry.player_id] = oldIdx - newIdx;
-    });
-    return deltas;
-  }, [finalStandings, prevSorted]);
-
-  const topMoverId = useMemo(() => {
-    let maxMove = 0;
-    let topId = '';
-    for (const [id, delta] of Object.entries(rankDeltas)) {
-      if (Math.abs(delta) > maxMove) {
-        maxMove = Math.abs(delta);
-        topId = id;
-      }
-    }
-    return maxMove > 0 ? topId : null;
-  }, [rankDeltas]);
-
-  const [showNewRanks, setShowNewRanks] = useState(false);
-
+  const findPlayer = (playerId: string) => event.players.find((player) => player.player_id === playerId);
   const champion = finalStandings[0];
-  const championPlayer = event.players.find((p) => p.player_id === champion?.player_id);
-  const podiumEntries = finalStandings.slice(0, Math.min(3, finalStandings.length));
-
-  const findPlayer = (pid: string) => event.players.find((p) => p.player_id === pid);
+  const championPlayer = champion ? findPlayer(champion.player_id) : undefined;
+  const podium = finalStandings.slice(0, 3);
 
   useEffect(() => {
     const timers = [
       setTimeout(() => setPhase('final-standings'), 5000),
+      // The old order holds for a moment before the rows move
       setTimeout(() => setShowNewRanks(true), 6600),
       setTimeout(() => setPhase('champion'), 12000),
       setTimeout(() => setPhase('podium'), 19000),
       setTimeout(() => setPhase('done'), 25000),
-      setTimeout(() => {
-        if (!completedRef.current) {
-          completedRef.current = true;
-          onCompleteRef.current();
-        }
-      }, 28000),
+      setTimeout(() => onCompleteRef.current(), 28000),
     ];
     return () => timers.forEach(clearTimeout);
   }, []);
 
-  // Which standings to show in rank-shift
-  const displayStandings = showNewRanks ? finalStandings : prevSorted;
+  const shown = showNewRanks ? finalStandings : oldStandings;
+  // Second, first, third: the winner stands in the middle, highest
+  const steps = [
+    { entry: podium[1], rank: 2, delay: 0.3, height: 180 },
+    { entry: podium[0], rank: 1, delay: 0.1, height: 240 },
+    { entry: podium[2], rank: 3, delay: 0.5, height: 140 },
+  ];
 
   return (
     <LayoutGroup>
-      <div className="relative flex flex-col items-center justify-center min-h-[60vh] w-full overflow-hidden">
-        {/* Round progress — all complete */}
-        <div className="absolute top-6 right-8 z-20">
-          <RoundProgressDots
-            totalRounds={event.round_count}
-            currentRound={event.round_count}
-            completedRounds={event.round_count}
-          />
+      <div className="relative flex min-h-[60vh] w-full flex-col items-center justify-center overflow-hidden">
+        <div className="absolute right-8 top-6 z-20">
+          <RoundProgressDots totalRounds={event.round_count} currentRound={event.round_count} completedRounds={event.round_count} />
         </div>
 
         <AnimatePresence mode="wait">
-          {/* Phase 1: Final Round Complete */}
           {phase === 'final-round' && (
             <motion.div
               key="final-round"
@@ -109,23 +76,15 @@ export function CinematicClosing({ event, previousStandings, onComplete }: Cinem
                 initial={{ scale: 0 }}
                 animate={{ scale: 1 }}
                 transition={{ type: 'spring', stiffness: 300, damping: 15, delay: 0.2 }}
-                className="w-24 h-24 rounded-full bg-[#FFD700]/15 border-2 border-[#FFD700]/40 flex items-center justify-center"
+                className="games-cine-badge games-cine-badge--accent size-24"
               >
-                <span className="text-5xl">🏆</span>
+                <Icon name="crown" size={48} />
               </motion.div>
-              <h2
-                className="text-6xl font-bold text-white"
-                style={{ fontFamily: "'Chakra Petch', sans-serif" }}
-              >
-                Tournament Complete
-              </h2>
-              <p className="text-2xl text-[#909296]">
-                {event.round_count} rounds played
-              </p>
+              <h2 className="games-tv-name text-6xl">{event.name} complete</h2>
+              <p className="text-2xl text-text-secondary">{plural(event.round_count, 'round')} played</p>
             </motion.div>
           )}
 
-          {/* Phase 2: Final Standings */}
           {phase === 'final-standings' && (
             <motion.div
               key="final-standings"
@@ -133,15 +92,10 @@ export function CinematicClosing({ event, previousStandings, onComplete }: Cinem
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.3 }}
-              className="flex flex-col items-center gap-3 max-w-4xl w-full px-8"
+              className="flex w-full max-w-4xl flex-col items-center gap-3 px-8"
             >
-              <h3
-                className="text-4xl font-bold text-[#FFD700] mb-6 uppercase tracking-wider"
-                style={{ fontFamily: "'Chakra Petch', sans-serif" }}
-              >
-                Final Standings
-              </h3>
-              {displayStandings.map((entry, idx) => {
+              <h3 className="games-tv-name mb-6 text-4xl text-accent">Final standings</h3>
+              {shown.map((entry, index) => {
                 const player = findPlayer(entry.player_id);
                 if (!player) return null;
                 return (
@@ -149,9 +103,9 @@ export function CinematicClosing({ event, previousStandings, onComplete }: Cinem
                     key={entry.player_id}
                     layoutId={`player-${entry.player_id}`}
                     player={player}
-                    rank={idx + 1}
+                    rank={index + 1}
                     points={entry.total_points}
-                    rankDelta={showNewRanks ? rankDeltas[entry.player_id] : undefined}
+                    rankDelta={showNewRanks ? deltas[entry.player_id] : undefined}
                     isTopMover={showNewRanks && entry.player_id === topMoverId}
                   />
                 );
@@ -159,8 +113,7 @@ export function CinematicClosing({ event, previousStandings, onComplete }: Cinem
             </motion.div>
           )}
 
-          {/* Phase 3: Champion Spotlight */}
-          {phase === 'champion' && championPlayer && (
+          {phase === 'champion' && champion && championPlayer && (
             <motion.div
               key="champion"
               initial={{ opacity: 0 }}
@@ -169,88 +122,56 @@ export function CinematicClosing({ event, previousStandings, onComplete }: Cinem
               transition={{ duration: 0.4 }}
               className="relative flex flex-col items-center gap-8"
             >
-              {/* Scan line for dramatic effect */}
-              <div className="scan-line" />
+              <div className="games-cine-scan" />
 
-              {/* Ambient gold glow */}
-              <div
-                className="absolute inset-0 pointer-events-none"
-                style={{
-                  background: 'radial-gradient(ellipse at center, rgba(255,215,0,0.1) 0%, transparent 60%)',
-                  animation: 'ambient-glow 3s ease-in-out infinite',
-                }}
-              />
-
-              {/* Champion label */}
               <motion.p
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.3, type: 'spring', stiffness: 200, damping: 20 }}
-                className="text-2xl font-bold uppercase tracking-[0.3em] text-[#FFD700]/70"
-                style={{ fontFamily: "'Chakra Petch', sans-serif" }}
+                className="games-tv-name text-2xl text-text-secondary"
               >
                 Champion
               </motion.p>
 
-              {/* Big avatar with gold ring */}
               <motion.div
                 initial={{ scale: 0, rotate: -10 }}
                 animate={{ scale: 1, rotate: 0 }}
                 transition={{ type: 'spring', stiffness: 150, damping: 15, delay: 0.1 }}
+                className="relative"
               >
-                <div className="relative">
-                  <div
-                    className="rounded-full p-1.5"
-                    style={{
-                      background: 'linear-gradient(135deg, #FFD700, #FFA500, #FFD700)',
-                    }}
-                  >
-                    <PlayerAvatar
-                      playerName={championPlayer.player_name}
-                      customAvatar={championPlayer.avatar}
-                      size="large"
-                      className="!w-40 !h-40 !text-6xl border-4 border-[#0a0a10]"
-                    />
-                  </div>
-                  {/* Trophy badge */}
-                  <motion.div
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    transition={{ type: 'spring', stiffness: 300, damping: 15, delay: 0.6 }}
-                    className="absolute -top-3 -right-3 w-14 h-14 rounded-full bg-[#FFD700] flex items-center justify-center shadow-lg"
-                  >
-                    <span className="text-2xl">👑</span>
-                  </motion.div>
-                </div>
+                <Avatar name={championPlayer.player_name} src={eventPlayerPhoto(championPlayer.avatar)} size={160} ring="mythic" decorative />
+                <motion.div
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ type: 'spring', stiffness: 300, damping: 15, delay: 0.6 }}
+                  className="games-cine-crown"
+                >
+                  <Icon name="crown" size={28} />
+                </motion.div>
               </motion.div>
 
-              {/* Champion name */}
               <motion.h1
                 initial={{ scale: 2.5, opacity: 0, filter: 'blur(10px)' }}
                 animate={{ scale: 1, opacity: 1, filter: 'blur(0px)' }}
                 transition={{ type: 'spring', stiffness: 180, damping: 18, delay: 0.4 }}
-                className="text-7xl font-bold text-[#FFD700] text-center"
-                style={{ fontFamily: "'Chakra Petch', sans-serif" }}
+                className="games-tv-name games-cine-headline text-center text-accent"
               >
                 {championPlayer.player_name}
               </motion.h1>
 
-              {/* Stats line */}
               <motion.p
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: 0.8, duration: 0.6 }}
-                className="text-2xl text-[#FFD700]/60"
-                style={{ fontFamily: "'JetBrains Mono', monospace" }}
+                className="games-tv-num text-2xl text-text-secondary"
               >
-                {event.event_type === 'draft'
-                  ? `${champion.wins}-${champion.round_points.length - champion.wins}`
-                  : `${champion.total_points} pts · ${champion.wins}W · ${champion.kills}K`}
+                {draft
+                  ? draftRecord(champion)
+                  : `${plural(champion.total_points, 'point')} · ${plural(champion.wins, 'win')} · ${plural(champion.kills, 'knockout')}`}
               </motion.p>
             </motion.div>
           )}
 
-          {/* Phase 4: Podium */}
           {phase === 'podium' && (
             <motion.div
               key="podium"
@@ -260,51 +181,18 @@ export function CinematicClosing({ event, previousStandings, onComplete }: Cinem
               transition={{ duration: 0.4 }}
               className="flex flex-col items-center gap-10"
             >
-              <h3
-                className="text-3xl font-bold text-white uppercase tracking-wider"
-                style={{ fontFamily: "'Chakra Petch', sans-serif" }}
-              >
-                Final Results
-              </h3>
+              <h3 className="games-tv-name text-3xl">Final results</h3>
 
-              {/* Podium layout: 2nd | 1st (elevated) | 3rd */}
               <div className="flex items-end justify-center gap-6">
-                {/* Reorder for podium display: [1st] center elevated, [2nd] left, [3rd] right */}
-                {podiumEntries.length >= 2 && (
-                  <PodiumSlot
-                    player={findPlayer(podiumEntries[1].player_id)!}
-                    standing={podiumEntries[1]}
-                    rank={2}
-                    delay={0.3}
-                    height={180}
-                    eventType={event.event_type}
-                  />
-                )}
-                {podiumEntries.length >= 1 && (
-                  <PodiumSlot
-                    player={findPlayer(podiumEntries[0].player_id)!}
-                    standing={podiumEntries[0]}
-                    rank={1}
-                    delay={0.1}
-                    height={240}
-                    eventType={event.event_type}
-                  />
-                )}
-                {podiumEntries.length >= 3 && (
-                  <PodiumSlot
-                    player={findPlayer(podiumEntries[2].player_id)!}
-                    standing={podiumEntries[2]}
-                    rank={3}
-                    delay={0.5}
-                    height={140}
-                    eventType={event.event_type}
-                  />
-                )}
+                {steps.map(({ entry, rank, delay, height }) => {
+                  const player = entry ? findPlayer(entry.player_id) : undefined;
+                  if (!entry || !player) return null;
+                  return <PodiumSlot key={rank} player={player} standing={entry} rank={rank} delay={delay} height={height} draft={draft} />;
+                })}
               </div>
             </motion.div>
           )}
 
-          {/* Phase 5: Done */}
           {phase === 'done' && (
             <motion.div
               key="done"
@@ -313,22 +201,11 @@ export function CinematicClosing({ event, previousStandings, onComplete }: Cinem
               transition={{ type: 'spring', stiffness: 300, damping: 25 }}
               className="flex flex-col items-center gap-8"
             >
-              <div className="px-12 py-5 rounded-full border border-[#FFD700]/40 bg-[#FFD700]/10"
-                style={{ animation: 'ready-pulse 2s ease-in-out infinite' }}
-              >
-                <span
-                  className="text-2xl font-bold text-[#FFD700] tracking-wide"
-                  style={{ fontFamily: "'Chakra Petch', sans-serif" }}
-                >
-                  {event.name} — Complete
-                </span>
+              <div className="games-cine-pill games-cine-pill--final">
+                <span className="games-tv-name text-2xl">{event.name} complete</span>
               </div>
 
-              <RoundProgressDots
-                totalRounds={event.round_count}
-                currentRound={event.round_count}
-                completedRounds={event.round_count}
-              />
+              <RoundProgressDots totalRounds={event.round_count} currentRound={event.round_count} completedRounds={event.round_count} />
             </motion.div>
           )}
         </AnimatePresence>
@@ -337,31 +214,21 @@ export function CinematicClosing({ event, previousStandings, onComplete }: Cinem
   );
 }
 
-// ─── Podium Slot ──────────────────────────────────────────────────
+const PLACES = ['1st', '2nd', '3rd'];
+const RINGS = ['mythic', 'rare', 'uncommon'] as const;
 
-const podiumColors: Record<number, { bg: string; border: string; text: string; label: string }> = {
-  1: { bg: 'rgba(255,215,0,0.12)', border: 'rgba(255,215,0,0.5)', text: '#FFD700', label: '1st' },
-  2: { bg: 'rgba(192,192,192,0.10)', border: 'rgba(192,192,192,0.4)', text: '#C0C0C0', label: '2nd' },
-  3: { bg: 'rgba(205,127,50,0.10)', border: 'rgba(205,127,50,0.4)', text: '#CD7F32', label: '3rd' },
-};
-
-function PodiumSlot({
-  player,
-  standing,
-  rank,
-  delay,
-  height,
-  eventType,
-}: {
-  player: { player_name: string; avatar?: string };
+interface PodiumSlotProps {
+  player: EventPlayer;
   standing: StandingsEntry;
   rank: number;
   delay: number;
+  /** How tall the block under the player grows, in px. */
   height: number;
-  eventType: string;
-}) {
-  const colors = podiumColors[rank] ?? podiumColors[3];
+  draft: boolean;
+}
 
+/** One step of the podium: the face, the name, the figure, and the block that rises under them. */
+function PodiumSlot({ player, standing, rank, delay, height, draft }: PodiumSlotProps) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 60 }}
@@ -369,56 +236,19 @@ function PodiumSlot({
       transition={{ type: 'spring', stiffness: 200, damping: 20, delay }}
       className="flex flex-col items-center gap-4"
     >
-      {/* Avatar */}
-      <div
-        className="rounded-full p-1"
-        style={{ background: `linear-gradient(135deg, ${colors.text}, ${colors.border})` }}
-      >
-        <PlayerAvatar
-          playerName={player.player_name}
-          customAvatar={player.avatar}
-          size="large"
-          className={`${rank === 1 ? '!w-24 !h-24 !text-4xl' : '!w-16 !h-16 !text-2xl'} border-2 border-[#0a0a10]`}
-        />
-      </div>
+      <Avatar name={player.player_name} src={eventPlayerPhoto(player.avatar)} size={rank === 1 ? 96 : 64} ring={RINGS[rank - 1]} decorative />
 
-      {/* Name */}
-      <span
-        className={`${rank === 1 ? 'text-2xl' : 'text-lg'} font-bold text-center max-w-[160px] truncate`}
-        style={{ fontFamily: "'Chakra Petch', sans-serif", color: colors.text }}
-      >
-        {player.player_name}
-      </span>
+      <span className={`games-tv-name max-w-[160px] truncate text-center ${rank === 1 ? 'text-2xl' : 'text-lg'} ${rankColor(rank)}`}>{player.player_name}</span>
 
-      {/* Stats */}
-      <span
-        className="text-sm text-white/60"
-        style={{ fontFamily: "'JetBrains Mono', monospace" }}
-      >
-        {eventType === 'draft'
-          ? `${standing.wins}-${standing.round_points.length - standing.wins}`
-          : `${standing.total_points} pts`}
-      </span>
+      <span className="games-tv-num text-sm font-semibold text-text-secondary">{draft ? draftRecord(standing) : plural(standing.total_points, 'point')}</span>
 
-      {/* Podium block */}
       <motion.div
         initial={{ height: 0 }}
         animate={{ height }}
         transition={{ type: 'spring', stiffness: 150, damping: 20, delay: delay + 0.2 }}
-        className="w-32 rounded-t-[12px] flex items-start justify-center pt-4"
-        style={{
-          background: colors.bg,
-          borderTop: `3px solid ${colors.border}`,
-          borderLeft: `1px solid ${colors.border}`,
-          borderRight: `1px solid ${colors.border}`,
-        }}
+        className={`games-cine-plinth games-cine-plinth--${rank}`}
       >
-        <span
-          className="text-3xl font-bold"
-          style={{ fontFamily: "'JetBrains Mono', monospace", color: colors.text }}
-        >
-          {colors.label}
-        </span>
+        <span className={`games-tv-num text-3xl ${rankColor(rank)}`}>{PLACES[rank - 1]}</span>
       </motion.div>
     </motion.div>
   );
