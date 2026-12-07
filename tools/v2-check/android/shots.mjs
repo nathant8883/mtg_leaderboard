@@ -396,6 +396,13 @@ const manifest = {
   shots: [],
 };
 const manifestFile = join(outDir, 'manifest.json');
+// A run that is stopped from outside takes its proxy with it
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, () => {
+    proxy?.child.kill();
+    process.exit(130);
+  });
+}
 const runStarted = Date.now();
 let failed = 0;
 let skipped = 0;

@@ -1,5 +1,5 @@
 import { createContext, use } from 'react';
-import { Text as NativeText, type TextProps as NativeTextProps, type TextStyle } from 'react-native';
+import { Platform, Text as NativeText, type TextProps as NativeTextProps, type TextStyle } from 'react-native';
 
 import { makeStyles, useTheme, type Theme, type ThemeColors } from '@/theme';
 
@@ -40,10 +40,16 @@ const useStyles = makeStyles(({ type }) => ({
   tabular: { fontVariant: ['tabular-nums', 'lining-nums'] },
 }));
 
+// Android 15 breaks a line by where its ink ends, but React Native sizes a text by its letters' advances: a
+// text that is as wide as its words can then lose its last word to a second line that has no room ("Game not
+// found" drew as "Game not"). A space at the end is counted in the width and ignored by the line breaker, so a
+// small one gives the line the room it needs.
+const SLACK = Platform.OS === 'android';
+
 /** Text in one of the token styles. Use it for every piece of text on a v2 screen. */
-export function Text({ variant, color, align, tabular, style, ...rest }: TextProps) {
+export function Text({ variant, color, align, tabular, style, children, ...rest }: TextProps) {
   const styles = useStyles();
-  const { colors } = useTheme();
+  const { colors, type } = useTheme();
   const nested = use(Nested);
   const shape = variant ?? (nested ? undefined : 'body');
   const ink = color ?? (nested ? undefined : 'textPrimary');
@@ -52,7 +58,12 @@ export function Text({ variant, color, align, tabular, style, ...rest }: TextPro
       <NativeText
         {...rest}
         style={[!nested && styles.base, shape && styles[shape], ink && { color: colors[ink] }, align && { textAlign: align }, tabular && styles.tabular, style]}
-      />
+      >
+        {children}
+        {SLACK && !nested && children != null && children !== false ? (
+          <NativeText style={{ fontSize: type[shape ?? 'body'].fontSize / 4 }}> </NativeText>
+        ) : null}
+      </NativeText>
     </Nested>
   );
 }
