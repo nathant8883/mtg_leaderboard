@@ -12,7 +12,7 @@
 // (faked API answers) need it and are skipped, with a line saying so, when the APK talks to the backend itself.
 // Output: <out>/android/shots/<area>/<name>.<theme>.png and <out>/android/shots/manifest.json.
 // An entry that fails leaves <name>.<theme>.failed.png, the screen as it was at that moment. Exits 1 if any did.
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -276,6 +276,9 @@ async function shoot(entry, theme, fill) {
     }
   };
 
+  // "still": the screen as it is with Android's "Remove animations" on
+  device.setStill(Boolean(entry.still));
+
   // "path" is where the screen is, or a list of places to try: the first one the app has a screen for is used
   const candidates = [await fill(entry.path)].flat();
   let path = null;
@@ -407,12 +410,26 @@ const runStarted = Date.now();
 let failed = 0;
 let skipped = 0;
 let stopped = null;
+let restarts = 0;
+
+/** Boots the emulator again after it has gone and puts the device back as the run had it. False if it will not come up. */
+async function reboot(theme) {
+  const up = spawnSync(join(HERE, 'emulator.sh'), ['up'], { stdio: 'ignore' });
+  if (up.status !== 0 || !device.booted()) return false;
+  await device.prepare();
+  if (settings.seed_today) device.setClock(settings.seed_today);
+  device.setTheme(theme);
+  session = null;
+  return true;
+}
 
 try {
   run: for (const theme of themes) {
     device.setTheme(theme);
     session = null; // every theme starts from a fresh install's state
-    for (const entry of entries) {
+    const queue = [...entries];
+    for (let at = 0; at < queue.length; at += 1) {
+      const entry = queue[at];
       const entryStarted = Date.now();
       const record = {
         area: entry.area,
@@ -447,8 +464,15 @@ try {
           console.log(`skip  ${entry.area}/${entry.name}.${theme}  ${error.message}`);
           continue;
         }
-        failed += 1;
         record.error = error.message.split('\n')[0];
+        if (!device.booted() && !entry.again && (await reboot(theme))) {
+          // The emulator's software renderer dies now and then, whatever is on the screen: once more from a fresh boot
+          console.log(`again ${entry.area}/${entry.name}.${theme}  ${device.SERIAL} went away and was booted again`);
+          restarts += 1;
+          queue.splice(at + 1, 0, { ...entry, again: true });
+          continue;
+        }
+        failed += 1;
         if (!device.booted()) {
           // Nothing more can be shot; say what was open when it went
           console.log(`FAIL  ${entry.area}/${entry.name}.${theme}  ${record.error}`);
@@ -491,5 +515,6 @@ mkdirSync(outDir, { recursive: true });
 writeFileSync(manifestFile, `${JSON.stringify(manifest, null, 1)}\n`);
 const took = Math.round((Date.now() - runStarted) / 1000);
 console.log(`${manifest.shots.filter((s) => s.file).length} shots in ${outDir}${failed ? `, ${failed} failed` : ''}${skipped ? `, ${skipped} skipped` : ''}  (${Math.floor(took / 60)}m${String(took % 60).padStart(2, '0')}s)`);
+if (restarts) console.log(`the emulator went away and was booted again ${restarts} time${restarts === 1 ? '' : 's'}`);
 if (stopped) console.log(`STOPPED  ${stopped}`);
 process.exit(failed || stopped ? 1 : 0);

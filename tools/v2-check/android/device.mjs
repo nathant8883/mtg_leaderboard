@@ -305,7 +305,14 @@ export function setClock(day) {
   }
 }
 
+/**
+ * Android's "Remove animations" on or off. The app reads it when it starts, so set it before the app is opened.
+ * On, the home strip stands on its first card with its numbers already counted.
+ */
+export const setStill = (on) => sh(`settings put global transition_animation_scale ${on ? 0 : 1}; settings put global animator_duration_scale ${on ? 0 : 1}`);
+
 export function restore(nightWas) {
+  setStill(false);
   sh(`${DEMO} -e command exit > /dev/null`);
   sh('dumpsys battery reset');
   sh(`cmd uimode night ${nightWas}`);

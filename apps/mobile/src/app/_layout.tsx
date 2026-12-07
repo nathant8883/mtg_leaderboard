@@ -1,6 +1,6 @@
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Stack, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
@@ -13,6 +13,12 @@ import { APP_VERSION } from '@/lib/config';
 import { startQueueAutoSync } from '@/lib/offlineQueue';
 import { fontAssets, ThemeProvider } from '@/theme';
 import { PageStack, Toasts } from '@/ui';
+
+/** Toasts sit above the tab bar where there is one, and near the screen's edge on the pages above the tabs (the tracker, a game, a deck). */
+function AppToasts() {
+  const [first] = useSegments();
+  return <Toasts offset={first === '(tabs)' ? undefined : 16} />;
+}
 
 // The splash stays until the loading screen has drawn the same knot under it (features/launch)
 SplashScreen.preventAutoHideAsync();
@@ -72,7 +78,7 @@ export default function RootLayout() {
             <VersionGate>
               <AuthProvider>
                 <RootNavigator />
-                <Toasts />
+                <AppToasts />
                 <Launch />
               </AuthProvider>
             </VersionGate>
