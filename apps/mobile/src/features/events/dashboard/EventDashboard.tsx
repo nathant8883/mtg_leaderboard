@@ -102,6 +102,14 @@ export function EventDashboard({ eventId }: { eventId: string }) {
   const query = useEvent(eventId);
   const { refreshing, onRefresh } = usePullToRefresh([query]);
   const cinematic = useEventCinematic(query.data);
+  const styles = useStyles();
+  // Coming back from a pod's match, or to a page left open: look again
+  const { refetch } = query;
+  useFocusEffect(
+    useCallback(() => {
+      void refetch();
+    }, [refetch]),
+  );
   const event = query.data;
 
   if (!event) {
@@ -114,13 +122,13 @@ export function EventDashboard({ eventId }: { eventId: string }) {
           {query.isPending ? (
             <LoadingBlock />
           ) : missing ? (
-            <EmptyState icon="events" title="Event not found">
+            <EmptyState icon="events" title="Event not found" style={styles.empty}>
               <Button size="s" onPress={() => router.replace('/events')}>
                 Events
               </Button>
             </EmptyState>
           ) : (
-            <EmptyState icon="events" title="Event didn't load">
+            <EmptyState icon="events" title="Event didn't load" style={styles.empty}>
               <Button size="s" onPress={() => void query.refetch()}>
                 Try again
               </Button>
@@ -520,6 +528,7 @@ function EventPage({
 }
 
 const useStyles = makeStyles(({ colors, radius, space }) => ({
+  empty: { marginTop: space[4] },
   head: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   title: { flex: 1, minWidth: 0 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginTop: space[2] },

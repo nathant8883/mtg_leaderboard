@@ -53,6 +53,7 @@ export default function GameScreen() {
     queryFn: ({ signal }) => loadGame(matchId, signal),
   });
   const { refreshing, onRefresh } = usePullToRefresh([game]);
+  const styles = useStyles();
 
   return (
     <>
@@ -65,13 +66,13 @@ export default function GameScreen() {
           {game.isPending ? (
             <LoadingBlock />
           ) : game.isError ? (
-            <EmptyState icon="dice" title="Game didn't load">
+            <EmptyState icon="dice" title="Game didn't load" style={styles.empty}>
               <Button size="s" onPress={() => void game.refetch()}>
                 Try again
               </Button>
             </EmptyState>
           ) : (
-            <EmptyState icon="dice" title="Game not found">
+            <EmptyState icon="dice" title="Game not found" style={styles.empty}>
               <Button size="s" onPress={() => router.replace('/games')}>
                 Games
               </Button>
@@ -226,7 +227,8 @@ function GamePage({ match, refreshing, onRefresh }: { match: MatchResponse; refr
   );
 }
 
-const useStyles = makeStyles(() => ({
+const useStyles = makeStyles(({ space }) => ({
+  empty: { marginTop: space[4] },
   figures: { marginTop: 18 },
   placings: { marginTop: 24 },
   // Where the place numeral would be, for a player whose place was not recorded
