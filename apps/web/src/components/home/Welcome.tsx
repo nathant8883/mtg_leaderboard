@@ -54,7 +54,9 @@ export function Welcome() {
   return (
     <div className="home-welcome">
       <IconButton className="home-welcome__settings" icon="sliders" label="Settings" variant="plain" to={routes.settings()} />
-      <img className="home-welcome__knot" src="/logo.png" alt="PodPal" />
+      <div className="home-welcome__top">
+        <img className="home-welcome__knot" src="/logo.png" alt="PodPal" />
+      </div>
 
       <div className="home-welcome__actions">
         {pendingInvites.length > 0 ? (

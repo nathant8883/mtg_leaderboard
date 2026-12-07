@@ -346,19 +346,31 @@
     top: 6px;
     right: calc(var(--space-2) * -1);
   }
+  /* The knot sits 247 down a screen 844 tall, status bar included, and closer on a shorter one */
+  .home-welcome__top {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    /* Never less than the knot itself; the room above it is what gives way */
+    min-height: calc(min(176px, 30dvh) + var(--space-6));
+    padding-bottom: var(--space-6);
+  }
+  .home-welcome__top::before {
+    content: '';
+    flex: 0 1 calc(247px - var(--pp-safe-top));
+  }
   .home-welcome__knot {
     flex: none;
     display: block;
     width: min(176px, 30dvh);
     height: min(176px, 30dvh);
-    /* The design has it 247 down a screen 844 tall, status bar included */
-    margin: clamp(var(--space-10), calc(29.27dvh - var(--pp-safe-top)), calc(247px - var(--pp-safe-top))) auto var(--space-6);
     object-fit: contain;
   }
   .home-welcome__actions {
+    flex: none;
     display: grid;
     gap: var(--space-3);
-    margin-top: auto;
   }
   .home-welcome__code {
     display: grid;
