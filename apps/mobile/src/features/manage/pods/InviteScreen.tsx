@@ -6,12 +6,11 @@ import { useState } from 'react';
 import { ActivityIndicator } from 'react-native';
 
 import { apiErrorMessage } from '@/features/manage/apiError';
-import { ErrorText, FormScroll } from '@/features/manage/parts';
 import { useInvite } from '@/features/manage/pods/podMutations';
 import { useDebouncedValue } from '@/features/manage/queries';
 import { isEmail } from '@/features/manage/validation';
 import { useTheme } from '@/theme';
-import { Avatar, avatarSrc, Button, EmptyState, Group, Input, Row, Segmented, showToast, TextField } from '@/ui';
+import { Avatar, avatarSrc, Button, EmptyState, Group, Input, Row, Screen, Segmented, showToast, Text, TextField } from '@/ui';
 
 type Method = 'player' | 'email';
 
@@ -44,7 +43,7 @@ export function InviteScreen({ podId }: { podId: string }) {
   return (
     <>
       <Stack.Screen options={{ title: 'Invite' }} />
-      <FormScroll>
+      <Screen form>
         <Segmented
           options={METHODS}
           value={method}
@@ -59,8 +58,12 @@ export function InviteScreen({ podId }: { podId: string }) {
         ) : (
           <EmailInvite busy={invite.isPending} onInvite={(email, done) => send({ invitee_email: email }, email, email, done)} />
         )}
-        <ErrorText>{error}</ErrorText>
-      </FormScroll>
+        {error ? (
+          <Text variant="bodyS" color="signalLoss" accessibilityRole="alert">
+            {error}
+          </Text>
+        ) : null}
+      </Screen>
     </>
   );
 }
