@@ -26,6 +26,7 @@ import { CenterButton } from '@/features/tracker/components/CenterButton';
 import { CloseButton, Overlay, PillButton, Title, trackerColors } from '@/features/tracker/components/primitives';
 import { TableGrid } from '@/features/tracker/components/TableGrid';
 import { SeatCard, type SeatMode } from '@/features/tracker/game/SeatCard';
+import { createLatestState } from '@/features/tracker/game/latestState';
 import { hapticForTransition, selectionHaptic } from '@/features/tracker/haptics';
 import { formatDuration, rotationOf, tableLayout } from '@/features/tracker/layout';
 import { colors, fontSizes, radii, spacing } from '@/features/tracker/liveGameTheme';
@@ -112,21 +113,21 @@ export function ActiveGame({
 
   // Latest game state. Updated synchronously on dispatch so two players
   // pressing in the same tick both land.
-  const stateRef = useRef(gameState);
+  const [latest] = useState(() => createLatestState(gameState));
   const secondsRef = useRef(seconds);
   useEffect(() => {
-    stateRef.current = gameState;
-  }, [gameState]);
+    latest.drawn(gameState);
+  }, [gameState, latest]);
   useEffect(() => {
     secondsRef.current = seconds;
   }, [seconds]);
 
   const dispatchGame = useCallback(
     (action: GameAction): ActiveGameState => {
-      const current = stateRef.current;
+      const current = latest.current;
       const next = gameReducer(current, action);
       if (next !== current) {
-        stateRef.current = next;
+        latest.issue(next);
         onUpdateGameState(next);
       }
       return next;
@@ -165,7 +166,7 @@ export function ActiveGame({
   // ---- life and commander damage -----------------------------------------
 
   const changeLife = (position: number, delta: number, isHold: boolean) => {
-    const prev = stateRef.current;
+    const prev = latest.current;
     const next = dispatchGame({ type: 'lifeChange', position, delta, now: timestamp() });
     hapticForTransition(prev, next, isHold);
     lifeDeltas.add(position, delta);
@@ -174,7 +175,7 @@ export function ActiveGame({
 
   const changeCommanderDamage = (fromPosition: number, delta: number, isHold: boolean) => {
     if (tracking === null) return;
-    const prev = stateRef.current;
+    const prev = latest.current;
     const before = getCommanderDamage(prev, tracking, fromPosition);
     const next = dispatchGame({ type: 'commanderDamageChange', position: tracking, fromPosition, delta, now: timestamp() });
     const actual = getCommanderDamage(next, tracking, fromPosition) - before;
@@ -187,7 +188,7 @@ export function ActiveGame({
   };
 
   const enterCommander = (position: number) => {
-    if (!commanderDamage || stateRef.current.playerStates[position].eliminated) return;
+    if (!commanderDamage || latest.current.playerStates[position].eliminated) return;
     selectionHaptic();
     lifeDeltas.clear();
     damageDeltas.clear();
@@ -204,7 +205,7 @@ export function ActiveGame({
   // ---- eliminations -------------------------------------------------------
 
   const forceEliminate = (position: number) => {
-    const prev = stateRef.current;
+    const prev = latest.current;
     const next = dispatchGame({ type: 'forceEliminate', position, now: timestamp() });
     hapticForTransition(prev, next, false);
     setConfirmEliminate(null);
@@ -420,7 +421,7 @@ export function ActiveGame({
                   accessibilityRole="button"
                   onPress={() => {
                     setShowWinnerSelect(false);
-                    complete(player.position, stateRef.current);
+                    complete(player.position, latest.current);
                   }}
                   style={({ pressed }) => [styles.winnerBtn, out && styles.winnerOut, pressed && styles.pressed]}
                 >
