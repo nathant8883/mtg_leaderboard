@@ -6,8 +6,12 @@
  */
 import {
   createInitialGameState,
-  getTotalSlots,
+  DEFAULT_FACING,
+  getFacing,
+  seatSlotCount,
+  tableSlots,
   type ActiveGameState,
+  type Facing,
   type MatchState,
   type PlayerSlot,
 } from '@podpal/core';
@@ -20,6 +24,7 @@ export function newMatchState(isQuickPlay: boolean): MatchState {
     playerCount: DEFAULT_PLAYER_COUNT,
     players: [],
     layout: 'table',
+    facing: DEFAULT_FACING,
     startingLife: DEFAULT_STARTING_LIFE,
     currentStep: 'setup',
     isQuickPlay,
@@ -39,8 +44,18 @@ export function emptySlot(position: number): PlayerSlot {
   };
 }
 
-/** Quick play: numbered local guests, straight into the game */
-export function startQuickPlay(state: MatchState, playerCount: number, startingLife: number, now: Date): MatchState {
+/**
+ * Quick play: numbered local guests, straight into the game. They sit in
+ * positions 1..playerCount of the table for `facing` (the state's own when
+ * left out; a game saved before Facing reads as across).
+ */
+export function startQuickPlay(
+  state: MatchState,
+  playerCount: number,
+  startingLife: number,
+  now: Date,
+  facing: Facing = getFacing(state),
+): MatchState {
   const players: PlayerSlot[] = Array.from({ length: playerCount }, (_, i) => ({
     ...emptySlot(i + 1),
     playerName: `Player ${i + 1}`,
@@ -52,6 +67,7 @@ export function startQuickPlay(state: MatchState, playerCount: number, startingL
     ...state,
     playerCount,
     players,
+    facing,
     startingLife,
     currentStep: 'game',
     gameState: createInitialGameState(players.map((p) => p.position), startingLife, now),
@@ -61,13 +77,20 @@ export function startQuickPlay(state: MatchState, playerCount: number, startingL
 }
 
 /**
- * Normal mode: empty slots for assignment. Odd counts get an extra slot so
- * players can choose where to sit. Slots already filled (e.g. after Back) are
- * kept when the slot count is unchanged.
+ * Normal mode: every slot of the table for `facing`, empty, for assignment.
+ * Facing across or one way, odd counts get an extra slot so players can
+ * choose where to sit; facing outward every slot is a seat. Slots already
+ * filled (e.g. after Back) are kept when the table is the same one: the same
+ * slots, facing the same way.
  */
-export function startAssignment(state: MatchState, playerCount: number, startingLife: number): MatchState {
-  const totalSlots = getTotalSlots(playerCount);
-  const keep = state.players.length === totalSlots;
+export function startAssignment(
+  state: MatchState,
+  playerCount: number,
+  startingLife: number,
+  facing: Facing = getFacing(state),
+): MatchState {
+  const totalSlots = seatSlotCount(playerCount, facing);
+  const keep = state.players.length === totalSlots && getFacing(state) === facing;
   const players = Array.from({ length: totalSlots }, (_, i) =>
     keep ? state.players[i] : emptySlot(i + 1),
   );
@@ -76,6 +99,7 @@ export function startAssignment(state: MatchState, playerCount: number, starting
     playerCount,
     players,
     layout: 'table',
+    facing,
     startingLife,
     currentStep: 'assignment',
     gameState: undefined,
@@ -102,12 +126,11 @@ export function finishGame(state: MatchState, winnerPosition: number, finalState
 
 /**
  * Play Again: back to assignment with the same seats. Ended games have the
- * empty slot of an odd count removed, so rebuild the full grid around them.
+ * empty slot of an odd count removed, so rebuild the whole table for its
+ * facing around them.
  */
 export function playAgain(state: MatchState): MatchState {
-  const slots = Array.from({ length: getTotalSlots(state.playerCount) }, (_, i) =>
-    state.players.find((p) => p.position === i + 1) ?? emptySlot(i + 1),
-  );
+  const slots = tableSlots(state.playerCount, getFacing(state), state.players);
   return { ...state, players: slots, currentStep: 'assignment', gameState: undefined, winnerPosition: undefined };
 }
 
