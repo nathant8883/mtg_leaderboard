@@ -17,14 +17,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { GestureDetector, GestureStateManager, useManualGesture } from 'react-native-gesture-handler';
 
+import { createHoldPress } from '@/features/tracker/game/holdPress';
+
 const DEFAULT_HOLD_DELAY = 500;
 const DEFAULT_REPEAT_INTERVAL = 500;
-
-interface Press {
-  didHold: boolean;
-  holdTimer: ReturnType<typeof setTimeout>;
-  repeatTimer: ReturnType<typeof setInterval> | null;
-}
 
 export interface HoldButtonProps {
   /** `isHold` is false for a tap, true for each hold-repeat step */
@@ -49,55 +45,42 @@ export function HoldButton({
   children,
 }: HoldButtonProps) {
   const [active, setActive] = useState(false);
-  const press = useRef<Press | null>(null);
   const config = useRef({ onStep, holdDelay, repeatInterval });
+  const handlerTag = useRef<number | null>(null);
 
   useEffect(() => {
     config.current = { onStep, holdDelay, repeatInterval };
   }, [onStep, holdDelay, repeatInterval]);
 
-  const end = (fireTap: boolean) => {
-    const current = press.current;
-    if (!current) return;
-    clearTimeout(current.holdTimer);
-    if (current.repeatTimer !== null) clearInterval(current.repeatTimer);
-    press.current = null;
-    setActive(false);
-    if (fireTap && !current.didHold) config.current.onStep(false);
-  };
-
-  const begin = () => {
-    if (press.current) return;
-    const next: Press = {
-      didHold: false,
-      repeatTimer: null,
-      holdTimer: setTimeout(() => {
-        next.didHold = true;
-        config.current.onStep(true);
-        next.repeatTimer = setInterval(() => config.current.onStep(true), config.current.repeatInterval);
-      }, config.current.holdDelay),
-    };
-    press.current = next;
-    setActive(true);
-  };
+  const [press] = useState(() =>
+    createHoldPress({
+      onStep: (isHold) => config.current.onStep(isHold),
+      onActive: setActive,
+      holdDelay: () => config.current.holdDelay,
+      repeatInterval: () => config.current.repeatInterval,
+      closeGesture: () => {
+        if (handlerTag.current !== null) GestureStateManager.fail(handlerTag.current);
+      },
+    }),
+  );
 
   // Disabling (e.g. the player was just eliminated) or unmounting ends any press
   useEffect(() => {
-    if (disabled) end(false);
-    return () => end(false);
-  }, [disabled]);
+    if (disabled) press.signal('cancel');
+    return () => press.signal('cancel');
+  }, [disabled, press]);
 
   const gesture = useManualGesture({
     enabled: !disabled,
     disableReanimated: true,
     runOnJS: true,
-    onTouchesDown: () => begin(),
+    onTouchesDown: () => press.signal('down'),
     onTouchesUp: (event) => {
-      end(true);
-      GestureStateManager.fail(event.handlerTag);
+      handlerTag.current = event.handlerTag;
+      press.signal('up');
     },
-    onTouchesCancel: () => end(false),
-    onFinalize: () => end(false),
+    onTouchesCancel: () => press.signal('cancel'),
+    onFinalize: () => press.signal('cancel'),
   });
 
   return (
