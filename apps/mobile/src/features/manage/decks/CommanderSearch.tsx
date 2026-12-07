@@ -1,102 +1,82 @@
-/** Commander name input with Scryfall autocomplete (port of web's CommanderAutocomplete) */
+/** The commander search of the deck sheet: a field, and Scryfall's matches as rows with art and identity pips. */
 import type { CommanderCard } from '@podpal/api-client';
 import { scryfallSearchCommandersOptions } from '@podpal/api-client/query';
-import { legacyColors as colors, legacyFontSizes as fontSizes, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, View } from 'react-native';
 
-import { ColorPips } from '@/components/display/ColorPips';
-import { TextField } from '@/components/display/TextField';
 import { useDebouncedValue } from '@/features/manage/queries';
+import { makeStyles, useTheme } from '@/theme';
+import { ArtThumb, Group, Input, ManaPips, Row } from '@/ui';
 
 const SEARCH_DEBOUNCE_MS = 300;
 const MAX_RESULTS = 8;
 
+/** The picture a card brings to a deck: the art crop first */
+export function cardArt(card: Pick<CommanderCard, 'image_art_crop' | 'image_normal'>): string {
+  return card.image_art_crop || card.image_normal || '';
+}
+
 export function CommanderSearch({
-  value,
-  onChangeText,
   onSelect,
   disabled,
+  autoFocus,
 }: {
-  value: string;
-  onChangeText: (text: string) => void;
   onSelect: (card: CommanderCard) => void;
   disabled?: boolean;
+  autoFocus?: boolean;
 }) {
-  // The name last picked from the list; results stay hidden until the text changes again
-  const [picked, setPicked] = useState<string | null>(value || null);
-  const query = useDebouncedValue(value.trim(), SEARCH_DEBOUNCE_MS);
-  const open = query.length >= 2 && picked !== value;
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const [text, setText] = useState('');
+  const query = useDebouncedValue(text.trim(), SEARCH_DEBOUNCE_MS);
+  const open = query.length >= 2 && text.trim().length >= 2;
 
   const search = useQuery({
     ...scryfallSearchCommandersOptions({ query: { q: query, limit: MAX_RESULTS } }),
     enabled: open,
     staleTime: 5 * 60_000,
   });
-  const results = (search.data?.results ?? []).slice(0, MAX_RESULTS);
+  const results = open ? (search.data?.results ?? []).slice(0, MAX_RESULTS) : [];
 
   return (
-    <View style={styles.wrap}>
-      <TextField
-        label="Commander"
-        value={value}
-        onChangeText={onChangeText}
-        placeholder="Search commanders"
+    <View>
+      <Input
+        icon="search"
+        placeholder="Commander"
+        accessibilityLabel="Commander"
+        value={text}
+        onChangeText={setText}
         autoCorrect={false}
         autoCapitalize="words"
+        autoFocus={autoFocus}
         editable={!disabled}
+        returnKeyType="search"
+        trailing={open && search.isFetching ? <ActivityIndicator color={colors.textSecondary} /> : undefined}
       />
-      {open && (search.isFetching || results.length > 0) && (
-        <View style={styles.results}>
-          {search.isFetching && results.length === 0 ? (
-            <ActivityIndicator color={colors.primary} style={styles.spinner} />
-          ) : (
-            results.map((card) => (
-              <Pressable
-                key={card.name}
-                onPress={() => {
-                  setPicked(card.name);
-                  onSelect(card);
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={card.name}
-                style={({ pressed }) => [styles.result, pressed && styles.resultPressed]}
-              >
-                <Image source={card.image_small} style={styles.thumb} contentFit="cover" />
-                <View style={styles.info}>
-                  <Text style={styles.name} numberOfLines={1}>
-                    {card.name}
-                  </Text>
-                  <Text style={styles.type} numberOfLines={1}>
-                    {card.type_line}
-                  </Text>
-                </View>
-                <ColorPips colors={card.color_identity} size={14} />
-              </Pressable>
-            ))
-          )}
-        </View>
+      {results.length > 0 && (
+        <Group plain style={styles.results}>
+          {results.map((card) => (
+            <Row
+              key={card.name}
+              flush
+              card
+              leading={<ArtThumb src={cardArt(card) || card.image_small} width={64} height={46} />}
+              title={card.name}
+              trailing={card.color_identity.length > 0 ? <ManaPips colors={card.color_identity} /> : undefined}
+              onPress={() => {
+                // The field is for searching: once a commander is chosen it empties
+                setText('');
+                onSelect(card);
+              }}
+            />
+          ))}
+        </Group>
       )}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { gap: spacing.xs },
-  results: {
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceRaised,
-    overflow: 'hidden',
-  },
-  spinner: { padding: spacing.md },
-  result: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.sm },
-  resultPressed: { backgroundColor: colors.border },
-  thumb: { width: 36, height: 50, borderRadius: 4, backgroundColor: colors.surface },
-  info: { flex: 1, minWidth: 0 },
-  name: { color: colors.text, fontSize: fontSizes.sm, fontWeight: '600' },
-  type: { color: colors.textMuted, fontSize: fontSizes.xs },
-});
+const useStyles = makeStyles(({ space }) => ({
+  results: { marginTop: space[2] },
+}));

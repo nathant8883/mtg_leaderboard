@@ -1,74 +1,68 @@
-import type { CreateDeckRequest, DeckResponse } from '@podpal/api-client';
-import { decksGetDeckOptions } from '@podpal/api-client/query';
+import { decksGetDeckMatchCountsOptions, decksGetDeckOptions } from '@podpal/api-client/query';
 import { useQuery } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
-import { ErrorState } from '@/components/display/Section';
-import { Button, Loading } from '@/components/ui';
-import { apiErrorMessage } from '@/features/manage/apiError';
-import { confirmDestructive } from '@/features/manage/confirm';
-import { needsArtReapply } from '@/features/manage/decks/deckLogic';
-import { useDeleteDeck, useUpdateDeck } from '@/features/manage/decks/deckMutations';
-import { DeckForm } from '@/features/manage/decks/DeckForm';
+import { DeckSheet } from '@/features/manage/decks/DeckForm';
+import { ListLoading, LoadFailed } from '@/features/stats/LoadFailed';
+import { makeStyles } from '@/theme';
+import { ArtHero, ManaPips, Screen, Text } from '@/ui';
 
+/** A deck's edit sheet at its own address, over the deck's art: where the deck page's Edit button leads. */
 export default function EditDeckScreen() {
+  const styles = useStyles();
   const { deckId } = useLocalSearchParams<{ deckId: string }>();
   const deck = useQuery({ ...decksGetDeckOptions({ path: { deck_id: deckId } }), staleTime: 0 });
-  const update = useUpdateDeck();
-  const remove = useDeleteDeck();
-  const [error, setError] = useState<string | null>(null);
+  const everPlayed = useQuery(decksGetDeckMatchCountsOptions());
+  const [open, setOpen] = useState(true);
 
-  const save = async (previous: DeckResponse, body: CreateDeckRequest) => {
-    setError(null);
-    try {
-      const saved = await update.mutateAsync({ path: { deck_id: deckId }, body });
-      if (needsArtReapply(body, previous, saved)) {
-        await update.mutateAsync({ path: { deck_id: deckId }, body: { ...body, colors: saved.colors } });
-      }
-      router.back();
-    } catch (e) {
-      setError(apiErrorMessage(e, "Couldn't save deck"));
-    }
+  const back = () => (router.canGoBack() ? router.back() : router.replace('/me'));
+  const close = () => {
+    setOpen(false);
+    back();
+  };
+  // The deck's own page is under this one, and the deck is gone: both are left
+  const deleted = () => {
+    setOpen(false);
+    router.dismissTo('/me');
   };
 
-  const confirmDelete = (target: DeckResponse) =>
-    confirmDestructive(`Delete ${target.name}?`, 'Delete', () => {
-      setError(null);
-      remove.mutate(
-        { path: { deck_id: deckId } },
-        {
-          onSuccess: () => router.back(),
-          onError: (e) => setError(apiErrorMessage(e, "Couldn't delete deck")),
-        },
-      );
-    });
-
   return (
-    <>
-      <Stack.Screen options={{ title: deck.data?.name ?? '' }} />
-      {deck.isPending ? (
-        <Loading />
-      ) : deck.isError ? (
-        <ErrorState onRetry={() => void deck.refetch()} />
-      ) : (
-        <DeckForm
-          initial={deck.data}
-          submitLabel="Save"
-          saving={update.isPending}
-          serverError={error}
-          onSubmit={(body) => void save(deck.data, body)}
-          footer={
-            <Button
-              label="Delete Deck"
-              variant="danger"
-              loading={remove.isPending}
-              disabled={update.isPending}
-              onPress={() => confirmDelete(deck.data)}
-            />
+    <Screen edges={['left', 'right']}>
+      <Stack.Screen options={{ headerShown: false }} />
+      {deck.data ? (
+        <ArtHero
+          art={deck.data.commander_image_url}
+          height={300}
+          onBack={back}
+          title={deck.data.name}
+          sub={
+            <>
+              {deck.data.colors.length > 0 && <ManaPips colors={deck.data.colors} />}
+              <Text variant="bodyS" color="textSecondary" numberOfLines={1}>
+                {deck.data.commander}
+              </Text>
+            </>
           }
         />
+      ) : deck.isPending ? (
+        <ListLoading style={styles.state} />
+      ) : (
+        <LoadFailed onRetry={() => void deck.refetch()} style={styles.state} />
       )}
-    </>
+      {deck.data && (
+        <DeckSheet
+          open={open}
+          deck={deck.data}
+          gamesPlayed={everPlayed.data ? (everPlayed.data[deck.data.id] ?? 0) : undefined}
+          onClose={close}
+          onDeleted={deleted}
+        />
+      )}
+    </Screen>
   );
 }
+
+const useStyles = makeStyles(({ space }) => ({
+  state: { marginTop: space[12] * 2 },
+}));

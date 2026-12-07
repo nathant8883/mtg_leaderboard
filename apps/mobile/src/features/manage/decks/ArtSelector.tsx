@@ -1,17 +1,16 @@
-/** Pick a commander's artwork from its printings (port of web's ArtSelectorModal) */
+/** Pick a commander's artwork from its printings */
 import type { CommanderPrinting } from '@podpal/api-client';
 import { scryfallGetCommanderPrintingsOptions } from '@podpal/api-client/query';
-import { legacyColors as colors, legacyFontSizes as fontSizes, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
-import { Image } from 'expo-image';
-import { Check } from 'lucide-react-native';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useState } from 'react';
+import { View } from 'react-native';
 
-import { ErrorState } from '@/components/display/Section';
-import { Sheet } from '@/components/display/Sheet';
-import { EmptyState } from '@/components/ui';
+import { ListLoading, LoadFailed } from '@/features/stats/LoadFailed';
+import { makeStyles, useTheme } from '@/theme';
+import { CardFace, EmptyState, Icon, Sheet, Text } from '@/ui';
 
 const COLUMNS = 3;
+const GAP = 8;
 
 /** The image a printing contributes to a deck: art crop first, as on web */
 export function printingImage(printing: CommanderPrinting): string {
@@ -31,7 +30,9 @@ export function ArtSelector({
   onSelect: (imageUrl: string) => void;
   onClose: () => void;
 }) {
-  const { width, height } = useWindowDimensions();
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const [width, setWidth] = useState(0);
   const printings = useQuery({
     ...scryfallGetCommanderPrintingsOptions({ path: { name: commander } }),
     enabled: visible && !!commander,
@@ -39,87 +40,66 @@ export function ArtSelector({
   });
   const list = printings.data?.printings ?? [];
   const selected = list.find((p) => p.image_art_crop === currentImageUrl || p.image_normal === currentImageUrl);
-  const tileWidth = (Math.min(width, 640) - spacing.lg * 2 - spacing.sm * (COLUMNS - 1)) / COLUMNS;
+  const tileWidth = width > 0 ? Math.floor((width - GAP * (COLUMNS - 1)) / COLUMNS) : 0;
 
   return (
-    <Sheet visible={visible} onClose={onClose} title={commander}>
+    <Sheet open={visible} onClose={onClose} title={commander}>
       {printings.isPending ? (
-        <ActivityIndicator color={colors.primary} style={styles.loading} />
+        <ListLoading />
       ) : printings.isError ? (
-        <ErrorState onRetry={() => void printings.refetch()} />
+        <LoadFailed onRetry={() => void printings.refetch()} />
       ) : list.length === 0 ? (
-        <EmptyState title="No other artwork" />
+        <EmptyState icon="deck" title="No other art" />
       ) : (
-        <ScrollView style={{ maxHeight: height * 0.65 }} contentContainerStyle={styles.grid}>
-          {list.map((printing, index) => {
-            const isSelected = !!selected && selected.illustration_id === printing.illustration_id;
-            return (
-              <Pressable
-                key={`${printing.illustration_id ?? printing.set_code}-${index}`}
-                onPress={() => {
-                  onSelect(printingImage(printing));
-                  onClose();
-                }}
-                accessibilityRole="button"
-                accessibilityLabel={`${printing.set_name} ${printing.collector_number}`}
-                accessibilityState={{ selected: isSelected }}
-                style={({ pressed }) => [
-                  styles.tile,
-                  { width: tileWidth },
-                  isSelected && styles.tileSelected,
-                  pressed && styles.pressed,
-                ]}
-              >
-                <View style={styles.card}>
-                  {printing.image_normal ? (
-                    <Image source={printing.image_normal} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
-                  ) : null}
-                  {isSelected && (
-                    <View style={styles.check}>
-                      <Check color={colors.text} size={14} strokeWidth={3} />
-                    </View>
-                  )}
+        <View style={styles.grid} onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
+          {tileWidth > 0 &&
+            list.map((printing, index) => {
+              const isSelected = !!selected && selected.illustration_id === printing.illustration_id;
+              return (
+                <View key={`${printing.illustration_id ?? printing.set_code}-${index}`} style={{ width: tileWidth }}>
+                  <View>
+                    <CardFace
+                      src={printing.image_normal}
+                      name={`${printing.set_name} ${printing.collector_number}${isSelected ? ', chosen' : ''}`}
+                      width={tileWidth}
+                      onPress={() => {
+                        onSelect(printingImage(printing));
+                        onClose();
+                      }}
+                    />
+                    {isSelected && (
+                      <View style={styles.check} pointerEvents="none">
+                        <Icon name="check" size={14} color={colors.textInverse} strokeWidth={2.5} />
+                      </View>
+                    )}
+                  </View>
+                  <Text variant="label" numberOfLines={1} style={styles.set}>
+                    {printing.set_name}
+                  </Text>
+                  <Text variant="caption" color="textSecondary" numberOfLines={1}>
+                    {printing.set_code.toUpperCase()} #{printing.collector_number}
+                  </Text>
                 </View>
-                <Text style={styles.set} numberOfLines={1}>
-                  {printing.set_name}
-                </Text>
-                <Text style={styles.code} numberOfLines={1}>
-                  {printing.set_code.toUpperCase()} #{printing.collector_number}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+              );
+            })}
+        </View>
       )}
     </Sheet>
   );
 }
 
-const styles = StyleSheet.create({
-  loading: { paddingVertical: spacing.xxl },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  tile: {
-    borderRadius: radii.md,
-    borderWidth: 2,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceRaised,
-    overflow: 'hidden',
-    paddingBottom: spacing.xs,
-  },
-  tileSelected: { borderColor: colors.primary },
-  pressed: { opacity: 0.8 },
-  card: { aspectRatio: 488 / 680, backgroundColor: colors.background },
+const useStyles = makeStyles(({ colors, radius, space }) => ({
+  grid: { flexDirection: 'row', flexWrap: 'wrap', columnGap: GAP, rowGap: space[3], paddingTop: space[2] },
   check: {
     position: 'absolute',
-    top: 4,
-    right: 4,
+    top: 6,
+    right: 6,
     width: 22,
     height: 22,
-    borderRadius: 11,
-    backgroundColor: colors.primary,
+    borderRadius: radius.full,
+    backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  set: { color: colors.text, fontSize: fontSizes.xs, fontWeight: '600', paddingHorizontal: spacing.xs, paddingTop: spacing.xs },
-  code: { color: colors.textMuted, fontSize: 10, paddingHorizontal: spacing.xs },
-});
+  set: { marginTop: space[1] },
+}));
