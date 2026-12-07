@@ -164,8 +164,9 @@ function MatchTracker() {
     setKeptTable(readLastTable(podId));
   }, [podId]);
 
+  const signedInId = currentPlayer?.id ?? null;
   useEffect(() => {
-    if (isGuest || !currentPlayer || !podId) {
+    if (isGuest || !signedInId || !podId) {
       setRecentTable(null);
       return;
     }
@@ -181,7 +182,7 @@ function MatchTracker() {
     return () => {
       stale = true;
     };
-  }, [isGuest, currentPlayer?.id, podId]);
+  }, [isGuest, signedInId, podId]);
 
   const sameTable = useMemo(
     () => restoreLastTable(keptTable, { players, decks }) ?? restoreLastTable(recentTable, { players, decks }),

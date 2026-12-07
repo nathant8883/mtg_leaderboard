@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
-// @ts-ignore - Virtual module from vite-plugin-pwa
+// @ts-expect-error - Virtual module from vite-plugin-pwa
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { useAuth } from '../contexts/AuthContext';
 import { authService } from '../services/auth';

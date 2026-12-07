@@ -1,6 +1,12 @@
 import { useState, useEffect } from 'react';
 import { Button, IconButton } from '../ui';
 
+/** Chrome's install event: held until the Install button is pressed */
+interface InstallEvent extends Event {
+  prompt: () => void;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
 /**
  * InstallPrompt Component
  *
@@ -11,7 +17,7 @@ import { Button, IconButton } from '../ui';
  * - Already installed, or dismissed before: nothing
  */
 function InstallPrompt() {
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [deferredPrompt, setDeferredPrompt] = useState<InstallEvent | null>(null);
   const [showPrompt, setShowPrompt] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
   const [isStandalone, setIsStandalone] = useState(false);
@@ -27,13 +33,13 @@ function InstallPrompt() {
     setIsDismissed(dismissed === 'true');
 
     // Detect iOS
-    const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
+    const iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !('MSStream' in window);
     setIsIOS(iOS);
 
     // Listen for beforeinstallprompt event (Chrome/Edge/Android)
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
-      setDeferredPrompt(e);
+      setDeferredPrompt(e as InstallEvent);
       setShowPrompt(true);
     };
 

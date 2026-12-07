@@ -6,7 +6,7 @@ import { seatScreen } from '../seatLayout';
 import SmashHeader from './SmashHeader';
 import DeckTile from './DeckTile';
 import PlayerTile from './PlayerTile';
-import { deckGridStyle, getGridLayout } from './SmashDeckSelect';
+import { deckGridStyle, getGridLayout } from './deckGrid';
 
 interface BorrowDeckSelectProps {
   seatNumber: number;

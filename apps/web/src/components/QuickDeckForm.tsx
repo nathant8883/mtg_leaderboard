@@ -65,8 +65,9 @@ function QuickDeckForm({ targetPlayerId, targetPlayerName, onSubmit, onCancel }:
     try {
       const newDeck = await deckApi.createQuick(targetPlayerId, name.trim(), commander.trim());
       onSubmit(newDeck);
-    } catch (err: any) {
-      const errorMessage = err?.response?.data?.detail || err?.message || 'Failed to create deck';
+    } catch (err) {
+      const failure = err as { response?: { data?: { detail?: string } }; message?: string } | null;
+      const errorMessage = failure?.response?.data?.detail || failure?.message || 'Failed to create deck';
       setError(errorMessage);
       setIsSubmitting(false);
     }

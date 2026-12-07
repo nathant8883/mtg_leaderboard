@@ -29,6 +29,9 @@ import {
 
 const EVENT_MATCH_POINTER_KEY = 'mtg_active_event_match';
 
+/** What a failed API call carries: the status and the server's reason */
+type ApiFailure = { response?: { status?: number; data?: { detail?: string } } };
+
 interface EventMatchSavedState {
   matchState: MatchState;
   isAltWin: boolean;
@@ -151,14 +154,15 @@ export function EventMatchTracker() {
           startingLife,
           currentStep: 'assignment',
         });
-      } catch (err: any) {
+      } catch (err) {
         console.error('[EventMatchTracker] Failed to load data:', err);
-        const message = err?.response?.data?.detail || 'Failed to load event data';
+        const failure = err as ApiFailure | null;
+        const message = failure?.response?.data?.detail || 'Failed to load event data';
         setError(message);
 
         // If the event no longer exists (404), clear localStorage pointers
         // so the user isn't stuck being redirected to a dead event
-        if (err?.response?.status === 404) {
+        if (failure?.response?.status === 404) {
           localStorage.removeItem(storageKey);
           localStorage.removeItem(EVENT_MATCH_POINTER_KEY);
         }
@@ -332,9 +336,9 @@ export function EventMatchTracker() {
       localStorage.removeItem(EVENT_MATCH_POINTER_KEY);
       showToast('Game saved');
       navigate(routes.event(eventId));
-    } catch (err: any) {
+    } catch (err) {
       console.error('[EventMatchTracker] Failed to save event match:', err);
-      const message = err?.response?.data?.detail || "Couldn't save the game";
+      const message = (err as ApiFailure | null)?.response?.data?.detail || "Couldn't save the game";
       showToast(message);
     } finally {
       setSaving(false);
