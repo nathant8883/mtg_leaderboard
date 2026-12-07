@@ -155,6 +155,7 @@ export function Sheet({ open, onClose, title, label, closeOnBack = true, inline,
   const inRouter = useInRouterContext();
   const titleId = `${id}-title`;
   const panel = useRef<HTMLDivElement>(null);
+  const returnTo = useRef<HTMLElement | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
@@ -174,11 +175,11 @@ export function Sheet({ open, onClose, title, label, closeOnBack = true, inline,
   useEffect(() => {
     if (!open || inline) return;
     const node = panel.current;
-    const entry: OpenSheet = {
-      id,
-      panel: () => panel.current,
-      returnTo: document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null,
-    };
+    const active = document.activeElement;
+    // Focus already inside (the effect running a second time under StrictMode): what was
+    // pressed to open the sheet is still where focus goes back to
+    if (!node?.contains(active)) returnTo.current = active instanceof HTMLElement && active !== document.body ? active : null;
+    const entry: OpenSheet = { id, panel: () => panel.current, returnTo: returnTo.current };
     openSheets.push(entry);
     if (node && !node.contains(document.activeElement)) {
       const wanted = node.querySelector<HTMLElement>('[autofocus], [data-autofocus]');
