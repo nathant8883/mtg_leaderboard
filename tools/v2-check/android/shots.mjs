@@ -345,7 +345,22 @@ async function shoot(entry, theme, fill) {
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, shot.frame);
   rmSync(file.replace(/\.png$/, '.failed.png'), { force: true }); // an earlier run's failure, now out of date
-  return { file, path, link: device.link(path), size, density: dp, warnings };
+
+  // "full": the rest of a long page, half a screen at a time, as <name>-2, <name>-3 and so on until it stops moving
+  const more = [];
+  if (entry.full) {
+    let last = shot.frame;
+    for (let page = 2; page <= 9; page += 1) {
+      device.swipe(size.width / 2, size.height * 0.7, size.width / 2, size.height * 0.2, 900);
+      const next = await rest(500);
+      if (next.frame.equals(last)) break;
+      last = next.frame;
+      const pageFile = join(outDir, entry.area, `${entry.name}-${page}.${theme}.png`);
+      writeFileSync(pageFile, last);
+      more.push({ name: `${entry.name}-${page}`, file: pageFile });
+    }
+  }
+  return { file, path, link: device.link(path), size, density: dp, warnings, more };
 }
 
 // --- the run ---
@@ -368,6 +383,8 @@ if (built && new URL(built.api_url).port !== new URL(api).port && new URL(built.
 }
 const nightWas = device.nightMode();
 await device.prepare();
+// The seed's day, when the stack pinned one, is the device's day too
+if (settings.seed_today) device.setClock(settings.seed_today);
 
 const manifest = {
   device: device.SERIAL,
@@ -410,6 +427,9 @@ try {
         });
         console.log(`ok    ${record.file}  ${shot.link}  ${((Date.now() - entryStarted) / 1000).toFixed(0)}s`);
         for (const warning of shot.warnings) console.log(`      ! ${warning}`);
+        for (const page of shot.more) {
+          manifest.shots.push({ ...record, name: page.name, mock: null, file: relative(root, page.file), warnings: [] });
+        }
       } catch (error) {
         if (error instanceof SignInError && !entry.api) {
           stopped = error.message;
@@ -449,6 +469,7 @@ try {
   proxy?.child.kill();
   try {
     device.stopApp();
+    if (settings.seed_today) device.setClock(null);
     device.restore(nightWas);
   } catch {
     // the emulator has gone; what was shot is still written below

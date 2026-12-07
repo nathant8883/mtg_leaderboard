@@ -138,7 +138,8 @@ export async function appears(what, { ceiling = 20000 } = {}) {
     try {
       const all = nodes();
       for (const one of [what].flat()) {
-        const hit = match(all, one)[typeof one === 'object' ? (one.nth ?? 0) : 0];
+        // nth counts from the last match when it is negative
+        const hit = match(all, one).at(typeof one === 'object' ? (one.nth ?? 0) : 0);
         if (hit) return hit;
       }
       problem = null;
@@ -286,6 +287,22 @@ export async function prepare() {
   await sleep(1500);
   sh(clock);
   await settle({ first: 500 });
+}
+
+/**
+ * The device's own clock moved to noon of the seed's day (YYYY-MM-DD), so "This week", "3d ago" and the
+ * season's days left read as they do in the mocks. The emulator image allows root; network time is switched
+ * off first so the clock stays put. `null` gives the real time back.
+ */
+export function setClock(day) {
+  const stamp = (date) =>
+    [date.getUTCMonth() + 1, date.getUTCDate(), date.getUTCHours(), date.getUTCMinutes()].map((n) => String(n).padStart(2, '0')).join('') +
+    date.getUTCFullYear();
+  if (day) {
+    sh(`su 0 settings put global auto_time 0; su 0 date -u ${stamp(new Date(`${day}T12:00:00Z`))}`);
+  } else {
+    sh(`su 0 date -u ${stamp(new Date())}; su 0 settings put global auto_time 1`);
+  }
 }
 
 export function restore(nightWas) {
