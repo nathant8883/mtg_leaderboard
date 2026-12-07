@@ -389,6 +389,71 @@ describe('syncAll', () => {
     expect(await storage.count()).toBe(0);
   });
 
+  it('a second run started while one is going joins it: each game is posted once', async () => {
+    await queue.addMatch(matchRequest({ winner_player_id: 'p1' }), PLAYERS, DECKS);
+    clock += 1;
+    await queue.addMatch(matchRequest({ winner_player_id: 'p2' }), PLAYERS, DECKS);
+    http.onCreate = () => new Promise(resolve => setTimeout(resolve, 5));
+
+    // Two "online" events arriving together
+    const complete: Array<[string, number, number]> = [];
+    const progress: Array<[string, number, number]> = [];
+    await Promise.all([
+      queue.syncAll({ onProgress: (c, t) => progress.push(['first', c, t]), onComplete: (s, f) => complete.push(['first', s, f]) }),
+      queue.syncAll({ onProgress: (c, t) => progress.push(['second', c, t]), onComplete: (s, f) => complete.push(['second', s, f]) }),
+    ]);
+
+    expect(http.calls.filter(c => c.startsWith('create'))).toEqual(['create:p1', 'create:p2']);
+    expect(await storage.count()).toBe(0);
+    // Both callers hear how the one run went
+    expect(complete).toEqual([['first', 2, 0], ['second', 2, 0]]);
+    expect(progress).toEqual([['first', 1, 2], ['second', 1, 2], ['first', 2, 2], ['second', 2, 2]]);
+  });
+
+  it('a run that was joined also syncs a game queued after it began', async () => {
+    await queue.addMatch(matchRequest({ winner_player_id: 'p1' }), PLAYERS, DECKS);
+    let release: () => void = () => {};
+    http.onCreate = () => new Promise<void>(resolve => { release = resolve; });
+
+    const first = queue.syncAll();
+    // Let the first run reach the server with p1, then queue another game and ask again
+    await new Promise(resolve => setTimeout(resolve, 5));
+    http.onCreate = null;
+    clock += 1;
+    await queue.addMatch(matchRequest({ winner_player_id: 'p2' }), PLAYERS, DECKS);
+    const complete: Array<[number, number]> = [];
+    const second = queue.syncAll({ onComplete: (s, f) => complete.push([s, f]) });
+    release();
+    await Promise.all([first, second]);
+
+    expect(http.calls.filter(c => c.startsWith('create'))).toEqual(['create:p1', 'create:p2']);
+    expect(await storage.count()).toBe(0);
+    expect(complete).toEqual([[2, 0]]);
+  });
+
+  it('a run after one has finished is a run of its own', async () => {
+    await queue.addMatch(matchRequest({ winner_player_id: 'p1' }), PLAYERS, DECKS);
+    http.createErrors = [new HttpStatusError(500)];
+    await queue.syncAll();
+    await queue.syncAll();
+    expect(http.calls.filter(c => c.startsWith('create'))).toEqual(['create:p1', 'create:p1']);
+    expect(await storage.count()).toBe(0);
+  });
+
+  it('syncMatch on a game that is already on its way joins that attempt', async () => {
+    const a = await queue.addMatch(matchRequest({ winner_player_id: 'p1' }), PLAYERS, DECKS);
+    http.onCreate = () => new Promise(resolve => setTimeout(resolve, 5));
+    const synced: string[] = [];
+    const results = await Promise.all([
+      queue.syncAll(),
+      queue.syncMatch(a!.id, { onSuccess: (id) => synced.push(id) }),
+      queue.syncMatch(a!.id),
+    ]);
+    expect(http.calls.filter(c => c.startsWith('create'))).toEqual(['create:p1']);
+    expect(results.slice(1)).toEqual([true, true]);
+    expect(synced).toEqual(['server-1']);
+  });
+
   it('fires onAllSynced once the queue empties, not before', async () => {
     let fired = 0;
     queue.onAllSynced(() => fired++);

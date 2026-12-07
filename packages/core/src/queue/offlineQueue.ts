@@ -86,6 +86,17 @@ export const STUCK_SYNCING_THRESHOLD_MS = 30 * 1000;
 export const INTERRUPTED_SYNC_MESSAGE =
   'Sync was interrupted before it finished. Tap Republish to try again, or Remove if this match already shows in your history.';
 
+/** How one attempt to post a queued match ended */
+type SyncAttempt = { ok: true; serverId: string } | { ok: false; error?: QueueError };
+
+/** A syncAll run and everyone waiting on it */
+interface SyncRun {
+  listeners: SyncAllOptions[];
+  /** Set when another syncAll call joined during the current pass */
+  joined: boolean;
+  done: Promise<void>;
+}
+
 const noopLogger: QueueLogger = { log() {}, warn() {}, error() {} };
 
 export type OfflineQueue = ReturnType<typeof createOfflineQueue>;
@@ -107,6 +118,12 @@ export function createOfflineQueue(deps: OfflineQueueDeps) {
    * Used for service worker updates and other cleanup
    */
   const allSyncedCallbacks: Array<() => void> = [];
+
+  /** Attempts on their way to the server, by queued match id (see syncMatch) */
+  const attempts = new Map<string, Promise<SyncAttempt>>();
+
+  /** The syncAll run in progress, if there is one */
+  let run: SyncRun | null = null;
 
   /**
    * Add a new match to the offline queue
@@ -272,10 +289,36 @@ export function createOfflineQueue(deps: OfflineQueueDeps) {
    * @returns True if sync succeeded, false otherwise
    */
   async function syncMatch(id: string, options?: SyncMatchOptions): Promise<boolean> {
+    // One attempt per match at a time. A second call for a match that is already on its way to
+    // the server (two "online" events together, Retry pressed during a sync) joins that attempt
+    // and hears its outcome; it never posts the match again.
+    const underway = attempts.get(id);
+    if (underway) {
+      options?.onProgress?.('syncing');
+      const outcome = await underway;
+      if (outcome.ok) {
+        options?.onSuccess?.(outcome.serverId);
+      } else if (outcome.error) {
+        options?.onError?.(outcome.error);
+        options?.onProgress?.('error');
+      }
+      return outcome.ok;
+    }
+
+    const attempt = attemptSync(id, options);
+    attempts.set(id, attempt);
+    try {
+      return (await attempt).ok;
+    } finally {
+      attempts.delete(id);
+    }
+  }
+
+  async function attemptSync(id: string, options?: SyncMatchOptions): Promise<SyncAttempt> {
     const match = await storage.get(id);
     if (!match) {
       logger.error('[OfflineQueue] Match not found:', id);
-      return false;
+      return { ok: false };
     }
 
     await updateMatchStatus(id, 'syncing');
@@ -325,7 +368,7 @@ export function createOfflineQueue(deps: OfflineQueueDeps) {
         options?.onProgress?.('error');
 
         logger.warn('[OfflineQueue] Conflict detected for match:', id, conflictError.message);
-        return false;
+        return { ok: false, error: conflictError };
       }
 
       // Step 2: Attempt to sync with server (all IDs validated)
@@ -335,7 +378,7 @@ export function createOfflineQueue(deps: OfflineQueueDeps) {
       options?.onSuccess?.(response.id || '');
       logger.log('[OfflineQueue] Match synced successfully:', id, '-> server ID:', response.id);
 
-      return true;
+      return { ok: true, serverId: response.id || '' };
 
     } catch (error) {
       logger.error('[OfflineQueue] Sync failed for match:', id, error);
@@ -366,7 +409,7 @@ export function createOfflineQueue(deps: OfflineQueueDeps) {
         logger.log(`[OfflineQueue] Match ${id} requires user action: ${strategy.userAction}`);
       }
 
-      return false;
+      return { ok: false, error: queueError };
     }
   }
 
@@ -374,43 +417,70 @@ export function createOfflineQueue(deps: OfflineQueueDeps) {
    * Sync all pending matches, one at a time (never in parallel), waiting the
    * backoff delay before any match that has failed before. Continues past
    * individual failures.
+   *
+   * Only one run goes at a time. A call made while a run is going joins it:
+   * it resolves when that run does and its callbacks hear the same progress
+   * and result. A run that was joined looks once more for matches queued
+   * after it began, so the later caller's matches are not left behind; no
+   * match is attempted twice in one run.
    */
-  async function syncAll(options?: SyncAllOptions): Promise<void> {
-    const pendingMatches = await getPendingMatches();
-
-    if (pendingMatches.length === 0) {
-      logger.log('[OfflineQueue] No pending matches to sync');
-      options?.onComplete?.(0, 0);
-      return;
+  function syncAll(options?: SyncAllOptions): Promise<void> {
+    if (run) {
+      if (options) run.listeners.push(options);
+      run.joined = true;
+      return run.done;
     }
+    const started: SyncRun = { listeners: options ? [options] : [], joined: false, done: Promise.resolve() };
+    run = started;
+    started.done = runSync(started).finally(() => {
+      if (run === started) run = null;
+    });
+    return started.done;
+  }
 
-    logger.log(`[OfflineQueue] Syncing ${pendingMatches.length} pending matches`);
-
+  async function runSync(state: SyncRun): Promise<void> {
+    const attempted = new Set<string>();
     let succeeded = 0;
     let failed = 0;
 
-    for (let i = 0; i < pendingMatches.length; i++) {
-      const match = pendingMatches[i];
+    for (;;) {
+      const batch = (await getPendingMatches()).filter(match => !attempted.has(match.id));
 
-      if (match.retryCount > 0) {
-        const delay = calculateBackoff(match.retryCount);
-        logger.log(`[OfflineQueue] Waiting ${delay}ms before retrying match ${match.id}`);
-        await sleep(delay);
+      if (batch.length === 0) {
+        if (attempted.size === 0) logger.log('[OfflineQueue] No pending matches to sync');
+        break;
       }
 
-      const success = await syncMatch(match.id);
+      logger.log(`[OfflineQueue] Syncing ${batch.length} pending matches`);
+      state.joined = false;
+      const total = attempted.size + batch.length;
 
-      if (success) {
-        succeeded++;
-      } else {
-        failed++;
+      for (const match of batch) {
+        attempted.add(match.id);
+
+        if (match.retryCount > 0) {
+          const delay = calculateBackoff(match.retryCount);
+          logger.log(`[OfflineQueue] Waiting ${delay}ms before retrying match ${match.id}`);
+          await sleep(delay);
+        }
+
+        const success = await syncMatch(match.id);
+
+        if (success) {
+          succeeded++;
+        } else {
+          failed++;
+        }
+
+        for (const listener of [...state.listeners]) listener.onProgress?.(attempted.size, total);
       }
 
-      options?.onProgress?.(i + 1, pendingMatches.length);
+      // Nobody asked again while this pass ran: what it saw is all there is to do
+      if (!state.joined) break;
     }
 
-    logger.log(`[OfflineQueue] Sync complete: ${succeeded} succeeded, ${failed} failed`);
-    options?.onComplete?.(succeeded, failed);
+    if (attempted.size > 0) logger.log(`[OfflineQueue] Sync complete: ${succeeded} succeeded, ${failed} failed`);
+    for (const listener of [...state.listeners]) listener.onComplete?.(succeeded, failed);
   }
 
   /** Register a callback to be invoked when the queue becomes empty after a sync */
