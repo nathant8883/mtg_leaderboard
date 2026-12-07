@@ -1,3 +1,654 @@
 /* Stats and the deck page. Classes of this area only; name them stats-…. Tokens for every value. */
 @layer components {
+  /* ---------- Shared ---------- */
+
+  /* A colour series: the mana colours, and gold for cards of more than one colour. */
+  .stats-mana-w {
+    background: var(--color-mana-w);
+  }
+  .stats-mana-u {
+    background: var(--color-mana-u);
+  }
+  .stats-mana-b {
+    background: var(--color-mana-b);
+  }
+  .stats-mana-r {
+    background: var(--color-mana-r);
+  }
+  .stats-mana-g {
+    background: var(--color-mana-g);
+  }
+  .stats-mana-c {
+    background: var(--color-mana-c);
+  }
+  .stats-mana-m {
+    background: var(--color-rarity-rare);
+  }
+
+  /* A block's title, with an optional quiet note at the end of the line. */
+  .stats-title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-bottom: 12px;
+    font: var(--type-display-s);
+  }
+  .stats-title__aside {
+    flex: none;
+    font: var(--type-caption);
+    color: var(--color-text-tertiary);
+  }
+
+  /* A block ruled off from the one above. */
+  .stats-panel {
+    padding: 20px 0 22px;
+    box-shadow: inset 0 1px 0 var(--color-line-subtle);
+  }
+
+  /* A thin meter: a share of a whole. */
+  .stats-meter {
+    display: block;
+    height: 8px;
+    border-radius: 3px;
+    background: var(--color-bg-sunken);
+    overflow: hidden;
+  }
+  .stats-meter > i {
+    display: block;
+    height: 100%;
+    background: var(--color-accent);
+  }
+  .stats-meter--loss > i {
+    background: var(--color-signal-loss);
+    opacity: 0.85;
+  }
+
+  /* ---------- Trends ---------- */
+
+  .stats-elo__head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .stats-elo__now {
+    font: 700 32px/1 var(--font-display);
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  .stats-elo__chart {
+    display: block;
+    width: 100%;
+    height: 120px;
+  }
+  .stats-elo__chart svg {
+    display: block;
+    overflow: visible;
+  }
+  .stats-elo__grid {
+    stroke: var(--color-line-subtle);
+    stroke-width: 1;
+  }
+  .stats-elo__tick {
+    font: 400 10px/1 var(--font-ui);
+    font-variant-numeric: tabular-nums lining-nums;
+    fill: var(--color-text-tertiary);
+  }
+  .stats-elo__line {
+    fill: none;
+    stroke: var(--color-text-primary);
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .stats-elo__peak {
+    fill: var(--color-accent);
+  }
+  .stats-elo__peak-label {
+    font: 700 12px/1 var(--font-ui);
+    font-variant-numeric: tabular-nums lining-nums;
+    fill: var(--color-accent);
+  }
+  .stats-elo__last {
+    fill: var(--color-text-primary);
+  }
+  .stats-elo__days {
+    display: flex;
+    justify-content: space-between;
+    font: var(--type-caption);
+    color: var(--color-text-tertiary);
+  }
+  .stats-elo__days > :only-child {
+    margin-left: auto;
+  }
+
+  /* Win rate by table size: a labelled bar a row. */
+  .stats-hbar {
+    display: grid;
+    grid-template-columns: 70px 1fr 44px;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+    font: 600 14px/1 var(--font-ui);
+  }
+  .stats-hbar__label {
+    font: var(--type-label);
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+  }
+  .stats-hbar__track {
+    height: 10px;
+    border-radius: 2px;
+    background: var(--color-bg-sunken);
+    overflow: hidden;
+  }
+  .stats-hbar__track > i {
+    display: block;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--color-text-secondary);
+  }
+  .stats-hbar__value {
+    text-align: right;
+    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  .stats-hbar--best .stats-hbar__track > i {
+    background: var(--color-accent);
+  }
+  .stats-hbar--best .stats-hbar__value {
+    color: var(--color-text-primary);
+  }
+
+  /* Where you finish: one bar split by place, first in the accent and fading from there. */
+  .stats-finish {
+    display: flex;
+    height: 14px;
+    gap: 2px;
+    margin-top: 12px;
+  }
+  .stats-finish > i {
+    display: block;
+    min-width: 2px;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--color-line-subtle);
+  }
+  .stats-finish > i[data-place='1'] {
+    background: var(--color-accent);
+  }
+  .stats-finish > i[data-place='2'] {
+    background: var(--color-text-secondary);
+  }
+  .stats-finish > i[data-place='3'] {
+    background: var(--color-text-tertiary);
+  }
+  .stats-finish > i[data-place='4'] {
+    background: var(--color-line-strong);
+  }
+  .stats-finish-legend {
+    display: grid;
+    grid-template-columns: repeat(var(--stats-cols, 5), minmax(0, 1fr));
+    margin-top: 8px;
+  }
+  .stats-finish-legend dd {
+    font: 700 18px/1 var(--font-ui);
+    font-stretch: 80%;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  .stats-finish-legend dt {
+    font: var(--type-caption);
+    color: var(--color-text-tertiary);
+  }
+  .stats-finish-legend > div {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+  }
+
+  /* ---------- Decks ---------- */
+
+  .stats-tiers {
+    display: grid;
+    gap: 10px;
+  }
+  .stats-tier {
+    display: grid;
+    grid-template-columns: 40px 1fr;
+    gap: 10px;
+    align-items: center;
+  }
+  .stats-tier__letter {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+    font: 700 20px/1 var(--font-display);
+  }
+  .stats-tier__letter--none {
+    color: var(--color-text-tertiary);
+  }
+  .stats-tier__decks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-height: 64px;
+    padding: 8px;
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-surface);
+  }
+  .stats-tier__deck {
+    position: relative;
+    display: block;
+    flex: none;
+    border-radius: 6px;
+    text-decoration: none;
+  }
+  .stats-tier__deck:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  /* A deck with no art: its commander's initial on the plain block. */
+  .stats-tier__mono {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font: 700 20px/1 var(--font-display);
+    color: var(--color-text-secondary);
+  }
+
+  /* Colours played: one bar, a segment a colour. */
+  .stats-mix {
+    display: flex;
+    height: 10px;
+    gap: 2px;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .stats-mix > i {
+    display: block;
+    min-width: 2px;
+    height: 100%;
+  }
+  /* A colour's symbol on the line above its share */
+  .stats-mix-pip {
+    display: flex;
+    margin-top: 6px;
+  }
+
+  /* ---------- Combat ---------- */
+
+  .stats-ko__line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-bottom: 7px;
+  }
+  .stats-ko__name {
+    min-width: 0;
+    font: var(--type-title);
+    font-size: 16px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .stats-ko__count {
+    flex: none;
+    font: var(--type-label);
+    color: var(--color-text-secondary);
+  }
+  .stats-ko__count b {
+    font: 700 17px/1 var(--font-ui);
+    font-stretch: 80%;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--color-text-primary);
+  }
+  .stats-ko__sub {
+    display: block;
+    min-height: 16px;
+    margin-top: 6px;
+    font: var(--type-caption);
+    color: var(--color-text-tertiary);
+  }
+
+  /* ---------- Rivals ---------- */
+
+  .stats-mx-scroll {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .stats-mx-scroll::-webkit-scrollbar {
+    display: none;
+  }
+  .stats-mx {
+    display: grid;
+    grid-template-columns: 36px repeat(var(--stats-cols, 5), minmax(34px, 1fr));
+    gap: 4px;
+    align-items: center;
+    justify-items: center;
+  }
+  .stats-mx__cell {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    aspect-ratio: 1;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--color-accent) var(--stats-tint, 0%), transparent);
+    color: var(--color-text-primary);
+    font: 700 15px/1 var(--font-ui);
+    font-stretch: 80%;
+    font-variant-numeric: tabular-nums lining-nums;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .stats-mx__cell--inverse {
+    color: var(--color-text-inverse);
+  }
+  .stats-mx__cell--none {
+    color: var(--color-text-tertiary);
+  }
+  .stats-mx__cell:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  /* A player against themselves: hatched out. */
+  .stats-mx__self {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  .stats-mx__self svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .stats-mx__hatch {
+    fill: var(--color-bg-surface);
+  }
+
+  /* ---------- Insights ---------- */
+
+  .stats-cal {
+    display: flex;
+    gap: 6px;
+  }
+  .stats-cal__days {
+    display: grid;
+    grid-template-rows: repeat(7, 12px);
+    gap: 2px;
+    flex: none;
+    margin-top: 18px;
+    font: 400 10px/12px var(--font-ui);
+    color: var(--color-text-tertiary);
+  }
+  .stats-cal__scroll {
+    flex: 1;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .stats-cal__scroll::-webkit-scrollbar {
+    display: none;
+  }
+  .stats-cal__months {
+    position: relative;
+    height: 14px;
+    margin-bottom: 4px;
+    font: 400 10px/14px var(--font-ui);
+    color: var(--color-text-tertiary);
+  }
+  .stats-cal__months > span {
+    position: absolute;
+    left: calc(var(--stats-week, 0) * 14px);
+  }
+  .stats-cal__grid {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: repeat(7, 12px);
+    grid-auto-columns: 12px;
+    gap: 2px;
+    width: max-content;
+  }
+  .stats-cal__day {
+    display: block;
+    width: 12px;
+    height: 12px;
+    border-radius: 2px;
+    background: var(--color-bg-surface);
+  }
+  .stats-cal__day[data-level='1'] {
+    background: color-mix(in srgb, var(--color-accent) 25%, var(--color-bg-surface));
+  }
+  .stats-cal__day[data-level='2'] {
+    background: color-mix(in srgb, var(--color-accent) 45%, var(--color-bg-surface));
+  }
+  .stats-cal__day[data-level='3'] {
+    background: color-mix(in srgb, var(--color-accent) 70%, var(--color-bg-surface));
+  }
+  .stats-cal__day[data-level='4'] {
+    background: var(--color-accent);
+  }
+  .stats-cal__legend {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 10px;
+    font: var(--type-caption);
+    color: var(--color-text-tertiary);
+  }
+  .stats-cal__legend > span {
+    display: flex;
+    gap: 2px;
+  }
+
+  /* ---------- The deck page ---------- */
+
+  /* The small bracket gauge between the figure and its word. */
+  .stats-bk {
+    display: flex;
+    gap: 2px;
+  }
+  .stats-bk > i {
+    display: block;
+    width: 8px;
+    height: 4px;
+    border-radius: 1px;
+    background: var(--color-text-secondary);
+  }
+  .stats-bk > i[data-step='on'] {
+    background: var(--color-accent);
+  }
+  .stats-bk > i[data-step='above'] {
+    background: var(--color-line-strong);
+  }
+
+  /* The 1 to 5 scale at the head of the bracket tab. */
+  .stats-gauge__bar {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .stats-gauge__bar > i {
+    height: 12px;
+    border-radius: 2px;
+    background: var(--color-bg-raised);
+  }
+  .stats-gauge__bar > i[data-step='below'] {
+    background: var(--color-text-secondary);
+  }
+  .stats-gauge__bar > i[data-step='on'] {
+    background: var(--color-accent);
+  }
+  .stats-gauge__nums {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: start;
+    margin-top: 8px;
+    text-align: center;
+    font: 700 22px/1 var(--font-display);
+    font-variant-numeric: lining-nums;
+    color: var(--color-text-tertiary);
+  }
+  .stats-gauge__nums > [data-step='on'] {
+    font-size: 30px;
+    color: var(--color-text-primary);
+  }
+  .stats-gauge__sources {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 16px;
+    margin-top: 12px;
+    padding-bottom: 5px;
+    font: var(--type-label);
+    color: var(--color-text-secondary);
+  }
+  .stats-gauge__sources > * {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .stats-gauge__sources b {
+    font-weight: 700;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  /* The line over a grid of cards: what they are and how many. */
+  .stats-grp {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 18px 0 10px;
+    font: 600 14px/1 var(--font-ui);
+    color: var(--color-text-secondary);
+  }
+  .stats-grp b {
+    font: 700 14px/1 var(--font-ui);
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--color-text-tertiary);
+  }
+
+  .stats-cards {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .stats-cards + .stats-cards {
+    margin-top: 16px;
+  }
+  .stats-card {
+    position: relative;
+  }
+  /* On a card's face: how many of it, and the Game Changer mark. Dark in both themes. */
+  .stats-card__tag {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: var(--radius-xs);
+    background: color-mix(in srgb, var(--color-bg-sunken) 78%, transparent);
+    color: var(--color-text-primary);
+    font: 700 12px/1 var(--font-ui);
+    font-variant-numeric: tabular-nums lining-nums;
+    pointer-events: none;
+  }
+  .stats-card__tag--mark {
+    left: auto;
+    right: 6px;
+  }
+
+  /* The mana curve: eight stacks standing on one baseline. */
+  .stats-curve {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 8px;
+    align-items: end;
+    height: 120px;
+    margin-top: 14px;
+  }
+  .stats-curve__col {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 2px;
+    min-height: 0;
+  }
+  .stats-curve__col > i {
+    display: block;
+    min-height: 2px;
+    border-radius: 2px;
+  }
+  .stats-curve__x {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 6px;
+    text-align: center;
+    font: 600 12px/1 var(--font-ui);
+    font-variant-numeric: lining-nums;
+    color: var(--color-text-tertiary);
+  }
+  .stats-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    margin-top: 12px;
+    font: var(--type-caption);
+    color: var(--color-text-secondary);
+  }
+  .stats-legend > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .stats-legend i {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+  }
+  .stats-rule {
+    margin-top: 20px;
+    padding-top: 30px;
+    box-shadow: inset 0 1px 0 var(--color-line-subtle);
+  }
+
+  /* What a version of the list added and removed. */
+  .stats-changes {
+    display: grid;
+    gap: 4px;
+    padding: 0 16px 14px;
+  }
+  .stats-change {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    font: var(--type-body-s);
+    color: var(--color-text-secondary);
+  }
+  .stats-change__n {
+    flex: none;
+    width: 30px;
+    text-align: right;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  .stats-change__n--gain {
+    color: var(--color-signal-gain);
+  }
+  .stats-change__n--loss {
+    color: var(--color-signal-loss);
+  }
+  .stats-change__board {
+    font: var(--type-caption);
+    color: var(--color-text-tertiary);
+  }
 }
