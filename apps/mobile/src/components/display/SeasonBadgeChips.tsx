@@ -41,5 +41,5 @@ export function SeasonBadgeChips({ badges, max = 2 }: { badges?: SeasonBadge[]; 
 
 const useStyles = makeStyles(({ space }) => ({
   row: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: space[1] },
-  chip: { height: 20, paddingHorizontal: space[1] + 2, gap: space[1] },
+  chip: { height: space[5], paddingHorizontal: space[2], gap: space[1] },
 }));

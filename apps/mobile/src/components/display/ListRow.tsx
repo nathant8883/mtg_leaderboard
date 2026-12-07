@@ -1,8 +1,12 @@
+import { space } from '@podpal/tokens';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
 
 import { makeStyles } from '@/theme';
 import { Row, Text } from '@/ui';
+
+/** The height these rows had before v2. */
+const ROW_HEIGHT = space[12];
 
 /** A settings-style row: optional leading element, title, a count, a chevron. New screens use `Row` from the kit. */
 export function ListRow({
@@ -23,7 +27,7 @@ export function ListRow({
       plain
       flush
       chevron
-      minHeight={48}
+      minHeight={ROW_HEIGHT}
       title={title}
       leading={leading}
       trailing={badge ? <CountBadge count={badge} /> : null}
@@ -46,13 +50,13 @@ export function CountBadge({ count }: { count: number }) {
 
 const useStyles = makeStyles(({ colors, radius, space, type }) => ({
   badge: {
-    minWidth: 22,
-    height: 22,
-    paddingHorizontal: space[1] + 2,
+    minWidth: space[5],
+    height: space[5],
+    paddingHorizontal: space[1],
     alignItems: 'center',
     justifyContent: 'center',
     borderRadius: radius.full,
     backgroundColor: colors.accent,
   },
-  count: { fontFamily: type.title.fontFamily, fontSize: 12, lineHeight: 15, color: colors.textInverse, fontVariant: ['tabular-nums'] },
+  count: { ...type.caption, fontFamily: type.title.fontFamily, color: colors.textInverse, fontVariant: ['tabular-nums'] },
 }));

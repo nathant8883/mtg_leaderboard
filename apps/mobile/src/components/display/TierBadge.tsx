@@ -32,7 +32,7 @@ export function TierBadge({
 
 const useStyles = makeStyles(({ space }) => ({
   badge: { alignSelf: 'flex-start' },
-  small: { height: 24, paddingHorizontal: space[2] },
-  square: { width: 32, height: 32, paddingHorizontal: 0, justifyContent: 'center' },
-  squareSmall: { width: 24, height: 24, paddingHorizontal: 0, justifyContent: 'center' },
+  small: { height: space[6], paddingHorizontal: space[2] },
+  square: { width: space[8], height: space[8], paddingHorizontal: 0, justifyContent: 'center' },
+  squareSmall: { width: space[6], height: space[6], paddingHorizontal: 0, justifyContent: 'center' },
 }));

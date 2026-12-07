@@ -27,7 +27,8 @@ export function TextField({ label, error, style, ...props }: TextInputProps & { 
 }
 
 const useStyles = makeStyles(({ space }) => ({
+  // The kit field's own gap between its box and its message
   field: { gap: 6 },
-  tall: { height: undefined, minHeight: 96, alignItems: 'flex-start', paddingVertical: space[3] },
+  tall: { height: undefined, minHeight: space[12] * 2, alignItems: 'flex-start', paddingVertical: space[3] },
   tallText: { textAlignVertical: 'top' },
 }));

@@ -12,5 +12,5 @@ export function LiveChip() {
 }
 
 const useStyles = makeStyles(({ space }) => ({
-  chip: { height: 20, paddingHorizontal: space[1] + 2 },
+  chip: { height: space[5], paddingHorizontal: space[2] },
 }));

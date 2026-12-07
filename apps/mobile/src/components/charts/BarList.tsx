@@ -62,7 +62,7 @@ export function BarList({
 
 const useStyles = makeStyles(({ colors, radius, space, type }) => ({
   list: { gap: space[2] },
-  row: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: 24 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space[2], minHeight: space[6] },
   label: { justifyContent: 'center' },
   track: { flex: 1, height: 10, borderRadius: radius.xs / 2, overflow: 'hidden' },
   bar: { height: '100%', minWidth: 2, borderRadius: radius.xs / 2 },
