@@ -33,6 +33,23 @@ export function parseStartingLife(text: string): number | null {
   return life >= MIN_STARTING_LIFE && life <= MAX_STARTING_LIFE ? life : null;
 }
 
+/**
+ * The three ways of facing as New game draws them, on a 34 by 20 grid: the
+ * phone (a rounded rectangle from 1,1 to 33,19, corners 4) and an arrowhead
+ * toward each side that reads it. From the design's screens/setup.html.
+ */
+export const FACING_GLYPH = {
+  width: 34,
+  height: 20,
+  strokeWidth: 1.6,
+  phone: { x: 1, y: 1, width: 32, height: 18, rx: 4 },
+  arrows: {
+    across: 'M13 6.5l4-3 4 3M13 13.5l4 3 4-3',
+    outward: 'M13 6.5l4-3 4 3M13 13.5l4 3 4-3M8 7l-3 3 3 3M26 7l3 3-3 3',
+    oneway: 'M9 13.5l4 3 4-3M17 13.5l4 3 4-3',
+  } satisfies Record<Facing, string>,
+} as const;
+
 /* ---------- The table preview ---------- */
 
 export interface PreviewTable {
@@ -266,4 +283,24 @@ export function winnerPlacings(
 export function loadingKnotAfterLaunch(elapsedMs: number): LoadingKnotFrame {
   const elapsed = Number.isFinite(elapsedMs) ? Math.max(0, elapsedMs) : 0;
   return loadingKnotTimeline(LOADING_STILL_MS + elapsed);
+}
+
+/** Where the timeline is when a native app takes the screen over from its splash: the wordmark is about to come in */
+export const LOADING_AFTER_SPLASH_MS = 700;
+/** The timeline's last drop lands here: 120 in, three more 150 apart, 420 each */
+const LOADING_KNOT_IN_MS = 990;
+
+/**
+ * The loading screen once a native app has taken it over from its splash. The
+ * splash is the knot alone, still and whole, so the first frame is exactly
+ * that: every drop in, no glow, no wordmark, no bar. From there the timeline
+ * plays on (the glow rises, the wordmark and the bar come in) with the drops
+ * held whole until its own have landed, and then round the loop as designed.
+ */
+export function loadingKnotAfterSplash(elapsedMs: number): LoadingKnotFrame {
+  const elapsed = Number.isFinite(elapsedMs) ? Math.max(0, elapsedMs) : 0;
+  const at = LOADING_AFTER_SPLASH_MS + elapsed;
+  const frame = loadingKnotTimeline(at);
+  if (at >= LOADING_KNOT_IN_MS) return frame;
+  return { ...frame, petals: frame.petals.map(() => ({ opacity: 1, scale: 1 })) };
 }

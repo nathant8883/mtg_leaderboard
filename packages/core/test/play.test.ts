@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  FACING_GLYPH,
+  FACINGS,
   LIFE_PRESETS,
+  LOADING_AFTER_SPLASH_MS,
   LOADING_CYCLE_MS,
   LOADING_STILL_MS,
   PLAYER_COUNTS,
@@ -15,6 +18,7 @@ import {
   lastTableKey,
   lastTableSlots,
   loadingKnotAfterLaunch,
+  loadingKnotAfterSplash,
   loadingKnotStill,
   loadingKnotTimeline,
   parseLastTable,
@@ -459,5 +463,55 @@ describe('loadingKnotAfterLaunch', () => {
   it('treats a time that is not a number as the start', () => {
     expect(loadingKnotAfterLaunch(Number.NaN)).toEqual(loadingKnotStill());
     expect(loadingKnotAfterLaunch(-50)).toEqual(loadingKnotStill());
+  });
+});
+
+describe('loadingKnotAfterSplash', () => {
+  it('starts as the splash leaves it: the knot whole and nothing else', () => {
+    const first = loadingKnotAfterSplash(0);
+    expect(first.petals).toEqual([0, 1, 2, 3].map(() => ({ opacity: 1, scale: 1 })));
+    expect(first.glow.opacity).toBe(0);
+    expect(first.wordmark.opacity).toBe(0);
+    expect(first.bar).toEqual({ opacity: 0, fill: 0 });
+    expect(first.opacity).toBe(1);
+  });
+
+  it('holds the drops whole while the wordmark and the bar come in', () => {
+    for (const elapsed of [1, 100, 200, 289]) {
+      const frame = loadingKnotAfterSplash(elapsed);
+      expect(frame.petals.every((petal) => petal.opacity === 1 && petal.scale === 1)).toBe(true);
+      const timeline = loadingKnotTimeline(LOADING_AFTER_SPLASH_MS + elapsed);
+      expect(frame.wordmark).toEqual(timeline.wordmark);
+      expect(frame.bar).toEqual(timeline.bar);
+      expect(frame.glow).toEqual(timeline.glow);
+    }
+    expect(loadingKnotAfterSplash(200).wordmark.opacity).toBeGreaterThan(0);
+  });
+
+  it('is the timeline itself once its own drops have landed, with no step between', () => {
+    const before = loadingKnotAfterSplash(289);
+    const after = loadingKnotAfterSplash(290);
+    expect(after).toEqual(loadingKnotTimeline(LOADING_AFTER_SPLASH_MS + 290));
+    expect(after.petals).toEqual(before.petals);
+    expect(loadingKnotAfterSplash(LOADING_STILL_MS - LOADING_AFTER_SPLASH_MS)).toEqual(loadingKnotStill());
+    // Round the loop the knot blooms from nothing, as designed
+    const bloom = loadingKnotAfterSplash(LOADING_CYCLE_MS - LOADING_AFTER_SPLASH_MS);
+    expect(bloom.petals.every((petal) => petal.opacity === 0)).toBe(true);
+  });
+
+  it('treats a time that is not a number as the start', () => {
+    expect(loadingKnotAfterSplash(Number.NaN)).toEqual(loadingKnotAfterSplash(0));
+    expect(loadingKnotAfterSplash(-20)).toEqual(loadingKnotAfterSplash(0));
+  });
+});
+
+describe('FACING_GLYPH', () => {
+  it('has an arrow drawing for every facing, inside the glyph', () => {
+    for (const facing of FACINGS) {
+      const numbers = FACING_GLYPH.arrows[facing].match(/-?\d+(\.\d+)?/g) ?? [];
+      expect(numbers.length).toBeGreaterThan(0);
+    }
+    expect(FACING_GLYPH.phone.x + FACING_GLYPH.phone.width).toBeLessThan(FACING_GLYPH.width);
+    expect(FACING_GLYPH.phone.y + FACING_GLYPH.phone.height).toBeLessThan(FACING_GLYPH.height);
   });
 });
