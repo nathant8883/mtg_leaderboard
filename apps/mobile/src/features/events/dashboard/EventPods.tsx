@@ -1,6 +1,5 @@
 import type { EventPodAssignment, EventResponse, EventRound } from '@podpal/api-client';
 import { eventPodName, eventPodSeats, initial, type EventPodSeat } from '@podpal/core';
-import { nightColors } from '@podpal/tokens';
 import { View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme';
@@ -118,9 +117,9 @@ const useStyles = makeStyles(({ radius, space, type }) => ({
   podGap: { flex: 1 },
   seatRow: { flex: 1, flexDirection: 'row', gap: 2 },
   // A seat is on art, so it keeps the night colours in both themes
-  seat: { flex: 1, backgroundColor: nightColors.bgRaised },
+  seat: { flex: 1, backgroundColor: artInk.raised },
   initial: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  initialText: { fontFamily: type.displayM.fontFamily, fontSize: 28, lineHeight: 32, color: nightColors.textTertiary },
+  initialText: { fontFamily: type.displayM.fontFamily, fontSize: 28, lineHeight: 32, color: artInk.tertiary },
   crown: { position: 'absolute', top: 6, left: 6 },
   name: {
     position: 'absolute',

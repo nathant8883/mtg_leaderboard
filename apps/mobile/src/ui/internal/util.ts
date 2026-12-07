@@ -30,6 +30,7 @@ export function mix(hex: string, under: string, share: number): string {
 export const artInk = {
   text: nightColors.textPrimary,
   secondary: nightColors.textSecondary,
+  tertiary: nightColors.textTertiary,
   inverse: nightColors.textInverse,
   accent: nightColors.accent,
   gain: nightColors.signalGain,
