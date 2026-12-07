@@ -1,11 +1,10 @@
 import type { EventPodAssignment, EventResponse, EventRound } from '@podpal/api-client';
 import { eventPodName, eventPodSeats, initial, type EventPodSeat } from '@podpal/core';
 import { nightColors } from '@podpal/tokens';
-import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme';
-import { Art, artInk, Icon, LiveMark, Text } from '@/ui';
+import { Art, artInk, Icon, LiveMark, Press, Text } from '@/ui';
 
 /** One player's tile in a pod: their deck's art, the crown if they won, their name. */
 function SeatTile({ seat }: { seat: EventPodSeat }) {
@@ -77,14 +76,9 @@ function PodTile({ event, round, pod, alone }: PodTileProps) {
 
   if (matchId) {
     return (
-      <Pressable
-        style={shape}
-        accessibilityRole="link"
-        accessibilityLabel={name}
-        onPress={() => router.push({ pathname: '/games/[matchId]', params: { matchId } })}
-      >
+      <Press style={shape} label={name} scale={0.98} href={{ pathname: '/games/[matchId]', params: { matchId } }}>
         {tiles}
-      </Pressable>
+      </Press>
     );
   }
   return (

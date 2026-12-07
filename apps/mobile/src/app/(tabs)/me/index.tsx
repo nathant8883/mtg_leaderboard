@@ -4,7 +4,7 @@ import { profileFigures, winRateOf } from '@podpal/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { SeasonSelector } from '@/components/display/SeasonSelector';
 import { DeckSheet, type EditableDeck } from '@/features/manage/decks/DeckForm';
@@ -19,7 +19,7 @@ import { useSeason } from '@/features/stats/season';
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { makeStyles } from '@/theme';
-import { AddDeckTile, ArtThumb, Avatar, avatarSrc, Chip, DeckGrid, DeckTile, Figures, Group, IconButton, Row, Screen, Segmented, Sheet, Text, TopBar } from '@/ui';
+import { AddDeckTile, ArtThumb, Avatar, avatarSrc, DeckGrid, DeckTile, Figures, Group, IconButton, Press, Row, Screen, Segmented, Sheet, Text, TopBar } from '@/ui';
 
 const TABS = [
   { value: 'decks', label: 'Decks' },
@@ -109,9 +109,9 @@ export default function MeScreen() {
       <TopBar leading={<SeasonSelector />} actions={<IconButton icon="sliders" label="Settings" variant="plain" href="/me/settings" />} />
 
       <View style={styles.identity}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Edit profile" onPress={() => router.push('/me/profile')} style={styles.face}>
+        <Press role="button" label="Edit profile" href="/me/profile" scale={0.98} style={styles.face}>
           <Avatar name={name} src={photo} size="l" me decorative />
-        </Pressable>
+        </Press>
         <View style={styles.words}>
           <Text variant="displayL" accessibilityRole="header" numberOfLines={1}>
             {name}
@@ -143,27 +143,21 @@ export default function MeScreen() {
             <PendingDecks decks={pending.data ?? []} style={styles.pending} />
             <DeckGrid>
               {decks.map((deck) => (
-                <View key={deck.deck_id}>
-                  <DeckTile
-                    large
-                    name={deck.deck_name}
-                    sub={deck.commander}
-                    art={deck.commander_image_url}
-                    colors={deck.colors}
-                    commander={deck.commander}
-                    winRate={winRateOf(deck.wins, deck.games_played)}
-                    wins={deck.wins}
-                    losses={deck.losses}
-                    bracket={brackets[deck.deck_id]}
-                    style={deck.disabled ? styles.disabled : undefined}
-                    href={{ pathname: '/deck/[deckId]', params: { deckId: deck.deck_id } }}
-                  />
-                  {deck.disabled && (
-                    <View style={styles.disabledChip} pointerEvents="none">
-                      <Chip>Disabled</Chip>
-                    </View>
-                  )}
-                </View>
+                <DeckTile
+                  key={deck.deck_id}
+                  large
+                  name={deck.deck_name}
+                  sub={deck.commander}
+                  art={deck.commander_image_url}
+                  colors={deck.colors}
+                  commander={deck.commander}
+                  winRate={winRateOf(deck.wins, deck.games_played)}
+                  wins={deck.wins}
+                  losses={deck.losses}
+                  bracket={brackets[deck.deck_id]}
+                  inactive={deck.disabled}
+                  href={{ pathname: '/deck/[deckId]', params: { deckId: deck.deck_id } }}
+                />
               ))}
               <AddDeckTile onPress={() => openDeck(NEW_DECK)} />
             </DeckGrid>
@@ -222,7 +216,5 @@ const useStyles = makeStyles(({ radius, space }) => ({
   tabs: { marginTop: 26 },
   panel: { marginTop: 14 },
   pending: { marginTop: 0, marginBottom: space[6] },
-  disabled: { opacity: 0.55 },
-  disabledChip: { position: 'absolute', top: space[2], left: space[2] },
   manage: { marginTop: space[4] },
 }));

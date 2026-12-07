@@ -1,11 +1,9 @@
 import type { EventResponse } from '@podpal/api-client';
 import { eventCardArt, eventChampion, eventDateBlock, eventIsLive, eventPlayerPhoto } from '@podpal/core';
-import { webElevation } from '@podpal/tokens';
-import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme';
-import { alpha, Art, artInk, AvatarStack, Icon, LiveMark, Text } from '@/ui';
+import { alpha, Art, artInk, AvatarStack, elevationStyle, Icon, LiveMark, Press, Text } from '@/ui';
 
 export interface EventCardProps {
   event: EventResponse;
@@ -35,11 +33,12 @@ export function EventCard({ event, myId, fallbackArt, compact = false }: EventCa
   const cancelled = event.status === 'cancelled';
 
   return (
-    <Pressable
-      onPress={() => router.push({ pathname: '/events/[eventId]', params: { eventId: event.id } })}
-      accessibilityRole="link"
-      accessibilityLabel={event.name}
-      style={({ pressed }) => [styles.card, { boxShadow: webElevation[name][1] }, pressed && styles.pressed]}
+    <Press
+      href={{ pathname: '/events/[eventId]', params: { eventId: event.id } }}
+      label={event.name}
+      scale={0.98}
+      style={[styles.card, elevationStyle(name, 1)]}
+      pressedStyle={styles.pressed}
     >
       <View style={[styles.picture, compact && styles.pictureCompact]}>
         {art.kind === 'mosaic' ? (
@@ -94,7 +93,7 @@ export function EventCard({ event, myId, fallbackArt, compact = false }: EventCa
         </View>
         {live ? <LiveMark /> : null}
       </View>
-    </Pressable>
+    </Press>
   );
 }
 

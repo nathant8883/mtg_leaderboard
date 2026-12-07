@@ -2,8 +2,7 @@ import { initial, statsColoursPlayed, statsTierRows, type StatsTierDeck } from '
 import { leaderboardGetDeckLeaderboardOptions, podDynamicsGetColorStatsOptions, podDynamicsGetDeckStatsOptions } from '@podpal/api-client/query';
 import { manaKey } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme';
 import { Art, Gem, LoadFailed, LoadingBlock, ManaSymbol, Text } from '@/ui';
@@ -15,34 +14,19 @@ const ART = 48;
 /** One deck of a tier row: its commander's art, opening the deck's page. */
 function TierDeck({ deck }: { deck: StatsTierDeck }) {
   const styles = useStyles();
-  const face = (
+  const { deckId } = deck;
+  return (
     <Art
       src={deck.art}
       style={styles.art}
+      label={deck.name}
+      href={deckId ? { pathname: '/deck/[deckId]', params: { deckId } } : undefined}
       fallback={
         <Text style={styles.mono} accessibilityElementsHidden importantForAccessibility="no">
           {initial(deck.commander || deck.name)}
         </Text>
       }
     />
-  );
-  const { deckId } = deck;
-  if (!deckId) {
-    return (
-      <View accessible accessibilityRole="image" accessibilityLabel={deck.name}>
-        {face}
-      </View>
-    );
-  }
-  return (
-    <Pressable
-      accessibilityRole="link"
-      accessibilityLabel={deck.name}
-      onPress={() => router.push({ pathname: '/deck/[deckId]', params: { deckId } })}
-      style={({ pressed }) => pressed && styles.pressed}
-    >
-      {face}
-    </Pressable>
   );
 }
 
@@ -134,7 +118,6 @@ const useStyles = makeStyles(({ colors, radius, space, type }) => ({
   art: { width: ART, height: ART, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
   // A deck with no art: its commander's initial on the plain block
   mono: { fontFamily: type.displayM.fontFamily, fontSize: 20, lineHeight: 24, color: colors.textSecondary },
-  pressed: { opacity: 0.7 },
   mix: { flexDirection: 'row', height: 10, gap: 2, borderRadius: 3, overflow: 'hidden' },
   mixPart: { minWidth: 2, height: '100%' },
   figures: { marginTop: 14 },

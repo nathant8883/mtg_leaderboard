@@ -348,12 +348,9 @@ function EventPage({
           {draft ? <Chip>{event.game_mode === 'limited' ? 'Limited draft' : 'Commander draft'}</Chip> : null}
           {draft
             ? event.sets.map((set) => (
-                <View key={set.code} style={styles.set}>
-                  <SetIcon set={set} size={14} />
-                  <Text variant="label" color="textSecondary" numberOfLines={1}>
-                    {set.name}
-                  </Text>
-                </View>
+                <Chip key={set.code} leading={<SetIcon set={set} size={14} />}>
+                  {set.name}
+                </Chip>
               ))
             : null}
         </View>
@@ -534,16 +531,6 @@ const useStyles = makeStyles(({ colors, radius, space }) => ({
   head: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
   title: { flex: 1, minWidth: 0 },
   tags: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginTop: space[2] },
-  // A chip with a set's symbol before its name
-  set: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    height: 28,
-    paddingHorizontal: 10,
-    borderRadius: radius.xs,
-    backgroundColor: colors.bgRaised,
-  },
   figures: { marginTop: 18 },
   segments: { marginTop: 14 },
   action: { marginTop: space[4] },
