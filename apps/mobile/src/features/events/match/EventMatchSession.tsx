@@ -11,6 +11,7 @@ import { eventsCancelPodMatch, eventsSetPodDeck, eventsStartPodMatch } from '@po
 import { eventsGetEventOptions } from '@podpal/api-client/query';
 import {
   buildMatchRequest,
+  getFacing,
   getTotalSlots,
   isRegisteredWithDeck,
   type ActiveGameState,
@@ -268,6 +269,7 @@ export function EventMatchSession({ eventId, podIndex, onClose }: { eventId: str
       {match.currentStep === 'assignment' && eventOptions && (
         <AssignmentStep
           playerCount={match.playerCount}
+          facing={getFacing(match)}
           initialPlayers={match.players}
           onComplete={(slots) => update((m) => startGame(m, slots, new Date()))}
           onBack={() => confirmLeave('Leave match?')}
@@ -278,6 +280,7 @@ export function EventMatchSession({ eventId, podIndex, onClose }: { eventId: str
       {match.currentStep === 'game' && match.gameState && (
         <ActiveGame
           players={match.players}
+          facing={getFacing(match)}
           gameState={match.gameState}
           isQuickPlay={false}
           commanderDamage={!isLimited(event)}

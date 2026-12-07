@@ -1,4 +1,5 @@
-/** Player count and starting life (port of web's GameSetup) */
+/** Player count, facing and starting life (port of web's GameSetup) */
+import { FACING_LABELS, FACINGS, PLAYER_COUNTS, type Facing } from '@podpal/core';
 import { legacyColors as colors, legacyFontSizes as fontSizes, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { Minus, Plus, Zap } from 'lucide-react-native';
 import { useState } from 'react';
@@ -6,11 +7,12 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { CloseButton, PillButton, trackerColors } from '@/features/tracker/components/primitives';
-import { LIFE_PRESETS, MAX_LIFE, MIN_LIFE, PLAYER_COUNTS } from '@/features/tracker/layout';
+import { LIFE_PRESETS, MAX_LIFE, MIN_LIFE } from '@/features/tracker/layout';
 
 export function SetupStep({
   initialPlayerCount,
   initialStartingLife,
+  initialFacing = 'across',
   isQuickPlay,
   canQuickPlay,
   onNext,
@@ -19,16 +21,16 @@ export function SetupStep({
 }: {
   initialPlayerCount: number;
   initialStartingLife: number;
+  initialFacing?: Facing;
   isQuickPlay: boolean;
   /** Offer the quick-play shortcut beside Next (normal mode only) */
   canQuickPlay: boolean;
-  onNext: (playerCount: number, startingLife: number) => void;
-  onQuickPlay: (playerCount: number, startingLife: number) => void;
+  onNext: (playerCount: number, startingLife: number, facing: Facing) => void;
+  onQuickPlay: (playerCount: number, startingLife: number, facing: Facing) => void;
   onExit: () => void;
 }) {
-  const [playerCount, setPlayerCount] = useState(
-    (PLAYER_COUNTS as readonly number[]).includes(initialPlayerCount) ? initialPlayerCount : 4,
-  );
+  const [playerCount, setPlayerCount] = useState(PLAYER_COUNTS.includes(initialPlayerCount) ? initialPlayerCount : 4);
+  const [facing, setFacing] = useState<Facing>(initialFacing);
   const [life, setLife] = useState(initialStartingLife);
   const changeLife = (delta: number) => setLife((v) => Math.min(MAX_LIFE, Math.max(MIN_LIFE, v + delta)));
 
@@ -41,20 +43,41 @@ export function SetupStep({
       </View>
 
       <View style={styles.body}>
-        <View style={styles.section}>
-          <Text style={styles.label}>Players</Text>
-          <View style={styles.row}>
-            {PLAYER_COUNTS.map((count) => (
-              <Pressable
-                key={count}
-                onPress={() => setPlayerCount(count)}
-                accessibilityRole="button"
-                accessibilityState={{ selected: playerCount === count }}
-                style={[styles.countBtn, playerCount === count && styles.countBtnOn]}
-              >
-                <Text style={styles.countText}>{count}</Text>
-              </Pressable>
-            ))}
+        <View style={styles.table}>
+          <View style={[styles.section, styles.grow]}>
+            <Text style={styles.label}>Players</Text>
+            <View style={styles.row}>
+              {PLAYER_COUNTS.map((count) => (
+                <Pressable
+                  key={count}
+                  onPress={() => setPlayerCount(count)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: playerCount === count }}
+                  style={[styles.countBtn, playerCount === count && styles.countBtnOn]}
+                >
+                  <Text style={styles.countText}>{count}</Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+
+          <View style={[styles.section, styles.grow]}>
+            <Text style={styles.label}>Facing</Text>
+            <View style={[styles.row, styles.grow]}>
+              {FACINGS.map((way) => (
+                <Pressable
+                  key={way}
+                  onPress={() => setFacing(way)}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: facing === way }}
+                  style={[styles.countBtn, facing === way && styles.countBtnOn]}
+                >
+                  <Text style={styles.facingText} numberOfLines={1}>
+                    {FACING_LABELS[way]}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
           </View>
         </View>
 
@@ -97,15 +120,15 @@ export function SetupStep({
 
       <View style={styles.actions}>
         {isQuickPlay ? (
-          <PillButton label="Start Game" tone="success" onPress={() => onQuickPlay(playerCount, life)} style={styles.grow} />
+          <PillButton label="Start Game" tone="success" onPress={() => onQuickPlay(playerCount, life, facing)} style={styles.grow} />
         ) : (
           <>
-            <PillButton label="Next" tone="primary" onPress={() => onNext(playerCount, life)} style={styles.grow} />
+            <PillButton label="Next" tone="primary" onPress={() => onNext(playerCount, life, facing)} style={styles.grow} />
             {canQuickPlay && (
               <PillButton
                 tone="secondary"
                 accessibilityLabel="Quick Play"
-                onPress={() => onQuickPlay(playerCount, life)}
+                onPress={() => onQuickPlay(playerCount, life, facing)}
                 icon={<Zap color={colors.textMuted} size={20} />}
                 style={styles.zap}
               />
@@ -123,6 +146,8 @@ const styles = StyleSheet.create({
   headerSpacer: { width: 44 },
   title: { color: colors.primary, fontSize: fontSizes.xl, fontWeight: '700' },
   body: { flex: 1, justifyContent: 'center', gap: spacing.lg },
+  // Players and Facing share a row: a landscape phone has no height for a row each
+  table: { flexDirection: 'row', gap: spacing.xl },
   section: { gap: spacing.sm },
   label: { color: colors.textMuted, fontSize: fontSizes.sm, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5 },
   row: { flexDirection: 'row', gap: spacing.sm },
@@ -134,9 +159,11 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
     alignItems: 'center',
+    justifyContent: 'center',
   },
   countBtnOn: { backgroundColor: colors.primary, borderColor: colors.primary },
   countText: { color: colors.text, fontSize: fontSizes.lg, fontWeight: '700' },
+  facingText: { color: colors.text, fontSize: fontSizes.md, fontWeight: '700' },
   lifeRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.lg },
   stepBtn: {
     width: 56,

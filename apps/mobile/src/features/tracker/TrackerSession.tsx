@@ -3,7 +3,14 @@
  * (port of web's MatchTracker page). Landscape and screen-awake for its whole
  * lifetime; portrait is restored on the way out.
  */
-import { buildMatchRequest, isRegisteredWithDeck, type ActiveGameState, type MatchState, type PlayerSlot } from '@podpal/core';
+import {
+  buildMatchRequest,
+  getFacing,
+  isRegisteredWithDeck,
+  type ActiveGameState,
+  type MatchState,
+  type PlayerSlot,
+} from '@podpal/core';
 import { legacyColors as colors } from '@podpal/tokens';
 import { useKeepAwake } from 'expo-keep-awake';
 import * as ScreenOrientation from 'expo-screen-orientation';
@@ -141,10 +148,11 @@ export function TrackerSession({ mode, onClose }: { mode: TrackerMode; onClose: 
         <SetupStep
           initialPlayerCount={match.playerCount}
           initialStartingLife={match.startingLife}
+          initialFacing={getFacing(match)}
           isQuickPlay={!!match.isQuickPlay}
           canQuickPlay
-          onNext={(count, life) => update((m) => startAssignment(m, count, life))}
-          onQuickPlay={(count, life) => update((m) => startQuickPlay(m, count, life, new Date()))}
+          onNext={(count, life, facing) => update((m) => startAssignment(m, count, life, facing))}
+          onQuickPlay={(count, life, facing) => update((m) => startQuickPlay(m, count, life, new Date(), facing))}
           onExit={() => {
             void clearSavedMatch();
             onClose();
@@ -155,6 +163,7 @@ export function TrackerSession({ mode, onClose }: { mode: TrackerMode; onClose: 
       {match.currentStep === 'assignment' && (
         <AssignmentStep
           playerCount={match.playerCount}
+          facing={getFacing(match)}
           initialPlayers={match.players}
           onComplete={(slots) => update((m) => startGame(m, slots, new Date()))}
           onBack={() => update((m) => ({ ...m, currentStep: 'setup' }))}
@@ -164,6 +173,7 @@ export function TrackerSession({ mode, onClose }: { mode: TrackerMode; onClose: 
       {match.currentStep === 'game' && match.gameState && (
         <ActiveGame
           players={match.players}
+          facing={getFacing(match)}
           gameState={match.gameState}
           isQuickPlay={!!match.isQuickPlay}
           onUpdateGameState={onUpdateGameState}
