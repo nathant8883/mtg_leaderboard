@@ -1,0 +1,146 @@
+import { identityColors, initial } from '@podpal/core';
+import type { HTMLAttributes, ReactNode } from 'react';
+
+import { PlaceChip } from './Chip';
+import { Icon } from './Icon';
+import { FillImage } from './internal/art';
+import { cx } from './internal/cx';
+import { useImage } from './internal/useImage';
+import { Pressable, type PressTarget } from './internal/Pressable';
+import type { ManaColors } from './helpers';
+import { IdentityBar } from './Mana';
+
+export interface DeckTileProps extends PressTarget, Omit<HTMLAttributes<HTMLElement>, 'onClick'> {
+  /** The deck's name. */
+  name: string;
+  /** Under the name: the commander on your own decks, the owner on the pod's. */
+  sub?: ReactNode;
+  /** Commander art. Without it the deck's colours stand in, with an initial. */
+  art?: string | null;
+  /** The deck's colours, for the bar along the bottom and the no-art state. */
+  colors?: ManaColors;
+  /** The commander's name: its initial is the no-art letter. Default: the deck's name. */
+  commander?: string | null;
+  /** Win rate as a percentage, 0 to 100. Null or missing shows a dash. */
+  winRate?: number | null;
+  /** Wins, for the record. */
+  wins?: number | null;
+  /** Losses, for the record. */
+  losses?: number | null;
+  /** The deck's place on a leaderboard: a gem and number on the art. */
+  place?: number | null;
+  /** The deck has its list loaded: a "listed" chip on the art. */
+  listed?: boolean;
+  /** The list's bracket, 1 to 5, shown in the chip as B3. Implies `listed`. */
+  bracket?: number | null;
+  /** The larger name of the profile grid. */
+  large?: boolean;
+}
+
+function percent(rate: number | null | undefined): string {
+  return rate == null || !Number.isFinite(rate) ? '—' : `${Math.round(rate)}%`;
+}
+
+/** A deck as a card: 63:88 with card corners, its art under a scrim, its record and its colours. */
+export function DeckTile({ name, sub, art, colors, commander, winRate, wins, losses, place, listed, bracket, large, className, ...rest }: DeckTileProps) {
+  const image = useImage(art);
+  const hasRecord = wins != null || losses != null;
+  const showListed = listed || bracket != null;
+
+  return (
+    <Pressable as="article" className={cx('pp-tile', large && 'pp-tile--l', className)} {...rest}>
+      {image.shown && art ? (
+        <span className="pp-tile__art">
+          <FillImage src={art} onError={image.onError} />
+        </span>
+      ) : (
+        <>
+          <span className="pp-tile__fallback" aria-hidden="true">
+            {identityColors(colors).map((color) => (
+              <i key={color} className={`pp-mana-${color.toLowerCase()}`} />
+            ))}
+          </span>
+          <span className="pp-tile__mono" data-theme="night" aria-hidden="true">
+            {initial(commander || name)}
+          </span>
+        </>
+      )}
+      <span className="pp-tile__scrim" />
+      {place != null ? <PlaceChip place={place} className="pp-tile__place" /> : null}
+      {showListed ? (
+        <span className="pp-tile__listed" data-theme="night">
+          <Icon name="list" size={12} title={bracket != null ? 'Bracket' : 'List'} />
+          {bracket != null ? `B${bracket}` : null}
+        </span>
+      ) : null}
+      <span className="pp-tile__meta" data-theme="night">
+        <span className="pp-tile__name">{name}</span>
+        {sub != null ? <span className="pp-tile__sub">{sub}</span> : null}
+        <span className="pp-tile__rec">
+          <span className="pp-tile__rate">
+            {percent(winRate)}
+            <span className="pp-sr"> win rate</span>
+          </span>
+          {hasRecord ? (
+            <span>
+              {wins ?? 0}
+              {'–'}
+              {losses ?? 0}
+              <span className="pp-sr"> record</span>
+            </span>
+          ) : null}
+        </span>
+      </span>
+      <IdentityBar colors={colors} flush className="pp-tile__identity" />
+    </Pressable>
+  );
+}
+
+export interface AddDeckTileProps extends PressTarget, Omit<HTMLAttributes<HTMLElement>, 'onClick'> {
+  /** The tile's words. Default "Add deck". */
+  children?: ReactNode;
+}
+
+/** The last tile of your own decks: an outlined card that adds one. */
+export function AddDeckTile({ className, children = 'Add deck', ...rest }: AddDeckTileProps) {
+  return (
+    <Pressable as="button" className={cx('pp-tile', 'pp-tile--add', className)} {...rest}>
+      <Icon name="plus" size={28} />
+      {children}
+    </Pressable>
+  );
+}
+
+export interface CardFaceProps extends PressTarget, Omit<HTMLAttributes<HTMLElement>, 'onClick' | 'children'> {
+  /** The card's picture. */
+  src?: string | null;
+  /** The card's name: read by screen readers, and written on the tile when there is no picture. */
+  name: string;
+}
+
+/** A card's own face in card proportions and corners, for lists of cards. */
+export function CardFace({ src, name, className, ...rest }: CardFaceProps) {
+  const image = useImage(src);
+  return (
+    <Pressable className={cx('pp-card', className)} {...rest}>
+      {image.shown && src ? <FillImage src={src} alt={name} onError={image.onError} /> : <span className="pp-card__name">{name}</span>}
+    </Pressable>
+  );
+}
+
+export type DeckGridProps = HTMLAttributes<HTMLDivElement>;
+
+/** Deck tiles two to a row. */
+export function DeckGrid({ className, ...rest }: DeckGridProps) {
+  return <div className={cx('pp-tiles', className)} {...rest} />;
+}
+
+export interface RailProps extends HTMLAttributes<HTMLDivElement> {
+  /** Stretches past the page gutter so tiles slide off the screen edge. Default true. */
+  bleed?: boolean;
+}
+
+/** Deck tiles in one row that scrolls sideways, each 148 wide. */
+export function DeckRail({ bleed = true, className, ...rest }: RailProps) {
+  return <div className={cx('pp-rail', 'pp-rail--tiles', bleed && 'pp-rail--bleed', className)} {...rest} />;
+}

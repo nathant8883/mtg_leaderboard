@@ -1,18 +1,29 @@
 [
-  { "name": "home", "path": "/" },
-  { "name": "home-full", "path": "/", "full": true },
-  { "name": "home-pulse", "path": "/", "element": ".stats-carousel-container" },
-  { "name": "welcome", "path": "/", "mock": { "**/api/pods/": { "json": [] } } },
+  {
+    "name": "home",
+    "path": "/"
+  },
+  {
+    "name": "home-full",
+    "path": "/",
+    "full": true
+  },
+  {
+    "name": "home-pulse",
+    "path": "/",
+    "element": ".stats-carousel-container"
+  },
+  {
+    "name": "welcome",
+    "path": "/",
+    "mock": {
+      "**/api/pods/": {
+        "json": []
+      }
+    }
+  },
   {
     "name": "pod",
-    "path": "/pod/{pod}",
-    "pending": true,
-    "today": {
-      "path": "/",
-      "steps": [
-        { "click": { "role": "button", "name": "Thursday Night Magic", "exact": false } },
-        { "click": "Manage Pods" }
-      ]
-    }
+    "path": "/pod"
   }
 ]

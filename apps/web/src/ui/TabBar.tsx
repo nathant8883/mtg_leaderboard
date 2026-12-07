@@ -1,0 +1,103 @@
+import type { CSSProperties, HTMLAttributes, MouseEvent } from 'react';
+
+import { Icon, type IconName } from './Icon';
+import { cx } from './internal/cx';
+import { Pressable } from './internal/Pressable';
+
+/** The four destinations beside the disc. */
+export type TabKey = 'pod' | 'stats' | 'events' | 'me';
+/** Everything in the bar: the destinations and the disc. */
+export type TabBarKey = TabKey | 'play';
+
+const TABS: { key: TabKey; label: string; icon: IconName }[] = [
+  { key: 'pod', label: 'Pod', icon: 'home' },
+  { key: 'stats', label: 'Stats', icon: 'stats' },
+  { key: 'events', label: 'Events', icon: 'events' },
+  { key: 'me', label: 'Me', icon: 'profile' },
+];
+
+export interface TabBarProps extends Omit<HTMLAttributes<HTMLElement>, 'onSelect'> {
+  /** The destination the current page belongs to. */
+  active?: TabBarKey | null;
+  /** Where each one goes, as routes: they are then links. Without a route an entry is a button. */
+  to?: Partial<Record<TabBarKey, string>>;
+  /** Called when any of them is pressed, link or button. */
+  onSelect?: (key: TabBarKey, event: MouseEvent<HTMLElement>) => void;
+  /** A count on a tab's icon, such as invites waiting on Me. Nothing is drawn for 0. */
+  counts?: Partial<Record<TabKey, number>>;
+  /** Tabs that are not there for this person. Each keeps its place empty, so the disc stays in the middle. */
+  hide?: readonly TabKey[];
+  /** The disc's name for screen readers. Default "New game". */
+  playLabel?: string;
+  /** The disc is there but cannot be pressed. */
+  playDisabled?: boolean;
+  /** Pinned to the bottom of the screen. Set false to place it inside a positioned parent. Default true. */
+  fixed?: boolean;
+  /**
+   * Height in px kept for the phone's home indicator, when the browser cannot tell (previews).
+   * Default: the device's safe area.
+   */
+  safeAreaBottom?: number;
+}
+
+/** The bottom bar: Pod, Stats, the raised disc that starts a game, Events, Me. */
+export function TabBar({
+  active,
+  to,
+  onSelect,
+  counts,
+  hide,
+  playLabel = 'New game',
+  playDisabled,
+  fixed = true,
+  safeAreaBottom,
+  className,
+  style,
+  ...rest
+}: TabBarProps) {
+  const sized: CSSProperties | undefined =
+    safeAreaBottom != null ? { ...style, ['--pp-safe-bottom' as string]: `${safeAreaBottom}px` } : style;
+
+  const tab = ({ key, label, icon }: (typeof TABS)[number]) => {
+    if (hide?.includes(key)) return <span key={key} className="pp-tabbar__tab" aria-hidden="true" />;
+    const on = active === key;
+    const count = counts?.[key] ?? 0;
+    return (
+      <Pressable
+        key={key}
+        as="button"
+        to={to?.[key]}
+        onClick={onSelect ? (event) => onSelect(key, event) : undefined}
+        aria-current={on ? 'page' : undefined}
+        aria-label={count > 0 ? `${label}, ${count}` : undefined}
+        className={cx('pp-tabbar__tab', on && 'pp-tabbar__tab--on')}
+      >
+        <span className="pp-tabbar__icon">
+          <Icon name={icon} />
+          {count > 0 ? <span className="pp-tabbar__count">{count}</span> : null}
+        </span>
+        {label}
+      </Pressable>
+    );
+  };
+
+  return (
+    <nav className={cx('pp-tabbar', !fixed && 'pp-tabbar--inline', className)} style={sized} aria-label="Main" {...rest}>
+      {TABS.slice(0, 2).map(tab)}
+      <div className="pp-tabbar__play">
+        <Pressable
+          as="button"
+          to={to?.play}
+          onClick={onSelect ? (event) => onSelect('play', event) : undefined}
+          disabled={playDisabled}
+          aria-label={playLabel}
+          aria-current={active === 'play' ? 'page' : undefined}
+          className="pp-tabbar__disc"
+        >
+          <Icon name="d20" size={28} />
+        </Pressable>
+      </div>
+      {TABS.slice(2).map(tab)}
+    </nav>
+  );
+}
