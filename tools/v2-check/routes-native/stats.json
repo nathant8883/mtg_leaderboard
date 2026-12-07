@@ -1,9 +1,12 @@
 [
   { "name": "stats", "path": "/stats" },
-  { "name": "stats-decks", "path": "/stats", "steps": [{ "click": "Decks & Meta" }] },
-  { "name": "stats-combat", "path": "/stats", "steps": [{ "click": "Combat" }] },
-  { "name": "stats-rivals", "path": "/stats", "steps": [{ "click": "Relationships" }] },
-  { "name": "deck", "path": "/deck/{deck:Extra Turns, Sorry}", "steps": [{ "click": "Stats" }], "pending": true },
-  { "name": "deck-list", "path": "/deck/{deck:Extra Turns, Sorry}", "steps": [{ "click": "List" }], "pending": true },
-  { "name": "deck-bracket", "path": "/deck/{deck:Extra Turns, Sorry}", "steps": [{ "click": "Bracket" }], "pending": true }
+  { "name": "stats-decks", "path": "/stats?tab=decks" },
+  { "name": "stats-combat", "path": "/stats?tab=combat" },
+  { "name": "stats-rivals", "path": "/stats?tab=rivals" },
+  { "name": "deck", "path": "/deck/{deck:Extra Turns, Sorry}?tab=stats" },
+  { "name": "deck-list", "path": "/deck/{deck:Extra Turns, Sorry}" },
+  { "name": "deck-bracket", "path": "/deck/{deck:Extra Turns, Sorry}?tab=bracket" },
+  { "name": "stats-trends-full", "path": "/stats", "full": true },
+  { "name": "stats-insights", "path": "/stats?tab=insights", "full": true },
+  { "name": "stats-rivals-full", "path": "/stats?tab=rivals", "full": true }
 ]

@@ -1,273 +1,141 @@
-import type { ColorStatsResponse, CommanderStats, DeckStatsResponse, PodPlayerDeckStats } from '@podpal/api-client';
-import { podDynamicsGetColorStatsOptions, podDynamicsGetDeckStatsOptions } from '@podpal/api-client/query';
-import { getColorIdentityName, MANA_COLORS } from '@podpal/core';
-import { legacyColors as colors, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
+import { initial, statsColoursPlayed, statsTierRows, type StatsTierDeck } from '@podpal/core';
+import { leaderboardGetDeckLeaderboardOptions, podDynamicsGetColorStatsOptions, podDynamicsGetDeckStatsOptions } from '@podpal/api-client/query';
+import { manaKey } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
-import { ChevronDown, ChevronUp, Trophy } from 'lucide-react-native';
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { router } from 'expo-router';
+import { Pressable, View } from 'react-native';
 
-import { BarList } from '@/components/charts/BarList';
-import { ColorPips } from '@/components/display/ColorPips';
-import { Section } from '@/components/display/Section';
-import { SegmentedControl } from '@/components/display/SegmentedControl';
-import { TierBadge } from '@/components/display/TierBadge';
+import { makeStyles, useTheme } from '@/theme';
+import { Art, Gem, ManaSymbol, Text } from '@/ui';
 
-import { StatTile, TabState, TONE_COLORS } from './parts';
-import { colorCountRows, colorRows, identityColors, metaRows } from './shape';
+import { LoadFailed, Loading, NoGames, StackedFigures, StatsTitle, loadState } from './parts';
 
-const COLLAPSED_COUNT = 8;
+const ART = 48;
 
-export function DecksTab({ season, playerName }: { season: string; playerName: string }) {
-  const decks = useQuery(podDynamicsGetDeckStatsOptions({ query: { season } }));
-  const colorStats = useQuery(podDynamicsGetColorStatsOptions({ query: { season } }));
-  const hasDecks = !!decks.data && (decks.data.commanders.length > 0 || decks.data.player_decks.length > 0);
-  const hasColors = !!colorStats.data && colorStats.data.total_games > 0;
-
+/** One deck of a tier row: its commander's art, opening the deck's page. */
+function TierDeck({ deck }: { deck: StatsTierDeck }) {
+  const styles = useStyles();
+  const face = (
+    <Art
+      src={deck.art}
+      style={styles.art}
+      fallback={
+        <Text style={styles.mono} accessibilityElementsHidden importantForAccessibility="no">
+          {initial(deck.commander || deck.name)}
+        </Text>
+      }
+    />
+  );
+  const { deckId } = deck;
+  if (!deckId) {
+    return (
+      <View accessible accessibilityRole="image" accessibilityLabel={deck.name}>
+        {face}
+      </View>
+    );
+  }
   return (
-    <TabState
-      pending={decks.isPending || colorStats.isPending}
-      error={decks.isError || colorStats.isError}
-      onRetry={() => {
-        void decks.refetch();
-        void colorStats.refetch();
-      }}
-      empty={!hasDecks && !hasColors}
-      emptyTitle="No games yet"
+    <Pressable
+      accessibilityRole="link"
+      accessibilityLabel={deck.name}
+      onPress={() => router.push({ pathname: '/deck/[deckId]', params: { deckId } })}
+      style={({ pressed }) => pressed && styles.pressed}
     >
-      {() => (
-        <>
-          {hasDecks && decks.data && (
-            <Section title="Commander Performance">
-              <CommanderTierList data={decks.data} playerName={playerName} />
-            </Section>
-          )}
-          {hasColors && colorStats.data && (
-            <Section title="Color Analysis">
-              <ColorPerformance data={colorStats.data} />
-            </Section>
-          )}
-        </>
-      )}
-    </TabState>
+      {face}
+    </Pressable>
   );
 }
 
-/** Win rate color: green over 30%, red under 20% */
-function rateColor(rate: number) {
-  if (rate >= 30) return TONE_COLORS.good;
-  if (rate >= 20) return colors.text;
-  return TONE_COLORS.bad;
-}
+/** The pod's decks in tier rows, and the colours the pod played. */
+export function DecksTab({ season }: { season: string }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const deckStats = useQuery(podDynamicsGetDeckStatsOptions({ query: { season } }));
+  const colorStats = useQuery(podDynamicsGetColorStatsOptions({ query: { season } }));
+  // Art and ids for the tier rows; without them the rows still stand, as initials
+  const board = useQuery(leaderboardGetDeckLeaderboardOptions({ query: { season } }));
 
-const VIEWS = [
-  { value: 'pod', label: 'Pod Meta' },
-  { value: 'mine', label: 'My Decks' },
-] as const;
+  const state = loadState([deckStats, colorStats]);
+  if (state === 'loading' || (board.isPending && state === 'ready')) return <Loading />;
+  if (state === 'failed' || !deckStats.data || !colorStats.data) {
+    return (
+      <LoadFailed
+        onRetry={() => {
+          void deckStats.refetch();
+          void colorStats.refetch();
+          void board.refetch();
+        }}
+      />
+    );
+  }
 
-function CommanderTierList({ data, playerName }: { data: DeckStatsResponse; playerName: string }) {
-  const [view, setView] = useState<'pod' | 'mine'>('pod');
-  const [showAll, setShowAll] = useState(false);
-  const shown = showAll ? data.commanders : data.commanders.slice(0, COLLAPSED_COUNT);
-  const mine = data.player_decks.length > 0 && view === 'mine';
+  const shares = statsColoursPlayed(colorStats.data);
+  if (deckStats.data.commanders.length === 0 && shares.length === 0) return <NoGames />;
 
-  return (
-    <View style={styles.list}>
-      {data.player_decks.length > 0 && <SegmentedControl options={VIEWS} value={view} onChange={setView} />}
-      {mine ? (
-        data.player_decks.map((deck, index) => <MyDeckRow key={deck.deck_id} deck={deck} index={index} />)
-      ) : (
-        <>
-          {shown.map((commander, index) => (
-            <CommanderRow
-              key={commander.name}
-              commander={commander}
-              rank={index + 1}
-              mine={commander.players.includes(playerName)}
-            />
-          ))}
-          {data.commanders.length > COLLAPSED_COUNT && (
-            <Pressable
-              onPress={() => setShowAll(!showAll)}
-              accessibilityRole="button"
-              style={({ pressed }) => [styles.more, pressed && styles.pressed]}
-            >
-              <Text style={styles.moreLabel}>{showAll ? 'Show Less' : `Show All (${data.commanders.length})`}</Text>
-              {showAll ? <ChevronUp color={colors.primary} size={16} /> : <ChevronDown color={colors.primary} size={16} />}
-            </Pressable>
-          )}
-        </>
-      )}
-    </View>
-  );
-}
-
-function CommanderRow({ commander, rank, mine }: { commander: CommanderStats; rank: number; mine: boolean }) {
-  return (
-    <View style={[styles.row, mine && styles.rowMine]}>
-      <Text style={styles.rank}>{rank}</Text>
-      {commander.tier === '?' ? (
-        <View style={styles.unranked} accessibilityLabel="Unranked">
-          <Text style={styles.unrankedText}>?</Text>
-        </View>
-      ) : (
-        <TierBadge tier={commander.tier} variant="compact" />
-      )}
-      <View style={styles.flex}>
-        <View style={styles.nameRow}>
-          <Text style={[styles.name, styles.shrink]} numberOfLines={1}>
-            {commander.name}
-          </Text>
-          {commander.colors.length > 0 && <ColorPips colors={commander.colors} size={14} />}
-        </View>
-        <Text style={styles.sub} numberOfLines={1}>
-          {commander.players.length === 1 ? commander.players[0] : `${commander.players.length} players`}
-        </Text>
-      </View>
-      <View style={styles.stats}>
-        <Text style={[styles.rate, { color: rateColor(commander.win_rate) }]}>{commander.win_rate.toFixed(0)}%</Text>
-        <Text style={styles.sub}>
-          {commander.wins}W / {commander.games}G
-        </Text>
-      </View>
-    </View>
-  );
-}
-
-function MyDeckRow({ deck, index }: { deck: PodPlayerDeckStats; index: number }) {
-  return (
-    <View style={styles.row}>
-      <View style={styles.rankBox}>
-        {index === 0 && deck.games >= 3 ? <Trophy color="#FFD700" size={16} /> : <Text style={styles.rank}>{index + 1}</Text>}
-      </View>
-      <View style={styles.flex}>
-        <View style={styles.nameRow}>
-          <Text style={[styles.name, styles.shrink]} numberOfLines={1}>
-            {deck.name}
-          </Text>
-          {deck.colors.length > 0 && <ColorPips colors={deck.colors} size={14} />}
-        </View>
-      </View>
-      <View style={styles.stats}>
-        <Text style={[styles.rate, { color: rateColor(deck.win_rate) }]}>{deck.win_rate.toFixed(0)}%</Text>
-        <Text style={styles.sub}>
-          {deck.wins}W / {deck.games}G
-        </Text>
-      </View>
-    </View>
-  );
-}
-
-function ColorPerformance({ data }: { data: ColorStatsResponse }) {
-  const byColor = colorRows(data.by_color);
-  const byCount = colorCountRows(data.by_color_count);
-  const meta = metaRows(data.meta_composition);
-  const metaList = meta.other ? [...meta.rows, meta.other] : meta.rows;
+  const rows = statsTierRows(deckStats.data.commanders, board.data ?? []);
 
   return (
-    <View style={styles.colorSections}>
-      {byColor.length > 0 && (
-        <View style={styles.subSection}>
-          <Text style={styles.heading}>By Color</Text>
-          <BarList
-            labelWidth={84}
-            max={Math.max(50, ...byColor.map((r) => r.winRate))}
-            rows={byColor.map((row) => ({
-              key: MANA_COLORS[row.color].name,
-              label: (
-                <View style={styles.pipLabel}>
-                  <ColorPips colors={[row.color]} size={16} />
-                  <Text style={styles.pipText}>{MANA_COLORS[row.color].name}</Text>
-                </View>
-              ),
-              value: row.winRate,
-              valueLabel: `${row.winRate.toFixed(0)}%`,
-              detail: `${row.games}g`,
-            }))}
-          />
-        </View>
-      )}
-
-      {byCount.length > 0 && (
-        <View style={styles.subSection}>
-          <Text style={styles.heading}>By Color Count</Text>
-          <View style={styles.countGrid}>
-            {byCount.map((row) => (
-              <View key={row.label} style={styles.countCell}>
-                <StatTile inset size="sm" label={row.label} value={`${row.winRate.toFixed(0)}%`} detail={`${row.games}g`} />
+    <>
+      <StatsTitle style={styles.first}>Deck tiers</StatsTitle>
+      <View style={styles.tiers}>
+        {rows.map((row) => (
+          <View key={row.tier ?? 'unranked'} style={styles.tier}>
+            {row.tier ? (
+              <View style={styles.letter} accessible accessibilityLabel={`Tier ${row.tier}`}>
+                {row.rarity ? <Gem rarity={row.rarity} /> : null}
+                <Text style={styles.letterText}>{row.tier}</Text>
               </View>
+            ) : (
+              <View style={styles.letter} accessible accessibilityLabel="Unranked">
+                <Text style={[styles.letterText, styles.letterNone]}>–</Text>
+              </View>
+            )}
+            <View style={styles.decks}>
+              {row.decks.map((deck) => (
+                <TierDeck key={deck.name} deck={deck} />
+              ))}
+            </View>
+          </View>
+        ))}
+      </View>
+
+      {shares.length > 0 ? (
+        <>
+          <StatsTitle style={styles.next}>Colours played</StatsTitle>
+          <View style={styles.mix} accessible accessibilityRole="image" accessibilityLabel={shares.map((share) => `${share.name} ${share.percent}%`).join(', ')}>
+            {shares.map((share) => (
+              <View key={share.color} style={[styles.mixPart, { flex: share.percent, backgroundColor: colors[manaKey[share.color]] }]} />
             ))}
           </View>
-        </View>
-      )}
-
-      {metaList.length > 0 && (
-        <View style={styles.subSection}>
-          <Text style={styles.heading}>Meta Share</Text>
-          <BarList
-            labelWidth={120}
-            max={Math.max(...metaList.map((r) => r.percentage))}
-            rows={metaList.map((row) => ({
-              key: row.identity,
-              label: (
-                <View style={styles.pipLabel}>
-                  {row.identity !== 'Other' && <ColorPips colors={identityColors(row.identity)} size={12} />}
-                  <Text style={[styles.pipText, styles.shrink]} numberOfLines={1}>
-                    {row.identity === 'Other' ? 'Other' : getColorIdentityName(row.identity)}
-                  </Text>
-                </View>
-              ),
-              value: row.percentage,
-              valueLabel: `${Math.round(row.percentage)}%`,
+          <StackedFigures
+            style={styles.figures}
+            items={shares.slice(0, 4).map((share) => ({
+              key: share.color,
+              value: `${share.percent}%`,
+              label: share.name,
+              top: <ManaSymbol color={share.color} size={18} />,
             }))}
           />
-        </View>
-      )}
-    </View>
+        </>
+      ) : null}
+    </>
   );
 }
 
-const styles = StyleSheet.create({
-  flex: { flex: 1, minWidth: 0 },
-  shrink: { flexShrink: 1 },
-  list: { gap: spacing.sm },
+const useStyles = makeStyles(({ colors, radius, space, type }) => ({
+  first: { marginTop: space[5] },
+  next: { marginTop: 26 },
+  tiers: { gap: 10 },
+  tier: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  letter: { width: 40, alignItems: 'center', gap: space[1] },
+  letterText: { fontFamily: type.displayM.fontFamily, fontSize: 20, lineHeight: 22, color: colors.textPrimary },
+  letterNone: { color: colors.textTertiary },
+  decks: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6, minHeight: 64, padding: space[2], borderRadius: radius.sm, backgroundColor: colors.bgSurface },
+  art: { width: ART, height: ART, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
+  // A deck with no art: its commander's initial on the plain block
+  mono: { fontFamily: type.displayM.fontFamily, fontSize: 20, lineHeight: 24, color: colors.textSecondary },
   pressed: { opacity: 0.7 },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    padding: spacing.md,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: 'transparent',
-    backgroundColor: colors.background,
-  },
-  rowMine: { borderColor: 'rgba(102,126,234,0.5)' },
-  rank: { width: 20, textAlign: 'center', color: colors.textMuted, fontSize: 13, fontWeight: '600' },
-  rankBox: { width: 20, alignItems: 'center' },
-  unranked: {
-    width: 32,
-    height: 32,
-    borderRadius: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 1,
-    borderColor: 'rgba(144,146,150,0.3)',
-    backgroundColor: 'rgba(144,146,150,0.2)',
-  },
-  unrankedText: { color: colors.textMuted, fontWeight: '700' },
-  nameRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  name: { color: colors.text, fontSize: 14, fontWeight: '600' },
-  sub: { color: colors.textMuted, fontSize: 12 },
-  stats: { alignItems: 'flex-end' },
-  rate: { fontSize: 15, fontWeight: '700' },
-  more: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingVertical: spacing.sm },
-  moreLabel: { color: colors.primary, fontSize: 14, fontWeight: '600' },
-  colorSections: { gap: spacing.lg },
-  subSection: { gap: spacing.sm },
-  heading: { color: colors.text, fontSize: 14, fontWeight: '600' },
-  pipLabel: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  pipText: { color: colors.textBody, fontSize: 13 },
-  countGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  countCell: { width: '31%', flexGrow: 1 },
-});
+  mix: { flexDirection: 'row', height: 10, gap: 2, borderRadius: 3, overflow: 'hidden' },
+  mixPart: { minWidth: 2, height: '100%' },
+  figures: { marginTop: 14 },
+}));
