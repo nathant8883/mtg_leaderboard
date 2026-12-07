@@ -29,7 +29,7 @@ function EditMatchForm({ onSubmit, onCancel, players, decks, initialData }: Edit
   const toggle = (playerId: string) => {
     if (selected.includes(playerId)) {
       setSelected(selected.filter((id) => id !== playerId));
-      setDeckOf(({ [playerId]: _gone, ...rest }) => rest);
+      setDeckOf((before) => Object.fromEntries(Object.entries(before).filter(([id]) => id !== playerId)));
       if (winnerId === playerId) setWinnerId('');
     } else if (selected.length < MAX_PLAYERS) {
       setSelected([...selected, playerId]);
