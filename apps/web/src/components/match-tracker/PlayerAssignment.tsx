@@ -5,7 +5,7 @@ import { seatGeometry, seatGridTracks, seatRotation, type Facing } from '@podpal
 import { SmashPlayerSelect, SmashDeckSelect } from './smash-select';
 import { seatScreen, seatTile } from './seatLayout';
 import { getCachedPodMemberIds } from '../../contexts/PodContext';
-import { Button, Icon, IconButton, Input, ManaPips, TextField, showToast } from '../../ui';
+import { Button, Icon, IconButton, Input, Knot, ManaPips, SheetActions, TextField, showToast } from '../../ui';
 
 const DRAFT_COLORS = ['W', 'U', 'B', 'R', 'G'] as const;
 const COLOR_NAMES: Record<(typeof DRAFT_COLORS)[number], string> = { W: 'White', U: 'Blue', B: 'Black', R: 'Red', G: 'Green' };
@@ -311,7 +311,7 @@ function PlayerAssignment({ playerCount, players: initialPlayers, facing = 'acro
           </button>
         ) : (
           <span className="play-hub__disc">
-            <span className="play-knot" />
+            <Knot />
           </span>
         )}
       </div>
@@ -444,7 +444,7 @@ function PlayerAssignment({ playerCount, players: initialPlayers, facing = 'acro
                   autoFocus
                   autoComplete="off"
                 />
-                <div className="play-sheet-actions">
+                <SheetActions>
                   <Button
                     variant="secondary"
                     onClick={() => setSelectionPhase({ type: 'player-select', position: selectionPhase.position })}
@@ -454,7 +454,7 @@ function PlayerAssignment({ playerCount, players: initialPlayers, facing = 'acro
                   <Button type="submit" disabled={!guestName.trim() || creatingGuest}>
                     Continue
                   </Button>
-                </div>
+                </SheetActions>
               </form>
             </div>
           </div>

@@ -1,7 +1,7 @@
 import type { Player } from '../../../services/api';
 import type { PlayerSlot } from '../../../pages/MatchTracker';
 import type { SeatRotation } from '@podpal/core';
-import { Button, EmptyState } from '../../../ui';
+import { Button, EmptyState, Spinner } from '../../../ui';
 import { seatScreen } from '../seatLayout';
 import SmashHeader from './SmashHeader';
 import PlayerTile from './PlayerTile';
@@ -58,7 +58,7 @@ function SmashPlayerSelect({
 
         {loading ? (
           <div className="play-picker__body">
-            <span className="pp-spinner play-picker__wait" role="status" aria-label="Loading" />
+            <Spinner size="m" className="m-auto" />
           </div>
         ) : availablePlayers.length === 0 ? (
           <div className="play-picker__body">

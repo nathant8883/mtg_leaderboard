@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { PREVIEW_REDRAW_MS, previewSeatFrame, previewTable, seatGridArea, seatGridColumns, type Facing } from '@podpal/core';
-import { useReducedMotion } from './useReducedMotion';
+import { useReducedMotion } from '../../ui';
 
 interface TablePreviewProps {
   playerCount: number;

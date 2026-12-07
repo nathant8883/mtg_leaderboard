@@ -1,4 +1,4 @@
-import { Button, Sheet } from '../../ui';
+import { Button, Sheet, SheetActions } from '../../ui';
 
 interface ExitConfirmModalProps {
   isOpen: boolean;
@@ -10,14 +10,14 @@ interface ExitConfirmModalProps {
 function ExitConfirmModal({ isOpen, onCancel, onConfirm }: ExitConfirmModalProps) {
   return (
     <Sheet open={isOpen} onClose={onCancel} title="Exit game?">
-      <div className="play-sheet-actions">
+      <SheetActions>
         <Button variant="secondary" onClick={onCancel}>
           Cancel
         </Button>
         <Button variant="danger" onClick={onConfirm}>
           Exit game
         </Button>
-      </div>
+      </SheetActions>
     </Sheet>
   );
 }
