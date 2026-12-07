@@ -1,25 +1,17 @@
 import type { HallOfFameSeason, SeasonStandingsResponse } from '@podpal/api-client';
 import { seasonsGetHallOfFameOptions, seasonsGetSeasonStandingsOptions } from '@podpal/api-client/query';
 import { monthLabel, seasonChampion, seasonProgress, seasonTag, type ChampionAward } from '@podpal/core';
-import { nightColors } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
-import { Redirect, router, Stack } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { Redirect, Stack } from 'expo-router';
+import { View } from 'react-native';
 
 import { useSeason } from '@/features/stats/season';
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { makeStyles } from '@/theme';
-import { Art, Avatar, avatarSrc, Button, Elo, EmptyState, Group, Icon, LoadFailed, LoadingBlock, ManaPips, Row, Screen, Section, SectionHead, Text, TopBar } from '@/ui';
+import { alpha, Art, artInk, Avatar, avatarSrc, Button, Elo, EmptyState, Group, Icon, LoadFailed, LoadingBlock, ManaPips, Row, Screen, Section, SectionHead, Text, TopBar } from '@/ui';
 
-/** A night colour at an opacity: what sits over art is dark in both themes */
-function veil(hex: string, opacity: number): string {
-  const value = parseInt(hex.replace('#', ''), 16);
-  return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${opacity})`;
-}
-
-/** A scrim over a champion's art, from the side the words are on */
-const CHAMPION_SCRIM = `linear-gradient(90deg, ${veil(nightColors.bgSunken, 0.92)} 0%, ${veil(nightColors.bgSunken, 0.55)} 55%, ${veil(nightColors.bgSunken, 0.1)} 100%)`;
+const CHAMPION_SCRIM = `linear-gradient(90deg, ${alpha(artInk.sunken, 0.92)} 0%, ${alpha(artInk.sunken, 0.55)} 55%, ${alpha(artInk.sunken, 0.1)} 100%)`;
 
 /** The current season: how far along it is, and who leads it. */
 function CurrentSeason({ standings, myId }: { standings: SeasonStandingsResponse; myId: string | undefined }) {
@@ -74,31 +66,31 @@ function PastSeason({ entry }: { entry: HallOfFameSeason }) {
     <Section>
       <SectionHead title={entry.season.label} aside={monthLabel(entry.season.end)} />
       {champion && (
-        <Pressable
-          accessibilityRole="link"
-          accessibilityLabel={['Champion', champion.name, record ? `${champion.wins} wins, ${champion.losses} losses` : null].filter(Boolean).join(', ')}
-          onPress={() => router.push({ pathname: '/players/[playerId]', params: { playerId: champion.playerId } })}
-          style={({ pressed }) => pressed && styles.pressed}
+        <Art
+          src={champion.art}
+          position={{ top: '25%', left: '50%' }}
+          scrim={CHAMPION_SCRIM}
+          style={styles.champion}
+          label={['Champion', champion.name, record ? `${champion.wins} wins, ${champion.losses} losses` : null].filter(Boolean).join(', ')}
+          href={{ pathname: '/players/[playerId]', params: { playerId: champion.playerId } }}
         >
-          <Art src={champion.art} position={{ top: '25%', left: '50%' }} scrim={CHAMPION_SCRIM} style={styles.champion}>
-            <View style={styles.championOver}>
-              <Icon name="crown" size={22} color={nightColors.accent} />
-              <View>
-                <Text variant="displayM" style={styles.onArt} numberOfLines={1}>
-                  {champion.name}
-                </Text>
-                <View style={styles.championLine}>
-                  {champion.colors.length > 0 && <ManaPips colors={champion.colors} />}
-                  {record && (
-                    <Text variant="bodyS" tabular style={styles.onArtQuiet}>
-                      {record}
-                    </Text>
-                  )}
-                </View>
+          <View style={styles.championOver}>
+            <Icon name="crown" size={22} color={artInk.accent} />
+            <View>
+              <Text variant="displayM" style={styles.onArt} numberOfLines={1}>
+                {champion.name}
+              </Text>
+              <View style={styles.championLine}>
+                {champion.colors.length > 0 && <ManaPips colors={champion.colors} />}
+                {record && (
+                  <Text variant="bodyS" tabular style={styles.onArtQuiet}>
+                    {record}
+                  </Text>
+                )}
               </View>
             </View>
-          </Art>
-        </Pressable>
+          </View>
+        </Art>
       )}
       <Button variant="secondary" block icon="play" style={styles.recap} href={{ pathname: '/recap/[season]', params: { season: String(entry.season.number) } }}>
         Recap
@@ -164,11 +156,10 @@ const useStyles = makeStyles(({ colors, radius, space }) => ({
   line: { flexDirection: 'row', alignItems: 'center', gap: space[3], marginBottom: space[3] },
   track: { flex: 1, height: 3, borderRadius: 2, backgroundColor: colors.lineSubtle, overflow: 'hidden' },
   trackFill: { height: '100%', backgroundColor: colors.accent },
-  champion: { height: 168, borderRadius: radius.md, overflow: 'hidden', backgroundColor: nightColors.bgRaised },
+  champion: { height: 168, borderRadius: radius.md, overflow: 'hidden', backgroundColor: artInk.raised },
   championOver: { position: 'absolute', top: space[4], right: space[4], bottom: space[4], left: space[4], justifyContent: 'space-between' },
   championLine: { flexDirection: 'row', alignItems: 'center', gap: space[2], marginTop: space[1] },
-  onArt: { color: nightColors.textPrimary },
-  onArtQuiet: { color: nightColors.textSecondary },
-  pressed: { opacity: 0.9 },
+  onArt: { color: artInk.text },
+  onArtQuiet: { color: artInk.secondary },
   recap: { marginTop: space[3] },
 }));

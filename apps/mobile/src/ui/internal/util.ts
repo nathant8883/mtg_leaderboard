@@ -35,6 +35,7 @@ export const artInk = {
   gain: nightColors.signalGain,
   loss: nightColors.signalLoss,
   canvas: nightColors.bgCanvas,
+  raised: nightColors.bgRaised,
   sunken: nightColors.bgSunken,
   overlay: nightColors.bgOverlay,
   line: nightColors.lineSubtle,
