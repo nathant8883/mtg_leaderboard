@@ -3,7 +3,8 @@ import { deckGames } from '@podpal/core';
 import { routes } from '../../routes';
 import { matchApi } from '../../services/api';
 import { Group, Row, Section } from '../../ui';
-import { LoadFailed, Loading, NoGames, useLoad } from '../pod-dynamics/shared';
+import { LoadFailed, Loading, NoGames } from '../pod-dynamics/shared';
+import { useLoad } from '../pod-dynamics/useLoad';
 
 interface DeckGamesProps {
   deckId: string;

@@ -2,7 +2,8 @@ import { cardTypeCounts, manaCurve, type ManaKey } from '@podpal/core';
 
 import { decklistApi } from '../../services/api';
 import { Button, EmptyState, Group, ManaPips, Row, SectionHead } from '../../ui';
-import { LoadFailed, Loading, useLoad } from '../pod-dynamics/shared';
+import { LoadFailed, Loading } from '../pod-dynamics/shared';
+import { useLoad } from '../pod-dynamics/useLoad';
 
 interface DeckCurveProps {
   deckId: string;

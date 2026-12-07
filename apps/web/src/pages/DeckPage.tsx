@@ -10,7 +10,8 @@ import { DeckCurve } from '../components/deck/DeckCurve';
 import { DeckGames } from '../components/deck/DeckGames';
 import { DeckHistory } from '../components/deck/DeckHistory';
 import { DeckListSheet, type ListSheetFace } from '../components/deck/DeckListSheet';
-import { LoadFailed, Loading, useLoad } from '../components/pod-dynamics/shared';
+import { LoadFailed, Loading } from '../components/pod-dynamics/shared';
+import { useLoad } from '../components/pod-dynamics/useLoad';
 import { useAuth } from '../contexts/AuthContext';
 import { useSeason } from '../contexts/SeasonContext';
 import { DECK_TABS, routes, tabFrom, type DeckTab } from '../routes';
@@ -87,8 +88,10 @@ export function DeckPage() {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetFace, setSheetFace] = useState<ListSheetFace>('controls');
   const [busy, setBusy] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
   const openSheet = (face: ListSheetFace) => {
     setSheetFace(face);
+    setProblem(null);
     setSheetOpen(true);
   };
 
@@ -96,6 +99,7 @@ export function DeckPage() {
   const change = useCallback(
     async (label: string, action: () => Promise<Decklist | null>): Promise<string | null> => {
       setBusy(label);
+      setProblem(null);
       try {
         const next = await action();
         setList({ status: 'ready', decklist: next });
@@ -112,12 +116,28 @@ export function DeckPage() {
   );
 
   if (!deckId || (!deck.loading && !deck.failed && !deck.data)) return <NotFound />;
-  if (deck.loading) return <Loading />;
+  // The page has no tab bar, so even before the deck is in there is a way back
+  const leave = () => (cold.current ? navigate(routes.home(), { replace: true }) : navigate(-1));
+  if (deck.loading) {
+    return (
+      <>
+        <TopBar onBack={leave} />
+        <Loading />
+      </>
+    );
+  }
   if (deck.failed || !deck.data) {
     return (
       <>
-        <TopBar onBack={() => (cold.current ? navigate(routes.home(), { replace: true }) : navigate(-1))} />
-        <LoadFailed onRetry={deck.retry} className="mt-5" />
+        <TopBar onBack={leave} />
+        <LoadFailed
+          // The list and the bracket were asked for at the same moment and failed with it
+          onRetry={() => {
+            deck.retry();
+            setAttempt((count) => count + 1);
+          }}
+          className="mt-5"
+        />
       </>
     );
   }
@@ -161,34 +181,27 @@ export function DeckPage() {
     extra: figure.key === 'bracket' && bracket.data ? <BracketTicks bracket={bracket.data.bracket} /> : undefined,
   }));
 
+  // What went wrong with a change is said in the sheet it was made from
   const link = async (url: string) => {
-    const problem = await change('link', () => decklistApi.link(deckId, url));
-    if (!problem) {
+    const failed = await change('link', () => decklistApi.link(deckId, url));
+    if (!failed) {
       setSheetOpen(false);
       navigate(routes.deck(deckId), { replace: true });
     }
-    return problem;
+    return failed;
   };
-  const refresh = async () => {
-    const problem = await change('refresh', () => decklistApi.refresh(deckId));
-    showToast(problem ?? 'List refreshed');
-  };
+  const refresh = async () => setProblem(await change('refresh', () => decklistApi.refresh(deckId)));
   const setVisibility = async (visibility: DecklistVisibility) => {
     if (!decklist || decklist.visibility === visibility) return;
-    const problem = await change('visibility', () => decklistApi.setVisibility(deckId, visibility));
-    if (problem) showToast(problem);
+    setProblem(await change('visibility', () => decklistApi.setVisibility(deckId, visibility)));
   };
   const unlink = async () => {
-    const problem = await change('unlink', async () => {
+    const failed = await change('unlink', async () => {
       await decklistApi.unlink(deckId);
       return null;
     });
-    if (problem) {
-      showToast(problem);
-      return;
-    }
-    setSheetOpen(false);
-    showToast('List unlinked');
+    setProblem(failed);
+    if (!failed) setSheetOpen(false);
   };
 
   return (
@@ -264,6 +277,7 @@ export function DeckPage() {
           start={sheetFace}
           decklist={decklist}
           busy={busy}
+          problem={problem}
           onLink={link}
           onRefresh={refresh}
           onVisibility={setVisibility}

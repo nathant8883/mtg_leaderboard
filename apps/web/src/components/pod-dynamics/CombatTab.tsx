@@ -5,7 +5,8 @@ import { usePod } from '../../contexts/PodContext';
 import { useSeason } from '../../contexts/SeasonContext';
 import { matchApi, podDynamicsApi } from '../../services/api';
 import { Avatar, Group, Row } from '../../ui';
-import { LoadFailed, Loading, NoGames, useLoad } from './shared';
+import { LoadFailed, Loading, NoGames } from './shared';
+import { useLoad } from './useLoad';
 
 interface CombatTabProps {
   playerId?: string;

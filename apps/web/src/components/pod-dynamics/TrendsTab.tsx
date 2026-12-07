@@ -6,7 +6,8 @@ import { useSeason } from '../../contexts/SeasonContext';
 import { podDynamicsApi } from '../../services/api';
 import { Avatar, EloDelta, Figures } from '../../ui';
 import { EloChart } from './EloChart';
-import { LoadFailed, Loading, NoGames, useLoad } from './shared';
+import { LoadFailed, Loading, NoGames } from './shared';
+import { useLoad } from './useLoad';
 
 interface TrendsTabProps {
   playerId?: string;

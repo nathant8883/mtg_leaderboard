@@ -6,7 +6,8 @@ import { useSeason } from '../../contexts/SeasonContext';
 import { routes } from '../../routes';
 import { leaderboardApi, podDynamicsApi, type DeckLeaderboardEntry } from '../../services/api';
 import { ArtThumb, Figures, Gem, ManaPips } from '../../ui';
-import { LoadFailed, Loading, NoGames, useLoad } from './shared';
+import { LoadFailed, Loading, NoGames } from './shared';
+import { useLoad } from './useLoad';
 
 const ART = 48;
 

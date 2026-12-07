@@ -6,7 +6,6 @@ import {
   countCards,
   listedCards,
   normalizeDecklistView,
-  parseDecklistDate,
   type Decklist,
   type DecklistView,
 } from '@podpal/core';
@@ -14,6 +13,7 @@ import { useMemo, useState } from 'react';
 
 import { Chip, Field, IconButton, Segmented, Sheet } from '../../ui';
 import { CardGrid } from './CardGrid';
+import { formatListDate } from './dates';
 
 interface DeckCardsProps {
   decklist: Decklist;
@@ -30,11 +30,6 @@ function savedView(): DecklistView {
   } catch {
     return normalizeDecklistView(null);
   }
-}
-
-export function formatListDate(value?: string | null): string {
-  const date = parseDecklistDate(value);
-  return date ? date.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
 }
 
 /** The list as card faces, grouped and sorted the way the player last chose. */

@@ -5,7 +5,8 @@ import { useSeason } from '../../contexts/SeasonContext';
 import { podDynamicsApi } from '../../services/api';
 import { Figures, Group, Icon, Row, Section } from '../../ui';
 import { PlayCalendar } from './PlayCalendar';
-import { LoadFailed, Loading, NoGames, useLoad } from './shared';
+import { LoadFailed, Loading, NoGames } from './shared';
+import { useLoad } from './useLoad';
 
 /** What the pod has been up to: notable runs, how varied its winners are, and when it plays. */
 export function InsightsTab() {

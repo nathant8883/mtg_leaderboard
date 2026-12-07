@@ -3,8 +3,9 @@ import { Fragment, useState } from 'react';
 
 import { decklistApi } from '../../services/api';
 import { Button, EmptyState, Group, Icon, Row } from '../../ui';
-import { LoadFailed, Loading, useLoad } from '../pod-dynamics/shared';
-import { formatListDate } from './DeckCards';
+import { LoadFailed, Loading } from '../pod-dynamics/shared';
+import { useLoad } from '../pod-dynamics/useLoad';
+import { formatListDate } from './dates';
 
 interface DeckHistoryProps {
   deckId: string;

@@ -5,8 +5,10 @@ import { usePod } from '../../contexts/PodContext';
 import { useSeason } from '../../contexts/SeasonContext';
 import { routes } from '../../routes';
 import { podDynamicsApi } from '../../services/api';
+import { useTheme } from '../../theme';
 import { Avatar, HeadToHead, IconFigures, Sheet } from '../../ui';
-import { LoadFailed, Loading, NoGames, useLoad } from './shared';
+import { LoadFailed, Loading, NoGames } from './shared';
+import { useLoad } from './useLoad';
 
 interface RivalsTabProps {
   playerId?: string;
@@ -19,6 +21,7 @@ interface RivalsTabProps {
 export function RivalsTab({ playerId, playerName, playerSrc }: RivalsTabProps) {
   const { selected: season } = useSeason();
   const { currentPod } = usePod();
+  const { resolved: theme } = useTheme();
   const hatch = useId();
   // The pairing a tapped cell opens; it stays while its sheet slides away
   const [pair, setPair] = useState<{ row: string; column: string } | null>(null);
@@ -70,12 +73,13 @@ export function RivalsTab({ playerId, playerName, playerSrc }: RivalsTabProps) {
               {matrix.players.map((column) => (
                 <span key={column.id}>{face(column.id, column.name)}</span>
               ))}
-              {matrix.players.map((row) => [
-                <span key={row.id}>{face(row.id, row.name)}</span>,
+              {matrix.players.flatMap((row) => [
+                <span key={`row-${row.id}`}>{face(row.id, row.name)}</span>,
                 ...matrix.players.map((column) => {
+                  const key = `${row.id}-${column.id}`;
                   if (column.id === row.id) {
                     return (
-                      <span key={column.id} className="stats-mx__self" aria-hidden="true">
+                      <span key={key} className="stats-mx__self" aria-hidden="true">
                         <svg>
                           <rect width="100%" height="100%" fill={`url(#${hatch})`} />
                         </svg>
@@ -83,10 +87,10 @@ export function RivalsTab({ playerId, playerName, playerSrc }: RivalsTabProps) {
                     );
                   }
                   const cell = matrix.cells[row.id][column.id];
-                  const tint = statsMatrixTint(cell.percent);
+                  const tint = statsMatrixTint(cell.percent, theme);
                   return (
                     <button
-                      key={column.id}
+                      key={key}
                       type="button"
                       className={`stats-mx__cell${tint.inverse ? ' stats-mx__cell--inverse' : ''}${cell.percent == null ? ' stats-mx__cell--none' : ''}`}
                       style={{ '--stats-tint': `${Math.round(tint.strength * 100)}%` } as CSSProperties}
