@@ -1,110 +1,87 @@
-/** Small building blocks shared by the event screens */
-import type { EventDraftSet, EventPodAssignment, EventResponse } from '@podpal/api-client';
-import { legacyColors as colors, legacyFontSizes as fontSizes, legacyGradients as gradients, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
+/** Small building blocks shared by the games and event screens. */
+import type { EventDraftSet } from '@podpal/api-client';
+import { nightColors } from '@podpal/tokens';
 import { Image } from 'expo-image';
-import { Trophy } from 'lucide-react-native';
-import { StyleSheet, Text, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { ActivityIndicator, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import type { EventStatus } from '@/features/events/eventLogic';
+import { makeStyles, useTheme } from '@/theme';
 
-/** A token color at an opacity, for tinted chips and glows */
+/** A six-digit token colour at an opacity, for halos and tinted fills. */
 export function alpha(hex: string, opacity: number): string {
-  const value = hex.replace('#', '');
-  const r = parseInt(value.slice(0, 2), 16);
-  const g = parseInt(value.slice(2, 4), 16);
-  const b = parseInt(value.slice(4, 6), 16);
-  return `rgba(${r},${g},${b},${opacity})`;
+  const value = parseInt(hex.replace('#', ''), 16);
+  return `rgba(${(value >> 16) & 255}, ${(value >> 8) & 255}, ${value & 255}, ${opacity})`;
 }
 
-export const medalColors = {
-  gold: gradients.gold[0],
-  silver: gradients.silver[0],
-  bronze: gradients.bronze[0],
-} as const;
+/** Text and icons on commander art stay light in both themes. */
+export const ON_ART = nightColors.textPrimary;
+/** What a name on art is shadowed with, and what a mark on art is cut out of. */
+export const ART_SHADE = nightColors.bgSunken;
 
-export function rankColor(rank: number): string {
-  if (rank === 1) return medalColors.gold;
-  if (rank === 2) return medalColors.silver;
-  if (rank === 3) return medalColors.bronze;
-  return colors.textMuted;
+/** The text colour of a place: first mythic, second rare, third uncommon, the rest quiet. */
+export function useRankColor(): (rank: number) => string {
+  const { colors } = useTheme();
+  return (rank) => (rank === 1 ? colors.rarityMythic : rank === 2 ? colors.rarityRare : rank === 3 ? colors.rarityUncommon : colors.textTertiary);
 }
 
-const STATUS: Record<EventStatus, { label: string; color: string }> = {
-  setup: { label: 'Setup', color: colors.textMuted },
-  active: { label: 'Live', color: colors.warning },
-  completed: { label: 'Completed', color: colors.success },
-  cancelled: { label: 'Cancelled', color: colors.danger },
-};
-
-export function StatusChip({ status }: { status: EventStatus }) {
-  const { label, color } = STATUS[status];
-  return <Chip label={label} color={color} />;
-}
-
-const POD_STATUS: Record<EventPodAssignment['match_status'], { label: string; color: string }> = {
-  pending: { label: 'Waiting', color: colors.textMuted },
-  in_progress: { label: 'Playing', color: colors.warning },
-  completed: { label: 'Done', color: colors.success },
-};
-
-export function PodStatusChip({ status }: { status: EventPodAssignment['match_status'] }) {
-  const { label, color } = POD_STATUS[status];
-  return <Chip label={label} color={color} />;
-}
-
-export function Chip({ label, color }: { label: string; color: string }) {
+/** A screen's content while it loads. */
+export function LoadingBlock({ fill = false }: { fill?: boolean }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   return (
-    <View style={[styles.chip, { backgroundColor: alpha(color, 0.15) }]}>
-      <Text style={[styles.chipText, { color }]}>{label}</Text>
+    <View style={[styles.loading, fill && styles.loadingFill]} accessible accessibilityRole="progressbar" accessibilityLabel="Loading">
+      <ActivityIndicator color={colors.textSecondary} />
     </View>
   );
 }
 
-/** Set symbols are SVGs drawn in black; tint them for the dark theme */
+/** The two buttons of a confirming sheet, the one that does it over the one that does not. */
+export function ConfirmButtons({ children }: { children: ReactNode }) {
+  const styles = useStyles();
+  return <View style={styles.confirm}>{children}</View>;
+}
+
+/** The live mark: an event, or a pod, that is being played right now. `onArt` sets it on a dark disc. */
+export function LiveDot({ onArt = false, style }: { onArt?: boolean; style?: StyleProp<ViewStyle> }) {
+  const styles = useStyles();
+  return (
+    <View style={[onArt ? styles.liveOnArt : styles.liveHalo, style]} accessible accessibilityRole="image" accessibilityLabel="Live">
+      <View style={styles.live} />
+    </View>
+  );
+}
+
+/** A set's symbol. They come as black glyphs, so they take the text colour. */
 export function SetIcon({ set, size = 16 }: { set: Pick<EventDraftSet, 'icon_svg_uri' | 'name'>; size?: number }) {
+  const { colors } = useTheme();
   return (
     <Image
       source={set.icon_svg_uri}
       style={{ width: size, height: size }}
       contentFit="contain"
-      tintColor={colors.text}
+      tintColor={colors.textPrimary}
       accessibilityLabel={set.name}
     />
   );
 }
 
-/** The event's logo, its first set's symbol for drafts, or a trophy */
-export function EventIcon({
-  event,
-  size = 40,
-}: {
-  event: Pick<EventResponse, 'custom_image' | 'event_type' | 'sets' | 'status'>;
-  size?: number;
-}) {
-  const tint = STATUS[event.status].color;
-  const box = { width: size, height: size, borderRadius: radii.md };
-  if (event.custom_image) {
-    return <Image source={event.custom_image} style={[box, styles.bordered]} contentFit="cover" />;
-  }
-  const set = event.event_type === 'draft' ? event.sets[0] : undefined;
-  return (
-    <View style={[box, styles.iconBox, { backgroundColor: alpha(tint, 0.15) }]}>
-      {set ? <SetIcon set={set} size={size * 0.5} /> : <Trophy color={tint} size={size * 0.5} />}
-    </View>
-  );
-}
-
+/**
+ * Layout and text styles the home screen's events entry still reads. They are the night
+ * colours whatever the theme is: new code uses the kit instead.
+ */
 export const eventStyles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   grow: { flex: 1, minWidth: 0 },
-  name: { color: colors.text, fontSize: fontSizes.md, fontWeight: '600' },
-  meta: { color: colors.textMuted, fontSize: fontSizes.sm },
-  sectionLabel: { color: colors.textMuted, fontSize: fontSizes.xs, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
+  name: { color: nightColors.textPrimary, fontFamily: 'Archivo-SemiBold', fontSize: 16 },
+  meta: { color: nightColors.textSecondary, fontFamily: 'Archivo-Regular', fontSize: 14 },
+  sectionLabel: { color: nightColors.textSecondary, fontFamily: 'Archivo-Medium', fontSize: 12 },
 });
 
-const styles = StyleSheet.create({
-  chip: { borderRadius: radii.pill, paddingHorizontal: spacing.sm, paddingVertical: 2 },
-  chipText: { fontSize: 10, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5 },
-  iconBox: { alignItems: 'center', justifyContent: 'center' },
-  bordered: { borderWidth: 1, borderColor: colors.border },
-});
+const useStyles = makeStyles(({ colors, radius, space }) => ({
+  loading: { alignItems: 'center', justifyContent: 'center', minHeight: 120 },
+  loadingFill: { flex: 1, backgroundColor: colors.bgCanvas },
+  confirm: { gap: space[3], paddingTop: space[2] },
+  live: { width: 10, height: 10, borderRadius: radius.full, backgroundColor: colors.signalGain },
+  liveHalo: { padding: 4, borderRadius: radius.full, backgroundColor: alpha(colors.signalGain, 0.18), flexShrink: 0 },
+  liveOnArt: { padding: 4, borderRadius: radius.full, backgroundColor: ART_SHADE, flexShrink: 0 },
+}));

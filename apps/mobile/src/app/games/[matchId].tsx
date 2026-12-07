@@ -1,227 +1,234 @@
-import type { MatchPlayerResponse, MatchResponse } from '@podpal/api-client';
-import { matchesGetMatchOptions } from '@podpal/api-client/query';
-import { legacyColors as colors, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
-import { useQuery } from '@tanstack/react-query';
+import { matchesDeleteMatch, matchesGetMatch, matchesUpdateMatch, type MatchResponse, type UpdateMatchRequest } from '@podpal/api-client';
+import { matchesGetMatchQueryKey } from '@podpal/api-client/query';
+import { formatGameLength, gameDateFigure, gamePlacings, gameStory, gameWinner } from '@podpal/core';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { Calendar, Clock, Crown, Flag, Medal, Skull, Swords, Trophy, Users } from 'lucide-react-native';
-import type { ReactNode } from 'react';
-import { Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { View } from 'react-native';
 
-import { ColorPips } from '@/components/display/ColorPips';
-import { CommanderArt } from '@/components/display/CommanderArt';
-import { ErrorState } from '@/components/display/Section';
-import { Card, Loading } from '@/components/ui';
-import { formatDuration, formatLongDate, ordinal } from '@/features/stats/format';
-import { EloDelta } from '@/features/stats/MatchCard';
-import { StatsScroll } from '@/features/stats/StatsScroll';
+import { ConfirmButtons, LoadingBlock } from '@/features/events/parts';
+import { apiErrorMessage } from '@/features/manage/apiError';
+import { GameEditSheet } from '@/features/stats/GameEditSheet';
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
-import { useMatchEnrichment } from '@/features/stats/useMatchEnrichment';
+import { useAuth } from '@/lib/auth/AuthProvider';
+import { makeStyles, useTheme } from '@/theme';
+import {
+  ArtHero,
+  ArtThumb,
+  Button,
+  Elo,
+  EmptyState,
+  Figures,
+  GameStory,
+  Group,
+  Icon,
+  IconButton,
+  Row,
+  Screen,
+  Section,
+  Sheet,
+  showToast,
+  TopBar,
+  type Figure,
+} from '@/ui';
 
-const GOLD = '#FFD700';
-const SILVER = '#C0C0C0';
-const BRONZE = '#CD7F32';
-const WINNER = '#FFA500';
-const KILL = '#EF4444';
-const SCOOP = '#60A5FA';
-const ELIMINATED = '#9CA3AF';
+function goBack() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/games');
+}
 
-export default function MatchDetailScreen() {
+/** The game, or null when the server says there is no such game (or that the address is not a game's). */
+async function loadGame(matchId: string, signal: AbortSignal): Promise<MatchResponse | null> {
+  const { data, error, response } = await matchesGetMatch({ path: { match_id: matchId }, signal });
+  if (data) return data;
+  if (response && (response.status === 404 || response.status === 422)) return null;
+  throw error ?? new Error('Game did not load');
+}
+
+/** A game: who won with what, when and how long, the placings with Elo, and how it went. */
+export default function GameScreen() {
   const { matchId } = useLocalSearchParams<{ matchId: string }>();
-  const match = useQuery(matchesGetMatchOptions({ path: { match_id: matchId } }));
-  const { refreshing, onRefresh } = usePullToRefresh([match]);
+  const game = useQuery({
+    queryKey: matchesGetMatchQueryKey({ path: { match_id: matchId } }),
+    queryFn: ({ signal }) => loadGame(matchId, signal),
+  });
+  const { refreshing, onRefresh } = usePullToRefresh([game]);
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Match' }} />
-      {match.isPending ? (
-        <Loading />
-      ) : match.isError ? (
-        <ErrorState title="Match not found" onRetry={() => void match.refetch()} />
+      <Stack.Screen options={{ headerShown: false }} />
+      {game.data ? (
+        <GamePage match={game.data} refreshing={refreshing} onRefresh={onRefresh} />
       ) : (
-        <MatchDetail
-          match={match.data}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={colors.primary} />}
-        />
+        <Screen>
+          <TopBar onBack={goBack} />
+          {game.isPending ? (
+            <LoadingBlock />
+          ) : game.isError ? (
+            <EmptyState icon="dice" title="Game didn't load">
+              <Button size="s" onPress={() => void game.refetch()}>
+                Try again
+              </Button>
+            </EmptyState>
+          ) : (
+            <EmptyState icon="dice" title="Game not found">
+              <Button size="s" onPress={() => router.replace('/games')}>
+                Games
+              </Button>
+            </EmptyState>
+          )}
+        </Screen>
       )}
     </>
   );
 }
 
-function sortPlayers(players: MatchPlayerResponse[], hasOrder: boolean) {
-  return [...players].sort((a, b) =>
-    hasOrder ? (a.elimination_order ?? 999) - (b.elimination_order ?? 999) : Number(b.is_winner) - Number(a.is_winner),
-  );
-}
+function GamePage({ match, refreshing, onRefresh }: { match: MatchResponse; refreshing: boolean; onRefresh: () => void }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const { player } = useAuth();
+  const queryClient = useQueryClient();
+  const [menuOpen, setMenuOpen] = useState(false);
+  // Which face of the sheet is up; it keeps its face while it slides away
+  const [confirming, setConfirming] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const today = useMemo(() => new Date(), []);
 
-function MatchDetail({
-  match,
-  refreshControl,
-}: {
-  match: MatchResponse;
-  refreshControl: React.ReactElement<React.ComponentProps<typeof RefreshControl>>;
-}) {
-  const extras = useMatchEnrichment([match]);
-  const hasOrder = match.players.some((p) => p.elimination_order !== null);
-  const players = sortPlayers(match.players, hasOrder);
-  const kills = (playerId: string) => match.players.filter((p) => p.eliminated_by_player_id === playerId).length;
-  const nameOf = (playerId: string) => match.players.find((p) => p.player_id === playerId)?.player_name ?? 'Unknown';
+  // Editing and deleting a game are an admin's
+  const canManage = Boolean(player?.is_superuser);
+
+  const winner = gameWinner(match);
+  const placings = gamePlacings(match);
+  const story = gameStory(match);
+  const date = gameDateFigure(match.match_date, today);
+  const length = formatGameLength(match.duration_seconds);
+
+  const figures: Figure[] = [
+    ...(date ? [{ key: 'date', value: date.value, label: date.label }] : []),
+    ...(length ? [{ key: 'length', value: length, label: 'Length' }] : []),
+    { key: 'players', value: match.players.length, label: 'Players' },
+  ];
+
+  const openMenu = () => {
+    setConfirming(false);
+    setMenuOpen(true);
+  };
+
+  const saveEdit = async (edit: UpdateMatchRequest) => {
+    if (Object.keys(edit).length === 0) {
+      setEditing(false);
+      return;
+    }
+    try {
+      const { data } = await matchesUpdateMatch({ path: { match_id: match.id }, body: edit, throwOnError: true });
+      setEditing(false);
+      showToast('Game updated');
+      // A game's players, decks and winner reach every list, rating and figure
+      await queryClient.invalidateQueries();
+      queryClient.setQueryData(matchesGetMatchQueryKey({ path: { match_id: match.id } }), data);
+    } catch (err) {
+      throw new Error(apiErrorMessage(err, 'Could not save the game'));
+    }
+  };
+
+  const deleteGame = async () => {
+    setDeleting(true);
+    try {
+      await matchesDeleteMatch({ path: { match_id: match.id }, throwOnError: true });
+      setMenuOpen(false);
+      showToast('Game deleted');
+      router.replace('/games');
+      queryClient.removeQueries({ queryKey: matchesGetMatchQueryKey({ path: { match_id: match.id } }) });
+      void queryClient.invalidateQueries();
+    } catch (err) {
+      showToast(apiErrorMessage(err, 'Could not delete the game'));
+      setDeleting(false);
+    }
+  };
 
   return (
-    <StatsScroll refreshControl={refreshControl}>
-      <Card style={styles.info}>
-        <InfoRow icon={<Calendar color={colors.primary} size={18} />} label="Date" value={formatLongDate(match.match_date)} />
-        <InfoRow
-          icon={<Clock color={colors.primary} size={18} />}
-          label="Duration"
-          value={formatDuration(match.duration_seconds) ?? '—'}
-        />
-        <InfoRow icon={<Users color={colors.primary} size={18} />} label="Players" value={String(match.players.length)} />
-      </Card>
-
-      <Text style={styles.sectionTitle}>{hasOrder ? 'Final Standings' : 'Result'}</Text>
-
-      {players.map((player) => {
-        const killCount = kills(player.player_id);
-        return (
-          <Pressable
-            key={`${player.player_id}-${player.deck_id}`}
-            onPress={() => router.push({ pathname: '/players/[playerId]', params: { playerId: player.player_id } })}
-            accessibilityRole="button"
-            style={({ pressed }) => [styles.playerCard, player.is_winner && styles.winnerCard, pressed && styles.pressed]}
-          >
-            {hasOrder && player.elimination_order !== null ? (
-              <Placement place={player.elimination_order} />
-            ) : player.is_winner ? (
-              <Banner icon={<Trophy color={WINNER} size={18} />} label="Winner" color={WINNER} />
-            ) : null}
-
-            <View style={styles.playerRow}>
-              <CommanderArt uri={extras.commanderImage(player.deck_id)} deckColors={player.deck_colors} width={56} />
-              <View style={styles.playerInfo}>
-                <Text style={styles.playerName} numberOfLines={1}>
-                  {player.player_name}
-                </Text>
-                <Text style={styles.deckName} numberOfLines={1}>
-                  {player.deck_name}
-                </Text>
-                {player.borrowed_from_player_name && (
-                  <Text style={styles.borrowed}>Borrowed from {player.borrowed_from_player_name}</Text>
-                )}
-                <EloDelta point={extras.elo(match.id, player.player_id)} />
-              </View>
-              <ColorPips colors={player.deck_colors} />
+    <Screen edges={['left', 'right']} refreshing={refreshing} onRefresh={onRefresh}>
+      <ArtHero
+        art={winner?.commander_image_url}
+        onBack={goBack}
+        actions={canManage ? <IconButton icon="more" label="More" variant="scrim" onPress={openMenu} /> : undefined}
+        kicker={
+          winner ? (
+            <View accessible accessibilityRole="image" accessibilityLabel="Winner">
+              <Icon name="crown" size={22} color={colors.accent} />
             </View>
+          ) : undefined
+        }
+        title={winner?.player_name ?? 'Game'}
+        sub={winner?.deck_name}
+      />
 
-            {hasOrder && (killCount > 0 || (!player.is_winner && player.elimination_type)) && (
-              <View style={styles.chips}>
-                {killCount > 0 && (
-                  <Chip icon={<Skull color={KILL} size={14} />} color={KILL} label={`${killCount} ${killCount === 1 ? 'Kill' : 'Kills'}`} />
-                )}
-                {!player.is_winner && player.elimination_type === 'scoop' && (
-                  <Chip icon={<Flag color={SCOOP} size={14} />} color={SCOOP} label="Scooped" />
-                )}
-                {!player.is_winner && player.elimination_type && player.elimination_type !== 'scoop' && (
-                  <Chip
-                    icon={<Swords color={ELIMINATED} size={14} />}
-                    color={ELIMINATED}
-                    label={`Eliminated by ${player.eliminated_by_player_id ? nameOf(player.eliminated_by_player_id) : 'Unknown'}`}
-                  />
-                )}
-              </View>
-            )}
-          </Pressable>
-        );
-      })}
-    </StatsScroll>
+      <Figures style={styles.figures} items={figures} columns={3} />
+
+      <Section style={styles.placings}>
+        <Group>
+          {placings.map(({ seat, place }) => (
+            <Row
+              key={`${seat.player_id}-${seat.deck_id}`}
+              href={{ pathname: '/players/[playerId]', params: { playerId: seat.player_id } }}
+              rank={place ?? undefined}
+              rankVariant="place"
+              leading={
+                <>
+                  {place == null ? <View style={styles.noPlace} /> : null}
+                  <ArtThumb src={seat.commander_image_url} />
+                </>
+              }
+              title={seat.player_name}
+              sub={seat.deck_name}
+              trailing={seat.elo_after != null ? <Elo value={Math.round(seat.elo_after)} delta={seat.elo_change != null ? Math.round(seat.elo_change) : null} size="m" /> : undefined}
+            />
+          ))}
+        </Group>
+      </Section>
+
+      {story.length > 0 ? (
+        <Section title="How it went">
+          <GameStory steps={story} />
+        </Section>
+      ) : null}
+
+      <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} title={confirming ? 'Delete this game?' : undefined} label="Game">
+        {confirming ? (
+          <ConfirmButtons>
+            <Button variant="danger" block onPress={() => void deleteGame()} loading={deleting}>
+              Delete game
+            </Button>
+            <Button variant="secondary" block onPress={() => setMenuOpen(false)} disabled={deleting}>
+              Cancel
+            </Button>
+          </ConfirmButtons>
+        ) : (
+          <Group plain>
+            <Row
+              flush
+              plain
+              leading={<Icon name="edit" size={20} />}
+              title="Edit"
+              onPress={() => {
+                setMenuOpen(false);
+                setEditing(true);
+              }}
+            />
+            <Row flush plain leading={<Icon name="close" size={20} />} title="Delete" onPress={() => setConfirming(true)} />
+          </Group>
+        )}
+      </Sheet>
+
+      {editing ? <GameEditSheet match={match} onClose={() => setEditing(false)} onSubmit={saveEdit} /> : null}
+    </Screen>
   );
 }
 
-function Placement({ place }: { place: number }) {
-  const icon =
-    place === 1 ? (
-      <Crown color={GOLD} size={18} />
-    ) : place <= 3 ? (
-      <Medal color={place === 2 ? SILVER : BRONZE} size={18} />
-    ) : undefined;
-  return <Banner icon={icon} label={`${ordinal(place)} Place`} color={colors.primary} />;
-}
-
-function Banner({ icon, label, color }: { icon?: ReactNode; label: string; color: string }) {
-  return (
-    <View style={[styles.banner, { backgroundColor: `${color}1A`, borderColor: `${color}40` }]}>
-      {icon}
-      <Text style={[styles.bannerText, { color }]}>{label}</Text>
-    </View>
-  );
-}
-
-function Chip({ icon, label, color }: { icon: ReactNode; label: string; color: string }) {
-  return (
-    <View style={[styles.chip, { backgroundColor: `${color}1A`, borderColor: `${color}33` }]}>
-      {icon}
-      <Text style={[styles.chipText, { color }]}>{label}</Text>
-    </View>
-  );
-}
-
-function InfoRow({ icon, label, value }: { icon: ReactNode; label: string; value: string }) {
-  return (
-    <View style={styles.infoRow}>
-      {icon}
-      <Text style={styles.infoLabel}>{label}</Text>
-      <Text style={styles.infoValue}>{value}</Text>
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  info: { gap: spacing.md },
-  infoRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  infoLabel: { color: colors.textMuted, fontSize: 12, textTransform: 'uppercase', letterSpacing: 0.5, width: 72 },
-  infoValue: { color: colors.text, fontSize: 15, fontWeight: '600', flex: 1, textAlign: 'right' },
-  sectionTitle: { color: colors.text, fontSize: 20, fontWeight: '600', marginTop: spacing.sm },
-  playerCard: {
-    borderWidth: 1,
-    borderColor: colors.border,
-    borderRadius: radii.lg + 4,
-    padding: spacing.lg,
-    gap: spacing.md,
-    backgroundImage: 'linear-gradient(135deg, #25262B, #27282D)',
-    backgroundColor: colors.surfaceRaised,
-  },
-  winnerCard: { borderColor: WINNER },
-  pressed: { opacity: 0.8 },
-  banner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radii.md,
-    borderWidth: 1,
-  },
-  bannerText: { fontSize: 13, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
-  playerRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  playerInfo: { flex: 1, minWidth: 0, gap: 3 },
-  playerName: { color: colors.text, fontSize: 18, fontWeight: '600' },
-  deckName: { color: colors.textMuted, fontSize: 14 },
-  borrowed: { color: 'rgba(251,191,36,0.8)', fontSize: 11 },
-  chips: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    paddingTop: spacing.md,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-  },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: radii.sm,
-    borderWidth: 1,
-  },
-  chipText: { fontSize: 12, fontWeight: '600' },
-});
+const useStyles = makeStyles(() => ({
+  figures: { marginTop: 18 },
+  placings: { marginTop: 24 },
+  // Where the place numeral would be, for a player whose place was not recorded
+  noPlace: { width: 22 },
+}));

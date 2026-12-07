@@ -1,20 +1,27 @@
 /**
- * One event: setup, live rounds, results (port of web's EventDashboard).
- * Tables offer Play / Resume to the players seated at them; the organizer
- * starts, advances, closes, cancels and deletes. Cinematics play when the
- * event has moved on since this device last showed it.
+ * An event: its rounds as segments with the crown for the final standings, each round's pods as
+ * art tiles, and the standings. The players seated at a pod start or resume its match here; the
+ * organiser starts the event, moves it to the next round, finishes it, and can cancel or delete
+ * it from the menu. Cinematics play when the event has moved on since this device last showed it.
  */
 import type { EventPodAssignment, EventResponse } from '@podpal/api-client';
 import { eventsCancelPodMatch } from '@podpal/api-client';
-import { legacyColors as colors, legacyFontSizes as fontSizes, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
+import {
+  eventDefaultSegment,
+  eventNextStep,
+  eventPlayerPhoto,
+  eventPodCount,
+  eventPodName,
+  eventScoreWord,
+  eventSegments,
+  eventStandings,
+  type EventSegment,
+  type EventStandingRow,
+} from '@podpal/core';
 import { router, Stack, useFocusEffect } from 'expo-router';
-import { Share2, Trophy } from 'lucide-react-native';
 import { useCallback, useState } from 'react';
-import { Alert, StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 
-import { PlayerAvatar } from '@/components/display/PlayerAvatar';
-import { ErrorState, Section } from '@/components/display/Section';
-import { Button, Card, Loading } from '@/components/ui';
 import { EventCinematic } from '@/features/events/cinematics/Cinematics';
 import { useEventCinematic } from '@/features/events/cinematics/useEventCinematic';
 import {
@@ -23,34 +30,53 @@ import {
   runPendingCompletions,
   usePendingCompletions,
 } from '@/features/events/completion/completionStore';
-import { pendingForPod } from '@/features/events/completion/pendingCompletion';
+import { pendingForPod, type PendingCompletion } from '@/features/events/completion/pendingCompletion';
 import { DraftDecks } from '@/features/events/dashboard/DraftDecks';
-import { PodCard, type PodAction } from '@/features/events/dashboard/PodCard';
-import { RoundHistory } from '@/features/events/dashboard/RoundHistory';
-import { StandingsTable } from '@/features/events/dashboard/StandingsTable';
-import {
-  currentRound,
-  eventKindLabel,
-  isDraft,
-  organizerStep,
-  playerAvatar,
-  recordLabel,
-  roundsLabel,
-  sortStandings,
-  startConflictMessage,
-} from '@/features/events/eventLogic';
+import { EventPods } from '@/features/events/dashboard/EventPods';
+import { startConflictMessage } from '@/features/events/eventLogic';
 import type { SavedEventMatch } from '@/features/events/match/savedEventMatch';
 import { clearSavedEventMatch, loadSavedEventMatch } from '@/features/events/match/savedEventMatchStore';
-import { alpha, EventIcon, eventStyles, medalColors, SetIcon, StatusChip } from '@/features/events/parts';
-import { useEvent, useEventMutations } from '@/features/events/queries';
+import { ConfirmButtons, LoadingBlock, SetIcon } from '@/features/events/parts';
+import { EventMissingError, useEvent, useEventMutations } from '@/features/events/queries';
 import { shareLiveView } from '@/features/events/shareLiveView';
 import { apiErrorMessage } from '@/features/manage/apiError';
 import { confirmDestructive } from '@/features/manage/confirm';
-import { FormScroll, HeaderIconButton } from '@/features/manage/parts';
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
 import { useAuth } from '@/lib/auth/AuthProvider';
+import { makeStyles } from '@/theme';
+import {
+  ArtThumb,
+  Avatar,
+  Button,
+  Chip,
+  Elo,
+  EmptyState,
+  Figures,
+  Group,
+  Icon,
+  IconButton,
+  Podium,
+  Row,
+  Screen,
+  Section,
+  Segmented,
+  Sheet,
+  showToast,
+  Text,
+  TopBar,
+} from '@/ui';
 
-const showError = (title: string) => (error: unknown) => Alert.alert(title, apiErrorMessage(error, 'Try again.'));
+/** The faces of the organiser's sheet. */
+type MenuFace = 'actions' | 'cancel' | 'delete';
+
+const toastError = (fallback: string) => (error: unknown) => {
+  showToast(apiErrorMessage(error, fallback));
+};
+
+function goBack() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/events');
+}
 
 function openMatch(eventId: string, podIndex: number) {
   router.push({ pathname: '/event-match/[eventId]/[podIndex]', params: { eventId, podIndex: String(podIndex) } });
@@ -76,83 +102,163 @@ export function EventDashboard({ eventId }: { eventId: string }) {
   const query = useEvent(eventId);
   const { refreshing, onRefresh } = usePullToRefresh([query]);
   const cinematic = useEventCinematic(query.data);
+  const event = query.data;
 
-  if (query.isPending) return <Loading />;
-  if (query.isError || !query.data) {
+  if (!event) {
+    const missing = query.error instanceof EventMissingError;
     return (
       <>
-        <Stack.Screen options={{ title: '' }} />
-        <ErrorState title="Couldn't load event" onRetry={() => void query.refetch()} />
+        <Stack.Screen options={{ headerShown: false }} />
+        <Screen>
+          <TopBar onBack={goBack} />
+          {query.isPending ? (
+            <LoadingBlock />
+          ) : missing ? (
+            <EmptyState icon="events" title="Event not found">
+              <Button size="s" onPress={() => router.replace('/events')}>
+                Events
+              </Button>
+            </EmptyState>
+          ) : (
+            <EmptyState icon="events" title="Event didn't load">
+              <Button size="s" onPress={() => void query.refetch()}>
+                Try again
+              </Button>
+            </EmptyState>
+          )}
+        </Screen>
       </>
     );
   }
 
-  const event = query.data;
   return (
     <>
-      <Stack.Screen
-        options={{
-          title: '',
-          headerRight: () => <HeaderIconButton icon={Share2} label="Share live view" onPress={() => shareLiveView(event)} />,
-        }}
-      />
-      <FormScroll refreshing={refreshing} onRefresh={onRefresh}>
-        <Body event={event} onShuffle={(next) => cinematic.play('shuffle', next)} />
-      </FormScroll>
-      {cinematic.playing && <EventCinematic kind={cinematic.playing} event={event} onDone={cinematic.stop} />}
+      <Stack.Screen options={{ headerShown: false }} />
+      <EventPage event={event} refreshing={refreshing} onRefresh={onRefresh} onShuffle={(next) => cinematic.play('shuffle', next)} />
+      {cinematic.playing ? <EventCinematic kind={cinematic.playing} event={event} onDone={cinematic.stop} /> : null}
     </>
   );
 }
 
-function Body({ event, onShuffle }: { event: EventResponse; onShuffle: (event: EventResponse) => void }) {
+/** What a pod of the round being played offers the person looking at it. */
+interface PodLine {
+  pod: EventPodAssignment;
+  /** Start or resume its match. */
+  play: 'start' | 'resume' | null;
+  /** This device's result for the pod, still on its way to the server. */
+  pending?: PendingCompletion;
+}
+
+function EventPage({
+  event,
+  refreshing,
+  onRefresh,
+  onShuffle,
+}: {
+  event: EventResponse;
+  refreshing: boolean;
+  onRefresh: () => void;
+  onShuffle: (event: EventResponse) => void;
+}) {
+  const styles = useStyles();
   const { player } = useAuth();
-  const me = player?.id;
-  const isOrganizer = event.creator_id === me || !!player?.is_superuser;
+  const myId = player?.id;
+  const isOrganizer = event.creator_id === myId || !!player?.is_superuser;
   const saved = useSavedEventMatch();
   const completions = usePendingCompletions();
   const mutations = useEventMutations();
+  // The segment the person chose; until they choose, the page follows the event
+  const [picked, setPicked] = useState<EventSegment | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuFace, setMenuFace] = useState<MenuFace>('actions');
   const path = { event_id: event.id };
+  const busy =
+    mutations.start.isPending || mutations.advance.isPending || mutations.complete.isPending || mutations.cancel.isPending || mutations.remove.isPending;
+
+  // ─── What the people at the table do ────────────────────────────
+
+  const share = async () => {
+    const outcome = await shareLiveView(event);
+    if (outcome === 'copied') showToast('Link copied');
+    if (outcome === 'failed') showToast('Could not copy the link');
+  };
 
   const start = () =>
     mutations.start.mutate(
       { path },
       {
-        onSuccess: onShuffle,
-        onError: (e) => Alert.alert("Couldn't start", startConflictMessage(e) ?? apiErrorMessage(e, 'Try again.')),
+        onSuccess: (next) => {
+          setPicked(null);
+          onShuffle(next);
+        },
+        onError: (e) => {
+          const conflicts = startConflictMessage(e);
+          showToast(conflicts ? `Can't start: ${conflicts.replace(/\n/g, ', ')}` : apiErrorMessage(e, 'Could not start the event'), { duration: 5000 });
+        },
       },
     );
 
-  const advance = () => mutations.advance.mutate({ path }, { onError: showError("Couldn't start the next round") });
-  const complete = () => mutations.complete.mutate({ path }, { onError: showError("Couldn't close the event") });
+  const advance = () =>
+    mutations.advance.mutate(
+      { path },
+      {
+        onSuccess: (next) => {
+          setPicked(null);
+          showToast(`Round ${next.current_round} started`);
+        },
+        onError: toastError('Could not start the next round'),
+      },
+    );
+
+  const complete = () =>
+    mutations.complete.mutate(
+      { path },
+      {
+        onSuccess: () => {
+          setPicked(null);
+          showToast('Event finished');
+        },
+        onError: toastError('Could not finish the event'),
+      },
+    );
 
   const cancel = () =>
-    Alert.alert(`Cancel ${event.name}?`, undefined, [
-      { text: 'Keep', style: 'cancel' },
+    mutations.cancel.mutate(
+      { path },
       {
-        text: 'Cancel Event',
-        style: 'destructive',
-        onPress: () => mutations.cancel.mutate({ path }, { onError: showError("Couldn't cancel the event") }),
+        onSuccess: () => {
+          setPicked(null);
+          setMenuOpen(false);
+          showToast('Event cancelled');
+        },
+        onError: toastError('Could not cancel the event'),
       },
-    ]);
-
-  const remove = () =>
-    confirmDestructive(
-      `Delete ${event.name}?`,
-      'Delete',
-      () =>
-        mutations.remove.mutate(
-          { path },
-          {
-            onSuccess: () => (router.canGoBack() ? router.back() : router.replace('/events')),
-            onError: showError("Couldn't delete the event"),
-          },
-        ),
-      event.status === 'setup' ? undefined : 'Its matches are deleted too.',
     );
 
-  /** Play a table; a different saved event game is discarded (and its table released) first */
+  const remove = () =>
+    mutations.remove.mutate(
+      { path },
+      {
+        onSuccess: () => {
+          setMenuOpen(false);
+          showToast('Event deleted');
+          router.replace('/events');
+        },
+        onError: toastError('Could not delete the event'),
+      },
+    );
+
+  const openMenu = () => {
+    setMenuFace('actions');
+    setMenuOpen(true);
+  };
+
+  const isSaved = (pod: EventPodAssignment) =>
+    saved?.eventId === event.id && saved.podIndex === pod.pod_index && saved.round === event.current_round;
+
+  /** Play a pod; a different saved event game is discarded (and its pod released) first */
   const play = (pod: EventPodAssignment) => {
-    if (!saved || (saved.eventId === event.id && saved.podIndex === pod.pod_index && saved.round === event.current_round)) {
+    if (!saved || isSaved(pod)) {
       openMatch(event.id, pod.pod_index);
       return;
     }
@@ -164,201 +270,273 @@ function Body({ event, onShuffle }: { event: EventResponse; onShuffle: (event: E
     });
   };
 
-  const podAction = (pod: EventPodAssignment): PodAction | null => {
-    if (event.status !== 'active' || pod.match_status === 'completed') return null;
-    if (pendingForPod(completions, event.id, event.current_round, pod.pod_index)) return null;
-    const resumable =
-      saved?.eventId === event.id && saved.podIndex === pod.pod_index && saved.round === event.current_round;
-    if (resumable) return { label: 'Resume', onPress: () => play(pod) };
-    const seated = (!!me && pod.player_ids.includes(me)) || !!player?.is_superuser;
-    if (pod.match_status === 'pending' && seated) return { label: 'Play', onPress: () => play(pod) };
-    return null;
-  };
+  // ─── What is on the page ────────────────────────────────────────
 
-  const round = currentRound(event);
-  const previous = event.rounds.filter((r) => r.round_number < event.current_round && r.pods.length > 0);
-  const played = event.rounds.filter((r) => r.status === 'completed');
-  const draft = isDraft(event);
-  const step = organizerStep(event);
-  const canEditDeck = (id: string) => id === me || isOrganizer;
+  const draft = event.event_type === 'draft';
+  const segments = eventSegments(event);
+  const chosen = segments.find((option) => option.value === picked && !option.disabled);
+  const segment = chosen ? chosen.value : eventDefaultSegment(event);
+  const round = typeof segment === 'number' ? event.rounds.find((candidate) => candidate.round_number === segment) : undefined;
+  const standings = eventStandings(event, typeof segment === 'number' ? segment : undefined);
+  const nextStep = eventNextStep(event);
+  const photoOf = (playerId: string) => eventPlayerPhoto(event.players.find((candidate) => candidate.player_id === playerId)?.avatar);
+
+  // The pods of the round being played that this person can start or resume, or whose result is still on this device
+  const currentRound = event.rounds.find((candidate) => candidate.round_number === event.current_round);
+  const lines: PodLine[] =
+    event.status === 'active' && currentRound && segment === event.current_round
+      ? currentRound.pods
+          .filter((pod) => pod.match_status !== 'completed')
+          .map((pod): PodLine => {
+            const pending = pendingForPod(completions, event.id, event.current_round, pod.pod_index);
+            if (pending) return { pod, play: null, pending };
+            if (isSaved(pod)) return { pod, play: 'resume' };
+            const seated = (!!myId && pod.player_ids.includes(myId)) || !!player?.is_superuser;
+            return { pod, play: pod.match_status === 'pending' && seated ? 'start' : null };
+          })
+          .filter((line) => line.play || line.pending)
+      : [];
+  // One's own pod alone is a single button; anything more is a line per pod
+  const single = lines.length === 1 && !lines[0].pending && !!myId && lines[0].pod.player_ids.includes(myId) ? lines[0] : null;
+
+  const standingRow = (row: EventStandingRow) => (
+    <Row
+      key={row.player_id}
+      href={{ pathname: '/players/[playerId]', params: { playerId: row.player_id } }}
+      rank={row.rank}
+      leading={<Avatar name={row.player_name} src={photoOf(row.player_id)} me={row.player_id === myId} decorative />}
+      title={row.player_name}
+      trailing={<Elo value={row.score} size={20} />}
+      minHeight={segment === 'final' ? 50 : undefined}
+    />
+  );
+
+  const hasTags = event.status === 'cancelled' || draft;
 
   return (
-    <>
-      <EventHeader event={event} />
+    <Screen refreshing={refreshing} onRefresh={onRefresh}>
+      <TopBar
+        onBack={goBack}
+        actions={
+          <>
+            <IconButton icon="share" label="Share" onPress={() => void share()} />
+            {isOrganizer ? <IconButton icon="more" label="More" onPress={openMenu} /> : null}
+          </>
+        }
+      />
 
-      {event.status === 'setup' && (
+      <View style={styles.head}>
+        {event.custom_image ? <ArtThumb src={event.custom_image} /> : null}
+        <Text variant="displayL" accessibilityRole="header" style={styles.title}>
+          {event.name}
+        </Text>
+      </View>
+
+      {hasTags ? (
+        <View style={styles.tags}>
+          {event.status === 'cancelled' ? <Chip>Cancelled</Chip> : null}
+          {draft ? <Chip>{event.game_mode === 'limited' ? 'Limited draft' : 'Commander draft'}</Chip> : null}
+          {draft
+            ? event.sets.map((set) => (
+                <View key={set.code} style={styles.set}>
+                  <SetIcon set={set} size={14} />
+                  <Text variant="label" color="textSecondary" numberOfLines={1}>
+                    {set.name}
+                  </Text>
+                </View>
+              ))
+            : null}
+        </View>
+      ) : null}
+
+      {event.status === 'setup' ? (
         <>
-          <Card>
-            {event.game_mode && <InfoRow label="Mode" value={event.game_mode === 'limited' ? 'Limited' : 'Commander'} />}
-            <InfoRow label="Rounds" value={String(event.round_count)} />
-            <InfoRow
-              label={draft ? 'Matches per Round' : 'Pods per Round'}
-              value={String(Math.ceil(event.players.length / (draft ? 2 : 4)))}
-            />
-          </Card>
-          {!draft && (
-            <Section title={`Players (${event.players.length})`}>
-              <View style={styles.playerGrid}>
-                {event.players.map((p) => (
-                  <View key={p.player_id} style={styles.playerCell}>
-                    <PlayerAvatar name={p.player_name} customAvatar={p.avatar} size={28} />
-                    <Text style={styles.playerName} numberOfLines={1}>
-                      {p.player_name}
-                    </Text>
-                  </View>
+          <Figures
+            style={styles.figures}
+            columns={3}
+            items={[
+              { key: 'players', value: event.players.length, label: 'Players' },
+              { key: 'rounds', value: event.round_count, label: 'Rounds' },
+              { key: 'pods', value: eventPodCount(event), label: draft ? 'Matches a round' : 'Pods a round' },
+            ]}
+          />
+
+          {draft ? null : (
+            <Section title="Players">
+              <Group>
+                {event.players.map((entry) => (
+                  <Row
+                    key={entry.player_id}
+                    href={{ pathname: '/players/[playerId]', params: { playerId: entry.player_id } }}
+                    leading={<Avatar name={entry.player_name} src={eventPlayerPhoto(entry.avatar)} me={entry.player_id === myId} decorative />}
+                    title={entry.player_name}
+                  />
                 ))}
-              </View>
+              </Group>
             </Section>
           )}
         </>
+      ) : (
+        <>
+          {segments.length > 0 && segment != null ? (
+            <Segmented<EventSegment>
+              style={styles.segments}
+              label="Round"
+              kind="tabs"
+              value={segment}
+              onChange={setPicked}
+              options={segments.map((option) =>
+                option.value === 'final'
+                  ? { value: option.value, icon: 'crown' as const, accessibilityLabel: 'Final standings', disabled: option.disabled }
+                  : { value: option.value, accessibilityLabel: `Round ${option.value}`, disabled: option.disabled },
+              )}
+            />
+          ) : null}
+
+          {round ? <EventPods event={event} round={round} /> : null}
+
+          {single ? (
+            <Button block style={styles.action} onPress={() => play(single.pod)} disabled={busy}>
+              {single.play === 'resume' ? 'Resume match' : 'Start match'}
+            </Button>
+          ) : lines.length > 0 ? (
+            <Group style={styles.action}>
+              {lines.map(({ pod, play: what, pending }) => (
+                <Row
+                  key={pod.pod_index}
+                  title={eventPodName(event, pod.pod_index)}
+                  sub={pending ? (pending.status === 'failed' ? (pending.lastError ?? 'Not saved') : 'Syncing') : undefined}
+                  trailing={
+                    pending ? (
+                      pending.status === 'failed' ? (
+                        <View style={styles.lineActions}>
+                          <Button size="s" variant="secondary" onPress={() => void retryCompletion(pending.id)}>
+                            Retry
+                          </Button>
+                          <Button
+                            size="s"
+                            variant="ghost"
+                            onPress={() => confirmDestructive('Dismiss result?', 'Dismiss', () => void dismissCompletion(pending.id))}
+                          >
+                            Dismiss
+                          </Button>
+                        </View>
+                      ) : undefined
+                    ) : (
+                      <Button size="s" onPress={() => play(pod)} disabled={busy}>
+                        {what === 'resume' ? 'Resume match' : 'Start match'}
+                      </Button>
+                    )
+                  }
+                />
+              ))}
+            </Group>
+          ) : null}
+
+          {standings.length > 0 ? (
+            <Section style={styles.standings} title={segment === 'final' ? 'Final standings' : 'Standings'} aside={eventScoreWord(event)}>
+              {segment === 'final' ? (
+                <Podium
+                  word={eventScoreWord(event)}
+                  places={standings.slice(0, 3).map((row) => ({
+                    name: row.player_name,
+                    src: photoOf(row.player_id),
+                    value: row.score,
+                    href: { pathname: '/players/[playerId]' as const, params: { playerId: row.player_id } },
+                  }))}
+                >
+                  {standings.length > 3 ? standings.slice(3).map(standingRow) : undefined}
+                </Podium>
+              ) : (
+                <Group>{standings.map(standingRow)}</Group>
+              )}
+            </Section>
+          ) : null}
+        </>
       )}
 
-      {event.status === 'completed' && <ChampionBanner event={event} />}
-
-      {event.status !== 'setup' && event.standings.length > 0 && (
-        <Section title={event.status === 'completed' ? 'Final Standings' : 'Standings'}>
-          <StandingsTable
-            event={event}
-            currentPlayerId={me}
-            showDelta={event.status === 'active'}
-            highlightWinner={event.status === 'completed'}
-          />
+      {draft && (event.status === 'setup' || event.status === 'active') ? (
+        <Section title="Draft decks">
+          <DraftDecks event={event} myId={myId} canEdit={(id) => id === myId || isOrganizer} />
         </Section>
-      )}
+      ) : null}
 
-      {event.status === 'active' && round && (
-        <Section title={`Round ${event.current_round}`}>
-          {round.pods.map((pod) => {
-            const pending = pendingForPod(completions, event.id, event.current_round, pod.pod_index);
-            return (
-              <PodCard
-                key={pod.pod_index}
-                event={event}
-                round={round}
-                pod={pod}
-                currentPlayerId={me}
-                action={podAction(pod)}
-                pending={pending}
-                onRetryPending={pending ? () => void retryCompletion(pending.id) : undefined}
-                onDismissPending={
-                  pending ? () => confirmDestructive('Dismiss result?', 'Dismiss', () => void dismissCompletion(pending.id)) : undefined
-                }
-              />
-            );
-          })}
-        </Section>
-      )}
+      {isOrganizer && event.status === 'setup' ? (
+        <Button block style={styles.next} onPress={start} loading={mutations.start.isPending} disabled={busy}>
+          Start event
+        </Button>
+      ) : null}
+      {isOrganizer && nextStep === 'advance' ? (
+        <Button block iconAfter="arrow" style={styles.next} onPress={advance} loading={mutations.advance.isPending} disabled={busy}>
+          Next round
+        </Button>
+      ) : null}
+      {isOrganizer && nextStep === 'complete' ? (
+        <Button block icon="crown" style={styles.next} onPress={complete} loading={mutations.complete.isPending} disabled={busy}>
+          Finish event
+        </Button>
+      ) : null}
 
-      {draft && (event.status === 'setup' || event.status === 'active') && (
-        <Section title="Draft Decks">
-          <DraftDecks event={event} canEdit={canEditDeck} />
-        </Section>
-      )}
-
-      {isOrganizer && event.status === 'setup' && (
-        <Button label="Start" onPress={start} loading={mutations.start.isPending} />
-      )}
-      {isOrganizer && event.status === 'active' && step === 'advance' && (
-        <Button label="Next Round" onPress={advance} loading={mutations.advance.isPending} />
-      )}
-      {isOrganizer && event.status === 'active' && step === 'complete' && (
-        <Button label="Close Event" onPress={complete} loading={mutations.complete.isPending} />
-      )}
-
-      {event.status === 'active' && previous.length > 0 && (
-        <Section title="Previous Rounds">
-          <RoundHistory event={event} rounds={previous} />
-        </Section>
-      )}
-      {(event.status === 'completed' || event.status === 'cancelled') && played.length > 0 && (
-        <Section title="Rounds">
-          <RoundHistory event={event} rounds={played} />
-        </Section>
-      )}
-
-      {isOrganizer && (
-        <View style={styles.actions}>
-          {event.status === 'active' && (
-            <View style={eventStyles.grow}>
-              <Button label="Cancel Event" variant="secondary" onPress={cancel} loading={mutations.cancel.isPending} />
-            </View>
-          )}
-          <View style={eventStyles.grow}>
-            <Button label="Delete" variant="danger" onPress={remove} loading={mutations.remove.isPending} />
-          </View>
-        </View>
-      )}
-    </>
+      <Sheet
+        open={menuOpen}
+        onClose={() => setMenuOpen(false)}
+        label="Event"
+        title={
+          menuFace === 'delete'
+            ? event.status === 'setup'
+              ? `Delete ${event.name}?`
+              : `Delete ${event.name} and its games?`
+            : menuFace === 'cancel'
+              ? `Cancel ${event.name} with no winner?`
+              : undefined
+        }
+      >
+        {menuFace === 'actions' ? (
+          <Group plain>
+            {event.status === 'active' ? (
+              <Row flush plain leading={<Icon name="pause" size={20} />} title="Cancel event" onPress={() => setMenuFace('cancel')} />
+            ) : null}
+            <Row flush plain leading={<Icon name="close" size={20} />} title="Delete event" onPress={() => setMenuFace('delete')} />
+          </Group>
+        ) : (
+          <ConfirmButtons>
+            {menuFace === 'delete' ? (
+              <Button variant="danger" block onPress={remove} loading={mutations.remove.isPending} disabled={busy}>
+                Delete event
+              </Button>
+            ) : (
+              <Button variant="danger" block onPress={cancel} loading={mutations.cancel.isPending} disabled={busy}>
+                Cancel event
+              </Button>
+            )}
+            <Button variant="secondary" block onPress={() => setMenuOpen(false)} disabled={busy}>
+              {menuFace === 'delete' ? 'Cancel' : 'Keep event'}
+            </Button>
+          </ConfirmButtons>
+        )}
+      </Sheet>
+    </Screen>
   );
 }
 
-function EventHeader({ event }: { event: EventResponse }) {
-  return (
-    <Card style={styles.header}>
-      <EventIcon event={event} size={56} />
-      <View style={eventStyles.grow}>
-        <Text style={styles.title} numberOfLines={2}>
-          {event.name}
-        </Text>
-        <View style={styles.metaRow}>
-          {isDraft(event) && event.sets.map((set) => <SetIcon key={set.code} set={set} size={14} />)}
-          <Text style={eventStyles.meta} numberOfLines={1}>
-            {eventKindLabel(event)}
-            {event.status === 'active' ? ` · ${roundsLabel(event)}` : ''}
-          </Text>
-        </View>
-      </View>
-      <StatusChip status={event.status} />
-    </Card>
-  );
-}
-
-function InfoRow({ label, value }: { label: string; value: string }) {
-  return (
-    <View style={eventStyles.row}>
-      <Text style={[eventStyles.meta, eventStyles.grow]}>{label}</Text>
-      <Text style={styles.infoValue}>{value}</Text>
-    </View>
-  );
-}
-
-function ChampionBanner({ event }: { event: EventResponse }) {
-  const champion = sortStandings(event.standings)[0];
-  if (!champion) return null;
-  return (
-    <View style={styles.champion}>
-      <Trophy color={medalColors.gold} size={32} />
-      <Text style={styles.championLabel}>Champion</Text>
-      <View style={eventStyles.row}>
-        <PlayerAvatar name={champion.player_name} customAvatar={playerAvatar(event, champion.player_id)} size={36} />
-        <Text style={styles.championName}>{champion.player_name}</Text>
-      </View>
-      <Text style={styles.championStats}>
-        {isDraft(event) ? recordLabel(champion) : `${champion.total_points} pts · ${champion.wins}W · ${champion.kills}K`}
-      </Text>
-    </View>
-  );
-}
-
-const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  title: { color: colors.text, fontSize: fontSizes.lg, fontWeight: '700' },
-  metaRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, marginTop: 2 },
-  infoValue: { color: colors.text, fontSize: fontSizes.sm, fontWeight: '600' },
-  playerGrid: { flexDirection: 'row', flexWrap: 'wrap', rowGap: spacing.sm },
-  playerCell: { width: '50%', flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingRight: spacing.sm },
-  playerName: { flexShrink: 1, color: colors.textBody, fontSize: fontSizes.sm },
-  actions: { flexDirection: 'row', gap: spacing.md },
-  champion: {
+const useStyles = makeStyles(({ colors, radius, space }) => ({
+  head: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  title: { flex: 1, minWidth: 0 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginTop: space[2] },
+  // A chip with a set's symbol before its name
+  set: {
+    flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
-    padding: spacing.lg,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: alpha(medalColors.gold, 0.3),
-    backgroundColor: alpha(medalColors.gold, 0.1),
+    gap: 6,
+    height: 28,
+    paddingHorizontal: 10,
+    borderRadius: radius.xs,
+    backgroundColor: colors.bgRaised,
   },
-  championLabel: { color: alpha(medalColors.gold, 0.7), fontSize: fontSizes.xs, fontWeight: '700', letterSpacing: 3, textTransform: 'uppercase' },
-  championName: { color: medalColors.gold, fontSize: fontSizes.xl, fontWeight: '800' },
-  championStats: { color: alpha(medalColors.gold, 0.6), fontSize: fontSizes.sm },
-});
+  figures: { marginTop: 18 },
+  segments: { marginTop: 14 },
+  action: { marginTop: space[4] },
+  lineActions: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  standings: { marginTop: 18 },
+  next: { marginTop: space[6] },
+}));

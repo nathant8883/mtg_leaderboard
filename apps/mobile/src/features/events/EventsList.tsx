@@ -1,103 +1,73 @@
-/** Active, upcoming and past events of the current pod (port of web's EventsList) */
-import type { EventResponse } from '@podpal/api-client';
-import { legacySpacing as spacing } from '@podpal/tokens';
-import { router, Stack } from 'expo-router';
-import { Plus } from 'lucide-react-native';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+/** Events: the pod's tournaments and drafts as cards, newest first, and the way to make one. */
+import { decksGetAllDecksOptions } from '@podpal/api-client/query';
+import { useQuery } from '@tanstack/react-query';
+import { Stack } from 'expo-router';
+import { useMemo } from 'react';
 
-import { ErrorState, Section } from '@/components/display/Section';
-import { EmptyState, Loading } from '@/components/ui';
-import { eventKindLabel, formatEventDate, groupEvents, roundsLabel } from '@/features/events/eventLogic';
-import { EventIcon, eventStyles, StatusChip } from '@/features/events/parts';
+import { EventCard } from '@/features/events/EventCard';
+import { LoadingBlock } from '@/features/events/parts';
 import { usePodEvents } from '@/features/events/queries';
-import { FormScroll, HeaderIconButton } from '@/features/manage/parts';
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
 import { useAuth } from '@/lib/auth/AuthProvider';
-
-export function openEvent(eventId: string) {
-  router.push({ pathname: '/events/[eventId]', params: { eventId } });
-}
+import { makeStyles } from '@/theme';
+import { Button, EmptyState, IconButton, Screen } from '@/ui';
 
 export function EventsList() {
+  const styles = useStyles();
   const { player } = useAuth();
   const podId = player?.current_pod_id;
   const events = usePodEvents(podId);
+  // The pod's decks stand in on the card of an event nobody has brought a deck to yet
+  const decks = useQuery({ ...decksGetAllDecksOptions(), enabled: !!podId });
   const { refreshing, onRefresh } = usePullToRefresh([events]);
+
+  const fallbackArt = useMemo(() => {
+    const artOf = new Map<string, string>();
+    for (const deck of decks.data ?? []) {
+      if (!deck.disabled && deck.commander_image_url && !artOf.has(deck.player_id)) artOf.set(deck.player_id, deck.commander_image_url);
+    }
+    return (playerId: string) => artOf.get(playerId);
+  }, [decks.data]);
+
+  const hasEvents = (events.data?.length ?? 0) > 0;
 
   return (
     <>
       <Stack.Screen
         options={{
           title: 'Events',
-          headerRight: podId ? () => <HeaderIconButton icon={Plus} label="New Event" onPress={() => router.push('/events/new')} /> : undefined,
+          headerRight: podId && hasEvents ? () => <IconButton icon="plus" label="Create event" href="/events/new" /> : undefined,
         }}
       />
-      {!podId ? (
-        <EmptyState title="Join or create a pod to run events" />
-      ) : events.isPending ? (
-        <Loading />
-      ) : events.isError ? (
-        <ErrorState onRetry={() => void events.refetch()} />
-      ) : events.data.length === 0 ? (
-        <FormScroll refreshing={refreshing} onRefresh={onRefresh}>
-          <EmptyState title="No events yet" />
-        </FormScroll>
-      ) : (
-        <FormScroll refreshing={refreshing} onRefresh={onRefresh}>
-          <Groups events={events.data} />
-        </FormScroll>
-      )}
+      <Screen refreshing={refreshing} onRefresh={podId ? onRefresh : undefined}>
+        {!podId ? (
+          <EmptyState icon="users" title="No pod yet" style={styles.empty}>
+            <Button size="s" href="/pod/new">
+              Start a pod
+            </Button>
+          </EmptyState>
+        ) : events.isPending ? (
+          <LoadingBlock />
+        ) : events.isError && !events.data ? (
+          <EmptyState icon="events" title="Events didn't load" style={styles.empty}>
+            <Button size="s" onPress={() => void events.refetch()}>
+              Try again
+            </Button>
+          </EmptyState>
+        ) : !hasEvents ? (
+          <EmptyState icon="events" title="No events yet" style={styles.empty}>
+            <Button size="s" href="/events/new">
+              Create event
+            </Button>
+          </EmptyState>
+        ) : (
+          events.data?.map((event) => <EventCard key={event.id} event={event} myId={player?.id} fallbackArt={fallbackArt} />)
+        )}
+      </Screen>
     </>
   );
 }
 
-function Groups({ events }: { events: EventResponse[] }) {
-  const { active, upcoming, past } = groupEvents(events);
-  return (
-    <>
-      {active.length > 0 && <EventGroup title="Live" events={active} />}
-      {upcoming.length > 0 && <EventGroup title="Upcoming" events={upcoming} />}
-      {past.length > 0 && <EventGroup title="Past" events={past} />}
-    </>
-  );
-}
-
-function EventGroup({ title, events }: { title: string; events: EventResponse[] }) {
-  return (
-    <Section title={title}>
-      {events.map((event) => (
-        <EventRow key={event.id} event={event} />
-      ))}
-    </Section>
-  );
-}
-
-export function EventRow({ event }: { event: EventResponse }) {
-  return (
-    <Pressable
-      onPress={() => openEvent(event.id)}
-      accessibilityRole="button"
-      style={({ pressed }) => [eventStyles.row, styles.row, pressed && styles.pressed]}
-    >
-      <EventIcon event={event} />
-      <View style={eventStyles.grow}>
-        <View style={styles.titleRow}>
-          <Text style={[eventStyles.name, styles.shrink]} numberOfLines={1}>
-            {event.name}
-          </Text>
-          <StatusChip status={event.status} />
-        </View>
-        <Text style={eventStyles.meta} numberOfLines={1}>
-          {[`${event.player_count} players`, roundsLabel(event), eventKindLabel(event), formatEventDate(event.event_date)].join(' · ')}
-        </Text>
-      </View>
-    </Pressable>
-  );
-}
-
-const styles = StyleSheet.create({
-  row: { minHeight: 56 },
-  pressed: { opacity: 0.7 },
-  titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  shrink: { flexShrink: 1 },
-});
+const useStyles = makeStyles(({ space }) => ({
+  empty: { marginTop: space[4] },
+}));

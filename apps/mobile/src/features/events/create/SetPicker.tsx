@@ -1,16 +1,15 @@
 /** Draft set search: up to four sets, picked from the API's Scryfall search (port of web's SetPicker) */
 import type { EventDraftSet } from '@podpal/api-client';
 import { eventsSearchSetsOptions } from '@podpal/api-client/query';
-import { legacyColors as colors, legacyFontSizes as fontSizes, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
-import { X } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, View } from 'react-native';
 
-import { TextField } from '@/components/display/TextField';
 import { MAX_SETS } from '@/features/events/eventLogic';
 import { SetIcon } from '@/features/events/parts';
 import { useDebouncedValue } from '@/features/manage/queries';
+import { makeStyles, useTheme } from '@/theme';
+import { Group, Icon, Input, Row, Text } from '@/ui';
 
 const SEARCH_DEBOUNCE_MS = 300;
 const MAX_RESULTS = 8;
@@ -24,6 +23,8 @@ export function SetPicker({
   onChange: (sets: EventDraftSet[]) => void;
   disabled?: boolean;
 }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const [text, setText] = useState('');
   const query = useDebouncedValue(text.trim(), SEARCH_DEBOUNCE_MS);
   const full = selected.length >= MAX_SETS;
@@ -44,84 +45,68 @@ export function SetPicker({
 
   return (
     <View style={styles.wrap}>
-      <TextField
-        label={`Sets (${selected.length}/${MAX_SETS})`}
+      <Input
+        icon="search"
+        accessibilityLabel="Set"
         value={text}
         onChangeText={setText}
-        placeholder={full ? undefined : 'Search sets'}
+        placeholder={full ? `${MAX_SETS} sets` : 'Set'}
         autoCorrect={false}
         editable={!disabled && !full}
+        trailing={open && search.isFetching ? <ActivityIndicator color={colors.textSecondary} /> : undefined}
       />
-      {open && (search.isFetching || results.length > 0) && (
-        <View style={styles.results}>
-          {search.isFetching && results.length === 0 ? (
-            <ActivityIndicator color={colors.primary} style={styles.spinner} />
-          ) : (
-            results.map((set) => (
-              <Pressable
-                key={set.code}
-                onPress={() => add(set)}
-                accessibilityRole="button"
-                style={({ pressed }) => [styles.result, pressed && styles.pressed]}
-              >
-                <SetIcon set={set} size={20} />
-                <Text style={styles.resultName} numberOfLines={1}>
-                  {set.name}
-                </Text>
-                <Text style={styles.code}>{set.code.toUpperCase()}</Text>
-              </Pressable>
-            ))
-          )}
-        </View>
-      )}
-      {selected.length > 0 && (
+      {open && results.length > 0 ? (
+        <Group>
+          {results.map((set) => (
+            <Row
+              key={set.code}
+              minHeight={48}
+              leading={<SetIcon set={set} size={20} />}
+              title={set.name}
+              plain
+              value={set.code.toUpperCase()}
+              onPress={() => add(set)}
+            />
+          ))}
+        </Group>
+      ) : null}
+      {selected.length > 0 ? (
         <View style={styles.chips}>
           {selected.map((set) => (
-            <View key={set.code} style={styles.chip}>
+            <Pressable
+              key={set.code}
+              onPress={() => onChange(selected.filter((s) => s.code !== set.code))}
+              disabled={disabled}
+              hitSlop={4}
+              accessibilityRole="button"
+              accessibilityLabel={`Remove ${set.name}`}
+              style={styles.chip}
+            >
               <SetIcon set={set} size={14} />
-              <Text style={styles.chipText}>{set.code.toUpperCase()}</Text>
-              <Pressable
-                onPress={() => onChange(selected.filter((s) => s.code !== set.code))}
-                disabled={disabled}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel={`Remove ${set.name}`}
-              >
-                <X color={colors.textMuted} size={14} />
-              </Pressable>
-            </View>
+              <Text variant="label" color="textSecondary" numberOfLines={1} style={styles.chipName}>
+                {set.name}
+              </Text>
+              <Icon name="close" size={14} color={colors.textSecondary} />
+            </Pressable>
           ))}
         </View>
-      )}
+      ) : null}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { gap: spacing.sm },
-  results: {
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceRaised,
-    overflow: 'hidden',
-  },
-  spinner: { padding: spacing.md },
-  result: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: 44, paddingHorizontal: spacing.md },
-  pressed: { backgroundColor: colors.border },
-  resultName: { flex: 1, color: colors.text, fontSize: fontSizes.sm },
-  code: { color: colors.textMuted, fontSize: fontSizes.xs, fontWeight: '700' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+const useStyles = makeStyles(({ colors, radius, space }) => ({
+  wrap: { gap: space[2] },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.sm,
-    minHeight: 30,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceRaised,
+    gap: 6,
+    height: 36,
+    maxWidth: '100%',
+    paddingHorizontal: space[3],
+    borderRadius: radius.xs,
+    backgroundColor: colors.bgRaised,
   },
-  chipText: { color: colors.textBody, fontSize: fontSizes.xs, fontWeight: '700' },
-});
+  chipName: { flexShrink: 1 },
+}));

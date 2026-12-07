@@ -11,10 +11,9 @@
  * staggered entrances, which stay smooth on low-end Android.
  */
 import type { EventResponse, EventStandingsEntry } from '@podpal/api-client';
-import { legacyColors as colors, legacySpacing as spacing } from '@podpal/tokens';
-import { Check, Crown, Trophy } from 'lucide-react-native';
+import { eventPlayerPhoto } from '@podpal/core';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 import Animated, {
   FadeInDown,
   useAnimatedStyle,
@@ -27,16 +26,14 @@ import Animated, {
   ZoomIn,
 } from 'react-native-reanimated';
 
-import { PlayerAvatar } from '@/components/display/PlayerAvatar';
 import type { CinematicKind } from '@/features/events/cinematicLogic';
 import { CinematicStage, type Schedule } from '@/features/events/cinematics/CinematicStage';
 import {
   Badge,
   CinematicPlayerTile,
-  cinemaColors,
-  cinemaStyles,
   Interstitial,
   Phase,
+  Pill,
   PodsReveal,
   RoundDots,
   Settled,
@@ -52,7 +49,9 @@ import {
   standingsBeforeRound,
   topMover,
 } from '@/features/events/eventLogic';
-import { alpha, medalColors } from '@/features/events/parts';
+import { alpha, useRankColor } from '@/features/events/parts';
+import { makeStyles, useTheme } from '@/theme';
+import { Avatar, Icon, Text } from '@/ui';
 
 export function EventCinematic({ kind, event, onDone }: { kind: CinematicKind; event: EventResponse; onDone: () => void }) {
   switch (kind) {
@@ -80,6 +79,7 @@ const SHUFFLE: Schedule<ShufflePhase> = [
 ];
 
 function ShuffleCinematic({ event, onDone }: { event: EventResponse; onDone: () => void }) {
+  const styles = useStyles();
   const pods = event.rounds.find((r) => r.round_number === 1)?.pods ?? [];
   const size = tileGridSize(event.players.length);
   return (
@@ -88,7 +88,9 @@ function ShuffleCinematic({ event, onDone }: { event: EventResponse; onDone: () 
         phase === 'shuffle' ? (
           <Phase>
             <Pulse>
-              <Text style={cinemaStyles.heading}>Shuffling Players…</Text>
+              <Text variant="displayM" align="center">
+                Shuffling Players…
+              </Text>
             </Pulse>
             <View style={styles.grid}>
               {event.players.map((p, i) => (
@@ -102,13 +104,15 @@ function ShuffleCinematic({ event, onDone }: { event: EventResponse; onDone: () 
           <PodsReveal
             event={event}
             pods={pods}
-            title={<Text style={[cinemaStyles.heading, { color: colors.success }]}>{isDraft(event) ? 'Matches Set!' : 'Pods Assigned!'}</Text>}
+            title={
+              <Text variant="displayM" align="center" color="signalGain">
+                {isDraft(event) ? 'Matches Set!' : 'Pods Assigned!'}
+              </Text>
+            }
           />
         ) : (
           <Phase>
-            <Animated.View entering={FadeInDown.springify()} style={[cinemaStyles.pill, styles.readyPill]}>
-              <Text style={[cinemaStyles.pillText, { color: colors.success }]}>Ready!</Text>
-            </Animated.View>
+            <Pill>Ready!</Pill>
           </Phase>
         )
       }
@@ -152,6 +156,7 @@ const OPENING: Schedule<OpeningPhase> = [
 ];
 
 function OpeningCinematic({ event, onDone }: { event: EventResponse; onDone: () => void }) {
+  const styles = useStyles();
   const pods = event.rounds.find((r) => r.round_number === 1)?.pods ?? [];
   const size = tileGridSize(event.players.length);
   return (
@@ -166,9 +171,11 @@ function OpeningCinematic({ event, onDone }: { event: EventResponse; onDone: () 
             return (
               <Phase>
                 <SlamText size={40}>{event.name}</SlamText>
-                <Animated.Text entering={FadeInDown.delay(500).duration(600)} style={cinemaStyles.sub}>
-                  {event.players.length} Players · {event.round_count} Rounds
-                </Animated.Text>
+                <Animated.View entering={FadeInDown.delay(500).duration(600)}>
+                  <Text variant="title" align="center" color="textSecondary">
+                    {event.players.length} Players · {event.round_count} Rounds
+                  </Text>
+                </Animated.View>
               </Phase>
             );
           case 'rollCall':
@@ -228,20 +235,21 @@ function ShiftPhase({
   event,
   before,
   title,
-  color,
+  accent,
 }: {
   event: EventResponse;
   before: EventStandingsEntry[];
   title: string;
-  color: string;
+  accent?: boolean;
 }) {
   const shift = useShift(before, event.standings);
   return (
-    <StandingsShift title={title} color={color} event={event} rows={shift.rows} deltas={shift.deltas} topMoverId={shift.topMoverId} />
+    <StandingsShift title={title} accent={accent} event={event} rows={shift.rows} deltas={shift.deltas} topMoverId={shift.topMoverId} />
   );
 }
 
 function ReseedCinematic({ event, onDone }: { event: EventResponse; onDone: () => void }) {
+  const { colors } = useTheme();
   const finished = event.current_round - 1;
   const before = useMemo(() => standingsBeforeRound(event.standings, finished), [event.standings, finished]);
   const pods = currentRound(event)?.pods ?? [];
@@ -264,14 +272,14 @@ function ReseedCinematic({ event, onDone }: { event: EventResponse; onDone: () =
           case 'complete':
             return (
               <Phase>
-                <Badge color={colors.success}>
-                  <Check color={colors.success} size={40} />
+                <Badge>
+                  <Icon name="check" size={40} color={colors.signalGain} />
                 </Badge>
                 <SlamText size={34}>Round {finished} Complete</SlamText>
               </Phase>
             );
           case 'standings':
-            return <ShiftPhase event={event} before={before} title="Standings" color={colors.primary} />;
+            return <ShiftPhase event={event} before={before} title="Standings" />;
           case 'reseeding':
             return <Interstitial text="Reseeding" players={event.players} />;
           case 'pods':
@@ -297,6 +305,7 @@ const CLOSING: Schedule<ClosingPhase> = [
 ];
 
 function ClosingCinematic({ event, onDone }: { event: EventResponse; onDone: () => void }) {
+  const { colors } = useTheme();
   const before = useMemo(() => standingsBeforeRound(event.standings, event.round_count), [event.standings, event.round_count]);
   const final = useMemo(() => sortStandings(event.standings), [event.standings]);
   const champion = final[0];
@@ -309,14 +318,14 @@ function ClosingCinematic({ event, onDone }: { event: EventResponse; onDone: () 
           case 'final':
             return (
               <Phase>
-                <Badge color={cinemaColors.gold}>
-                  <Trophy color={cinemaColors.gold} size={40} />
+                <Badge tone="accent">
+                  <Icon name="crown" size={40} color={colors.accent} />
                 </Badge>
                 <SlamText size={34}>{isDraft(event) ? 'Draft Complete' : 'Tournament Complete'}</SlamText>
               </Phase>
             );
           case 'standings':
-            return <ShiftPhase event={event} before={before} title="Final Standings" color={cinemaColors.gold} />;
+            return <ShiftPhase event={event} before={before} title="Final Standings" accent />;
           case 'champion':
             return champion ? <Champion event={event} entry={champion} /> : <Phase>{null}</Phase>;
           case 'podium':
@@ -324,14 +333,7 @@ function ClosingCinematic({ event, onDone }: { event: EventResponse; onDone: () 
           case 'done':
             return (
               <Phase>
-                <Animated.View
-                  entering={FadeInDown.springify()}
-                  style={[cinemaStyles.pill, { borderColor: alpha(cinemaColors.gold, 0.4), backgroundColor: alpha(cinemaColors.gold, 0.1) }]}
-                >
-                  <Text style={[cinemaStyles.pillText, { color: cinemaColors.gold }]} numberOfLines={2}>
-                    {event.name} — Complete
-                  </Text>
-                </Animated.View>
+                <Pill tone="accent">{event.name} — Complete</Pill>
                 {dots}
               </Phase>
             );
@@ -345,6 +347,8 @@ const statLine = (event: EventResponse, entry: EventStandingsEntry) =>
   isDraft(event) ? recordLabel(entry) : `${entry.total_points} pts · ${entry.wins}W · ${entry.kills}K`;
 
 function Champion({ event, entry }: { event: EventResponse; entry: EventStandingsEntry }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const player = event.players.find((p) => p.player_id === entry.player_id);
   const scale = useSharedValue(0);
   const turn = useSharedValue(-10);
@@ -356,38 +360,45 @@ function Champion({ event, entry }: { event: EventResponse; entry: EventStanding
 
   return (
     <Phase>
-      <View pointerEvents="none" style={styles.goldGlow} />
-      <Animated.Text entering={FadeInDown.delay(300).springify()} style={styles.championLabel}>
-        Champion
-      </Animated.Text>
+      <View pointerEvents="none" style={styles.glow} />
+      <Animated.View entering={FadeInDown.delay(300).springify()}>
+        <Text variant="displayS" color="accent">
+          Champion
+        </Text>
+      </Animated.View>
       <Animated.View style={avatarStyle}>
-        <View style={styles.goldRing}>
-          <PlayerAvatar name={entry.player_name} customAvatar={player?.avatar} size={128} />
+        <View style={styles.ring}>
+          <Avatar name={entry.player_name} src={eventPlayerPhoto(player?.avatar)} size={128} decorative />
         </View>
         <Animated.View entering={ZoomIn.delay(600).springify()} style={styles.crown}>
-          <Crown color={colors.background} size={24} />
+          <Icon name="crown" size={24} color={colors.textInverse} />
         </Animated.View>
       </Animated.View>
-      <SlamText size={40} color={cinemaColors.gold}>
+      <SlamText size={40} accent>
         {entry.player_name}
       </SlamText>
-      <Animated.Text entering={FadeInDown.delay(800).duration(600)} style={styles.championStats}>
-        {statLine(event, entry)}
-      </Animated.Text>
+      <Animated.View entering={FadeInDown.delay(800).duration(600)}>
+        <Text variant="statS" color="textSecondary">
+          {statLine(event, entry)}
+        </Text>
+      </Animated.View>
     </Phase>
   );
 }
 
 const PODIUM = [
-  { rank: 2, height: 110, delay: 300, color: medalColors.silver, label: '2nd' },
-  { rank: 1, height: 150, delay: 100, color: medalColors.gold, label: '1st' },
-  { rank: 3, height: 80, delay: 500, color: medalColors.bronze, label: '3rd' },
+  { rank: 2, height: 110, delay: 300, label: '2nd' },
+  { rank: 1, height: 150, delay: 100, label: '1st' },
+  { rank: 3, height: 80, delay: 500, label: '3rd' },
 ] as const;
 
 function Podium({ event, top }: { event: EventResponse; top: EventStandingsEntry[] }) {
+  const styles = useStyles();
   return (
     <Phase>
-      <Text style={cinemaStyles.heading}>Final Results</Text>
+      <Text variant="displayM" align="center">
+        Final Results
+      </Text>
       <View style={styles.podium}>
         {PODIUM.map((slot) => {
           const entry = top[slot.rank - 1];
@@ -405,7 +416,6 @@ function PodiumSlot({
   rank,
   height,
   delay,
-  color,
   label,
 }: {
   event: EventResponse;
@@ -413,9 +423,10 @@ function PodiumSlot({
   rank: number;
   height: number;
   delay: number;
-  color: string;
   label: string;
 }) {
+  const styles = useStyles();
+  const color = useRankColor()(rank);
   const player = event.players.find((p) => p.player_id === entry.player_id);
   const grow = useSharedValue(0);
   useEffect(() => {
@@ -427,12 +438,14 @@ function PodiumSlot({
   return (
     <Animated.View entering={FadeInDown.delay(delay).springify().stiffness(200).damping(20)} style={styles.slot}>
       <View style={[styles.slotRing, { backgroundColor: color }]}>
-        <PlayerAvatar name={entry.player_name} customAvatar={player?.avatar} size={avatar} />
+        <Avatar name={entry.player_name} src={eventPlayerPhoto(player?.avatar)} size={avatar} decorative />
       </View>
       <Text style={[styles.slotName, { color }]} numberOfLines={1}>
         {entry.player_name}
       </Text>
-      <Text style={styles.slotStat}>{isDraft(event) ? recordLabel(entry) : `${entry.total_points} pts`}</Text>
+      <Text variant="statS" color="textSecondary">
+        {isDraft(event) ? recordLabel(entry) : `${entry.total_points} pts`}
+      </Text>
       <Animated.View style={[styles.block, { borderColor: alpha(color, 0.5), backgroundColor: alpha(color, 0.12) }, block]}>
         <Text style={[styles.blockLabel, { color }]}>{label}</Text>
       </Animated.View>
@@ -440,46 +453,42 @@ function PodiumSlot({
   );
 }
 
-const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.lg, maxWidth: 360 },
-  readyPill: { borderColor: alpha(colors.success, 0.4), backgroundColor: alpha(colors.success, 0.1) },
-  goldGlow: {
+const useStyles = makeStyles(({ colors, radius, space, type }) => ({
+  grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space[4], maxWidth: 360 },
+  glow: {
     position: 'absolute',
     width: 320,
     height: 320,
-    borderRadius: 160,
-    backgroundColor: alpha(cinemaColors.gold, 0.08),
-    boxShadow: `0 0 120px ${alpha(cinemaColors.gold, 0.25)}`,
+    borderRadius: radius.full,
+    backgroundColor: colors.accentSoft,
+    boxShadow: `0 0 120px ${alpha(colors.accent, 0.25)}`,
   },
-  championLabel: { color: alpha(cinemaColors.gold, 0.7), fontSize: 18, fontWeight: '800', letterSpacing: 6, textTransform: 'uppercase' },
-  goldRing: { padding: 5, borderRadius: 999, backgroundColor: cinemaColors.gold },
+  ring: { padding: 5, borderRadius: radius.full, backgroundColor: colors.accent },
   crown: {
     position: 'absolute',
     top: -6,
     right: -6,
     width: 44,
     height: 44,
-    borderRadius: 22,
-    backgroundColor: cinemaColors.gold,
+    borderRadius: radius.full,
+    backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  championStats: { color: alpha(cinemaColors.gold, 0.6), fontSize: 16, fontVariant: ['tabular-nums'] },
-  podium: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: spacing.md },
-  slot: { width: 100, alignItems: 'center', gap: spacing.xs },
-  slotRing: { padding: 3, borderRadius: 999 },
-  slotName: { fontSize: 15, fontWeight: '800', maxWidth: 100 },
-  slotStat: { color: alpha(colors.text, 0.6), fontSize: 12, fontVariant: ['tabular-nums'] },
+  podium: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: space[3] },
+  slot: { width: 100, alignItems: 'center', gap: space[1] },
+  slotRing: { padding: 3, borderRadius: radius.full },
+  slotName: { fontFamily: type.displayS.fontFamily, fontSize: 15, lineHeight: 20, maxWidth: 100 },
   block: {
     width: '100%',
     borderTopWidth: 3,
     borderLeftWidth: 1,
     borderRightWidth: 1,
-    borderTopLeftRadius: 12,
-    borderTopRightRadius: 12,
+    borderTopLeftRadius: radius.sm,
+    borderTopRightRadius: radius.sm,
     alignItems: 'center',
-    paddingTop: spacing.sm,
+    paddingTop: space[2],
     overflow: 'hidden',
   },
-  blockLabel: { fontSize: 22, fontWeight: '900' },
-});
+  blockLabel: { fontFamily: type.displayM.fontFamily, fontSize: 22, lineHeight: 26 },
+}));
