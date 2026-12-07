@@ -1067,38 +1067,40 @@
     }
   }
 
-  /* ==================== ACROSS, FIVE AND SIX PLAYERS: WHO TOOK THEM OUT ====================
+  /* ==================== ACROSS: WHO TOOK THEM OUT ====================
      Facing across, the card that asks who took a player out was laid out for
-     the panels of two to four players. With five or six it had up to six
-     answers in a third of the screen's width: the title and the last row of
-     answers were cut off, and the first-player marker sat on the revive
-     button. Here it is fitted to its panel the way the turned seats' card is
-     (above), and only for these two table sizes. Nothing else of across is
-     touched: these rules match only what is inside a card that is up.
+     one row of answers in a panel 185px tall. It did not fit its seat: with
+     five or six players the title and the last row of answers were cut off;
+     with three or four the revive button sat on an answer, on the centre menu
+     or on the first-player marker; on a shorter phone answers fell outside the
+     panel. Here it is fitted to its panel the way the turned seats' card is
+     (above), at every table size. Nothing else of across is touched: these
+     rules match only what is inside a card that is up.
 
      The card's own panel is the size container (the overlay fills it, edge to
      edge: 270.67px by 185px with six players on an 844x390 phone). */
-  .players-grid.layout-table:is(.players-5, .players-6) .eliminated-overlay {
+  .players-grid.layout-table .eliminated-overlay {
     container: knockout / size;
   }
 
   /* 28px, as ever, in a panel 335px or wider. Narrower, it is 9.5% of the
      panel's width inside the seat's padding, as in a turned seat of the same
      size, which ends it short of the revive button. */
-  .players-grid.layout-table:is(.players-5, .players-6) .elimination-selection-card .elimination-title {
+  .players-grid.layout-table .elimination-selection-card .elimination-title {
     font-size: min(28px, calc((100cqw - 40px) * 0.095));
     letter-spacing: calc(1em / 14);
   }
 
-  /* Two answers to a row whatever the names, so six are never more than three
-     rows: a name too long for its half is cut short. (The name is its own box
-     here; in the far row it must not be turned a second time.) */
-  .players-grid.layout-table:is(.players-5, .players-6) .elimination-selection-card .killer-btn-with-color {
+  /* Two answers to a row at most when they do not all fit in one, so six are
+     never more than three rows: a name too long for its half is cut short.
+     (The name is its own box here; in the far row it must not be turned a
+     second time.) */
+  .players-grid.layout-table .elimination-selection-card .killer-btn-with-color {
     min-width: 0;
     max-width: calc((100% - var(--space-2)) / 2);
   }
 
-  .players-grid.layout-table:is(.players-5, .players-6) .player-slot .elimination-selection-card .killer-name {
+  .players-grid.layout-table .player-slot .elimination-selection-card .killer-name {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1106,19 +1108,29 @@
     transform: none !important;
   }
 
-  /* The revive button has the corner beside the title on both sides of the
+  /* The revive button has a corner beside the title on both sides of the
      table. (In the far row it used to sit at the other end of the card, where
-     the answers now are.) The first-player marker shares that corner in four
-     of the seats: ActiveGame leaves it out until the question is answered. */
-  .players-grid.layout-table:is(.players-5, .players-6) .player-slot .eliminated-overlay .elimination-selection-card .revive-btn-corner {
+     the answers are; .live-game puts these rules above the ones that sent it
+     there.) The first-player marker shares that corner in most seats:
+     ActiveGame leaves it out until the question is answered. */
+  .live-game .players-grid.layout-table .player-slot .eliminated-overlay .elimination-selection-card .revive-btn-corner {
     top: var(--space-3) !important;
     right: var(--space-3) !important;
     bottom: auto !important;
     left: auto !important;
   }
 
-  /* The centre menu sits on the middle of the two middle seats' inner edge:
-     the card starts clear of it */
+  /* With three or four players the centre menu is on a corner of every seat.
+     In two of them it is the revive button's: there the button takes the
+     other corner beside the title. */
+  .live-game .players-grid.layout-table:is(.players-3, .players-4) .player-slot:is(:nth-child(2), :nth-child(3)) .eliminated-overlay .elimination-selection-card .revive-btn-corner {
+    right: auto !important;
+    left: var(--space-3) !important;
+  }
+
+  /* The centre menu sits on the middle of the inner edge of both seats of two,
+     and of the two middle seats of five or six: the card starts clear of it */
+  .players-grid.layout-table.players-2 .player-slot .elimination-selection-card,
   .players-grid.layout-table:is(.players-5, .players-6) .player-slot:is(:nth-child(2), :nth-child(5)) .elimination-selection-card {
     padding-top: var(--space-10);
   }
@@ -1127,29 +1139,30 @@
      under the centre menu). In a shorter panel its padding, its gaps and the
      answers close up, and three rows fit in 184px. */
   @container knockout (max-height: 320px) {
-    .players-grid.layout-table:is(.players-5, .players-6) .elimination-selection-card {
+    .players-grid.layout-table .elimination-selection-card {
       padding: var(--space-2);
       gap: var(--space-1);
     }
 
-    .players-grid.layout-table:is(.players-5, .players-6) .elimination-selection-card .elimination-title {
+    .players-grid.layout-table .elimination-selection-card .elimination-title {
       line-height: 1;
     }
 
-    .players-grid.layout-table:is(.players-5, .players-6) .elimination-selection-card .elimination-prompt {
+    .players-grid.layout-table .elimination-selection-card .elimination-prompt {
       margin-bottom: 0;
       line-height: 1.2;
     }
 
-    .players-grid.layout-table:is(.players-5, .players-6) .elimination-selection-card .killer-selection-grid {
+    .players-grid.layout-table .elimination-selection-card .killer-selection-grid {
       row-gap: var(--space-1);
     }
 
-    .players-grid.layout-table:is(.players-5, .players-6) .elimination-selection-card .killer-btn-with-color {
+    .players-grid.layout-table .elimination-selection-card .killer-btn-with-color {
       padding: var(--space-1) var(--space-2);
     }
 
     /* The centre menu takes 34px of the card */
+    .players-grid.layout-table.players-2 .player-slot .elimination-selection-card,
     .players-grid.layout-table:is(.players-5, .players-6) .player-slot:is(:nth-child(2), :nth-child(5)) .elimination-selection-card {
       padding-top: var(--space-8);
     }
@@ -1158,7 +1171,7 @@
   /* Three rows of answers give up their own padding in a panel under 184px
      tall, and under the centre menu in one under 208px */
   @container knockout (max-height: 184px) {
-    .players-grid.layout-table:is(.players-5, .players-6) .elimination-selection-card:has(.killer-selection-grid > :nth-child(5)) .killer-btn-with-color {
+    .players-grid.layout-table .elimination-selection-card:has(.killer-selection-grid > :nth-child(5)) .killer-btn-with-color {
       padding-block: 0;
     }
   }
@@ -1173,13 +1186,19 @@
      marker it covers, the title passes beside it, and the line under the
      title starts below it (under the centre menu it already does) */
   @container knockout (max-width: 270px) {
-    .players-grid.layout-table:is(.players-5, .players-6) .player-slot .eliminated-overlay .elimination-selection-card .revive-btn-corner {
+    .live-game .players-grid.layout-table .player-slot .eliminated-overlay .elimination-selection-card .revive-btn-corner {
       top: var(--space-2) !important;
       right: var(--space-2) !important;
       width: var(--space-8);
       height: var(--space-8);
     }
 
+    .live-game .players-grid.layout-table:is(.players-3, .players-4) .player-slot:is(:nth-child(2), :nth-child(3)) .eliminated-overlay .elimination-selection-card .revive-btn-corner {
+      right: auto !important;
+      left: var(--space-2) !important;
+    }
+
+    .players-grid.layout-table:is(.players-3, .players-4) .player-slot .elimination-selection-card .elimination-prompt,
     .players-grid.layout-table:is(.players-5, .players-6) .player-slot:not(:nth-child(2), :nth-child(5)) .elimination-selection-card .elimination-prompt {
       margin-top: var(--space-2);
     }
@@ -1188,14 +1207,31 @@
   /* Under 220px wide (a phone under about 690px wide) two answers still share
      a row: they close up sideways too */
   @container knockout (max-width: 220px) {
-    .players-grid.layout-table:is(.players-5, .players-6) .elimination-selection-card .killer-btn-with-color {
+    .players-grid.layout-table .elimination-selection-card .killer-btn-with-color {
       padding: 0 var(--space-1);
       gap: var(--space-1);
     }
 
-    .players-grid.layout-table:is(.players-5, .players-6) .elimination-selection-card .killer-color-square {
+    .players-grid.layout-table .elimination-selection-card .killer-color-square {
       width: var(--space-3);
       height: var(--space-3);
+    }
+
+    /* The title is shorter than the revive button beside it here, and the
+       line under it is wide enough to reach the button: it starts below it */
+    .players-grid.layout-table:is(.players-5, .players-6) .player-slot:not(:nth-child(2), :nth-child(5)) .elimination-selection-card .elimination-prompt {
+      margin-top: calc(30px - (100cqw - 40px) * 0.095);
+    }
+  }
+
+  /* In a panel under 176px tall (a phone under 372px tall) three rows of
+     answers and the centre menu leave no room for 14px type: the line under
+     the title and the answers are 12px */
+  @container knockout (max-height: 176px) {
+    .players-grid.layout-table .elimination-selection-card:has(.killer-selection-grid > :nth-child(5)) .elimination-prompt,
+    .players-grid.layout-table .elimination-selection-card:has(.killer-selection-grid > :nth-child(5)) .killer-btn-with-color {
+      font-size: 12px;
+      line-height: 1.2;
     }
   }
 
