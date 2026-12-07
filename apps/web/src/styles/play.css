@@ -92,6 +92,257 @@
     display: none;
   }
 
+  /* ---------- Sign-in ---------- */
+
+  .play-login {
+    position: fixed;
+    inset: 0;
+    overflow: hidden;
+    background: var(--color-bg-canvas);
+    color: var(--color-text-primary);
+  }
+  /* The app's own column, as the shell keeps it on a wide screen */
+  .play-login__col {
+    position: relative;
+    width: min(100%, var(--pp-column));
+    height: 100%;
+    margin-inline: auto;
+    overflow: hidden;
+  }
+  /* The art wall: three to a row, tilted and dimmed */
+  .play-login__wall {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 560px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-rows: 140px;
+    gap: 3px;
+    transform: rotate(-6deg) scale(1.25);
+    transform-origin: 50% 40%;
+  }
+  .play-login__wall img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 30%;
+    display: block;
+    border-radius: 6px;
+    background: var(--color-bg-raised);
+    filter: saturate(0.8) brightness(0.75);
+  }
+  /* The scrim over the wall: it runs out into the page */
+  .play-login__fade {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--color-bg-canvas) 20%, transparent) 0%,
+      color-mix(in srgb, var(--color-bg-canvas) 55%, transparent) 45%,
+      var(--color-bg-canvas) 72%
+    );
+  }
+  .play-login__foot {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 0 max(var(--space-6), env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px)
+      max(var(--space-6), env(safe-area-inset-left, 0px));
+  }
+  .play-login__brand {
+    margin: 0 var(--space-1) 38px;
+  }
+  .play-login__logo {
+    width: 84px;
+    height: 84px;
+    margin-bottom: 14px;
+    filter: drop-shadow(0 4px 14px var(--color-bg-overlay));
+  }
+  .play-login__brand h1 {
+    margin: 0;
+    font: 800 64px/0.9 var(--font-display);
+    letter-spacing: -0.02em;
+  }
+  .play-login__actions {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .play-login__legal {
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-5);
+    font: var(--type-caption);
+  }
+  .play-login__legal a {
+    color: var(--color-text-tertiary);
+    text-decoration: none;
+  }
+  .play-login__legal a:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* ---------- Privacy and terms ---------- */
+
+  .play-legal {
+    min-height: 100%;
+    padding: var(--pp-safe-top) max(var(--gutter), env(safe-area-inset-right, 0px)) max(var(--space-10), var(--pp-safe-bottom))
+      max(var(--gutter), env(safe-area-inset-left, 0px));
+    background: var(--color-bg-canvas);
+    color: var(--color-text-secondary);
+  }
+  .play-legal article {
+    max-width: var(--pp-column);
+    margin-inline: auto;
+  }
+  .play-legal__date {
+    margin: 0 0 var(--space-6);
+    font: var(--type-body-s);
+    color: var(--color-text-tertiary);
+  }
+  .play-legal__body {
+    display: grid;
+    gap: var(--space-6);
+    font: var(--type-body);
+  }
+  .play-legal__body h2 {
+    margin: 0 0 var(--space-2);
+    font: var(--type-display-s);
+    color: var(--color-text-primary);
+  }
+  .play-legal__body p {
+    margin: 0;
+  }
+  .play-legal__body ul {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding-left: var(--space-5);
+    list-style: disc;
+  }
+  .play-legal__body a {
+    color: var(--color-accent);
+  }
+
+  /* ---------- Install prompt ---------- */
+
+  .play-install {
+    position: fixed;
+    z-index: 1000;
+    top: calc(var(--pp-safe-top) + var(--space-3));
+    left: 50%;
+    width: min(calc(100% - var(--space-8)), calc(var(--pp-column) - var(--space-8)));
+    translate: -50% 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-2) var(--space-3) var(--space-3);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-raised);
+    box-shadow:
+      inset 0 0 0 1px var(--color-line-subtle),
+      var(--elevation-2);
+    color: var(--color-text-primary);
+    animation: play-install-in var(--motion-base) var(--ease-standard) both;
+  }
+  @keyframes play-install-in {
+    from {
+      opacity: 0;
+      transform: translateY(calc(var(--space-3) * -1));
+    }
+  }
+  .play-install__knot {
+    flex: none;
+    width: 36px;
+    height: 36px;
+  }
+  .play-install__words {
+    flex: 1;
+    min-width: 0;
+  }
+  .play-install__words h3 {
+    margin: 0;
+    font: var(--type-title);
+  }
+  .play-install__words p {
+    margin: 0;
+    font: var(--type-body-s);
+    color: var(--color-text-secondary);
+  }
+
+  /* ---------- Unsynced games ---------- */
+
+  .play-queue {
+    display: grid;
+    gap: var(--space-3);
+  }
+  .play-queue__wait {
+    width: var(--space-8);
+    height: var(--space-8);
+    margin: var(--space-6) auto;
+  }
+  .play-queue__game {
+    display: grid;
+    gap: var(--space-3);
+    padding: var(--space-4);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-raised);
+    box-shadow: var(--elevation-1);
+  }
+  .play-queue__head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .play-queue__who {
+    min-width: 0;
+  }
+  .play-queue__winner {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: var(--type-title);
+  }
+  .play-queue__sub {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: var(--type-body-s);
+    color: var(--color-text-secondary);
+  }
+  .play-queue__when {
+    flex: none;
+    text-align: right;
+    font: var(--type-caption);
+    color: var(--color-text-tertiary);
+  }
+  .play-queue__status {
+    font: var(--type-label);
+    color: var(--color-text-secondary);
+  }
+  .play-queue__status--pending {
+    color: var(--color-signal-warn);
+  }
+  .play-queue__status--error {
+    color: var(--color-signal-loss);
+  }
+  .play-queue__error {
+    font: var(--type-body-s);
+    color: var(--color-signal-loss);
+  }
+  .play-queue__acts {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .play-queue__gap {
+    flex: 1;
+  }
+
   /* ---------- The tracker's screens around the live game ---------- */
 
   /* A full-screen step of the tracker (new game, seats, winner) on the canvas */
@@ -102,6 +353,11 @@
     background: var(--color-bg-canvas);
     color: var(--color-text-primary);
     font: var(--type-body);
+  }
+  .play-screen--centre {
+    display: grid;
+    place-items: center;
+    padding: var(--space-4);
   }
 
   /* ---------- New game ---------- */
