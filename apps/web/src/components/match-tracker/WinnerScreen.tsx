@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { formatGameLength, winnerPlacings } from '@podpal/core';
+import { formatWinnerLength, winnerPlacings } from '@podpal/core';
 import type { PlayerSlot, ActiveGameState } from '../../pages/MatchTracker';
 import { Button, Icon, Row } from '../../ui';
 
@@ -34,7 +34,7 @@ function WinnerScreen({ players, gameState, winnerPosition, onSave, onDiscard, o
           <div className="play-winner__over" data-theme="night">
             <span className="play-winner__length">
               <Icon name="crown" size={18} />
-              <span>{formatGameLength(gameState?.elapsedSeconds ?? 0)}</span>
+              <span>{formatWinnerLength(gameState?.elapsedSeconds ?? 0)}</span>
             </span>
             <h1>{winner.playerName}</h1>
             <p>{winner.isGuest ? 'Guest' : winner.deckName}</p>

@@ -8,7 +8,7 @@ import {
   buildMatchRequest,
   createInitialGameState,
   emptySeat,
-  formatGameLength,
+  formatWinnerLength,
   isLifePreset,
   lastTableFromMatch,
   lastTableFromState,
@@ -331,23 +331,23 @@ describe('tableFaces', () => {
   });
 });
 
-describe('formatGameLength', () => {
+describe('formatWinnerLength', () => {
   it('writes hours and minutes', () => {
-    expect(formatGameLength(4320)).toBe('1h 12m');
-    expect(formatGameLength(3600)).toBe('1h 0m');
-    expect(formatGameLength(2 * 3600 + 59 * 60 + 59)).toBe('2h 59m');
+    expect(formatWinnerLength(4320)).toBe('1h 12m');
+    expect(formatWinnerLength(3600)).toBe('1h 0m');
+    expect(formatWinnerLength(2 * 3600 + 59 * 60 + 59)).toBe('2h 59m');
   });
 
   it('writes minutes alone under an hour and seconds under a minute', () => {
-    expect(formatGameLength(48 * 60 + 30)).toBe('48m');
-    expect(formatGameLength(60)).toBe('1m');
-    expect(formatGameLength(35)).toBe('35s');
-    expect(formatGameLength(0)).toBe('0s');
+    expect(formatWinnerLength(48 * 60 + 30)).toBe('48m');
+    expect(formatWinnerLength(60)).toBe('1m');
+    expect(formatWinnerLength(35)).toBe('35s');
+    expect(formatWinnerLength(0)).toBe('0s');
   });
 
   it('treats a length that is not a number as nothing', () => {
-    expect(formatGameLength(Number.NaN)).toBe('0s');
-    expect(formatGameLength(-5)).toBe('0s');
+    expect(formatWinnerLength(Number.NaN)).toBe('0s');
+    expect(formatWinnerLength(-5)).toBe('0s');
   });
 });
 

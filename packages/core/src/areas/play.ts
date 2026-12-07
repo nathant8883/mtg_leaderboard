@@ -210,7 +210,7 @@ export function tableFaces(table: LastTable, players: readonly TablePlayer[]): T
 /* ---------- Winner ---------- */
 
 /** A game's length as the winner screen writes it: "1h 12m", "48m", "35s" */
-export function formatGameLength(seconds: number): string {
+export function formatWinnerLength(seconds: number): string {
   const total = Number.isFinite(seconds) ? Math.max(0, Math.floor(seconds)) : 0;
   const hours = Math.floor(total / 3600);
   const minutes = Math.floor((total % 3600) / 60);
