@@ -4,9 +4,9 @@
  * the UI thread: entering/layout animations and shared-value loops only.
  */
 import type { EventPlayerEntry, EventPodAssignment, EventResponse, EventStandingsEntry } from '@podpal/api-client';
-import { legacyColors as colors, legacyFontSizes as fontSizes, legacyGradients as gradients, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
+import { eventPlayerPhoto } from '@podpal/core';
 import { useEffect, type ReactNode } from 'react';
-import { StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useWindowDimensions, View, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -23,22 +23,14 @@ import Animated, {
   ZoomIn,
 } from 'react-native-reanimated';
 
-import { PlayerAvatar } from '@/components/display/PlayerAvatar';
 import { isDraft, tableLabel } from '@/features/events/eventLogic';
-import { alpha, rankColor } from '@/features/events/parts';
-import { FILL } from '@/features/tracker/components/primitives';
-
-export const cinemaColors = {
-  backdrop: colors.background,
-  accent: colors.primary,
-  accentDeep: gradients.primary[1],
-  gold: gradients.gold[0],
-  goldDeep: gradients.gold[1],
-  ready: colors.success,
-} as const;
+import { alpha, useRankColor } from '@/features/events/parts';
+import { makeStyles, useTheme } from '@/theme';
+import { Avatar, Icon, Text } from '@/ui';
 
 /** One phase's wrapper: fades in and out as phases change */
-export function Phase({ children, style }: { children: ReactNode; style?: object }) {
+export function Phase({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const styles = useStyles();
   return (
     <Animated.View entering={FadeIn.duration(300)} exiting={FadeOut.duration(200)} style={[styles.phase, style]}>
       {children}
@@ -47,7 +39,9 @@ export function Phase({ children, style }: { children: ReactNode; style?: object
 }
 
 /** Big title that lands from oversized and transparent, like web's blur-in */
-export function SlamText({ children, color = colors.text, size = 40 }: { children: ReactNode; color?: string; size?: number }) {
+export function SlamText({ children, accent = false, size = 40 }: { children: ReactNode; accent?: boolean; size?: number }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const scale = useSharedValue(2.2);
   const opacity = useSharedValue(0);
   useEffect(() => {
@@ -56,7 +50,11 @@ export function SlamText({ children, color = colors.text, size = 40 }: { childre
   }, [scale, opacity]);
   const style = useAnimatedStyle(() => ({ opacity: opacity.value, transform: [{ scale: scale.value }] }));
   return (
-    <Animated.Text style={[styles.slam, { color, fontSize: size }, style]} numberOfLines={2} adjustsFontSizeToFit>
+    <Animated.Text
+      style={[styles.slam, { color: accent ? colors.accent : colors.textPrimary, fontSize: size, lineHeight: Math.round(size * 1.15) }, style]}
+      numberOfLines={2}
+      adjustsFontSizeToFit
+    >
       {children}
     </Animated.Text>
   );
@@ -64,6 +62,7 @@ export function SlamText({ children, color = colors.text, size = 40 }: { childre
 
 /** Thin broadcast scan line sweeping down the screen */
 export function ScanLine() {
+  const styles = useStyles();
   const { height } = useWindowDimensions();
   const y = useSharedValue(0);
   useEffect(() => {
@@ -73,26 +72,30 @@ export function ScanLine() {
   return <Animated.View pointerEvents="none" style={[styles.scan, style]} />;
 }
 
-/** Round progress: done rounds green, the current one pulsing */
+/** Round progress: done rounds filled, the current one pulsing */
 export function RoundDots({ total, current, completed }: { total: number; current: number; completed: number }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   return (
-    <View style={styles.dots}>
+    <View style={styles.dots} accessible accessibilityLabel={`Round ${current} of ${total}`}>
       {Array.from({ length: total }, (_, i) => {
         const n = i + 1;
         if (n === current && n > completed) return <PulseDot key={n} />;
-        return <View key={n} style={[styles.dot, { backgroundColor: n <= completed ? cinemaColors.ready : colors.border }]} />;
+        return <View key={n} style={[styles.dot, { backgroundColor: n <= completed ? colors.signalGain : colors.lineStrong }]} />;
       })}
     </View>
   );
 }
 
 function PulseDot() {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const pulse = useSharedValue(1);
   useEffect(() => {
     pulse.value = withRepeat(withSequence(withTiming(1.5, { duration: 600 }), withTiming(1, { duration: 600 })), -1);
   }, [pulse]);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
-  return <Animated.View style={[styles.dot, { backgroundColor: cinemaColors.accent }, style]} />;
+  return <Animated.View style={[styles.dot, { backgroundColor: colors.accent }, style]} />;
 }
 
 export function CinematicPlayerTile({
@@ -106,26 +109,32 @@ export function CinematicPlayerTile({
   seed?: number;
   points?: number;
 }) {
+  const styles = useStyles();
   return (
     <View style={styles.tile}>
       <View>
-        <PlayerAvatar name={player.player_name} customAvatar={player.avatar} size={size} />
+        <Avatar name={player.player_name} src={eventPlayerPhoto(player.avatar)} size={size} decorative />
         {seed !== undefined && seed > 0 && (
-          <View style={styles.seed}>
+          <View style={styles.seed} accessible accessibilityLabel={`Seed ${seed}`}>
             <Text style={styles.seedText}>{seed}</Text>
           </View>
         )}
       </View>
-      <Text style={[styles.tileName, { maxWidth: size + 32 }]} numberOfLines={1}>
+      <Text variant="label" align="center" numberOfLines={1} style={{ maxWidth: size + 32 }}>
         {player.player_name}
       </Text>
-      {points !== undefined && <Text style={styles.points}>{points} pts</Text>}
+      {points !== undefined && (
+        <View style={styles.points}>
+          <Text style={styles.pointsText}>{points} pts</Text>
+        </View>
+      )}
     </View>
   );
 }
 
 /** Players in a ring that slowly turns; avatars stay upright */
 export function OrbitRing({ players, size = 220 }: { players: EventPlayerEntry[]; size?: number }) {
+  const styles = useStyles();
   const turn = useSharedValue(0);
   useEffect(() => {
     turn.value = withRepeat(withTiming(360, { duration: 9000, easing: Easing.linear }), -1);
@@ -148,7 +157,7 @@ export function OrbitRing({ players, size = 220 }: { players: EventPlayerEntry[]
               upright,
             ]}
           >
-            <PlayerAvatar name={p.player_name} customAvatar={p.avatar} size={avatar} />
+            <Avatar name={p.player_name} src={eventPlayerPhoto(p.avatar)} size={avatar} decorative />
           </Animated.View>
         );
       })}
@@ -158,6 +167,7 @@ export function OrbitRing({ players, size = 220 }: { players: EventPlayerEntry[]
 
 /** "Seeding Pods" / "Reseeding": the broadcast interstitial */
 export function Interstitial({ text, players }: { text: string; players: EventPlayerEntry[] }) {
+  const styles = useStyles();
   return (
     <Phase>
       <ScanLine />
@@ -182,13 +192,23 @@ function Flicker({ children }: { children: ReactNode }) {
   return <Animated.View style={style}>{children}</Animated.View>;
 }
 
+/** A rounded label that drops in: "Round 2 Ready", "Ready!", the closing line */
+export function Pill({ children, tone = 'gain' }: { children: ReactNode; tone?: 'gain' | 'accent' }) {
+  const styles = useStyles();
+  return (
+    <Animated.View entering={FadeInDown.springify().stiffness(300).damping(25)} style={[styles.pill, tone === 'accent' ? styles.pillAccent : styles.pillGain]}>
+      <Text variant="displayS" align="center" color={tone === 'accent' ? 'accent' : 'signalGain'} numberOfLines={2}>
+        {children}
+      </Text>
+    </Animated.View>
+  );
+}
+
 /** "Round N Ready" resting state */
 export function Settled({ round, total, completed }: { round: number; total: number; completed: number }) {
   return (
     <Phase>
-      <Animated.View entering={FadeInDown.springify().stiffness(300).damping(25)} style={[styles.pill, styles.readyPill]}>
-        <Text style={[styles.pillText, { color: cinemaColors.ready }]}>Round {round} Ready</Text>
-      </Animated.View>
+      <Pill>Round {round} Ready</Pill>
       <RoundDots total={total} current={round} completed={completed} />
     </Phase>
   );
@@ -208,6 +228,7 @@ export function PodsReveal({
   points?: Record<string, number>;
   title?: ReactNode;
 }) {
+  const styles = useStyles();
   const findPlayer = (id: string) => event.players.find((p) => p.player_id === id);
   const draft = isDraft(event);
   const tile = pods.length > 3 ? 36 : 44;
@@ -222,14 +243,20 @@ export function PodsReveal({
             style={[styles.pod, draft && styles.podHalf]}
           >
             <GlowBorder delay={i * 200} />
-            <Text style={styles.podLabel}>{tableLabel(event, pod.pod_index)}</Text>
+            <Text variant="label" color="accent">
+              {tableLabel(event, pod.pod_index)}
+            </Text>
             <View style={styles.podPlayers}>
               {pod.player_ids.map((id, j) => {
                 const player = findPlayer(id);
                 if (!player) return null;
                 return (
                   <View key={id} style={styles.podSeat}>
-                    {draft && j === 1 && <Text style={styles.vs}>VS</Text>}
+                    {draft && j === 1 && (
+                      <Text variant="displayS" color="textTertiary">
+                        vs
+                      </Text>
+                    )}
                     <Animated.View entering={FadeInDown.delay(i * 150 + 200 + j * 80)}>
                       <CinematicPlayerTile player={player} size={tile} seed={seeds?.[id]} points={points?.[id]} />
                     </Animated.View>
@@ -246,6 +273,7 @@ export function PodsReveal({
 
 /** The arriving pod's border glow (web's pod-glow-arrive) */
 function GlowBorder({ delay }: { delay: number }) {
+  const styles = useStyles();
   const glow = useSharedValue(0);
   useEffect(() => {
     glow.value = withDelay(delay, withSequence(withTiming(1, { duration: 400 }), withTiming(0.35, { duration: 900 })));
@@ -268,41 +296,59 @@ export function RankRow({
   delta?: number;
   topMover?: boolean;
 }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const rankColor = useRankColor();
   return (
     <Animated.View layout={LinearTransition.springify().stiffness(200).damping(25)} style={[styles.rankRow, topMover && styles.topMover]}>
       <Text style={[styles.rank, { color: rankColor(rank) }]}>{rank}</Text>
-      <PlayerAvatar name={player.player_name} customAvatar={player.avatar} size={32} />
-      <Text style={styles.rankName} numberOfLines={1}>
+      <Avatar name={player.player_name} src={eventPlayerPhoto(player.avatar)} size={32} decorative />
+      <Text variant="title" numberOfLines={1} style={styles.rankName}>
         {player.player_name}
       </Text>
       {delta !== undefined && delta !== 0 && (
-        <Animated.Text entering={ZoomIn.delay(700)} style={[styles.delta, { color: delta > 0 ? colors.success : colors.danger }]}>
-          {delta > 0 ? `▲${delta}` : `▼${Math.abs(delta)}`}
-        </Animated.Text>
+        <Animated.View
+          entering={ZoomIn.delay(700)}
+          style={styles.delta}
+          accessible
+          accessibilityLabel={delta > 0 ? `up ${delta}` : `down ${Math.abs(delta)}`}
+        >
+          <View style={delta > 0 && styles.flip}>
+            <Icon name="chevron" size={14} color={delta > 0 ? colors.signalGain : colors.signalLoss} />
+          </View>
+          <Text variant="statS" color={delta > 0 ? 'signalGain' : 'signalLoss'}>
+            {Math.abs(delta)}
+          </Text>
+        </Animated.View>
       )}
-      <Text style={styles.rankPoints}>{points} pts</Text>
+      <Text variant="statS" color="accent">
+        {points} pts
+      </Text>
     </Animated.View>
   );
 }
 
 export function StandingsShift({
   title,
-  color,
+  accent = false,
   event,
   rows,
   deltas,
   topMoverId,
 }: {
   title: string;
-  color: string;
+  accent?: boolean;
   event: EventResponse;
   rows: EventStandingsEntry[];
   deltas?: Record<string, number>;
   topMoverId?: string | null;
 }) {
+  const styles = useStyles();
   return (
     <Phase style={styles.standingsPhase}>
-      <Text style={[styles.heading, { color }]}>{title}</Text>
+      <Text variant="displayM" align="center" color={accent ? 'accent' : 'textPrimary'}>
+        {title}
+      </Text>
       <View style={styles.rankList}>
         {rows.map((entry, i) => {
           const player = event.players.find((p) => p.player_id === entry.player_id);
@@ -323,110 +369,83 @@ export function StandingsShift({
   );
 }
 
-/** Check / trophy badge that pops in over a heading */
-export function Badge({ children, color }: { children: ReactNode; color: string }) {
+/** Check / crown badge that pops in over a heading */
+export function Badge({ children, tone = 'gain' }: { children: ReactNode; tone?: 'gain' | 'accent' }) {
+  const styles = useStyles();
   return (
     <Animated.View
       entering={ZoomIn.delay(200).springify().stiffness(300).damping(15)}
-      style={[styles.badge, { borderColor: alpha(color, 0.4), backgroundColor: alpha(color, 0.15) }]}
+      style={[styles.badge, tone === 'accent' ? styles.pillAccent : styles.pillGain]}
     >
       {children}
     </Animated.View>
   );
 }
 
-export const cinemaStyles = StyleSheet.create({
-  heading: { color: colors.text, fontSize: fontSizes.xxl, fontWeight: '800', textAlign: 'center' },
-  sub: { color: colors.textMuted, fontSize: fontSizes.lg, textAlign: 'center' },
-  pill: { paddingHorizontal: spacing.xl, paddingVertical: spacing.md, borderRadius: radii.pill, borderWidth: 1 },
-  pillText: { fontSize: fontSizes.lg, fontWeight: '800', textAlign: 'center' },
-});
-
-const styles = StyleSheet.create({
-  phase: { ...FILL, alignItems: 'center', justifyContent: 'center', gap: spacing.xl, padding: spacing.lg },
-  slam: { fontWeight: '900', textAlign: 'center', letterSpacing: 1 },
-  scan: { position: 'absolute', left: 0, right: 0, top: 0, height: 2, backgroundColor: alpha(colors.primary, 0.25) },
-  dots: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center' },
-  dot: { width: 10, height: 10, borderRadius: 5 },
-  tile: { alignItems: 'center', gap: 4 },
+const useStyles = makeStyles(({ colors, radius, space, type }) => ({
+  phase: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, alignItems: 'center', justifyContent: 'center', gap: space[6], padding: space[4] },
+  slam: { fontFamily: type.displayXl.fontFamily, textAlign: 'center' },
+  scan: { position: 'absolute', left: 0, right: 0, top: 0, height: 2, backgroundColor: colors.accentSoft },
+  dots: { flexDirection: 'row', gap: space[2], alignItems: 'center' },
+  dot: { width: 10, height: 10, borderRadius: radius.full },
+  tile: { alignItems: 'center', gap: space[1] },
   seed: {
     position: 'absolute',
     top: -4,
     right: -4,
     width: 20,
     height: 20,
-    borderRadius: 10,
-    backgroundColor: colors.primary,
+    borderRadius: radius.full,
+    backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  seedText: { color: colors.text, fontSize: 10, fontWeight: '800' },
-  tileName: { color: colors.text, fontSize: fontSizes.xs, fontWeight: '600', textAlign: 'center' },
-  points: {
-    color: colors.primary,
-    fontSize: 10,
-    fontWeight: '800',
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: radii.pill,
-    backgroundColor: alpha(colors.primary, 0.15),
-    overflow: 'hidden',
-  },
+  seedText: { fontFamily: type.statS.fontFamily, fontSize: 12, lineHeight: 14, color: colors.textInverse },
+  points: { paddingHorizontal: 6, paddingVertical: 1, borderRadius: radius.xs, backgroundColor: colors.accentSoft },
+  pointsText: { fontFamily: type.statS.fontFamily, fontSize: 12, lineHeight: 14, color: colors.accent },
   orbiter: { position: 'absolute' },
-  interstitial: {
-    color: colors.primary,
-    fontSize: 34,
-    fontWeight: '900',
-    textTransform: 'uppercase',
-    letterSpacing: 4,
-    textAlign: 'center',
-    textShadowColor: alpha(gradients.primary[1], 0.8),
-    textShadowRadius: 16,
-  },
-  pill: cinemaStyles.pill,
-  readyPill: { borderColor: alpha(colors.success, 0.4), backgroundColor: alpha(colors.success, 0.1) },
-  pillText: cinemaStyles.pillText,
+  interstitial: { fontFamily: type.displayXl.fontFamily, fontSize: 34, lineHeight: 40, color: colors.accent, textAlign: 'center' },
+  pill: { paddingHorizontal: space[6], paddingVertical: space[3], borderRadius: radius.md, borderWidth: 1 },
+  pillGain: { borderColor: alpha(colors.signalGain, 0.4), backgroundColor: alpha(colors.signalGain, 0.1) },
+  pillAccent: { borderColor: alpha(colors.accent, 0.4), backgroundColor: colors.accentSoft },
   podsPhase: { justifyContent: 'center' },
-  pods: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, justifyContent: 'center' },
+  pods: { width: '100%', flexDirection: 'row', flexWrap: 'wrap', gap: space[3], justifyContent: 'center' },
   pod: {
     width: '100%',
-    gap: spacing.sm,
-    padding: spacing.md,
-    borderRadius: radii.lg,
+    gap: space[2],
+    padding: space[3],
+    borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: alpha(colors.primary, 0.4),
-    backgroundColor: colors.surface,
+    borderColor: colors.lineStrong,
+    backgroundColor: colors.bgSurface,
   },
   podHalf: { width: '47%' },
   glow: {
-    ...FILL,
-    borderRadius: radii.lg,
+    position: 'absolute', top: 0, right: 0, bottom: 0, left: 0,
+    borderRadius: radius.md,
     borderWidth: 2,
-    borderColor: colors.primary,
-    boxShadow: `0 0 16px ${alpha(colors.primary, 0.6)}`,
+    borderColor: colors.accent,
+    boxShadow: `0 0 16px ${alpha(colors.accent, 0.6)}`,
   },
-  podLabel: { color: colors.primary, fontSize: fontSizes.xs, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 2 },
-  podPlayers: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', flexWrap: 'wrap', rowGap: spacing.sm },
-  podSeat: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  vs: { color: colors.textFaint, fontSize: fontSizes.md, fontWeight: '900' },
-  standingsPhase: { justifyContent: 'center', gap: spacing.lg },
-  heading: cinemaStyles.heading,
-  rankList: { width: '100%', gap: spacing.sm },
+  podPlayers: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', flexWrap: 'wrap', rowGap: space[2] },
+  podSeat: { flexDirection: 'row', alignItems: 'center', gap: space[2] },
+  standingsPhase: { justifyContent: 'center', gap: space[4] },
+  rankList: { width: '100%', gap: space[2] },
   rankRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: radii.lg,
+    gap: space[3],
+    paddingHorizontal: space[3],
+    paddingVertical: space[2],
+    borderRadius: radius.sm,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surface,
+    borderColor: colors.lineSubtle,
+    backgroundColor: colors.bgSurface,
   },
-  topMover: { borderColor: alpha(colors.primary, 0.5), backgroundColor: alpha(colors.primary, 0.12) },
-  rank: { width: 28, textAlign: 'center', fontSize: fontSizes.xl, fontWeight: '900', fontVariant: ['tabular-nums'] },
-  rankName: { flex: 1, color: colors.text, fontSize: fontSizes.md, fontWeight: '600' },
-  delta: { fontSize: fontSizes.sm, fontWeight: '800' },
-  rankPoints: { color: colors.primary, fontSize: fontSizes.sm, fontWeight: '800', fontVariant: ['tabular-nums'] },
-  badge: { width: 80, height: 80, borderRadius: 40, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-});
+  topMover: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
+  rank: { width: 28, textAlign: 'center', fontFamily: type.displayM.fontFamily, fontSize: 20, lineHeight: 24 },
+  rankName: { flex: 1 },
+  delta: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+  flip: { transform: [{ rotate: '180deg' }] },
+  badge: { width: 80, height: 80, borderRadius: radius.full, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+}));

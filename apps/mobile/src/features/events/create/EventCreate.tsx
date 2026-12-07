@@ -1,19 +1,11 @@
 /** New tournament or draft for the current pod (port of web's EventCreate) */
 import type { EventDraftSet, PodMember } from '@podpal/api-client';
 import { eventsGetBusyPlayersOptions, podsGetPodMembersOptions } from '@podpal/api-client/query';
-import { legacyColors as colors, legacyFontSizes as fontSizes, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
-import { Image } from 'expo-image';
 import { router, Stack } from 'expo-router';
-import { Check, ImagePlus, Minus, Plus, X } from 'lucide-react-native';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { PlayerAvatar } from '@/components/display/PlayerAvatar';
-import { ErrorState } from '@/components/display/Section';
-import { SegmentedControl } from '@/components/display/SegmentedControl';
-import { TextField } from '@/components/display/TextField';
-import { Button, EmptyState, Loading } from '@/components/ui';
 import { SetPicker } from '@/features/events/create/SetPicker';
 import {
   canCreateEvent,
@@ -25,12 +17,13 @@ import {
   type EventType,
   type GameMode,
 } from '@/features/events/eventLogic';
-import { alpha, eventStyles } from '@/features/events/parts';
+import { LoadingBlock } from '@/features/events/parts';
 import { useEventMutations } from '@/features/events/queries';
 import { apiErrorMessage } from '@/features/manage/apiError';
-import { ErrorText, FormScroll, PillButton } from '@/features/manage/parts';
 import { ImageTooLargeError, pickPodImage } from '@/features/manage/pickImage';
 import { useAuth } from '@/lib/auth/AuthProvider';
+import { makeStyles, useTheme } from '@/theme';
+import { ArtThumb, Avatar, avatarSrc, Button, EmptyState, Field, Icon, IconButton, Screen, Segmented, showToast, Text, TextField } from '@/ui';
 
 const TYPES = [
   { value: 'tournament', label: 'Tournament' },
@@ -43,10 +36,12 @@ const MODES = [
 ] as const;
 
 export function EventCreate() {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const { player } = useAuth();
   const podId = player?.current_pod_id ?? '';
   const members = useQuery({ ...podsGetPodMembersOptions({ path: { pod_id: podId } }), enabled: !!podId });
-  const busy = useQuery(eventsGetBusyPlayersOptions());
+  const busy = useQuery({ ...eventsGetBusyPlayersOptions(), enabled: !!podId });
   const { create } = useEventMutations();
 
   const [type, setType] = useState<EventType>('tournament');
@@ -62,6 +57,7 @@ export function EventCreate() {
   const available = (members.data ?? []).filter((m) => !busyIds.has(m.player_id));
   const count = selected.length;
   const valid = isValidPlayerCount(type, count);
+  const draft = type === 'draft';
   const canSubmit = canCreateEvent({ name, type, playerCount: count, rounds }) && !busy.isPending && !create.isPending;
 
   const toggle = (id: string) =>
@@ -72,7 +68,7 @@ export function EventCreate() {
       const picked = await pickPodImage();
       if (picked) setImage(picked);
     } catch (e) {
-      Alert.alert(e instanceof ImageTooLargeError ? e.message : "Couldn't use that image");
+      showToast(e instanceof ImageTooLargeError ? e.message : "Couldn't use that picture");
     }
   };
 
@@ -88,113 +84,145 @@ export function EventCreate() {
           round_count: rounds,
           custom_image: image,
           event_type: type,
-          game_mode: type === 'draft' ? mode : null,
-          set_codes: type === 'draft' ? sets.map((s) => s.code) : [],
+          game_mode: draft ? mode : null,
+          set_codes: draft ? sets.map((s) => s.code) : [],
         },
       },
       {
-        onSuccess: (event) => router.replace({ pathname: '/events/[eventId]', params: { eventId: event.id } }),
+        onSuccess: (event) => {
+          showToast('Event created');
+          router.replace({ pathname: '/events/[eventId]', params: { eventId: event.id } });
+        },
         onError: (e) => {
           void busy.refetch();
-          setError(apiErrorMessage(e, "Couldn't create event"));
+          setError(apiErrorMessage(e, 'Could not create the event'));
         },
       },
     );
   };
 
+  if (!podId) {
+    return (
+      <>
+        <Stack.Screen options={{ title: 'New event' }} />
+        <Screen>
+          <EmptyState icon="users" title="No pod yet" style={styles.empty}>
+            <Button size="s" href="/pod/new">
+              Start a pod
+            </Button>
+          </EmptyState>
+        </Screen>
+      </>
+    );
+  }
+
   return (
     <>
-      <Stack.Screen options={{ title: 'New Event' }} />
-      <FormScroll>
-        <SegmentedControl options={TYPES} value={type} onChange={setType} />
-        {type === 'draft' && <SegmentedControl options={MODES} value={mode} onChange={setMode} />}
-        {type === 'draft' && <SetPicker selected={sets} onChange={setSets} disabled={create.isPending} />}
+      <Stack.Screen options={{ title: 'New event' }} />
+      <Screen contentStyle={styles.form}>
+        <Field label="Type">
+          <Segmented options={TYPES} value={type} onChange={setType} label="Type" />
+        </Field>
+        {draft ? (
+          <Field label="Game mode">
+            <Segmented options={MODES} value={mode} onChange={setMode} label="Game mode" />
+          </Field>
+        ) : null}
+        {draft ? (
+          <Field label="Sets">
+            <SetPicker selected={sets} onChange={setSets} disabled={create.isPending} />
+          </Field>
+        ) : null}
 
         <TextField label="Name" value={name} onChangeText={setName} maxLength={100} editable={!create.isPending} />
 
-        <View style={styles.field}>
-          <Text style={styles.label}>Logo</Text>
-          <View style={eventStyles.row}>
-            <Pressable
-              onPress={() => void chooseImage()}
-              accessibilityRole="button"
-              accessibilityLabel={image ? 'Change logo' : 'Add logo'}
-              style={styles.logo}
-            >
-              {image ? (
-                <Image source={image} style={styles.logoImage} contentFit="cover" />
-              ) : (
-                <ImagePlus color={colors.textMuted} size={24} />
-              )}
-            </Pressable>
-            {image && <PillButton label="Remove" tone="danger" onPress={() => setImage(null)} />}
-          </View>
-        </View>
+        <Field label="Picture">
+          {image ? (
+            <View style={styles.row}>
+              <ArtThumb src={image} width={64} />
+              <Button variant="secondary" size="s" onPress={() => void chooseImage()}>
+                Change
+              </Button>
+              <Button variant="danger" size="s" onPress={() => setImage(null)}>
+                Remove
+              </Button>
+            </View>
+          ) : (
+            <Button variant="secondary" icon="plus" block onPress={() => void chooseImage()}>
+              Add picture
+            </Button>
+          )}
+        </Field>
 
-        <View style={styles.field}>
-          <Text style={styles.label}>Rounds</Text>
-          <View style={eventStyles.row}>
-            <Stepper icon="minus" disabled={rounds <= MIN_ROUNDS} onPress={() => setRounds((r) => clampRounds(r - 1))} />
-            <Text style={styles.rounds}>{rounds}</Text>
-            <Stepper icon="plus" disabled={rounds >= MAX_ROUNDS} onPress={() => setRounds((r) => clampRounds(r + 1))} />
+        <Field label="Rounds">
+          <View style={styles.row}>
+            <IconButton icon="minus" label="Fewer rounds" disabled={rounds <= MIN_ROUNDS} onPress={() => setRounds((r) => clampRounds(r - 1))} />
+            <Text variant="statL" align="center" style={styles.rounds} accessibilityLabel={`${rounds} rounds`}>
+              {rounds}
+            </Text>
+            <IconButton icon="plus" label="More rounds" disabled={rounds >= MAX_ROUNDS} onPress={() => setRounds((r) => clampRounds(r + 1))} />
           </View>
-        </View>
+        </Field>
 
-        <View style={styles.field}>
-          <View style={eventStyles.row}>
-            <Text style={[styles.label, eventStyles.grow]}>Players</Text>
-            <View style={[styles.count, valid && styles.countValid]}>
-              {valid && <Check color={colors.success} size={12} />}
-              <Text style={[styles.countText, valid && styles.countTextValid]}>
-                {count}/{targetPlayerCount(type, count)}
+        <View style={styles.players}>
+          <View style={styles.row}>
+            <Text variant="label" color="textSecondary" style={styles.grow}>
+              Players
+            </Text>
+            <View style={styles.tally} accessible accessibilityLabel={`${count} of ${targetPlayerCount(type, count)} players`}>
+              {valid ? <Icon name="check" size={14} color={colors.signalGain} /> : null}
+              <Text variant="label" tabular color={valid ? 'signalGain' : 'textTertiary'}>
+                {count} of {targetPlayerCount(type, count)}
               </Text>
             </View>
-            {count > 0 ? (
-              <PillButton label="Clear" onPress={() => setSelected([])} />
-            ) : (
-              <PillButton label="All" onPress={() => setSelected(available.map((m) => m.player_id))} />
-            )}
           </View>
           {members.isPending ? (
-            <Loading />
+            <LoadingBlock />
           ) : members.isError ? (
-            <ErrorState onRetry={() => void members.refetch()} />
+            <EmptyState icon="users" title="Players didn't load">
+              <Button size="s" onPress={() => void members.refetch()}>
+                Try again
+              </Button>
+            </EmptyState>
           ) : members.data.length === 0 ? (
-            <EmptyState title="No pod members" />
+            <EmptyState icon="users" title="Nobody in this pod yet" />
           ) : (
-            <View style={styles.grid}>
-              {members.data.map((member) => (
-                <MemberTile
-                  key={member.player_id}
-                  member={member}
-                  selected={selected.includes(member.player_id)}
-                  busyIn={busy.data?.busy_player_events[member.player_id]}
-                  onPress={() => toggle(member.player_id)}
-                />
-              ))}
-            </View>
+            <>
+              <View style={styles.quick}>
+                <Button variant="secondary" size="s" onPress={() => setSelected(available.map((m) => m.player_id))}>
+                  Select all
+                </Button>
+                {count > 0 ? (
+                  <Button variant="secondary" size="s" onPress={() => setSelected([])}>
+                    Clear
+                  </Button>
+                ) : null}
+              </View>
+              <View style={styles.grid}>
+                {members.data.map((member) => (
+                  <MemberTile
+                    key={member.player_id}
+                    member={member}
+                    selected={selected.includes(member.player_id)}
+                    busyIn={busy.data?.busy_player_events[member.player_id]}
+                    onPress={() => toggle(member.player_id)}
+                  />
+                ))}
+              </View>
+            </>
           )}
         </View>
 
-        <ErrorText>{error}</ErrorText>
-        <Button label="Create" onPress={submit} disabled={!canSubmit} loading={create.isPending} />
-      </FormScroll>
+        {error ? (
+          <Text variant="bodyS" color="signalLoss" accessibilityRole="alert">
+            {error}
+          </Text>
+        ) : null}
+        <Button block onPress={submit} disabled={!canSubmit} loading={create.isPending}>
+          Create event
+        </Button>
+      </Screen>
     </>
-  );
-}
-
-function Stepper({ icon, disabled, onPress }: { icon: 'plus' | 'minus'; disabled: boolean; onPress: () => void }) {
-  const Icon = icon === 'plus' ? Plus : Minus;
-  return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      accessibilityRole="button"
-      accessibilityLabel={icon === 'plus' ? 'More rounds' : 'Fewer rounds'}
-      style={({ pressed }) => [styles.stepper, pressed && styles.pressed, disabled && styles.disabled]}
-    >
-      <Icon color={colors.text} size={20} />
-    </Pressable>
   );
 }
 
@@ -210,109 +238,71 @@ function MemberTile({
   busyIn?: string;
   onPress: () => void;
 }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
   const busy = !!busyIn;
+  const on = selected && !busy;
   return (
     <Pressable
       onPress={onPress}
       disabled={busy}
       accessibilityRole="checkbox"
-      accessibilityState={{ checked: selected, disabled: busy }}
+      accessibilityState={{ checked: on, disabled: busy }}
       accessibilityLabel={busy ? `${member.player_name}, in ${busyIn}` : member.player_name}
-      style={[styles.tile, selected && styles.tileSelected, busy && styles.disabled]}
+      style={[styles.tile, on && styles.tileOn, busy && styles.disabled]}
     >
       <View>
-        <PlayerAvatar
-          name={member.player_name}
-          customAvatar={member.custom_avatar}
-          picture={member.picture}
-          avatar={member.avatar}
-          size={40}
-        />
-        {selected && (
+        <Avatar name={member.player_name} src={avatarSrc(member.custom_avatar, member.picture)} decorative />
+        {on ? (
           <View style={styles.tick}>
-            <Check color={colors.text} size={10} />
+            <Icon name="check" size={12} color={colors.actionPrimaryFg} />
           </View>
-        )}
-        {busy && (
-          <View style={[styles.tick, styles.busyTick]}>
-            <X color={colors.text} size={10} />
-          </View>
-        )}
+        ) : null}
       </View>
-      <Text style={[styles.tileName, selected && styles.tileNameSelected]} numberOfLines={1}>
+      <Text variant="caption" color={on ? 'textPrimary' : 'textSecondary'} numberOfLines={1} style={styles.tileName}>
         {member.player_name}
       </Text>
+      {busy ? (
+        <Text variant="caption" color="textTertiary" numberOfLines={1} style={styles.tileName}>
+          {busyIn}
+        </Text>
+      ) : null}
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
-  field: { gap: spacing.sm },
-  label: { color: colors.textBody, fontSize: fontSizes.sm, fontWeight: '600' },
-  logo: {
-    width: 64,
-    height: 64,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceRaised,
-    alignItems: 'center',
-    justifyContent: 'center',
-    overflow: 'hidden',
-  },
-  logoImage: { width: '100%', height: '100%' },
-  stepper: {
-    width: 44,
-    height: 44,
-    borderRadius: radii.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceRaised,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  rounds: { minWidth: 40, textAlign: 'center', color: colors.text, fontSize: fontSizes.xl, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  pressed: { opacity: 0.7 },
-  disabled: { opacity: 0.4 },
-  count: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 2,
-    borderRadius: radii.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceRaised,
-  },
-  countValid: { borderColor: alpha(colors.success, 0.4), backgroundColor: alpha(colors.success, 0.15) },
-  countText: { color: colors.textMuted, fontSize: fontSizes.xs, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  countTextValid: { color: colors.success },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+const useStyles = makeStyles(({ colors, radius, space }) => ({
+  form: { gap: space[5], paddingTop: space[4] },
+  empty: { marginTop: space[4] },
+  row: { flexDirection: 'row', alignItems: 'center', gap: space[3] },
+  grow: { flex: 1 },
+  rounds: { minWidth: 40 },
+  players: { gap: 10 },
+  tally: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
+  quick: { flexDirection: 'row', gap: space[2] },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2] },
   tile: {
     width: '31%',
     alignItems: 'center',
-    gap: spacing.xs,
-    padding: spacing.sm,
-    borderRadius: radii.md,
+    gap: space[1],
+    padding: space[2],
+    borderRadius: radius.sm,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceRaised,
+    borderColor: colors.lineSubtle,
+    backgroundColor: colors.bgSurface,
   },
-  tileSelected: { borderColor: alpha(colors.primary, 0.6), backgroundColor: alpha(colors.primary, 0.12) },
+  tileOn: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
+  disabled: { opacity: 0.38 },
   tick: {
     position: 'absolute',
     right: -2,
     bottom: -2,
     width: 16,
     height: 16,
-    borderRadius: 8,
-    backgroundColor: colors.primary,
+    borderRadius: radius.full,
+    backgroundColor: colors.actionPrimaryBg,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  busyTick: { backgroundColor: colors.textFaint },
-  tileName: { color: colors.textBody, fontSize: fontSizes.xs, maxWidth: '100%' },
-  tileNameSelected: { color: colors.text, fontWeight: '600' },
-});
+  tileName: { maxWidth: '100%' },
+}));

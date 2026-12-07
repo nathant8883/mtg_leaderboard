@@ -17,12 +17,11 @@ import {
   type MatchState,
   type PlayerSlot,
 } from '@podpal/core';
-import { legacyColors as colors, legacySpacing as spacing } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
 import { useKeepAwake } from 'expo-keep-awake';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, BackHandler, StyleSheet, View } from 'react-native';
+import { Alert, BackHandler, StyleSheet, View } from 'react-native';
 
 import { finishEventMatch, usePendingCompletions } from '@/features/events/completion/completionStore';
 import { pendingForPod } from '@/features/events/completion/pendingCompletion';
@@ -30,14 +29,17 @@ import { draftDeckId, findPod, isDraft, isLimited, startingLifeFor } from '@/fea
 import { isResumable } from '@/features/events/match/savedEventMatch';
 import { clearSavedEventMatch, loadSavedEventMatch, saveEventMatch } from '@/features/events/match/savedEventMatchStore';
 import { useLiveGamePush } from '@/features/events/match/useLiveGamePush';
+import { LoadingBlock } from '@/features/events/parts';
 import { AssignmentStep, type AssignmentEventOptions } from '@/features/tracker/assign/AssignmentStep';
 import type { Player } from '@/features/tracker/assign/podData';
-import { PillButton, Title } from '@/features/tracker/components/primitives';
 import { ActiveGame } from '@/features/tracker/game/ActiveGame';
+import { colors as liveGameColors } from '@/features/tracker/liveGameTheme';
 import { emptySlot, finishGame, startGame } from '@/features/tracker/matchState';
 import { HttpStatusError, unwrap } from '@/features/tracker/queue/queueHttp';
 import { useLandscape } from '@/features/tracker/TrackerSession';
 import { WinnerStep } from '@/features/tracker/winner/WinnerStep';
+import { makeStyles } from '@/theme';
+import { Button, Text } from '@/ui';
 
 type Setup = { type: 'loading' } | { type: 'ready'; round: number } | { type: 'blocked'; title: string };
 
@@ -307,20 +309,37 @@ export function EventMatchSession({ eventId, podIndex, onClose }: { eventId: str
 
 /** Loading (no title) or a reason the table can't be played, with a way out */
 function Blocked({ title, onBack, onRetry }: { title: string | null; onBack: () => void; onRetry?: () => void }) {
+  const blocked = useBlockedStyles();
   return (
-    <View style={[styles.screen, styles.center]}>
+    <View style={blocked.screen}>
       <StatusBar hidden />
-      {title ? <Title>{title}</Title> : <ActivityIndicator color={colors.primary} size="large" />}
-      <View style={styles.row}>
-        {onRetry && <PillButton label="Retry" tone="primary" onPress={onRetry} />}
-        <PillButton label="Back" onPress={onBack} />
+      {title ? (
+        <Text variant="displayM" align="center">
+          {title}
+        </Text>
+      ) : (
+        <LoadingBlock />
+      )}
+      <View style={blocked.row}>
+        {onRetry ? (
+          <Button size="s" onPress={onRetry}>
+            Try again
+          </Button>
+        ) : null}
+        <Button size="s" variant="secondary" onPress={onBack}>
+          Back
+        </Button>
       </View>
     </View>
   );
 }
 
+// The frame behind the tracker's steps keeps the live game's own background
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: colors.background },
-  center: { alignItems: 'center', justifyContent: 'center', gap: spacing.lg },
-  row: { flexDirection: 'row', gap: spacing.md },
+  screen: { flex: 1, backgroundColor: liveGameColors.background },
 });
+
+const useBlockedStyles = makeStyles(({ colors, space }) => ({
+  screen: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[4], backgroundColor: colors.bgCanvas },
+  row: { flexDirection: 'row', gap: space[3] },
+}));

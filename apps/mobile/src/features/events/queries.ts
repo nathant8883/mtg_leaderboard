@@ -1,5 +1,5 @@
 /** Event queries and organizer mutations on the generated client */
-import type { EventResponse } from '@podpal/api-client';
+import { eventsGetEvent, type EventResponse } from '@podpal/api-client';
 import {
   eventsAdvanceRoundMutation,
   eventsCancelEventMutation,
@@ -23,9 +23,19 @@ export const EVENT_ENDPOINTS = ['eventsGetEvent', 'eventsListEventsForPod', 'eve
 /** Live tables are polled, as web's dashboard does */
 const LIVE_POLL_MS = 5000;
 
+/** The server answered that there is no such event (or that the address is not an event's). */
+export class EventMissingError extends Error {}
+
 export function useEvent(eventId: string) {
   return useQuery({
     ...eventsGetEventOptions({ path: { event_id: eventId } }),
+    queryFn: async ({ signal }) => {
+      const { data, error, response } = await eventsGetEvent({ path: { event_id: eventId }, signal });
+      if (data) return data;
+      if (response && (response.status === 404 || response.status === 422)) throw new EventMissingError();
+      throw error ?? new Error('Event did not load');
+    },
+    retry: (failures, error) => !(error instanceof EventMissingError) && failures < 2,
     refetchInterval: (query) => (query.state.data && hasMatchInProgress(query.state.data) ? LIVE_POLL_MS : false),
   });
 }

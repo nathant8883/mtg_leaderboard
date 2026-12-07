@@ -1,69 +1,54 @@
 /**
  * Draft deck registration: each player names their drafted deck and its
- * colors (web does this inline on the seat grid; here it's on the dashboard,
+ * colors (web does this inline on the seat grid; here it's on the event's page,
  * before anyone sits down). Players edit their own; the organizer edits any.
  */
 import type { EventResponse } from '@podpal/api-client';
-import { MANA_COLORS, WUBRG_ORDER, type ManaColor } from '@podpal/core';
-import { legacyColors as colors, legacyFontSizes as fontSizes, legacySpacing as spacing } from '@podpal/tokens';
-import { Pencil } from 'lucide-react-native';
+import { eventPlayerPhoto, MANA_COLORS, WUBRG_ORDER, type ManaColor } from '@podpal/core';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 
-import { ColorPips } from '@/components/display/ColorPips';
-import { PlayerAvatar } from '@/components/display/PlayerAvatar';
-import { Sheet } from '@/components/display/Sheet';
-import { TextField } from '@/components/display/TextField';
-import { Button } from '@/components/ui';
-import { alpha, eventStyles } from '@/features/events/parts';
 import { useEventMutations } from '@/features/events/queries';
 import { apiErrorMessage } from '@/features/manage/apiError';
-import { ErrorText } from '@/features/manage/parts';
+import { makeStyles, useTheme } from '@/theme';
+import { Avatar, Button, Group, Icon, ManaPips, ManaSymbol, Row, Sheet, Text, TextField } from '@/ui';
 
-export function DraftDecks({ event, canEdit }: { event: EventResponse; canEdit: (playerId: string) => boolean }) {
+export function DraftDecks({ event, myId, canEdit }: { event: EventResponse; myId?: string | null; canEdit: (playerId: string) => boolean }) {
+  const { colors, size } = useTheme();
   const [editing, setEditing] = useState<string | null>(null);
   const deckOf = (id: string) => event.draft_decks.find((d) => d.player_id === id);
 
   return (
-    <View>
-      {event.players.map((p) => {
-        const deck = deckOf(p.player_id);
-        const editable = canEdit(p.player_id);
-        return (
-          <Pressable
-            key={p.player_id}
-            disabled={!editable}
-            onPress={() => setEditing(p.player_id)}
-            accessibilityRole={editable ? 'button' : undefined}
-            style={({ pressed }) => [eventStyles.row, styles.row, pressed && styles.pressed]}
-          >
-            <PlayerAvatar name={p.player_name} customAvatar={p.avatar} size={28} />
-            <View style={eventStyles.grow}>
-              <Text style={styles.player} numberOfLines={1}>
-                {p.player_name}
-              </Text>
-              <Text style={[styles.deck, !deck && styles.none]} numberOfLines={1}>
-                {deck?.name ?? '—'}
-              </Text>
-            </View>
-            {deck && <ColorPips colors={deck.colors} size={16} />}
-            {editable && <Pencil color={colors.textMuted} size={16} />}
-          </Pressable>
-        );
-      })}
-      {editing && (
-        <DraftDeckSheet
-          key={editing}
-          event={event}
-          playerId={editing}
-          onClose={() => setEditing(null)}
-        />
-      )}
-    </View>
+    <>
+      <Group>
+        {event.players.map((p) => {
+          const deck = deckOf(p.player_id);
+          const editable = canEdit(p.player_id);
+          return (
+            <Row
+              key={p.player_id}
+              onPress={editable ? () => setEditing(p.player_id) : undefined}
+              accessibilityLabel={editable ? `${p.player_name}, ${deck?.name ?? 'no deck'}, edit` : undefined}
+              leading={<Avatar name={p.player_name} src={eventPlayerPhoto(p.avatar)} me={p.player_id === myId} decorative />}
+              title={p.player_name}
+              sub={deck?.name}
+              trailing={
+                <>
+                  {deck && deck.colors.length > 0 ? <ManaPips colors={deck.colors} size={16} /> : null}
+                  {editable ? <Icon name="edit" size={size.iconS} color={colors.textTertiary} /> : null}
+                </>
+              }
+            />
+          );
+        })}
+      </Group>
+      {editing ? <DraftDeckSheet key={editing} event={event} playerId={editing} onClose={() => setEditing(null)} /> : null}
+    </>
   );
 }
 
 function DraftDeckSheet({ event, playerId, onClose }: { event: EventResponse; playerId: string; onClose: () => void }) {
+  const styles = useStyles();
   const existing = event.draft_decks.find((d) => d.player_id === playerId);
   const playerName = event.players.find((p) => p.player_id === playerId)?.player_name ?? '';
   const { registerDraftDeck } = useEventMutations();
@@ -81,7 +66,7 @@ function DraftDeckSheet({ event, playerId, onClose }: { event: EventResponse; pl
     );
 
   return (
-    <Sheet visible onClose={onClose} title={playerName}>
+    <Sheet open onClose={onClose} title={playerName} contentStyle={styles.sheet}>
       <TextField
         label="Deck"
         value={name}
@@ -101,36 +86,39 @@ function DraftDeckSheet({ event, playerId, onClose }: { event: EventResponse; pl
               accessibilityRole="checkbox"
               accessibilityState={{ checked: on }}
               accessibilityLabel={MANA_COLORS[color].name}
-              style={[styles.color, on && { borderColor: colors.primary, backgroundColor: alpha(colors.primary, 0.15) }]}
+              style={[styles.color, on && styles.colorOn]}
             >
               <View style={!on && styles.off}>
-                <ColorPips colors={[color]} size={28} />
+                <ManaSymbol color={color} size={28} />
               </View>
             </Pressable>
           );
         })}
       </View>
-      <ErrorText>{error}</ErrorText>
-      <Button label="Save" onPress={save} loading={registerDraftDeck.isPending} />
+      {error ? (
+        <Text variant="bodyS" color="signalLoss" accessibilityRole="alert">
+          {error}
+        </Text>
+      ) : null}
+      <Button block onPress={save} loading={registerDraftDeck.isPending}>
+        Save
+      </Button>
     </Sheet>
   );
 }
 
-const styles = StyleSheet.create({
-  row: { minHeight: 48, paddingVertical: spacing.xs },
-  pressed: { opacity: 0.7 },
-  player: { color: colors.text, fontSize: fontSizes.sm, fontWeight: '600' },
-  deck: { color: colors.textMuted, fontSize: fontSizes.xs },
-  none: { color: colors.textFaint },
+const useStyles = makeStyles(({ colors, radius, space }) => ({
+  sheet: { gap: space[4], paddingTop: space[2] },
   colors: { flexDirection: 'row', justifyContent: 'space-between' },
   color: {
     width: 52,
     height: 52,
-    borderRadius: 26,
+    borderRadius: radius.full,
     borderWidth: 2,
     borderColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
   },
+  colorOn: { borderColor: colors.accent, backgroundColor: colors.accentSoft },
   off: { opacity: 0.35 },
-});
+}));
