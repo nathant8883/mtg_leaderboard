@@ -1,27 +1,27 @@
-/**
- * Placeholder for a season's recap (Me team): a plain titled page. `season` is the season's
- * number, 0 for the Founder's Season. The full-bleed recap (placing, three figures, top
- * deck, Share) replaces this file's contents; `seasonsGetSeasonRecapOptions` has its data.
- */
-import { seasonName } from '@podpal/core';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { seasonsGetSeasonRecapOptions } from '@podpal/api-client/query';
+import { nightColors } from '@podpal/tokens';
+import { useQuery } from '@tanstack/react-query';
+import { Redirect, router, Stack, useLocalSearchParams } from 'expo-router';
+import { View } from 'react-native';
 
-import { makeStyles } from '@/theme';
-import { Screen, Text } from '@/ui';
+import { RecapView } from '@/features/stats/RecapView';
 
+/** A season's recap at its own address. 0 is the Founder's Season. */
 export default function SeasonRecapScreen() {
-  const styles = useStyles();
   const { season } = useLocalSearchParams<{ season: string }>();
-  const number = Number.parseInt(season ?? '', 10);
+  const number = Number(season);
+  const known = season != null && season !== '' && Number.isInteger(number) && number >= 0;
+  const recap = useQuery({ ...seasonsGetSeasonRecapOptions({ path: { season_number: known ? number : 0 } }), enabled: known, retry: false });
+
+  if (!known || (recap.isError && !recap.data)) return <Redirect href="/seasons" />;
+
+  // Back to where it was opened from; opened cold, to the seasons list
+  const close = () => (router.canGoBack() ? router.back() : router.replace('/seasons'));
 
   return (
-    <Screen contentStyle={styles.content}>
-      <Stack.Screen options={{ title: 'Recap' }} />
-      {Number.isNaN(number) ? null : <Text variant="displayM">{seasonName(number)}</Text>}
-    </Screen>
+    <>
+      <Stack.Screen options={{ headerShown: false, animation: 'fade' }} />
+      {recap.data ? <RecapView recap={recap.data} onClose={close} /> : <View style={{ flex: 1, backgroundColor: nightColors.bgCanvas }} />}
+    </>
   );
 }
-
-const useStyles = makeStyles(({ space }) => ({
-  content: { paddingTop: space[4] },
-}));

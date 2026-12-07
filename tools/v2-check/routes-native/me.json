@@ -1,15 +1,82 @@
 [
   { "name": "leaderboard", "path": "/leaderboard" },
-  { "name": "leaderboard-decks", "path": "/leaderboard", "steps": [{ "click": { "role": "tab", "name": "Decks" } }] },
+  { "name": "leaderboard-decks", "path": "/leaderboard?tab=decks" },
   { "name": "player", "path": "/players/{player:Jess}" },
   { "name": "profile", "path": "/me" },
-  { "name": "profile-decks", "path": "/me/decks" },
+  { "name": "profile-decks", "path": "/me", "steps": [{ "scroll": 440 }] },
   {
     "name": "profile-badge",
-    "path": "/players/{me}",
-    "steps": [{ "click": { "role": "button", "name": "Season Champion", "exact": false } }]
+    "path": "/me",
+    "steps": [{ "click": { "role": "button", "name": "Champion", "exact": false } }]
   },
-  { "name": "add-deck", "path": "/me/decks/new" },
+  {
+    "name": "add-deck",
+    "path": "/me?deck=new",
+    "steps": [
+      { "type": "Nars", "into": { "selector": "input[aria-label='Commander']" } },
+      { "wait": 2500 }
+    ]
+  },
   { "name": "seasons", "path": "/seasons" },
-  { "name": "recap", "path": "/recap/0", "pending": true }
+  { "name": "recap", "path": "/recap/0", "steps": [{ "wait": 2000 }] },
+  { "name": "profile-full", "path": "/me", "full": true },
+  { "name": "profile-games", "path": "/me?tab=games", "full": true },
+  { "name": "profile-rivals", "path": "/me?tab=rivals", "full": true },
+  {
+    "name": "profile-badges-all",
+    "path": "/me",
+    "steps": [{ "click": { "role": "button", "name": "All", "exact": false } }]
+  },
+  {
+    "name": "profile-badge-event",
+    "path": "/me",
+    "steps": [{ "click": { "role": "button", "name": "Fall Brawl", "exact": false } }, { "wait": "Record" }]
+  },
+  {
+    "name": "profile-pending",
+    "path": "/me",
+    "mock": {
+      "**/api/v1/decks/pending": {
+        "json": [
+          {
+            "id": "deck-x",
+            "name": "Quick Deck",
+            "player_id": "{me}",
+            "commander": "Atraxa, Praetors' Voice",
+            "commander_image_url": "{art:Ninja Tax}",
+            "colors": ["W", "U", "B", "G"],
+            "disabled": false,
+            "is_quick_deck": true,
+            "created_by_player_id": "{player:Jess}",
+            "created_by_player_name": "Jess",
+            "created_at": "2026-12-03T20:15:00"
+          }
+        ]
+      }
+    },
+    "steps": [{ "scroll": 440 }]
+  },
+  {
+    "name": "edit-decks",
+    "path": "/me",
+    "steps": [{ "scroll": "bottom" }, { "click": "Edit decks" }]
+  },
+  { "name": "edit-deck", "path": "/me?deck={deck:Extra Turns, Sorry}" },
+  {
+    "name": "add-deck-chosen",
+    "path": "/me?deck=new",
+    "steps": [
+      { "type": "Nars", "into": { "selector": "input[aria-label='Commander']" } },
+      { "wait": 2500 },
+      { "click": { "role": "button", "name": "Narset, Enlightened Master", "exact": false } }
+    ]
+  },
+  { "name": "deck-edit", "path": "/deck/{deck:Extra Turns, Sorry}/edit" },
+  { "name": "edit-profile", "path": "/me/profile" },
+  { "name": "player-full", "path": "/players/{player:Jess}", "full": true },
+  {
+    "name": "leaderboard-all-time",
+    "path": "/leaderboard",
+    "steps": [{ "click": { "role": "button", "name": "Season: Season 1" } }, { "click": { "role": "button", "name": "All time" } }]
+  }
 ]
