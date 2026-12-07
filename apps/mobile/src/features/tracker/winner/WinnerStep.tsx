@@ -4,7 +4,7 @@ import { nightColors, scrims } from '@podpal/tokens';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Answers, Switch } from '@/features/tracker/parts';
+import { Answers, Switch, tint } from '@/features/tracker/parts';
 import { makeStyles, useTheme } from '@/theme';
 import { Art, Button, Group, Icon, Row, Text } from '@/ui';
 
@@ -49,7 +49,7 @@ export function WinnerStep({
         <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundImage: scrims[name].art }]} />
         <View
           pointerEvents="none"
-          style={[StyleSheet.absoluteFill, { backgroundImage: `linear-gradient(90deg, transparent 45%, ${colors.bgCanvas} 100%)` }]}
+          style={[StyleSheet.absoluteFill, { backgroundImage: `linear-gradient(90deg, ${tint(colors.bgCanvas, 0)} 45%, ${colors.bgCanvas} 100%)` }]}
         />
         {winner ? (
           <View style={[styles.over, { left: Math.max(28, insets.left), bottom: Math.max(26, insets.bottom) }]}>

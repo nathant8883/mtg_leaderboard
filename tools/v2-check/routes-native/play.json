@@ -336,6 +336,9 @@
           "role": "button",
           "name": "Nathan"
         }
+      },
+      {
+        "wait": 2000
       }
     ]
   },
