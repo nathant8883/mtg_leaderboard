@@ -49,6 +49,19 @@ function riseNow(): number {
   return -RISE * easeOutCubic(sinceTakeover() / RISE_MS);
 }
 
+/**
+ * Every drop is all the way in. A worklet of its own with a plain loop: a callback written
+ * inside an animated style is lifted out of it by the React Compiler, and then it is an
+ * ordinary function the UI thread cannot call (the screen came up as an error on a device).
+ */
+function knotWhole(petals: LoadingKnotFrame['petals']): boolean {
+  'worklet';
+  for (let index = 0; index < petals.length; index += 1) {
+    if (petals[index].opacity < 1 || petals[index].scale !== 1) return false;
+  }
+  return true;
+}
+
 /** The knot is on screen: the splash can go, and the clock starts */
 function knotDrawn() {
   takenOverAt ??= performance.now();
@@ -81,7 +94,7 @@ export function LoadingScreen({ wordmark = true }: { /** False until the wordmar
   const stack = useAnimatedStyle(() => ({ opacity: frame.get().opacity, transform: [{ translateY: rise.get() }] }));
   const glow = useAnimatedStyle(() => ({ opacity: frame.get().glow.opacity, transform: [{ scale: frame.get().glow.scale }] }));
   // Whole, the knot is one picture, exactly the splash's; the four cuts only show while a drop is on its way in
-  const whole = useAnimatedStyle(() => ({ opacity: frame.get().petals.every((petal) => petal.opacity >= 1 && petal.scale === 1) ? 1 : 0 }));
+  const whole = useAnimatedStyle(() => ({ opacity: knotWhole(frame.get().petals) ? 1 : 0 }));
   const word = useAnimatedStyle(() => ({
     opacity: frame.get().wordmark.opacity,
     transform: [{ translateY: frame.get().wordmark.translateY }],
@@ -135,8 +148,7 @@ function Petal({ index, frame }: { index: number; frame: SharedValue<LoadingKnot
   const centre = CUT_CENTRES[index];
   const animated = useAnimatedStyle(() => {
     const { petals } = frame.get();
-    const settled = petals.every((petal) => petal.opacity >= 1 && petal.scale === 1);
-    return { opacity: settled ? 0 : petals[index].opacity, transform: [{ scale: petals[index].scale }] };
+    return { opacity: knotWhole(petals) ? 0 : petals[index].opacity, transform: [{ scale: petals[index].scale }] };
   });
   return (
     <Animated.View style={[styles.petal, animated]}>
