@@ -13,3 +13,11 @@ The source is `apps/web/tools/knot.png`, the design's `art/logo.png`. Graphite i
 tokens. The same run rewrites the knot `index.html` carries for the launch screen.
 
 `public/manifest.json` is the app's one manifest; the PWA plugin in `vite.config.ts` writes none.
+
+## iOS launch pictures
+
+`public/splash/launch-<width>x<height>@<ratio>x.<night|day>.png` are what an iPhone shows while the
+installed app starts (`apple-touch-startup-image` in `index.html`): the page's own launch screen at
+each iPhone's size, so the page takes over without a jump. iOS picks by the system's light or dark
+setting. `apps/web/tools/make-startup.mjs` makes them from a build and writes the `<link>` lines;
+run it again when the launch screen changes. They are not precached.
