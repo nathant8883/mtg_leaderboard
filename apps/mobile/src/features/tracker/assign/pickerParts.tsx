@@ -1,53 +1,70 @@
 /** Full-screen seat picker chrome and tiles (port of web's smash-select) */
-import { getSeatColor, MANA_COLORS, sortManaColors } from '@podpal/core';
+import { getSeatColor, isSideways, MANA_COLORS, sortManaColors, type SeatRotation } from '@podpal/core';
 import { legacyColors as colors, legacyFontSizes as fontSizes, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { Image } from 'expo-image';
 import { ArrowLeft } from 'lucide-react-native';
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn, SlideInRight } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { FILL, ROTATED, trackerColors } from '@/features/tracker/components/primitives';
+import { FILL, ROTATED, Turned, trackerColors } from '@/features/tracker/components/primitives';
 import type { Deck, Player } from '@/features/tracker/assign/podData';
+
+/** True inside a picker turned to a short side, which is only as wide as the phone is tall */
+const NarrowPicker = createContext(false);
 
 export function PickerScreen({
   seat,
   title,
-  rotated,
+  rotation,
   onBack,
   action,
   children,
 }: {
   seat: number;
   title: string;
-  rotated: boolean;
+  /** Face the seat the picker is for */
+  rotation: SeatRotation;
   onBack: () => void;
   action?: { label: string; onPress: () => void };
   children: ReactNode;
 }) {
   const seatColor = getSeatColor(seat);
+  const sideways = isSideways(rotation);
+  const content = (
+    <Animated.View entering={SlideInRight.duration(220)} style={styles.fill}>
+      <View style={[styles.header, { backgroundColor: seatColor.primary }]}>
+        <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Back" hitSlop={8} style={styles.headerBtn}>
+          <ArrowLeft color={colors.text} size={24} />
+        </Pressable>
+        <Text style={styles.headerTitle} numberOfLines={1}>
+          {title}
+        </Text>
+        {action ? (
+          <Pressable onPress={action.onPress} accessibilityRole="button" style={styles.headerAction}>
+            <Text style={styles.headerActionText}>{action.label}</Text>
+          </Pressable>
+        ) : (
+          <View style={styles.headerBtn} />
+        )}
+      </View>
+      {children}
+    </Animated.View>
+  );
   return (
     <Animated.View entering={FadeIn.duration(120)} style={styles.screen}>
-      <SafeAreaView style={[styles.fill, rotated && ROTATED]} edges={['top', 'bottom', 'left', 'right']}>
-        <Animated.View entering={SlideInRight.duration(220)} style={styles.fill}>
-          <View style={[styles.header, { backgroundColor: seatColor.primary }]}>
-            <Pressable onPress={onBack} accessibilityRole="button" accessibilityLabel="Back" hitSlop={8} style={styles.headerBtn}>
-              <ArrowLeft color={colors.text} size={24} />
-            </Pressable>
-            <Text style={styles.headerTitle} numberOfLines={1}>
-              {title}
-            </Text>
-            {action ? (
-              <Pressable onPress={action.onPress} accessibilityRole="button" style={styles.headerAction}>
-                <Text style={styles.headerActionText}>{action.label}</Text>
-              </Pressable>
-            ) : (
-              <View style={styles.headerBtn} />
-            )}
-          </View>
-          {children}
-        </Animated.View>
+      {/* The safe area stays the screen's own; a picker for a short side is turned inside it */}
+      <SafeAreaView style={[styles.fill, rotation === 180 && ROTATED]} edges={['top', 'bottom', 'left', 'right']}>
+        {sideways ? (
+          <NarrowPicker.Provider value>
+            <Turned rotation={rotation} style={styles.fill}>
+              {content}
+            </Turned>
+          </NarrowPicker.Provider>
+        ) : (
+          content
+        )}
       </SafeAreaView>
     </Animated.View>
   );
@@ -125,13 +142,14 @@ export function ColorPips({ colors: deckColors, size = 14 }: { colors: string[];
 }
 
 export function DeckTile({ deck, onPress, disabled }: { deck: Deck; onPress: () => void; disabled?: boolean }) {
+  const narrow = useContext(NarrowPicker);
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
       accessibilityLabel={deck.name}
-      style={({ pressed }) => [styles.deckTile, pressed && styles.pressed, disabled && styles.taken]}
+      style={({ pressed }) => [styles.deckTile, narrow && styles.tileNarrow, pressed && styles.pressed, disabled && styles.taken]}
     >
       {deck.commander_image_url ? (
         <Image source={deck.commander_image_url} style={StyleSheet.absoluteFill} contentFit="cover" transition={150} />
@@ -155,12 +173,13 @@ export function DeckTile({ deck, onPress, disabled }: { deck: Deck; onPress: () 
 }
 
 export function ActionTile({ label, icon, onPress }: { label: string; icon: ReactNode; onPress: () => void }) {
+  const narrow = useContext(NarrowPicker);
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={label}
-      style={({ pressed }) => [styles.deckTile, styles.actionTile, pressed && styles.pressed]}
+      style={({ pressed }) => [styles.deckTile, styles.actionTile, narrow && styles.tileNarrow, pressed && styles.pressed]}
     >
       {icon}
       <Text style={styles.actionLabel}>{label}</Text>
@@ -229,6 +248,8 @@ const styles = StyleSheet.create({
     backgroundColor: trackerColors.raised,
     justifyContent: 'flex-end',
   },
+  // Two to a row in a picker turned to a short side
+  tileNarrow: { width: '47%' },
   deckShade: { ...FILL, backgroundColor: 'rgba(0,0,0,0.35)' },
   deckPips: { position: 'absolute', top: spacing.sm, left: spacing.sm },
   deckInfo: { padding: spacing.sm, backgroundColor: 'rgba(0,0,0,0.55)' },

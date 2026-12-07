@@ -1,15 +1,20 @@
 /**
- * One player's seat during the game. The whole card is rotated 180° for the
- * top row (a single transform; everything inside follows it).
+ * One player's seat during the game, laid out in the player's own frame: the
+ * table (TableGrid) turns the whole card to face them, as one piece, and
+ * everything inside follows.
  *
  * Modes: first-player pick (tap / dice), life, and commander damage, where the
  * tracking player's seat shows the panel and every opponent's seat counts the
  * damage their commander has dealt.
+ *
+ * Facing across the card is drawn exactly as it always has been. Facing
+ * outward or one way (`seat.fitted`) it measures itself and fits what it draws
+ * to its own size and around the centre button (seatFit in layout.ts).
  */
 import { getSeatColor, type DieState, type PlayerGameState, type PlayerSlot } from '@podpal/core';
 import { Crown, Flag, Heart, Skull } from 'lucide-react-native';
-import { useEffect } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type TextStyle, type ViewStyle } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
@@ -24,14 +29,20 @@ import Animated, {
   type EntryAnimationsValues,
 } from 'react-native-reanimated';
 
-import { FILL, ROTATED, trackerColors } from '@/features/tracker/components/primitives';
+import { FILL, trackerColors } from '@/features/tracker/components/primitives';
 import { SeatBackground } from '@/features/tracker/components/SeatBackground';
 import { HoldButton } from '@/features/tracker/game/HoldButton';
+import {
+  answersFit,
+  isSeatSwipe,
+  seatFit,
+  swipeOffsets,
+  titleLineHeight,
+  titleSize,
+  type SeatFit,
+  type TableSeat,
+} from '@/features/tracker/layout';
 import { colors, fontSizes, radii, spacing } from '@/features/tracker/liveGameTheme';
-
-/** Swipe distance (pt) and speed (pt/s) that enter commander damage, as on web */
-const SWIPE_DISTANCE = 60;
-const SWIPE_VELOCITY = 300;
 
 export type SeatMode =
   | { type: 'firstPlayer'; die?: DieState; canPick: boolean }
@@ -42,7 +53,8 @@ export type SeatMode =
 export interface SeatCardProps {
   player: PlayerSlot;
   state: PlayerGameState;
-  rotated: boolean;
+  /** Where the seat is at the table: how far it is turned and where the centre button meets it */
+  seat: TableSeat;
   mode: SeatMode;
   isFirstPlayer: boolean;
   /** Registered players still alive who could have made the kill */
@@ -60,53 +72,86 @@ export interface SeatCardProps {
   onForceEliminate: () => void;
 }
 
-export function SeatCard(props: SeatCardProps) {
-  const { player, state, rotated, mode, isFirstPlayer, onEnterCommander } = props;
-  const canSwipe = mode.type === 'life' && !state.eliminated;
+/** What every part of the card is given: the seat's props and, for a fitted seat, its fit */
+type PartProps = SeatCardProps & { fit: SeatFit | null };
 
+export function SeatCard(props: SeatCardProps) {
+  const { player, state, seat, mode, isFirstPlayer, onEnterCommander } = props;
+  const canSwipe = mode.type === 'life' && !state.eliminated;
+  const [size, setSize] = useState<{ width: number; height: number } | null>(null);
+
+  // The swipe is the player's own left and right, whichever way that runs across the screen.
+  // (Written out one by one: the worklets plugin does not take a spread in a gesture's config.)
+  const offsets = swipeOffsets(seat.rotation);
   const swipe = usePanGesture({
     enabled: canSwipe,
     disableReanimated: true,
     runOnJS: true,
-    activeOffsetX: [-12, 12],
-    failOffsetY: [-20, 20],
+    activeOffsetX: offsets.activeOffsetX,
+    activeOffsetY: offsets.activeOffsetY,
+    failOffsetX: offsets.failOffsetX,
+    failOffsetY: offsets.failOffsetY,
     onDeactivate: (event) => {
       if (event.canceled) return;
-      if (Math.abs(event.translationX) > SWIPE_DISTANCE && Math.abs(event.velocityX) > SWIPE_VELOCITY) {
-        onEnterCommander();
-      }
+      if (isSeatSwipe(event, seat.rotation)) onEnterCommander();
     },
   });
 
+  const measure = (event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout;
+    setSize((prev) => (prev && prev.width === width && prev.height === height ? prev : { width, height }));
+  };
+  const fit = seat.fitted && size ? seatFit(size.width, size.height, seat.hub) : null;
+  // A fitted seat draws nothing but its colour until it knows its size
+  const drawn = !seat.fitted || fit !== null;
+  const parts: PartProps = { ...props, fit };
+
   return (
     <GestureDetector gesture={swipe}>
-      <View style={[styles.card, rotated && ROTATED]} accessibilityLabel={player.playerName}>
+      <View style={styles.card} accessibilityLabel={player.playerName} onLayout={seat.fitted ? measure : undefined}>
         <SeatBackground position={player.position} />
         {mode.type === 'commanderTracking' && <View style={styles.trackingDim} />}
 
-        <Header {...props} />
+        {drawn && (
+          <>
+            <Header {...parts} />
 
-        {mode.type === 'life' && <LifeCounter {...props} delta={mode.delta} />}
-        {mode.type === 'commanderOpponent' && <CommanderCounter {...props} mode={mode} />}
-        {mode.type === 'commanderTracking' && <CommanderPanel {...props} shakeKey={mode.shakeKey} />}
-        {mode.type === 'firstPlayer' && <FirstPlayerOverlay {...props} mode={mode} />}
+            {mode.type === 'life' && <LifeCounter {...parts} delta={mode.delta} />}
+            {mode.type === 'commanderOpponent' && <CommanderCounter {...parts} mode={mode} />}
+            {mode.type === 'commanderTracking' && <CommanderPanel {...parts} shakeKey={mode.shakeKey} />}
+            {mode.type === 'firstPlayer' && <FirstPlayerOverlay {...parts} mode={mode} />}
 
-        {isFirstPlayer && mode.type !== 'firstPlayer' && (
-          <View style={styles.crown} accessibilityLabel="First player">
-            <Crown color={trackerColors.gold} size={16} />
-          </View>
+            {isFirstPlayer && mode.type !== 'firstPlayer' && (
+              <View style={fit?.marker === 'right' ? styles.crownRight : styles.crown} accessibilityLabel="First player">
+                <Crown color={trackerColors.gold} size={16} />
+              </View>
+            )}
+
+            {state.eliminated && mode.type !== 'commanderTracking' && <EliminationOverlay {...parts} />}
+          </>
         )}
-
-        {state.eliminated && mode.type !== 'commanderTracking' && <EliminationOverlay {...props} />}
       </View>
     </GestureDetector>
   );
 }
 
-function Header({ player, state, mode, onEnterCommander }: SeatCardProps) {
+/** "Eliminated" and the commander damage title at a fitted seat's scale */
+function fittedTitle(fit: SeatFit): TextStyle {
+  return { fontSize: titleSize(fit.title), lineHeight: titleLineHeight(fit.title), letterSpacing: 2 * fit.title };
+}
+
+/** A round corner button of a fitted seat: its size and the corner it sits in */
+function fittedCorner(size: number, corner: Pick<ViewStyle, 'top' | 'bottom' | 'left' | 'right'>): ViewStyle {
+  return { ...corner, width: size, height: size, borderRadius: size / 2 };
+}
+
+function Header({ player, state, mode, onEnterCommander, fit }: PartProps) {
   const tappable = mode.type === 'life' && !state.eliminated;
   return (
-    <View style={styles.header} pointerEvents="box-none">
+    <View
+      style={[styles.header, fit && { left: fit.name.left, right: fit.name.right, alignItems: fit.name.align }]}
+      pointerEvents="box-none"
+    >
       <Pressable onPress={onEnterCommander} disabled={!tappable} accessibilityRole="button" hitSlop={6}>
         <Text style={styles.name} numberOfLines={1}>
           {player.playerName}
@@ -136,6 +181,7 @@ function SideButtons({
   holdDelay,
   repeatInterval,
   label,
+  fit,
 }: {
   disabled: boolean;
   delta?: number;
@@ -143,7 +189,9 @@ function SideButtons({
   holdDelay?: number;
   repeatInterval?: number;
   label: string;
+  fit: SeatFit | null;
 }) {
+  const sideText = [styles.sideText, fit && { fontSize: fit.side }];
   return (
     <>
       <HoldButton
@@ -155,7 +203,7 @@ function SideButtons({
         style={[styles.side, styles.sideLeft, disabled && styles.sideDisabled]}
         activeStyle={styles.sideActive}
       >
-        <Text style={styles.sideText}>{delta !== undefined && delta < 0 ? delta : '−'}</Text>
+        <Text style={sideText}>{delta !== undefined && delta < 0 ? delta : '−'}</Text>
       </HoldButton>
       <HoldButton
         accessibilityLabel={`${label} up`}
@@ -166,23 +214,24 @@ function SideButtons({
         style={[styles.side, styles.sideRight, disabled && styles.sideDisabled]}
         activeStyle={styles.sideActive}
       >
-        <Text style={styles.sideText}>{delta !== undefined && delta > 0 ? `+${delta}` : '+'}</Text>
+        <Text style={sideText}>{delta !== undefined && delta > 0 ? `+${delta}` : '+'}</Text>
       </HoldButton>
     </>
   );
 }
 
-function LifeCounter({ state, onLife, delta }: SeatCardProps & { delta?: number }) {
+function LifeCounter({ state, onLife, delta, fit }: PartProps & { delta?: number }) {
   const pop = usePop(state.life);
   return (
     <>
       <View style={styles.center} pointerEvents="none">
-        <Animated.Text style={[styles.total, pop]} accessibilityLabel={`Life ${state.life}`}>
+        <Animated.Text style={[styles.total, fit && { fontSize: fit.total }, pop]} accessibilityLabel={`Life ${state.life}`}>
           {state.life}
         </Animated.Text>
       </View>
       <SideButtons
         label="Life"
+        fit={fit}
         disabled={state.eliminated}
         delta={delta}
         onStep={(sign, isHold) => onLife(sign * (isHold ? 10 : 1), isHold)}
@@ -194,7 +243,8 @@ function LifeCounter({ state, onLife, delta }: SeatCardProps & { delta?: number 
 function CommanderCounter({
   onCommanderDamage,
   mode,
-}: SeatCardProps & { mode: Extract<SeatMode, { type: 'commanderOpponent' }> }) {
+  fit,
+}: PartProps & { mode: Extract<SeatMode, { type: 'commanderOpponent' }> }) {
   const pop = usePop(mode.damage);
   const pulse = useSharedValue(1);
 
@@ -214,7 +264,7 @@ function CommanderCounter({
       <View style={styles.center} pointerEvents="none">
         <Animated.View style={pulseStyle}>
           <Animated.Text
-            style={[styles.total, mode.lethal && styles.lethal, pop]}
+            style={[styles.total, fit && { fontSize: fit.total }, mode.lethal && styles.lethal, pop]}
             accessibilityLabel={`Commander damage ${mode.damage}`}
           >
             {mode.damage}
@@ -223,6 +273,7 @@ function CommanderCounter({
       </View>
       <SideButtons
         label="Commander damage"
+        fit={fit}
         disabled={false}
         delta={mode.delta}
         holdDelay={1000}
@@ -249,7 +300,7 @@ const swipeIn = (values: EntryAnimationsValues) => {
   };
 };
 
-function CommanderPanel({ onExitCommander, onForceEliminate, shakeKey }: SeatCardProps & { shakeKey: number }) {
+function CommanderPanel({ onExitCommander, onForceEliminate, shakeKey, fit }: PartProps & { shakeKey: number }) {
   const shake = useSharedValue(0);
   useEffect(() => {
     if (shakeKey === 0) return;
@@ -262,13 +313,20 @@ function CommanderPanel({ onExitCommander, onForceEliminate, shakeKey }: SeatCar
     );
   }, [shakeKey, shake]);
   const shakeStyle = useAnimatedStyle(() => ({ transform: [{ translateY: shake.get() }] }));
+  const title = [styles.commanderTitle, fit && fittedTitle(fit)];
 
   return (
-    <Animated.View entering={swipeIn} style={styles.commanderPanel}>
+    <Animated.View
+      entering={swipeIn}
+      style={[
+        styles.commanderPanel,
+        fit && { paddingTop: fit.hubTop, paddingBottom: Math.max(fit.hubBottom, fit.eliminate.lift) },
+      ]}
+    >
       <Animated.View style={[styles.commanderContent, shakeStyle]}>
         <Pressable onPress={onExitCommander} accessibilityRole="button" style={styles.commanderTitleBox}>
-          <Text style={styles.commanderTitle}>Commander</Text>
-          <Text style={styles.commanderTitle}>Damage</Text>
+          <Text style={title}>Commander</Text>
+          <Text style={title}>Damage</Text>
         </Pressable>
         <Pressable onPress={onExitCommander} accessibilityRole="button" style={styles.returnBtn}>
           <Text style={styles.returnText}>Return to Game</Text>
@@ -279,7 +337,18 @@ function CommanderPanel({ onExitCommander, onForceEliminate, shakeKey }: SeatCar
         accessibilityRole="button"
         accessibilityLabel="Eliminate player"
         hitSlop={6}
-        style={[styles.cornerBtn, styles.skullBtn]}
+        style={
+          fit
+            ? [
+                styles.cornerFree,
+                styles.skullBtn,
+                fittedCorner(fit.eliminate.size, {
+                  [fit.eliminate.edge === 'near' ? 'bottom' : 'top']: spacing.sm,
+                  right: spacing.sm,
+                }),
+              ]
+            : [styles.cornerBtn, styles.skullBtn]
+        }
       >
         <Skull color={colors.text} size={20} />
       </Pressable>
@@ -294,7 +363,7 @@ const dieColors: Record<'rolling' | 'stopped' | 'winner' | 'tied', string> = {
   tied: trackerColors.amber,
 };
 
-function FirstPlayerOverlay({ onPickFirst, mode }: SeatCardProps & { mode: Extract<SeatMode, { type: 'firstPlayer' }> }) {
+function FirstPlayerOverlay({ onPickFirst, mode }: PartProps & { mode: Extract<SeatMode, { type: 'firstPlayer' }> }) {
   const die = mode.die;
   const status = die ? (die.isWinner ? 'winner' : die.isTied ? 'tied' : die.isStopped ? 'stopped' : 'rolling') : null;
   return (
@@ -325,18 +394,44 @@ function EliminationOverlay({
   onRevive,
   onKiller,
   onScoop,
-}: SeatCardProps) {
+  fit,
+}: PartProps) {
+  const title = [styles.elimTitle, fit && fittedTitle(fit)];
+  // Whatever fills a fitted panel starts clear of a centre button on the middle of an edge
+  const clearOfHub = fit && { paddingTop: spacing.md + fit.hubTop, paddingBottom: spacing.md + fit.hubBottom };
+
   if (!state.eliminationConfirmed) {
+    // Every player who could have, and "scooped"
+    const answers = fit ? answersFit(fit, killers.length + 1) : null;
+    const answer = answers && { minHeight: answers.height, maxWidth: answers.maxWidth };
     return (
-      <Animated.View entering={FadeIn.duration(200)} style={[styles.elimCard, styles.elimSelecting]}>
-        <Text style={styles.elimTitle}>Eliminated</Text>
-        <View style={styles.killers}>
+      <Animated.View
+        entering={FadeIn.duration(200)}
+        style={[
+          styles.elimCard,
+          styles.elimSelecting,
+          fit &&
+            answers && {
+              padding: answers.padding,
+              paddingTop: answers.padding + fit.hubTop,
+              paddingBottom: answers.padding + fit.hubBottom,
+              gap: answers.gap,
+            },
+        ]}
+      >
+        <Text style={title}>Eliminated</Text>
+        <View style={[styles.killers, answers && { gap: answers.gap }]}>
           {killers.map((k) => (
             <Pressable
               key={k.position}
               onPress={() => k.playerId && onKiller(k.playerId)}
               accessibilityRole="button"
-              style={({ pressed }) => [styles.killerBtn, pressed && styles.pressed]}
+              style={({ pressed }) => [
+                styles.killerBtn,
+                answer,
+                answers && { paddingHorizontal: answers.inset },
+                pressed && styles.pressed,
+              ]}
             >
               <View style={[styles.killerSwatch, { backgroundColor: getSeatColor(k.position).primary }]} />
               <Text style={styles.killerName} numberOfLines={1}>
@@ -348,7 +443,7 @@ function EliminationOverlay({
             onPress={onScoop}
             accessibilityRole="button"
             accessibilityLabel="Scooped"
-            style={({ pressed }) => [styles.killerBtn, styles.scoopBtn, pressed && styles.pressed]}
+            style={({ pressed }) => [styles.killerBtn, styles.scoopBtn, answer, pressed && styles.pressed]}
           >
             <Flag color={colors.text} size={20} />
           </Pressable>
@@ -359,7 +454,15 @@ function EliminationOverlay({
             accessibilityRole="button"
             accessibilityLabel={`Revive ${player.playerName}`}
             hitSlop={6}
-            style={[styles.cornerBtn, styles.reviveBtn]}
+            style={
+              fit
+                ? [
+                    styles.cornerFree,
+                    styles.reviveBtn,
+                    fittedCorner(fit.revive.size, { top: spacing.sm, [fit.revive.side]: spacing.sm }),
+                  ]
+                : [styles.cornerBtn, styles.reviveBtn]
+            }
           >
             <Heart color={colors.text} size={20} />
           </Pressable>
@@ -370,21 +473,34 @@ function EliminationOverlay({
 
   if (state.eliminationType === 'scoop') {
     return (
-      <Animated.View entering={FadeIn.duration(200)} style={[styles.elimCard, styles.elimScooped]}>
+      <Animated.View entering={FadeIn.duration(200)} style={[styles.elimCard, styles.elimScooped, clearOfHub]}>
         <Flag color={trackerColors.grey} size={32} />
-        <Text style={[styles.elimTitle, styles.scoopTitle]}>Scooped</Text>
+        <Text style={[title, styles.scoopTitle]}>Scooped</Text>
         <Text style={styles.elimPrompt}>{scoopPhrase}</Text>
       </Animated.View>
     );
   }
 
   return (
-    <Animated.View entering={FadeIn.duration(200)} style={[styles.elimCard, styles.elimConfirmed]}>
-      <Text style={styles.elimTitle}>Eliminated</Text>
+    <Animated.View entering={FadeIn.duration(200)} style={[styles.elimCard, styles.elimConfirmed, clearOfHub]}>
+      <Text style={title}>Eliminated</Text>
       {killDisplay ? <Text style={styles.elimPrompt}>{killDisplay}</Text> : null}
     </Animated.View>
   );
 }
+
+/** The first-player marker and the round corner buttons, less the corner they sit in */
+const crownBase = {
+  position: 'absolute',
+  width: 28,
+  height: 28,
+  borderRadius: 14,
+  backgroundColor: 'rgba(0,0,0,0.7)',
+  alignItems: 'center',
+  justifyContent: 'center',
+  zIndex: 4,
+} as const;
+const cornerBase = { position: 'absolute', alignItems: 'center', justifyContent: 'center', borderWidth: 2 } as const;
 
 const styles = StyleSheet.create({
   card: { flex: 1, borderRadius: 16, overflow: 'hidden' },
@@ -410,18 +526,8 @@ const styles = StyleSheet.create({
   sideActive: { backgroundColor: 'rgba(0,0,0,0.3)' },
   sideDisabled: { opacity: 0.15 },
   sideText: { color: 'rgba(255,255,255,0.8)', fontSize: 44, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  crown: {
-    position: 'absolute',
-    top: spacing.sm,
-    left: spacing.sm,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: 'rgba(0,0,0,0.7)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    zIndex: 4,
-  },
+  crown: { ...crownBase, top: spacing.sm, left: spacing.sm },
+  crownRight: { ...crownBase, top: spacing.sm, right: spacing.sm },
   commanderPanel: {
     ...FILL,
     backgroundColor: 'rgba(0,0,0,0.85)',
@@ -441,17 +547,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.4)',
   },
   returnText: { color: colors.text, fontSize: fontSizes.sm, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 1 },
-  cornerBtn: {
-    position: 'absolute',
-    top: spacing.sm,
-    right: spacing.sm,
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-  },
+  cornerBtn: { ...cornerBase, top: spacing.sm, right: spacing.sm, width: 44, height: 44, borderRadius: 22 },
+  cornerFree: cornerBase,
   skullBtn: { backgroundColor: 'rgba(239,68,68,0.9)', borderColor: trackerColors.red },
   reviveBtn: { backgroundColor: 'rgba(16,185,129,0.9)', borderColor: colors.success },
   firstOverlay: {

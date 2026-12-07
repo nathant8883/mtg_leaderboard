@@ -1,6 +1,6 @@
 /** Player, guest, deck, borrow and quick-deck pickers for one seat */
 import type { CommanderCard } from '@podpal/api-client';
-import type { PlayerSlot } from '@podpal/core';
+import type { PlayerSlot, SeatRotation } from '@podpal/core';
 import { legacyColors as colors, legacyFontSizes as fontSizes, legacyRadii as radii, legacySpacing as spacing } from '@podpal/tokens';
 import { Image } from 'expo-image';
 import { ArrowLeftRight, Plus } from 'lucide-react-native';
@@ -29,12 +29,13 @@ import { Overlay, PillButton, Title, trackerColors } from '@/features/tracker/co
 
 interface SeatProps {
   seat: number;
-  rotated: boolean;
+  /** How far the seat is turned: its pickers and forms face the same way */
+  rotation: SeatRotation;
 }
 
 export function PlayerPicker({
   seat,
-  rotated,
+  rotation,
   players,
   loading,
   failed,
@@ -61,7 +62,7 @@ export function PlayerPicker({
   }, [assigned]);
 
   return (
-    <PickerScreen seat={seat} rotated={rotated} title={`Player ${seat}`} onBack={onBack} action={onGuest ? { label: '+ Guest', onPress: onGuest } : undefined}>
+    <PickerScreen seat={seat} rotation={rotation} title={`Player ${seat}`} onBack={onBack} action={onGuest ? { label: '+ Guest', onPress: onGuest } : undefined}>
       {loading ? (
         <PickerLoading />
       ) : failed && players.length === 0 ? (
@@ -90,11 +91,11 @@ export function PlayerPicker({
 }
 
 export function GuestNameForm({
-  rotated,
+  rotation,
   onCreated,
   onBack,
 }: {
-  rotated: boolean;
+  rotation: SeatRotation;
   onCreated: (guest: { id: string; name: string }) => void;
   onBack: () => void;
 }) {
@@ -117,7 +118,7 @@ export function GuestNameForm({
   };
 
   return (
-    <Overlay rotated={rotated} onDismiss={onBack}>
+    <Overlay rotation={rotation} onDismiss={onBack}>
       <Title>Guest</Title>
       <TextInput
         value={name}
@@ -140,7 +141,7 @@ export function GuestNameForm({
 
 export function DeckPicker({
   seat,
-  rotated,
+  rotation,
   player,
   decks,
   players,
@@ -177,7 +178,7 @@ export function DeckPicker({
     return (
       <BorrowPicker
         seat={seat}
-        rotated={rotated}
+        rotation={rotation}
         borrowerId={player.id}
         decks={decks}
         players={players}
@@ -190,7 +191,7 @@ export function DeckPicker({
 
   return (
     <>
-      <PickerScreen seat={seat} rotated={rotated} title={player.name} onBack={onBack}>
+      <PickerScreen seat={seat} rotation={rotation} title={player.name} onBack={onBack}>
         {loading ? (
           <PickerLoading />
         ) : (
@@ -205,7 +206,7 @@ export function DeckPicker({
       </PickerScreen>
       {mode === 'quick' && (
         <QuickDeckForm
-          rotated={rotated}
+          rotation={rotation}
           player={player}
           onCreated={(deck) => {
             onDeckCreated(deck);
@@ -220,7 +221,7 @@ export function DeckPicker({
 
 function BorrowPicker({
   seat,
-  rotated,
+  rotation,
   borrowerId,
   decks,
   players,
@@ -252,7 +253,7 @@ function BorrowPicker({
   if (owner) {
     const ownerDecks = owners.find((o) => o.player.id === owner.id)?.decks ?? [];
     return (
-      <PickerScreen key={owner.id} seat={seat} rotated={rotated} title={`${owner.name}'s Decks`} onBack={() => setOwner(null)}>
+      <PickerScreen key={owner.id} seat={seat} rotation={rotation} title={`${owner.name}'s Decks`} onBack={() => setOwner(null)}>
         <TileGrid>
           {ownerDecks.map((deck) => (
             <DeckTile key={deck.id} deck={deck} disabled={assignedDeckIds.includes(deck.id)} onPress={() => onSelect(deck, owner)} />
@@ -263,7 +264,7 @@ function BorrowPicker({
   }
 
   return (
-    <PickerScreen key="owners" seat={seat} rotated={rotated} title="Borrow a Deck" onBack={onBack}>
+    <PickerScreen key="owners" seat={seat} rotation={rotation} title="Borrow a Deck" onBack={onBack}>
       {owners.length === 0 ? (
         <PickerMessage text="No decks to borrow" />
       ) : (
@@ -280,12 +281,12 @@ function BorrowPicker({
 const SEARCH_DEBOUNCE_MS = 300;
 
 function QuickDeckForm({
-  rotated,
+  rotation,
   player,
   onCreated,
   onCancel,
 }: {
-  rotated: boolean;
+  rotation: SeatRotation;
   player: { id: string; name: string };
   onCreated: (deck: Deck) => void;
   onCancel: () => void;
@@ -335,7 +336,7 @@ function QuickDeckForm({
   const showResults = !commander && query.trim().length >= 2;
 
   return (
-    <Overlay rotated={rotated} onDismiss={onCancel} panelStyle={styles.quickPanel}>
+    <Overlay rotation={rotation} onDismiss={onCancel} panelStyle={styles.quickPanel}>
       <Title>Quick Add · {player.name}</Title>
       <View style={styles.row}>
         <TextInput

@@ -1,5 +1,5 @@
 /** Seat assignment on the table grid (port of web's PlayerAssignment) */
-import { getSeatColor, type PlayerSlot } from '@podpal/core';
+import { getSeatColor, tableSlots, type Facing, type PlayerSlot } from '@podpal/core';
 import { legacyColors as colors, legacyFontSizes as fontSizes, legacySpacing as spacing } from '@podpal/tokens';
 import { ArrowLeft, Plus } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
@@ -8,10 +8,10 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { usePodData, type Deck, type Player } from '@/features/tracker/assign/podData';
 import { DeckPicker, GuestNameForm, PlayerPicker } from '@/features/tracker/assign/Pickers';
 import { CenterButton } from '@/features/tracker/components/CenterButton';
-import { FILL, ROTATED, trackerColors } from '@/features/tracker/components/primitives';
+import { FILL, trackerColors } from '@/features/tracker/components/primitives';
 import { SeatBackground } from '@/features/tracker/components/SeatBackground';
 import { TableGrid } from '@/features/tracker/components/TableGrid';
-import { isTopRow } from '@/features/tracker/layout';
+import { rotationOf, tableLayout } from '@/features/tracker/layout';
 
 /** A deck that comes with the player instead of being picked (event draft decks) */
 export type FixedDeck = Pick<PlayerSlot, 'deckId' | 'deckName' | 'commanderName' | 'commanderImageUrl'>;
@@ -35,19 +35,25 @@ type Phase =
 
 export function AssignmentStep({
   playerCount,
+  facing = 'across',
   initialPlayers,
   onComplete,
   onBack,
   event,
 }: {
   playerCount: number;
+  /** Which way the seats face. Across (the default) is the table as it has always been */
+  facing?: Facing;
+  /** The table's slots in position order, filled or empty */
   initialPlayers: PlayerSlot[];
   onComplete: (players: PlayerSlot[]) => void;
   onBack: () => void;
   event?: AssignmentEventOptions;
 }) {
-  const [slots, setSlots] = useState(initialPlayers);
+  // Every slot the table has for this facing, whatever it was handed
+  const [slots, setSlots] = useState(() => tableSlots(playerCount, facing, initialPlayers));
   const [phase, setPhase] = useState<Phase>({ type: 'grid' });
+  const table = tableLayout(playerCount, facing);
   const pod = usePodData(true);
   const allowedPlayerIds = event?.allowedPlayerIds;
   const players = useMemo(
@@ -116,8 +122,8 @@ export function AssignmentStep({
   return (
     <View style={styles.screen}>
       <TableGrid
-        playerCount={playerCount}
-        renderSlot={(position) => {
+        table={table}
+        renderSeat={({ position }) => {
           const slot = slots[position - 1];
           const disabled = !slot.playerId && ready;
           return (
@@ -126,7 +132,7 @@ export function AssignmentStep({
               disabled={disabled}
               accessibilityRole="button"
               accessibilityLabel={slot.playerId ? slot.playerName : `Seat ${position}`}
-              style={[styles.slot, isTopRow(position, playerCount) && ROTATED, disabled && styles.slotDisabled]}
+              style={[styles.slot, disabled && styles.slotDisabled]}
             >
               {slot.playerId ? (
                 <SeatBackground position={position} />
@@ -167,7 +173,7 @@ export function AssignmentStep({
       {phase.type === 'player' && (
         <PlayerPicker
           seat={phase.position}
-          rotated={isTopRow(phase.position, playerCount)}
+          rotation={rotationOf(table, phase.position)}
           players={players}
           loading={pod.loading}
           failed={pod.failed}
@@ -181,7 +187,7 @@ export function AssignmentStep({
 
       {phase.type === 'guest' && (
         <GuestNameForm
-          rotated={isTopRow(phase.position, playerCount)}
+          rotation={rotationOf(table, phase.position)}
           onBack={() => setPhase({ type: 'player', position: phase.position })}
           onCreated={(guest) =>
             setSlot({
@@ -201,7 +207,7 @@ export function AssignmentStep({
       {phase.type === 'deck' && (
         <DeckPicker
           seat={phase.position}
-          rotated={isTopRow(phase.position, playerCount)}
+          rotation={rotationOf(table, phase.position)}
           player={phase.player}
           decks={pod.decks}
           players={pod.players}
