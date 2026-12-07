@@ -689,6 +689,23 @@
     font-size: clamp(48px, 8vw, 96px);
     line-height: 1;
   }
+  /* Standings beside the rounds on a wide screen; one over the other on a phone. */
+  .games-tv-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .games-tv-split__side {
+    border: 0 solid var(--color-line-subtle);
+    border-bottom-width: 1px;
+  }
+  @media (min-width: 48rem) {
+    .games-tv-split {
+      grid-template-columns: 35% 1fr;
+    }
+    .games-tv-split__side {
+      border-bottom-width: 0;
+      border-right-width: 1px;
+    }
+  }
   .games-tv-scroll {
     scrollbar-width: none;
   }

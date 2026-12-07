@@ -665,8 +665,8 @@ export function EventLiveView() {
       <SetBanner event={event} />
 
       {/* Standings beside the rounds on a wide screen; stacked on a phone */}
-      <div className="grid min-h-0 flex-1 grid-cols-1 overflow-hidden md:grid-cols-[35%_1fr]">
-        <div className="flex flex-col overflow-hidden border-b border-line-subtle md:border-b-0 md:border-r">
+      <div className="games-tv-split grid min-h-0 flex-1 overflow-hidden">
+        <div className="games-tv-split__side flex flex-col overflow-hidden">
           <div className="games-tv-scroll min-h-0 flex-1 overflow-y-auto">
             <StandingsPanel event={event} standings={standings} />
           </div>
