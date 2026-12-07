@@ -435,6 +435,17 @@ describe('loadingKnotAfterLaunch', () => {
     expect(loadingKnotAfterLaunch(0)).toEqual(loadingKnotTimeline(LOADING_STILL_MS));
   });
 
+  it('is the frame the launch screen is drawn as: every drop in, the glow at 0.4 and 1.1, the wordmark in, the bar full', () => {
+    // apps/web/src/styles/play.css (.play-loading) holds these numbers; they change together
+    const still = loadingKnotAfterLaunch(0);
+    expect(still.petals).toEqual([0, 1, 2, 3].map(() => ({ opacity: 1, scale: 1 })));
+    expect(still.glow.opacity).toBeCloseTo(0.4, 10);
+    expect(still.glow.scale).toBeCloseTo(1.1, 10);
+    expect(still.wordmark).toEqual({ opacity: 1, translateY: 0 });
+    expect(still.bar).toEqual({ opacity: 1, fill: 1 });
+    expect(still.opacity).toBe(1);
+  });
+
   it('carries on round the loop from there', () => {
     expect(loadingKnotAfterLaunch(300)).toEqual(loadingKnotTimeline(LOADING_STILL_MS + 300));
     // One loop on, the still frame again
