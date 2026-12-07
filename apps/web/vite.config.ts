@@ -11,31 +11,9 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: 'prompt', // Changed from 'autoUpdate' to require user consent
-      includeAssets: ['favicon.ico', 'robots.txt', 'icons/*.png', 'fonts/*.woff2'],
-      manifest: {
-        name: 'PodPal - MTG Commander Tracker',
-        short_name: 'PodPal',
-        description: 'Track Magic: The Gathering Commander games, decks, and leaderboards with your playgroup',
-        theme_color: '#121315',
-        background_color: '#121315',
-        display: 'standalone',
-        start_url: '/',
-        orientation: 'any',
-        icons: [
-          {
-            src: '/icons/icon-192x192.svg',
-            sizes: '192x192',
-            type: 'image/svg+xml',
-            purpose: 'any maskable'
-          },
-          {
-            src: '/icons/icon-512x512.svg',
-            sizes: '512x512',
-            type: 'image/svg+xml',
-            purpose: 'any maskable'
-          }
-        ]
-      },
+      includeAssets: ['favicon.ico', 'robots.txt', 'manifest.json', 'icons/*.png', 'fonts/*.woff2'],
+      // public/manifest.json is the app's one manifest (index.html links it); the plugin writes none
+      manifest: false,
       workbox: {
         cacheId: `pod-pal-v${APP_VERSION}`, // Version-based cache naming
         skipWaiting: false, // Changed: Wait for user action before activating new SW
@@ -43,6 +21,8 @@ export default defineConfig({
         // Warmup cache with critical API endpoints on SW install
         // This ensures offline functionality works even on first install
         cleanupOutdatedCaches: true,
+        // The app shell, and the sign-in page's art wall so it is there offline
+        globPatterns: ['**/*.{js,css,html}', 'assets/*.{jpg,webp}'],
         // In dev mode, let API requests pass through to Vite's proxy
         // Runtime caching will work via warmup strategy + direct backend calls
         navigateFallbackDenylist: [/^\/api\//],

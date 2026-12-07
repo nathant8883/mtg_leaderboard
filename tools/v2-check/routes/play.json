@@ -114,7 +114,8 @@
     "path": "/",
     "mock": {
       "**/api/auth/me": "hold"
-    }
+    },
+    "at": 3400
   },
   {
     "name": "login",

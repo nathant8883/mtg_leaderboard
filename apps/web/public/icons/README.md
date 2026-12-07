@@ -1,24 +1,15 @@
-# PWA Icons
+# PWA icons
 
-This directory contains the app icons for the Progressive Web App.
+The knot on graphite, made from the mark by `apps/web/tools/make-icons.mjs` (run it from the
+repo root: `node apps/web/tools/make-icons.mjs`). Do not edit the PNGs by hand.
 
-## Current Status
-- SVG placeholder icons are provided for development
-- **Production**: Convert these to PNG format (192x192 and 512x512)
+| File | For |
+|---|---|
+| `icon-192x192.png`, `icon-512x512.png` | `manifest.json`, purpose `any`; the 512 is also what Android draws on its launch screen |
+| `maskable-192x192.png`, `maskable-512x512.png` | `manifest.json`, purpose `maskable`: the knot sits inside the safe zone so any launcher shape can crop it |
+| `apple-touch-icon.png` | 180px, an iPhone's home screen (`index.html`) |
 
-## Conversion Commands
-```bash
-# Using ImageMagick (if available):
-convert icon-192x192.svg -resize 192x192 icon-192x192.png
-convert icon-512x512.svg -resize 512x512 icon-512x512.png
+The source is `apps/web/tools/knot.png`, the design's `art/logo.png`. Graphite is read from the
+tokens. The same run rewrites the knot `index.html` carries for the launch screen.
 
-# Or use online tools:
-# - https://cloudconvert.com/svg-to-png
-# - https://svgtopng.com/
-```
-
-## Icon Design
-- Primary gradient: #667eea → #764ba2
-- Background: Rounded rectangle
-- Symbol: "PP" (Pod Pal) with circular elements representing players
-- Theme: Purple gradient matching app branding
+`public/manifest.json` is the app's one manifest; the PWA plugin in `vite.config.ts` writes none.
