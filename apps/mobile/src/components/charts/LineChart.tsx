@@ -5,7 +5,7 @@ import { useAnimatedReaction, useDerivedValue, type SharedValue } from 'react-na
 import { CartesianChart, Line, useChartPressState, type ChartBounds } from 'victory-native';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { chartColors, HAIRLINE, useChartFont } from './theme';
+import { HAIRLINE, useChartColors, useChartFont, type ChartColors } from './theme';
 
 interface Point extends Record<string, unknown> {
   x: number;
@@ -36,6 +36,7 @@ export function LineChart({
   height?: number;
   renderReadout?: (index: number | null) => ReactNode;
 }) {
+  const chart = useChartColors();
   const font = useChartFont();
   const data: Point[] = values.map((y, x) => ({ x, y }));
   const { state, isActive } = useChartPressState({ x: 0, y: { y: 0 } });
@@ -67,7 +68,7 @@ export function LineChart({
           xAxis={{
             font,
             tickCount: Math.min(4, values.length),
-            labelColor: chartColors.axisLabel,
+            labelColor: chart.axisLabel,
             lineWidth: 0,
             formatXLabel: (x) => formatX(Math.round(x)),
           }}
@@ -75,8 +76,8 @@ export function LineChart({
             {
               font,
               tickCount: 4,
-              labelColor: chartColors.axisLabel,
-              lineColor: chartColors.grid,
+              labelColor: chart.axisLabel,
+              lineColor: chart.grid,
               lineWidth: HAIRLINE,
               formatYLabel: (y) => String(Math.round(y)),
             },
@@ -88,16 +89,16 @@ export function LineChart({
                 <SkiaLine
                   p1={vec(chartBounds.left, yScale(baseline))}
                   p2={vec(chartBounds.right, yScale(baseline))}
-                  color={chartColors.axisLabel}
+                  color={chart.axisLabel}
                   strokeWidth={1}
                 />
               )}
-              <Line points={points.y} color={chartColors.series} strokeWidth={2} strokeCap="round" strokeJoin="round" curveType="monotoneX" />
+              <Line points={points.y} color={chart.line} strokeWidth={2} strokeCap="round" strokeJoin="round" curveType="monotoneX" />
               {markIndex !== undefined && points.y[markIndex]?.y != null && (
-                <Marker x={points.y[markIndex].x} y={points.y[markIndex].y ?? 0} />
+                <Marker x={points.y[markIndex].x} y={points.y[markIndex].y ?? 0} chart={chart} />
               )}
               {isActive && (
-                <Crosshair x={state.x.position} y={state.y.y.position} bounds={chartBounds} />
+                <Crosshair x={state.x.position} y={state.y.y.position} bounds={chartBounds} chart={chart} />
               )}
             </>
           )}
@@ -108,23 +109,23 @@ export function LineChart({
 }
 
 /** 8px dot with a 2px surface ring */
-function Marker({ x, y }: { x: number; y: number }) {
+function Marker({ x, y, chart }: { x: number; y: number; chart: ChartColors }) {
   return (
     <>
-      <Circle cx={x} cy={y} r={6} color={chartColors.ring} />
-      <Circle cx={x} cy={y} r={4} color={chartColors.series} />
+      <Circle cx={x} cy={y} r={6} color={chart.ring} />
+      <Circle cx={x} cy={y} r={4} color={chart.emphasis} />
     </>
   );
 }
 
-function Crosshair({ x, y, bounds }: { x: SharedValue<number>; y: SharedValue<number>; bounds: ChartBounds }) {
+function Crosshair({ x, y, bounds, chart }: { x: SharedValue<number>; y: SharedValue<number>; bounds: ChartBounds; chart: ChartColors }) {
   const top = useDerivedValue(() => vec(x.value, bounds.top));
   const bottom = useDerivedValue(() => vec(x.value, bounds.bottom));
   return (
     <>
-      <SkiaLine p1={top} p2={bottom} color={chartColors.axisLabel} strokeWidth={1} />
-      <Circle cx={x} cy={y} r={7} color={chartColors.ring} />
-      <Circle cx={x} cy={y} r={5} color={chartColors.series} />
+      <SkiaLine p1={top} p2={bottom} color={chart.axisLabel} strokeWidth={1} />
+      <Circle cx={x} cy={y} r={7} color={chart.ring} />
+      <Circle cx={x} cy={y} r={5} color={chart.emphasis} />
     </>
   );
 }
