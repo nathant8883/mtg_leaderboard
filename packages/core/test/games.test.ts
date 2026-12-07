@@ -23,6 +23,7 @@ import {
   gameDayLabel,
   gameFilterChips,
   gamePlacings,
+  gameStory,
   gameWinner,
   groupGamesByWeek,
   monthDay,
@@ -371,6 +372,47 @@ describe('gameDateFigure', () => {
 
   it('is null without a date', () => {
     expect(gameDateFigure('', TODAY)).toBeNull();
+  });
+});
+
+describe('gameStory', () => {
+  it('tells the story of a game that has one', () => {
+    const match = {
+      winner_player_id: 'jess',
+      first_player_position: 0,
+      players: [
+        seat('owen', { elimination_order: 3, elimination_type: 'kill', eliminated_by_player_id: 'jess' }),
+        seat('jess', { elimination_order: 1, is_winner: true }),
+        seat('nathan', { elimination_order: 2, elimination_type: 'scoop' }),
+      ],
+    };
+    expect(gameStory(match).map((step) => step.kind)).toEqual(['first', 'knockout', 'scoop', 'win']);
+  });
+
+  it('has nothing to tell when all that was recorded is who won', () => {
+    expect(gameStory(game('m', '2025-10-01', ['owen', 'jess', 'nathan'], 'jess'))).toEqual([]);
+    expect(gameStory(null)).toEqual([]);
+  });
+
+  it('who went first, or a place, is enough of a story', () => {
+    const wentFirst = game('m', '2025-11-01', ['owen', 'jess'], 'jess', { first_player_position: 0 });
+    expect(gameStory(wentFirst).map((step) => step.kind)).toEqual(['first', 'win']);
+    const placed: Game = {
+      match_date: '2025-11-01',
+      winner_player_id: 'jess',
+      players: [seat('jess', { is_winner: true, elimination_order: 1 }), seat('owen', { elimination_order: 2 })],
+    };
+    expect(gameStory(placed).map((step) => step.kind)).toEqual(['out', 'win']);
+  });
+
+  it('a winner with a knockout count is told even alone', () => {
+    // Every other exit was a scoop: "No knockouts" is a recorded fact
+    const scooped: Game = {
+      match_date: '2026-12-04',
+      winner_player_id: 'jess',
+      players: [seat('jess', { is_winner: true }), seat('owen', { elimination_type: 'scoop' })],
+    };
+    expect(gameStory(scooped).map((step) => step.kind)).toEqual(['scoop', 'win']);
   });
 });
 

@@ -6,6 +6,7 @@
  * Everything here is pure and reads the API's shapes structurally, so the web's hand-typed
  * responses and the generated client's both fit.
  */
+import { buildStory, type StoryMatch, type StoryStep } from '../match/story';
 import type { CreateMatchRequest, EliminationDetail, Match, MatchPlayer } from '../types/match';
 
 // ─── Days ───────────────────────────────────────────────────────
@@ -259,6 +260,17 @@ export function gameDateFigure(matchDate: string, today: Date): GameDateFigure |
   if (!day) return null;
   const year = day.getFullYear() !== today.getFullYear() ? `, ${day.getFullYear()}` : '';
   return { value: monthDay(day), label: `${weekdayName(day)}${year}` };
+}
+
+/**
+ * "How it went" for a game's page: the steps `buildStory` gives, or none when all they say is who
+ * won. The head of the page already says that, so a game recorded with nothing but its winner
+ * has no story section.
+ */
+export function gameStory(match: StoryMatch | null | undefined): StoryStep[] {
+  const steps = buildStory(match);
+  const onlyTheWinner = steps.length === 1 && steps[0].kind === 'win' && steps[0].knockouts === undefined;
+  return onlyTheWinner ? [] : steps;
 }
 
 // ─── Editing a game ─────────────────────────────────────────────

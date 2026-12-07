@@ -1,8 +1,8 @@
 import {
-  buildStory,
   formatGameLength,
   gameDateFigure,
   gamePlacings,
+  gameStory,
   gameWinner,
   type CreateMatchRequest,
   type RecordedGame,
@@ -175,7 +175,7 @@ function MatchDetail() {
 
   const winner = gameWinner(match);
   const placings = gamePlacings(match);
-  const story = buildStory(match);
+  const story = gameStory(match);
   const date = gameDateFigure(match.match_date, today);
   const length = formatGameLength(match.duration_seconds);
 
