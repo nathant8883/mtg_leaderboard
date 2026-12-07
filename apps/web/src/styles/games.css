@@ -221,4 +221,249 @@
     color: var(--color-text-tertiary);
     pointer-events: none;
   }
+
+  /* ---------- Event card ---------- */
+
+  .games-event {
+    display: block;
+    margin-top: var(--space-4);
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: var(--color-bg-surface);
+    box-shadow: var(--elevation-1);
+    color: inherit;
+    text-decoration: none;
+  }
+  .games-event:active {
+    background: var(--color-bg-raised);
+  }
+  .games-event:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  /* The decks in the event: one or two rows of tiles, every tile of a row the same width. */
+  .games-event__mosaic,
+  .games-event__picture {
+    display: grid;
+    grid-auto-rows: 1fr;
+    gap: 2px;
+    height: 120px;
+    background: var(--color-bg-raised);
+  }
+  .games-event--compact .games-event__mosaic,
+  .games-event--compact .games-event__picture {
+    height: 92px;
+  }
+  .games-event__mosaic-row {
+    display: flex;
+    gap: 2px;
+    min-height: 0;
+  }
+  .games-event__tile,
+  .games-event__picture {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .games-event__tile > img,
+  .games-event__picture > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 30%;
+  }
+  .games-event__tile > img {
+    filter: saturate(0.85) brightness(0.8);
+  }
+  .games-event__picture > img {
+    object-position: center 25%;
+  }
+  /* A cancelled event's decks go grey. */
+  .games-event__mosaic--off .games-event__tile > img {
+    filter: grayscale(1) brightness(0.6);
+  }
+
+  .games-event__body {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: var(--space-3) 14px 14px;
+  }
+  .games-event__date {
+    flex: none;
+    width: 46px;
+    text-align: center;
+  }
+  .games-event__date > b {
+    display: block;
+    font: 700 28px/1 var(--font-display);
+    font-variant-numeric: lining-nums;
+  }
+  .games-event__date > span {
+    font: 600 12px/1 var(--font-ui);
+    color: var(--color-text-secondary);
+  }
+  .games-event__main {
+    flex: 1;
+    min-width: 0;
+  }
+  .games-event__name {
+    display: block;
+    font: var(--type-display-s);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .games-event__faces {
+    margin-top: 6px;
+  }
+  .games-event__champion,
+  .games-event__state {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 6px;
+    font: var(--type-body-s);
+  }
+  .games-event__champion > svg {
+    flex: none;
+    color: var(--color-accent);
+  }
+  .games-event__state {
+    color: var(--color-text-tertiary);
+  }
+
+  /* The live mark: an event, or a pod, that is being played right now. */
+  .games-live-dot {
+    flex: none;
+    width: 10px;
+    height: 10px;
+    border-radius: var(--radius-full);
+    background: var(--color-signal-gain);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-signal-gain) 18%, transparent);
+  }
+
+  /* ---------- An event's page ---------- */
+
+  .games-event-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .games-event-title {
+    min-width: 0;
+    font: var(--type-display-l);
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+  .games-event-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+  /* Set symbols come as black glyphs. */
+  .games-set-icon {
+    width: 14px;
+    height: 14px;
+  }
+  [data-theme='night'] .games-set-icon {
+    filter: invert(1);
+  }
+
+  /* A round's pods, two to a row. Each pod is a block of art tiles, one per player. */
+  .games-pods {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: var(--space-4);
+  }
+  .games-pod {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+    aspect-ratio: 1.15;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    color: inherit;
+    text-decoration: none;
+  }
+  .games-pod:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  /* A draft match: two players side by side. */
+  .games-pod--pair {
+    aspect-ratio: 2.3;
+  }
+  /* The only pod of its round takes the whole width, its players in one line. */
+  .games-pods--one {
+    grid-template-columns: 1fr;
+  }
+  .games-pods--one > .games-pod {
+    grid-template-columns: repeat(4, 1fr);
+    aspect-ratio: 2.3;
+  }
+  .games-pods--one > .games-pod--pair {
+    grid-template-columns: 1fr 1fr;
+  }
+  .games-pod__live {
+    position: absolute;
+    top: var(--space-2);
+    right: var(--space-2);
+    z-index: 2;
+  }
+
+  .games-seat {
+    position: relative;
+    min-width: 0;
+    overflow: hidden;
+    background: var(--color-bg-raised);
+  }
+  .games-seat > img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 30%;
+  }
+  /* The pod is over and this player did not win it. */
+  .games-seat--beaten {
+    filter: saturate(0.55) brightness(0.6);
+  }
+  .games-seat__initial {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    font: 700 28px/1 var(--font-display);
+    color: var(--color-text-tertiary);
+  }
+  .games-seat__crown {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    z-index: 1;
+    color: var(--color-accent);
+    filter: drop-shadow(0 1px 2px var(--color-bg-sunken));
+  }
+  .games-seat__name {
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    bottom: 3px;
+    z-index: 1;
+    font: 600 11px/14px var(--font-ui);
+    color: var(--color-text-primary);
+    text-shadow: 0 1px 2px var(--color-bg-sunken);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
 }
