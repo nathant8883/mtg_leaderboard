@@ -36,7 +36,7 @@ const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
 /** A new event: its type, name, picture, rounds and who is in it. */
 export function EventCreate() {
   const navigate = useNavigate();
-  const { currentPod } = usePod();
+  const { currentPod, loading: podLoading } = usePod();
 
   const [eventName, setEventName] = useState('');
   const [roundCount, setRoundCount] = useState<number | string>(4);
@@ -172,6 +172,17 @@ export function EventCreate() {
       setSubmitting(false);
     }
   };
+
+  if (!currentPod && podLoading) {
+    return (
+      <>
+        <TopBar title="New event" onBack={back} />
+        <div className="games-loading" role="status" aria-label="Loading">
+          <span className="pp-spinner" />
+        </div>
+      </>
+    );
+  }
 
   if (!currentPod) {
     return (

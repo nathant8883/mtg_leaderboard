@@ -34,10 +34,17 @@ import {
 import { useBack } from './events/useBack';
 import MatchForm from './MatchForm';
 
+interface ApiError {
+  response?: { status?: number; data?: { detail?: unknown } };
+}
+
 const errorDetail = (err: unknown): string | null => {
-  const detail = (err as { response?: { data?: { detail?: unknown } } } | null)?.response?.data?.detail;
+  const detail = (err as ApiError | null)?.response?.data?.detail;
   return typeof detail === 'string' ? detail : null;
 };
+
+/** The server answered that there is no such game (or that the address is not a game's). */
+const isMissing = (err: unknown): boolean => [404, 422].includes((err as ApiError | null)?.response?.status ?? 0);
 
 /** A game: who won with what, when and how long, the placings with Elo, and how it went. */
 function MatchDetail() {
@@ -46,6 +53,9 @@ function MatchDetail() {
   const { currentPlayer, isGuest } = useAuth();
   const [match, setMatch] = useState<RecordedGame | null>(null);
   const [loading, setLoading] = useState(true);
+  // Why there is no game to show: it does not exist, or it could not be fetched (offline)
+  const [problem, setProblem] = useState<'missing' | 'failed' | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
   // Which face of the sheet is up; it keeps its face while it slides away
   const [confirming, setConfirming] = useState(false);
@@ -61,6 +71,7 @@ function MatchDetail() {
     if (!matchId) return;
     let stale = false;
     setLoading(true);
+    setProblem(null);
     matchApi
       .getById(matchId)
       .then((data) => {
@@ -68,7 +79,9 @@ function MatchDetail() {
       })
       .catch((err) => {
         console.error('Error loading the game:', err);
-        if (!stale) setMatch(null);
+        if (stale) return;
+        setMatch(null);
+        setProblem(isMissing(err) ? 'missing' : 'failed');
       })
       .finally(() => {
         if (!stale) setLoading(false);
@@ -76,7 +89,7 @@ function MatchDetail() {
     return () => {
       stale = true;
     };
-  }, [matchId]);
+  }, [matchId, attempt]);
 
   const openMenu = () => {
     setConfirming(false);
@@ -143,11 +156,19 @@ function MatchDetail() {
     return (
       <>
         <TopBar onBack={back} />
-        <EmptyState className="mt-4" icon="dice" title="Game not found">
-          <Button size="s" to={routes.matches()}>
-            Games
-          </Button>
-        </EmptyState>
+        {problem === 'failed' ? (
+          <EmptyState className="mt-4" icon="dice" title="Game didn't load">
+            <Button size="s" onClick={() => setAttempt((count) => count + 1)}>
+              Try again
+            </Button>
+          </EmptyState>
+        ) : (
+          <EmptyState className="mt-4" icon="dice" title="Game not found">
+            <Button size="s" to={routes.matches()}>
+              Games
+            </Button>
+          </EmptyState>
+        )}
       </>
     );
   }

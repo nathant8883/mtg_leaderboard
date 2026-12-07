@@ -79,6 +79,8 @@ export function EventDashboard() {
   const [event, setEvent] = useState<TournamentEvent | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // The server said there is no such event, as against not being reached at all
+  const [missing, setMissing] = useState(false);
   const [showShuffle, setShowShuffle] = useState(false);
   // The segment the person chose; until they choose, the page follows the event
   const [picked, setPicked] = useState<EventSegment | null>(null);
@@ -97,7 +99,9 @@ export function EventDashboard() {
       setError(null);
     } catch (err) {
       console.error('Error fetching event:', err);
-      setError(detailOf(err) ?? 'Event did not load');
+      const status = (err as ApiError | null)?.response?.status;
+      setMissing(status === 404 || status === 422);
+      setError(detailOf(err) ?? "Event didn't load");
     } finally {
       setLoading(false);
     }
@@ -139,10 +143,22 @@ export function EventDashboard() {
     return (
       <>
         <TopBar onBack={back} />
-        <EmptyState className="mt-4" icon="events" title={error || 'Event not found'}>
-          <Button size="s" to={routes.events()}>
-            Events
-          </Button>
+        <EmptyState className="mt-4" icon="events" title={missing ? 'Event not found' : error || "Event didn't load"}>
+          {missing || !error ? (
+            <Button size="s" to={routes.events()}>
+              Events
+            </Button>
+          ) : (
+            <Button
+              size="s"
+              onClick={() => {
+                setLoading(true);
+                fetchEvent();
+              }}
+            >
+              Try again
+            </Button>
+          )}
         </EmptyState>
       </>
     );
