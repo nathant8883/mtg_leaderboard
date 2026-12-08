@@ -1,4 +1,4 @@
-import { bestDeck, headToHead, rarityForPlace, winRateOf, type HeadToHeadRecord } from '@podpal/core';
+import { bestDeck, headToHead, profileFavorites, rarityForPlace, winRateOf, type HeadToHeadRecord } from '@podpal/core';
 import { isAxiosError } from 'axios';
 import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useParams } from 'react-router-dom';
@@ -9,6 +9,7 @@ import { useSeason } from '../contexts/SeasonContext';
 import { routes } from '../routes';
 import { playerApi, podDynamicsApi, type PlayerDetail as PlayerDetailType } from '../services/api';
 import { ArtHero, Avatar, avatarSrc, Button, DeckRail, DeckTile, EmptyState, HeadToHead, IconFigures, LoadFailed } from '../ui';
+import { FavoriteFigures } from './FavoriteFigures';
 import { ProfileBadges } from './me/ProfileBadges';
 
 /** Another player's page: their best deck's art, their figures, you against them, their decks and badges. */
@@ -108,6 +109,7 @@ function PlayerDetail() {
     { key: 'wins', value: loaded.wins, word: loaded.wins === 1 ? 'win' : 'wins' },
     { key: 'games', value: loaded.total_games, word: loaded.total_games === 1 ? 'game' : 'games' },
   ];
+  const favorites = profileFavorites({ color: loaded.favorite_single_color, identity: loaded.favorite_color_combo });
 
   return (
     <>
@@ -124,6 +126,7 @@ function PlayerDetail() {
         />
         <h1 className="mt-2.5 type-display-l">{name}</h1>
         <IconFigures className="mt-3" items={figures} />
+        {favorites.length > 0 && <FavoriteFigures className="mt-4" favorites={favorites} />}
       </div>
 
       {me && versus && (

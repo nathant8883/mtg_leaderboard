@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  profileFavorites,
   MIN_GAMES_TO_RANK,
   badgeDestination,
   badgeSheetFigures,
@@ -503,5 +504,22 @@ describe('createRequestCache', () => {
     release(1);
     await stale;
     expect(cache.peek('k')).toBeUndefined();
+  });
+});
+
+describe('profileFavorites', () => {
+  it('names the favourite colour and identity, in W U B R G order', () => {
+    expect(profileFavorites({ color: 'R', identity: ['U', 'R'] })).toEqual([
+      { key: 'color', label: 'Favorite color', colors: ['R'], name: 'Red' },
+      { key: 'identity', label: 'Favorite identity', colors: ['U', 'R'], name: 'Izzet' },
+    ]);
+    expect(profileFavorites({ color: 'G', identity: ['G'] })[1].name).toBe('Mono-Green');
+    expect(profileFavorites({ color: 'W', identity: ['G', 'R', 'B', 'U', 'W'] })[1].colors).toEqual(['W', 'U', 'B', 'R', 'G']);
+  });
+
+  it('leaves out what a player without decks does not have', () => {
+    expect(profileFavorites({ color: null, identity: null })).toEqual([]);
+    expect(profileFavorites({ color: null, identity: [] })).toEqual([]);
+    expect(profileFavorites({})).toEqual([]);
   });
 });
