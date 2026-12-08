@@ -9,9 +9,11 @@ from jose import jwk, jwt
 
 from app.config import settings
 from app.models.auth_token import RefreshToken
+from app.models.game_night import GameNight, Rsvp
 from app.models.match import Match, MatchPlayer
 from app.models.player import Player
 from app.models.pod import Pod
+from app.models.push import PushTarget
 from app.services import identity
 from app.services.tokens import create_auth_code
 from tests.conftest import auth, make_player
@@ -248,6 +250,28 @@ async def test_delete_account_scrubs_pii_and_keeps_pod_admin(client):
     assert (await client.get("/api/auth/me", headers=auth(alice))).status_code == 401
     assert (await client.post("/api/auth/refresh", json={"refresh_token": refresh})).status_code == 401
     assert await RefreshToken.find(RefreshToken.player_id == str(alice.id), RefreshToken.revoked_at == None).count() == 0  # noqa: E711
+
+
+@pytest.mark.asyncio
+async def test_delete_account_clears_push_devices_and_game_night_answers(client):
+    alice = await make_player("Alice")
+    bob = await make_player("Bob")
+    await alice.set({Player.discord_id: "d-alice", Player.discord_username: "alice"})
+    await PushTarget(player_id=str(alice.id), kind="expo", token="ExponentPushToken[alice]").insert()
+    await PushTarget(player_id=str(bob.id), kind="expo", token="ExponentPushToken[bob]").insert()
+    start = datetime(2026, 12, 1, 19)
+    night = GameNight(pod_id="p1", starts_at=start, ends_at=start + timedelta(hours=4), rsvps=[
+        Rsvp(player_id=str(alice.id), discord_user_id="d-alice", display_name="Alice", answer="going"),
+        Rsvp(player_id=str(bob.id), display_name="Bob", answer="maybe"),
+    ])
+    await night.insert()
+
+    assert (await client.delete("/api/auth/me", headers=auth(alice))).status_code == 204
+
+    assert [t.player_id for t in await PushTarget.find_all().to_list()] == [str(bob.id)]
+    night = await GameNight.get(night.id)
+    answers = [(r.player_id, r.discord_user_id, r.display_name, r.answer) for r in night.rsvps]
+    assert answers == [(str(alice.id), None, "Former player", "going"), (str(bob.id), None, "Bob", "maybe")]
 
 
 @pytest.mark.asyncio

@@ -5,9 +5,11 @@ from beanie import PydanticObjectId
 
 from app.models.analytics import EloHistoryEntry, PlayerEloRating
 from app.models.event import Event
+from app.models.game_night import GameNight
 from app.models.match import Match
 from app.models.player import Deck, Player
 from app.models.pod import Pod, PodInvite
+from app.models.push import PushTarget
 from app.models.season import SeasonAward
 from app.services.tokens import revoke_all_for_player
 
@@ -61,6 +63,13 @@ async def delete_account(player: Player) -> None:
         "player_picture": None,
         "player_custom_avatar": None,
     }})
+
+    await GameNight.get_settings().pymongo_collection.update_many(
+        {"rsvps.player_id": player_id},
+        {"$set": {"rsvps.$[r].display_name": DELETED_PLAYER_NAME, "rsvps.$[r].discord_user_id": None}},
+        array_filters=[{"r.player_id": player_id}],
+    )
+    await PushTarget.find(PushTarget.player_id == player_id).delete()
 
     await revoke_all_for_player(player_id)
 
