@@ -68,8 +68,8 @@ export const LAUNCH_CARDS: readonly LaunchCard[] = [
   card({
     x: 326.5,
     y: 54.5,
-    width: 180,
-    height: 213,
+    width: 165.7,
+    height: 231.4,
     angle: 21,
     anchor: 'top',
     sheen: { angle: -90, from: 0.2, bend: 0.3, strength: 0.85 },
@@ -78,8 +78,8 @@ export const LAUNCH_CARDS: readonly LaunchCard[] = [
   card({
     x: 58.6,
     y: 134.3,
-    width: 200,
-    height: 178,
+    width: 223.0,
+    height: 159.6,
     angle: -19,
     anchor: 'top',
     glow: { angle: -40, from: 0.8, bend: 0.5, strength: 1.75 },
@@ -89,8 +89,8 @@ export const LAUNCH_CARDS: readonly LaunchCard[] = [
   card({
     x: 270.9,
     y: 208.1,
-    width: 156,
-    height: 140,
+    width: 174.7,
+    height: 125.0,
     angle: 19,
     anchor: 'top',
     glow: { angle: -80, from: 0.5, bend: 0.7, strength: 2 },
@@ -99,8 +99,8 @@ export const LAUNCH_CARDS: readonly LaunchCard[] = [
   card({
     x: 412.6,
     y: 352.2,
-    width: 160,
-    height: 200,
+    width: 151.4,
+    height: 211.4,
     angle: -20,
     anchor: 'top',
     sheen: { angle: -120, from: 0.7, bend: 0.6, strength: 1 },
@@ -109,8 +109,8 @@ export const LAUNCH_CARDS: readonly LaunchCard[] = [
   card({
     x: 137,
     y: 196.8,
-    width: 180.3,
-    height: 215.5,
+    width: 166.8,
+    height: 233.0,
     angle: -16,
     anchor: 'top',
     glow: { angle: 0, from: 0.35, bend: 0.3, strength: 1.1 },
@@ -122,8 +122,8 @@ export const LAUNCH_CARDS: readonly LaunchCard[] = [
   card({
     x: 218.3,
     y: 834.9,
-    width: 147,
-    height: 176,
+    width: 136.1,
+    height: 190.1,
     angle: -18,
     anchor: 'bottom',
     glow: { angle: -120, from: 0.7, bend: 0.5, strength: 1.75 },
@@ -132,8 +132,8 @@ export const LAUNCH_CARDS: readonly LaunchCard[] = [
   card({
     x: 330.5,
     y: 819,
-    width: 160,
-    height: 210,
+    width: 155.1,
+    height: 216.6,
     angle: 17,
     anchor: 'bottom',
     glow: { angle: -160, from: 0.7, bend: 0.6, strength: 2 },
@@ -355,10 +355,11 @@ export function launchLayout(width: number, height: number, footHeight = 0): Lau
   const emblem = LAUNCH_CARDS.find((c) => c.emblem) ?? LAUNCH_CARDS[LAUNCH_CARDS.length - 1];
   const clear = (emblem.y + reachBelow(emblem) + LAUNCH_CLEARANCE) * scale;
   const lowest = height - footHeight;
-  const footTop = Math.round(Math.min(lowest, Math.max(clear, ideal)));
+  const top = Math.min(lowest, Math.max(clear, ideal));
   return {
-    scene: launchScene(width, height, Math.min(0, footTop - clear)),
-    footTop,
+    // The cards move by the unrounded overlap: rounding the words' place must not nudge them
+    scene: launchScene(width, height, Math.min(0, top - clear)),
+    footTop: Math.round(top),
   };
 }
 

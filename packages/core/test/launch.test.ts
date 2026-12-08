@@ -63,10 +63,10 @@ describe('launchLayout', () => {
   });
 
   it('moves the words down off the knot card on a short screen, and the top cards up only when nothing else fits', () => {
-    const roomy = launchLayout(375, 667, 320);
+    const roomy = launchLayout(375, 667, 260);
     const crowded = launchLayout(375, 667, 400);
-    expect(roomy.scene.emblem.cy).toBeCloseTo(roomy.scene.emblem.y * roomy.scene.scale);
-    expect(roomy.footTop + 320).toBeLessThanOrEqual(667);
+    expect(roomy.scene.emblem.cy).toBeCloseTo(launchScene(375, 667, 0).emblem.cy);
+    expect(roomy.footTop + 260).toBeLessThanOrEqual(667);
     expect(crowded.footTop).toBe(667 - 400);
     expect(crowded.scene.emblem.cy).toBeLessThan(roomy.scene.emblem.cy);
   });
