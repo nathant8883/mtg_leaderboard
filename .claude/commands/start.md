@@ -8,8 +8,8 @@ Start both the backend and frontend development servers:
 **Frontend:** Port 5173
 
 ```bash
-cd /home/nturner/PersonalRepos/MTGLeaderboard/backend && uv run uvicorn app.main:app --reload --port 7777 &
-cd /home/nturner/PersonalRepos/MTGLeaderboard/frontend && npm run dev &
+cd ~/mtg_leaderboard/backend && uv run uvicorn app.main:app --reload --port 7777 &
+cd ~/mtg_leaderboard && npm run dev -w apps/web &
 ```
 
 Access the app at: http://localhost:5173
