@@ -31,47 +31,17 @@
     "path": "/matches/{match:1}"
   },
   {
-    "name": "match-menu",
-    "path": "/matches/{match:1}",
-    "steps": [
-      {
-        "click": {
-          "role": "button",
-          "name": "More"
-        }
-      }
-    ]
-  },
-  {
-    "name": "match-delete",
-    "path": "/matches/{match:1}",
-    "steps": [
-      {
-        "click": {
-          "role": "button",
-          "name": "More"
-        }
-      },
-      {
-        "click": "Delete"
-      }
-    ]
-  },
-  {
     "name": "match-edit",
     "path": "/matches/{match:1}",
     "steps": [
       {
         "click": {
-          "role": "button",
-          "name": "More"
+          "role": "link",
+          "name": "Edit game"
         }
       },
       {
-        "click": "Edit"
-      },
-      {
-        "wait": "Edit game"
+        "wait": "How it went"
       }
     ]
   },

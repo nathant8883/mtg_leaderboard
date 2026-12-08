@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from 'react';
 
 import { scryfallApi, type CommanderCard } from '../services/api';
 import { ArtThumb, Input, ManaPips, Row, Spinner } from '../ui';
@@ -15,6 +15,8 @@ interface CommanderAutocompleteProps {
   autoFocus?: boolean;
   /** The field empties once a commander is picked: it is for searching, and the caller shows who was chosen. */
   clearOnPick?: boolean;
+  /** At the end of the field while it is not searching: the chosen commander's pips. */
+  trailing?: ReactNode;
 }
 
 /** Finds a commander by name: a search field, and the matches as rows of art, name and colours. */
@@ -26,6 +28,7 @@ function CommanderAutocomplete({
   inline = false,
   autoFocus = false,
   clearOnPick = false,
+  trailing = null,
 }: CommanderAutocompleteProps) {
   const [inputValue, setInputValue] = useState(value);
   const [suggestions, setSuggestions] = useState<CommanderCard[]>([]);
@@ -154,7 +157,7 @@ function CommanderAutocomplete({
         disabled={disabled}
         autoFocus={autoFocus}
         autoComplete="off"
-        trailing={isLoading ? <Spinner label="Searching" /> : null}
+        trailing={isLoading ? <Spinner label="Searching" /> : trailing}
       />
 
       {open && (

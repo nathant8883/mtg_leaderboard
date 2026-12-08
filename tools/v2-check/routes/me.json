@@ -248,5 +248,56 @@
         }
       }
     ]
+  },
+  {
+    "name": "admin-game",
+    "path": "/admin/games/{match:1}",
+    "full": true
+  },
+  {
+    "name": "admin-seat",
+    "path": "/admin/games/{match:1}",
+    "steps": [
+      {
+        "wait": "How it went"
+      },
+      {
+        "click": {
+          "selector": ".pp-group .pp-row",
+          "nth": 5
+        }
+      },
+      {
+        "wait": "Done"
+      }
+    ]
+  },
+  {
+    "name": "admin-new-game",
+    "path": "/admin/games/new"
+  },
+  {
+    "name": "admin-deck",
+    "path": "/admin/decks/{deck:Ninja Tax}"
+  },
+  {
+    "name": "admin-players",
+    "path": "/admin?tab=players",
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Priya",
+          "exact": false
+        }
+      },
+      {
+        "wait": "Edit player"
+      }
+    ]
+  },
+  {
+    "name": "admin-pod",
+    "path": "/admin/pods/{pod}"
   }
 ]

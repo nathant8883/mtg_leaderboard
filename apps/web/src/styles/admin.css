@@ -1,0 +1,529 @@
+/* Admin: every game, deck, player and pod, editable. Classes of this area only; name them admin-…. Tokens for every value. */
+@layer components {
+  /* ---------- The bar at the top: back or close, the title in the middle, one action ---------- */
+
+  .admin-navbar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: 56px;
+    padding-top: 6px;
+  }
+  .admin-navbar__side {
+    display: flex;
+    align-items: center;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .admin-navbar__side > .pp-btn--s {
+    min-width: 64px;
+  }
+  .admin-navbar__side--end {
+    justify-content: flex-end;
+  }
+  .admin-navbar__title {
+    flex: none;
+    max-width: 60%;
+    font: var(--type-title);
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  /* Back and close sit on the canvas: the glyph alone, flush with the gutter */
+  .admin-navbar__side:first-child > :first-child {
+    margin-left: -10px;
+  }
+
+  .admin-title {
+    margin-top: 2px;
+    font: var(--type-display-l);
+    letter-spacing: -0.01em;
+  }
+  .admin-tabs {
+    margin-top: 14px;
+  }
+  .admin-find {
+    margin-top: 12px;
+  }
+  .admin-find input::-webkit-search-cancel-button {
+    -webkit-appearance: none;
+  }
+
+  /* The filter chips: one line that runs to the screen's edge and scrolls when it is full. */
+  .admin-chips {
+    display: flex;
+    gap: var(--space-2);
+    margin-top: 12px;
+    margin-inline: calc(var(--gutter) * -1);
+    padding-inline: var(--gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .admin-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* A list's heading: "This week" … 3 */
+  .admin-head {
+    display: flex;
+    justify-content: space-between;
+    margin: 20px 0 var(--space-2);
+    font: var(--type-label);
+    color: var(--color-text-tertiary);
+  }
+  .admin-head__count {
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  /* ---------- Rows ---------- */
+
+  .admin-row {
+    gap: 10px;
+    padding-right: 10px;
+  }
+  .admin-row--dim .pp-art-thumb,
+  .admin-row--dim .pp-avatar {
+    filter: grayscale(1) brightness(0.7);
+  }
+  .admin-row--dim .pp-row__name {
+    color: var(--color-text-secondary);
+  }
+  /* A deck's games at the end of its row: the number over its word */
+  .admin-count {
+    flex: none;
+    text-align: right;
+    font: 600 13px/1 var(--font-ui);
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  .admin-count > b {
+    display: block;
+    font: inherit;
+  }
+  .admin-count > small {
+    display: block;
+    margin-top: 4px;
+    font: var(--type-caption);
+    color: var(--color-text-tertiary);
+  }
+
+  /* A setting's row: an icon, its name, the value, the chevron */
+  .admin-setting .pp-row__value {
+    font: var(--type-body);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 62%;
+  }
+  .admin-setting .pp-row__value + .pp-row__chevron {
+    margin-left: -4px;
+  }
+  .admin-lead {
+    flex: none;
+    width: 24px;
+    color: var(--color-text-tertiary);
+  }
+  .admin-lead--wide {
+    width: 32px;
+  }
+  .admin-lead--wide.admin-lead,
+  svg.admin-lead--wide {
+    padding-inline: 4px;
+  }
+  /* The Retired switch fills its row */
+  .admin-switch {
+    flex: 1;
+    min-height: 0;
+  }
+
+  .admin-seat-n {
+    flex: none;
+    width: 18px;
+    font: 600 13px/1 var(--font-ui);
+    font-stretch: 78%;
+    color: var(--color-text-tertiary);
+    text-align: center;
+  }
+
+  /* A word beside a name: "Theo's" on a borrowed deck, Admin on a pod's player */
+  .admin-tag {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    margin-left: 6px;
+    padding: 0 6px;
+    border: 0;
+    border-radius: 5px;
+    background: var(--color-bg-raised);
+    font: 600 11px/1 var(--font-ui);
+    color: var(--color-text-secondary);
+    vertical-align: 1px;
+  }
+  .admin-tag--button {
+    flex: none;
+    height: 24px;
+    padding: 0 8px;
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--color-line-subtle);
+    color: var(--color-text-tertiary);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .admin-tag--on {
+    background: var(--color-accent-soft);
+    box-shadow: none;
+    color: var(--color-accent);
+  }
+  .admin-tag--button:disabled {
+    opacity: 0.5;
+  }
+
+  /* Add player, Invite: the accent plus, the words quieter */
+  .admin-add {
+    min-height: 52px;
+  }
+  .admin-add .pp-row__name {
+    font: 600 15px/1 var(--font-ui);
+    color: var(--color-text-secondary);
+  }
+  .admin-add__icon {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    color: var(--color-accent);
+  }
+  .admin-add__icon.admin-lead--wide {
+    width: 32px;
+  }
+
+  /* Delete game, Delete deck, Remove from game: one press, in the danger colour */
+  .admin-danger {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 52px;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-surface);
+    box-shadow: var(--elevation-1);
+    font: 600 15px/1 var(--font-ui);
+    color: var(--color-action-danger-fg);
+    cursor: pointer;
+  }
+  .admin-danger:active {
+    background: var(--color-bg-raised);
+  }
+  .admin-danger--sheet {
+    min-height: 48px;
+    background: var(--color-bg-raised);
+    box-shadow: none;
+  }
+  .admin-danger-text .pp-row__name {
+    color: var(--color-action-danger-fg);
+  }
+
+  .admin-section {
+    margin-top: 26px;
+  }
+  .admin-section .pp-section-head {
+    margin-bottom: 10px;
+  }
+
+  .admin-ok {
+    flex: none;
+    color: var(--color-accent);
+  }
+
+  /* The date's own input: out of sight, its picker opened from the Date row */
+  .admin-hidden-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  [data-theme='night'] .admin-hidden-input {
+    color-scheme: dark;
+  }
+
+  /* ---------- How it went, to edit ---------- */
+
+  .admin-story {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .admin-story__step {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 10px 0;
+    background: var(--color-bg-canvas);
+  }
+  .admin-story__step + .admin-story__step::before {
+    content: '';
+    position: absolute;
+    left: 49px;
+    top: -10px;
+    width: 2px;
+    height: 20px;
+    background: var(--color-line-strong);
+  }
+  .admin-story__step--moving {
+    transition: transform var(--motion-quick) var(--ease-standard);
+  }
+  .admin-story__step--drag {
+    z-index: 2;
+    border-radius: var(--radius-sm);
+    box-shadow: var(--elevation-3);
+  }
+  .admin-story__step--drag::before {
+    display: none;
+  }
+  .admin-story__nograb {
+    flex: none;
+    width: 14px;
+  }
+  /* The grip: the three lines, in a target big enough to press and drag */
+  .admin-story__grip {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 30px;
+    height: 44px;
+    margin: 0 -8px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: none;
+    color: var(--color-text-tertiary);
+    cursor: grab;
+    touch-action: none;
+  }
+  .admin-story__step--drag .admin-story__grip {
+    cursor: grabbing;
+  }
+  .admin-story__lines {
+    width: 14px;
+    height: 10px;
+    background: linear-gradient(
+      currentColor 0 2px,
+      transparent 2px 4px,
+      currentColor 4px 6px,
+      transparent 6px 8px,
+      currentColor 8px 10px
+    );
+    border-radius: 1px;
+    opacity: 0.8;
+  }
+  .admin-story__node {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    background: var(--color-bg-raised);
+    color: var(--color-text-secondary);
+  }
+  .admin-story__node--out {
+    filter: grayscale(1) brightness(0.7);
+  }
+  .admin-story__node--win {
+    overflow: visible;
+    box-shadow:
+      0 0 0 2px var(--color-bg-canvas),
+      0 0 0 4px var(--color-accent);
+  }
+  .admin-story__node--win > img {
+    border-radius: 50%;
+  }
+  .admin-story__what {
+    flex: 1;
+    min-width: 0;
+  }
+  .admin-story__title {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
+    font: var(--type-title);
+  }
+  .admin-story__name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .admin-story__step--win .admin-story__title {
+    color: var(--color-accent);
+  }
+  .admin-story__tag {
+    flex: none;
+    font: 600 12px/1 var(--font-ui);
+    color: var(--color-text-tertiary);
+    font-variant-numeric: tabular-nums;
+  }
+  .admin-story__step--win .admin-story__tag {
+    color: var(--color-accent);
+  }
+  .admin-story__picks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .admin-story__picks .pp-chip {
+    height: 30px;
+  }
+  .admin-story__picks .pp-chip:not(.pp-chip--accent) > svg {
+    color: var(--color-text-tertiary);
+  }
+
+  /* ---------- Sheets ---------- */
+
+  .admin-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .admin-sheet-head__title {
+    min-width: 0;
+    font: var(--type-display-s);
+  }
+  .admin-sheet-head .pp-btn--s {
+    min-width: 64px;
+  }
+  .admin-sheet-group {
+    background: var(--color-bg-raised);
+    box-shadow: none;
+  }
+  .admin-sheet-group .pp-row + .pp-row::before {
+    background: var(--color-line-strong);
+    opacity: 0.5;
+  }
+
+  /* Photo or picture beside the name */
+  .admin-identity {
+    display: flex;
+    align-items: center;
+    gap: var(--space-4);
+    margin-top: 18px;
+  }
+  .admin-identity__name {
+    flex: 1;
+    min-width: 0;
+  }
+  .admin-photo {
+    position: relative;
+    flex: none;
+  }
+  .admin-photo__pencil {
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--color-bg-raised);
+    box-shadow: 0 0 0 3px var(--color-bg-canvas);
+    color: var(--color-text-secondary);
+    cursor: pointer;
+  }
+  .pp-sheet .admin-photo__pencil {
+    box-shadow: 0 0 0 3px var(--color-bg-surface);
+  }
+
+  /* The seat's player: faces in a row that scrolls */
+  .admin-rail {
+    display: flex;
+    gap: 14px;
+    margin: 18px calc(var(--gutter) * -1) 0;
+    padding: 4px var(--gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .admin-rail::-webkit-scrollbar {
+    display: none;
+  }
+  .admin-rail__p {
+    display: grid;
+    justify-items: center;
+    gap: 6px;
+    flex: none;
+    width: 56px;
+    padding: 0;
+    border: 0;
+    background: none;
+    font: 500 12px/1 var(--font-ui);
+    color: var(--color-text-secondary);
+    cursor: pointer;
+  }
+  .admin-rail__name {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .admin-rail__p--on {
+    color: var(--color-text-primary);
+  }
+  .admin-rail__p--on .pp-avatar {
+    box-shadow:
+      0 0 0 2px var(--color-bg-surface),
+      0 0 0 4px var(--color-accent);
+  }
+
+  .admin-length {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-3);
+    margin-top: 18px;
+  }
+
+  /* ---------- A deck ---------- */
+
+  .admin-banner {
+    position: relative;
+    height: 172px;
+    margin-top: 6px;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: var(--color-bg-raised);
+  }
+  .admin-banner .pp-art-img {
+    object-position: center 28%;
+  }
+  .admin-banner__bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 4px;
+  }
+  .admin-banner__edit {
+    position: absolute;
+    right: 10px;
+    bottom: 14px;
+  }
+  .admin-fields {
+    display: grid;
+    gap: var(--space-4);
+    margin-top: 22px;
+  }
+}

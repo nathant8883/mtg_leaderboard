@@ -1,7 +1,7 @@
 import axios from 'axios';
 import type { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { authService } from './auth';
-import type { CreateMatchRequest, Match, MatchPlayer, SeasonAwardType, SeasonBadgeRef } from '@podpal/core';
+import type { CreateMatchRequest, GameSave, Match, MatchPlayer, SeasonAwardType, SeasonBadgeRef } from '@podpal/core';
 
 export type { CreateMatchRequest, Match, MatchPlayer, SeasonAwardType, SeasonBadgeRef };
 
@@ -554,8 +554,9 @@ export type DeckMatchCounts = Record<string, number>;
 
 // Deck API Functions
 export const deckApi = {
-  getAll: async (): Promise<Deck[]> => {
-    const response = await api.get('/decks/');
+  /** The current pod's decks; with `includeRetired`, the retired ones too. */
+  getAll: async (includeRetired = false): Promise<Deck[]> => {
+    const response = await api.get('/decks/', { params: includeRetired ? { include_retired: true } : undefined });
     return response.data;
   },
 
@@ -794,17 +795,25 @@ export const matchApi = {
     return response.data;
   },
 
+  /** A pod's games, newest first: for one of its members, or a superuser. */
+  getByPod: async (podId: string, limit: number = 50, skip: number = 0): Promise<Match[]> => {
+    const response = await api.get('/matches/', { params: { pod_id: podId, limit, skip } });
+    return response.data;
+  },
+
   getById: async (id: string): Promise<Match> => {
     const response = await api.get(`/matches/${id}`);
     return response.data;
   },
 
-  create: async (match: CreateMatchRequest): Promise<Match> => {
+  /** A new game: the tracker's request, or the whole story from the admin's edit-game screen. */
+  create: async (match: CreateMatchRequest | GameSave): Promise<Match> => {
     const response = await api.post('/matches/', match);
     return response.data;
   },
 
-  update: async (id: string, match: Partial<CreateMatchRequest>): Promise<Match> => {
+  /** Changes a game; `GameSave` (the admin's edit-game screen) carries the whole story and its pod. */
+  update: async (id: string, match: Partial<CreateMatchRequest> | GameSave): Promise<Match> => {
     const response = await api.put(`/matches/${id}`, match);
     return response.data;
   },

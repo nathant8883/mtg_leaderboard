@@ -15,7 +15,11 @@ import PlayerDetail from './components/PlayerDetail.tsx'
 import MatchDetail from './components/MatchDetail.tsx'
 import Leaderboard from './components/Leaderboard.tsx'
 import { Seasons } from './pages/Seasons.tsx'
-import AdminPanel from './components/AdminPanel.tsx'
+import { AdminDeckPage } from './pages/admin/AdminDeckPage.tsx'
+import { AdminGamePage } from './pages/admin/AdminGamePage.tsx'
+import { AdminLayout } from './pages/admin/AdminLayout.tsx'
+import { AdminPage } from './pages/admin/AdminPage.tsx'
+import { AdminPodPage } from './pages/admin/AdminPodPage.tsx'
 import { EventsList } from './pages/EventsList.tsx'
 import { EventCreate } from './pages/EventCreate.tsx'
 import { EventDashboard } from './pages/EventDashboard.tsx'
@@ -110,7 +114,13 @@ createRoot(document.getElementById('root')!).render(
                 <Route path={paths.pod} element={<PodPage />} />
                 <Route path={paths.seasonRecap} element={<SeasonRecap />} />
                 <Route path={paths.deck} element={<DeckPage />} />
-                <Route path={paths.admin} element={<AdminPanel />} />
+                <Route path={paths.admin} element={<AdminLayout />}>
+                  <Route index element={<AdminPage />} />
+                  <Route path={paths.adminNewGame} element={<AdminGamePage />} />
+                  <Route path={paths.adminGame} element={<AdminGamePage />} />
+                  <Route path={paths.adminDeck} element={<AdminDeckPage />} />
+                  <Route path={paths.adminPod} element={<AdminPodPage />} />
+                </Route>
                 <Route path={paths.eventCreate} element={<EventCreate />} />
                 <Route path={paths.event} element={<EventDashboard />} />
               </Route>

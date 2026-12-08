@@ -1,4 +1,4 @@
-import { buildMatchEdit, gameWinner, toLocalDateString, type Game } from '@podpal/core';
+import { toLocalDateString } from '@podpal/core';
 import { useId, useMemo, useState, type FormEvent } from 'react';
 
 import type { CreateMatchRequest, Deck, Player } from '../services/api';
@@ -7,27 +7,14 @@ import { Avatar, avatarSrc, Button, Chip, EmptyState, Field, Select, Sheet, Text
 const MIN_PLAYERS = 2;
 const MAX_PLAYERS = 6;
 
-interface MatchFormBase {
+interface MatchFormProps {
   onCancel: () => void;
   /** The pod's players and decks to choose from. */
   players: Player[];
   decks: Deck[];
-}
-
-interface RecordProps extends MatchFormBase {
-  match?: undefined;
   /** Rejects with the reason when the game could not be recorded; the form stays open and shows it. */
   onSubmit: (match: CreateMatchRequest) => Promise<void>;
 }
-
-interface EditProps extends MatchFormBase {
-  /** The recorded game to change. */
-  match: Game;
-  /** Called with only what changed (`buildMatchEdit`); an empty object when nothing did. */
-  onSubmit: (edit: Partial<CreateMatchRequest>) => Promise<void>;
-}
-
-type MatchFormProps = RecordProps | EditProps;
 
 interface Choice {
   id: string;
@@ -36,46 +23,34 @@ interface Choice {
 }
 
 /**
- * Record a finished game, or with `match` change a recorded one: who played, with which deck,
- * who won, and the day. Two to six players.
+ * Record a finished game: who played, with which deck, who won, and the day. Two to six
+ * players. (A recorded game is edited on the admin's Edit game page.)
  */
-function MatchForm(props: MatchFormProps) {
-  const { onCancel, players, decks, match } = props;
+function MatchForm({ onCancel, players, decks, onSubmit }: MatchFormProps) {
   const formId = useId();
 
-  const [selected, setSelected] = useState<string[]>(() => match?.players.map((seat) => seat.player_id) ?? []);
-  const [deckOf, setDeckOf] = useState<Record<string, string>>(() =>
-    Object.fromEntries((match?.players ?? []).flatMap((seat) => (seat.deck_id ? [[seat.player_id, seat.deck_id]] : []))),
-  );
-  const [winnerId, setWinnerId] = useState(() => (match ? (gameWinner(match)?.player_id ?? '') : ''));
-  const [matchDate, setMatchDate] = useState(() => (match ? match.match_date.slice(0, 10) : toLocalDateString()));
+  const [selected, setSelected] = useState<string[]>([]);
+  const [deckOf, setDeckOf] = useState<Record<string, string>>({});
+  const [winnerId, setWinnerId] = useState('');
+  const [matchDate, setMatchDate] = useState(() => toLocalDateString());
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  // The pod's players by name, then anyone in the game being edited who has since left the list
-  const choices = useMemo<Choice[]>(() => {
-    const listed = players
-      .filter((player): player is Player & { id: string } => Boolean(player.id))
-      .map((player) => ({ id: player.id, name: player.name, photo: avatarSrc(player.custom_avatar, player.picture) }))
-      .sort((a, b) => a.name.localeCompare(b.name));
-    const known = new Set(listed.map((choice) => choice.id));
-    const recorded = (match?.players ?? [])
-      .filter((seat) => !known.has(seat.player_id))
-      .map((seat) => ({ id: seat.player_id, name: seat.player_name, photo: null }));
-    return [...listed, ...recorded];
-  }, [players, match]);
+  // The pod's players by name
+  const choices = useMemo<Choice[]>(
+    () =>
+      players
+        .filter((player): player is Player & { id: string } => Boolean(player.id))
+        .map((player) => ({ id: player.id, name: player.name, photo: avatarSrc(player.custom_avatar, player.picture) }))
+        .sort((a, b) => a.name.localeCompare(b.name)),
+    [players],
+  );
 
-  /** A player's decks that can be played, and the deck recorded for them even if it no longer can. */
-  const decksFor = (playerId: string): { id: string; label: string }[] => {
-    const own = decks
+  /** A player's decks that can be played. */
+  const decksFor = (playerId: string): { id: string; label: string }[] =>
+    decks
       .filter((deck) => deck.player_id === playerId && !deck.disabled && deck.id)
       .map((deck) => ({ id: deck.id!, label: `${deck.name} (${deck.commander})${deck.is_quick_deck ? ', quick deck' : ''}` }));
-    const seat = match?.players.find((candidate) => candidate.player_id === playerId);
-    if (seat?.deck_id && !own.some((deck) => deck.id === seat.deck_id)) {
-      own.unshift({ id: seat.deck_id, label: seat.deck_name ?? 'Recorded deck' });
-    }
-    return own;
-  };
 
   const full = selected.length >= MAX_PLAYERS;
 
@@ -104,19 +79,14 @@ function MatchForm(props: MatchFormProps) {
     setSubmitting(true);
     const pairs = selected.map((player_id) => ({ player_id, deck_id: deckOf[player_id] }));
     try {
-      if (props.match) {
-        await props.onSubmit(buildMatchEdit(props.match, { pairs, winner_player_id: winnerId, match_date: matchDate }));
-      } else {
-        await props.onSubmit({
-          player_deck_pairs: pairs,
-          winner_player_id: winnerId,
-          winner_deck_id: deckOf[winnerId],
-          match_date: matchDate,
-        });
-      }
-    } catch (err) {
-      // An edit's caller says why the server refused; recording has one way to fail from here
-      setError(match ? (err instanceof Error && err.message ? err.message : 'Could not save the game') : 'Could not record the game');
+      await onSubmit({
+        player_deck_pairs: pairs,
+        winner_player_id: winnerId,
+        winner_deck_id: deckOf[winnerId],
+        match_date: matchDate,
+      });
+    } catch {
+      setError('Could not record the game');
       setSubmitting(false);
     }
   };
@@ -125,7 +95,7 @@ function MatchForm(props: MatchFormProps) {
   const photoOf = (playerId: string) => choices.find((choice) => choice.id === playerId)?.photo ?? null;
 
   return (
-    <Sheet open onClose={onCancel} title={match ? 'Edit game' : 'Record a game'}>
+    <Sheet open onClose={onCancel} title="Record a game">
       <form onSubmit={handleSubmit} className="games-form">
         {choices.length === 0 ? (
           <EmptyState icon="users" title="No players yet" />
@@ -217,7 +187,7 @@ function MatchForm(props: MatchFormProps) {
             Cancel
           </Button>
           <Button type="submit" disabled={!valid || submitting}>
-            {match ? 'Save' : 'Record game'}
+            Record game
           </Button>
         </div>
       </form>

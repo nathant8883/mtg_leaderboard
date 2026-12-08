@@ -30,6 +30,10 @@ export const paths = {
   privacy: '/privacy',
   terms: '/terms',
   admin: '/admin',
+  adminNewGame: '/admin/games/new',
+  adminGame: '/admin/games/:matchId',
+  adminDeck: '/admin/decks/:deckId',
+  adminPod: '/admin/pods/:podId',
   kit: '/kit',
 } as const;
 
@@ -44,6 +48,9 @@ export type StatsTab = (typeof STATS_TABS)[number];
 
 export const DECK_TABS = ['list', 'stats', 'bracket', 'history'] as const;
 export type DeckTab = (typeof DECK_TABS)[number];
+
+export const ADMIN_TAB_VALUES = ['games', 'decks', 'players', 'pods'] as const;
+export type AdminTabValue = (typeof ADMIN_TAB_VALUES)[number];
 
 const id = (value: string | number) => encodeURIComponent(String(value));
 
@@ -86,7 +93,14 @@ export const routes = {
   login: () => paths.login,
   privacy: () => paths.privacy,
   terms: () => paths.terms,
-  admin: () => paths.admin,
+  /** Admin, for superusers: Games, Decks, Players and Pods. */
+  admin: (tab?: AdminTabValue) => withTab(paths.admin, tab, ADMIN_TAB_VALUES),
+  /** A new game, edited as its story. */
+  adminNewGame: () => paths.adminNewGame,
+  /** Editing a recorded game: its seats and how it went. */
+  adminGame: (matchId: string) => `/admin/games/${id(matchId)}`,
+  adminDeck: (deckId: string) => `/admin/decks/${id(deckId)}`,
+  adminPod: (podId: string) => `/admin/pods/${id(podId)}`,
 } as const;
 
 /**
@@ -121,7 +135,11 @@ const SHELL: readonly (ShellPlace & { path: string })[] = [
   { path: paths.event, tab: 'events', bar: true },
   { path: paths.me, tab: 'me', bar: true },
   { path: paths.settings, tab: 'me', bar: true },
-  { path: paths.admin, tab: 'me', bar: true },
+  { path: paths.admin, tab: 'me', bar: false },
+  { path: paths.adminNewGame, tab: 'me', bar: false },
+  { path: paths.adminGame, tab: 'me', bar: false },
+  { path: paths.adminDeck, tab: 'me', bar: false },
+  { path: paths.adminPod, tab: 'me', bar: false },
 ];
 
 /** Where a path sits in the shell. A path it does not know gets the bar with nothing lit. */
