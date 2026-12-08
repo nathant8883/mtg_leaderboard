@@ -116,7 +116,7 @@ async def connect_url(pod_id: str, return_to: Literal["web", "app"] = "web", tim
 def back_to_app(return_to: str, pod_id: str, result: str) -> RedirectResponse:
     if return_to == "app":
         return RedirectResponse(f"podpal://pod/{pod_id}?discord={result}")
-    return RedirectResponse(f"{settings.frontend_url.rstrip('/')}/pod?discord={result}")
+    return RedirectResponse(f"{settings.frontend_url.rstrip('/')}/pod?discord={result}&pod={pod_id}")
 
 
 @router.get("/connect/callback", include_in_schema=False)

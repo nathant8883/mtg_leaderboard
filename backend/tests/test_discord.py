@@ -190,7 +190,7 @@ async def test_admin_connects_a_pod_and_picks_a_channel(client, monkeypatch):
                             headers=auth(t[0]))).json()["url"]
     state = parse_qs(urlparse(url).query)["state"][0]
     r = await client.get("/api/discord/connect/callback", params={"state": state, "code": "abc", "guild_id": "G1"})
-    assert r.status_code == 307 and r.headers["location"].endswith("/pod?discord=connected")
+    assert r.status_code == 307 and r.headers["location"].endswith(f"/pod?discord=connected&pod={pod_id}")
 
     assert (await Pod.get(t.pod.id)).timezone == "America/Denver"
     status = (await client.get(f"/api/discord/pods/{pod_id}", headers=auth(t[1]))).json()

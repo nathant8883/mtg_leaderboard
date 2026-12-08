@@ -18,7 +18,7 @@ import { Avatar, avatarSrc, Button, Icon, IconButton, IconFigures, showToast, To
 export function PodPage() {
   const navigate = useNavigate();
   const { currentPlayer } = useAuth();
-  const { currentPod, loading } = usePod();
+  const { currentPod, loading, switchPod } = usePod();
   const [members, setMembers] = useState<PodMember[] | null>(null);
   // undefined while it loads, null when it could not be loaded
   const [games, setGames] = useState<number | null | undefined>(undefined);
@@ -28,10 +28,16 @@ export function PodPage() {
   const [pickChannel, setPickChannel] = useState(false);
   const [searchParams, setSearchParams] = useSearchParams();
   const discordResult = searchParams.get('discord');
+  const discordPod = searchParams.get('pod');
 
-  // Back from adding the Discord bot: pick the channel, then the address is the pod's again
+  // Back from adding the Discord bot: on the pod that was connected, pick the channel, then the address is the pod's again
   useEffect(() => {
     if (!discordResult) return;
+    if (discordPod && currentPod && discordPod !== currentPod.id) {
+      void switchPod(discordPod);
+      return; // runs again once that pod is current
+    }
+    if (discordPod && !currentPod) return;
     if (discordResult === 'connected') {
       setManaging(true);
       setPickChannel(true);
@@ -41,11 +47,12 @@ export function PodPage() {
     setSearchParams(
       (params) => {
         params.delete('discord');
+        params.delete('pod');
         return params;
       },
       { replace: true },
     );
-  }, [discordResult, setSearchParams]);
+  }, [discordResult, discordPod, currentPod, switchPod, setSearchParams]);
 
   const podId = currentPod?.id ?? null;
   const isAdmin = Boolean(currentPod?.is_admin);
