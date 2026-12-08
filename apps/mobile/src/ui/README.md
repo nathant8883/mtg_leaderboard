@@ -398,8 +398,6 @@ A card is `{ kind, title, foot?, key?, onPress?, href? }` plus, by `kind`:
 
 **`Knot`**: the mark, on nothing. `size` (40), `label` ("PodPal" where it stands for the name; without one it is decorative), `onDisplay`.
 
-**`Mascot`**: the PodPal wizard (hat, happy face, a fan of three cards, sparkles), drawn from `MASCOT` in `@podpal/core`; the same colours in both themes. `size`, `label` (names it; without one it is decorative). The sign-in wordmark uses it for the "o".
-
 ```tsx
 {query.isPending ? <Loading /> : query.isError && !query.data ? <LoadFailed onRetry={() => void query.refetch()} /> : …}
 <LiveDot />   <Knot size={84} />

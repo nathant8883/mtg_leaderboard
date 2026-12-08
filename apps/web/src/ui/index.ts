@@ -106,7 +106,6 @@ export {
   type WinLossBarProps,
 } from './Bars';
 export { Banner, type BannerProps } from './Banner';
-export { Mascot, type MascotProps } from './Mascot';
 export { Toast, type ToastProps } from './Toast';
 export { Toasts } from './Toasts';
 export { dismissToast, showToast, type ShowToastOptions } from './showToast';
