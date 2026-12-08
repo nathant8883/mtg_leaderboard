@@ -7,6 +7,7 @@ from pydantic import BaseModel
 
 from app.models.player import Player, Deck
 from app.models.match import Match
+from app.routers.auth import PlayerProfileUpdate
 from app.models.pod import Pod
 from app.models.event import Event
 from app.middleware.auth import get_current_player, get_optional_player, get_superuser
@@ -383,11 +384,23 @@ async def update_player(
             detail="You can only update your own profile"
         )
 
-    await player.set({
-        Player.name: updated_player.name,
-        Player.avatar: updated_player.avatar,
-        Player.deck_ids: updated_player.deck_ids,
-    })
+    # Only what the request sends changes: a field left out stays as it was
+    sent = updated_player.model_fields_set
+    changes: dict = {Player.name: updated_player.name}
+    if "avatar" in sent:
+        changes[Player.avatar] = updated_player.avatar
+    if "deck_ids" in sent:
+        changes[Player.deck_ids] = updated_player.deck_ids
+    if "custom_avatar" in sent:
+        try:
+            custom_avatar = PlayerProfileUpdate.validate_custom_avatar(updated_player.custom_avatar)
+        except ValueError as e:
+            raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(e))
+        if custom_avatar == "":
+            changes[Player.custom_avatar] = None  # "" removes the photo
+        elif custom_avatar is not None:
+            changes[Player.custom_avatar] = custom_avatar
+    await player.set(changes)
     return {
         "id": str(player.id),
         "name": player.name,

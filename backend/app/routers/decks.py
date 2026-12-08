@@ -35,8 +35,12 @@ class CreateQuickDeckRequest(BaseModel):
 
 
 @router.get("/", response_model=list[DeckResponse])
-async def get_all_decks(current_player: Optional[Player] = Depends(get_optional_player)):
-    """Get all enabled decks from current pod. Returns empty list if no pod context."""
+async def get_all_decks(
+    include_retired: bool = False,
+    current_player: Optional[Player] = Depends(get_optional_player),
+):
+    """Get all enabled decks from current pod (with include_retired, the retired ones too).
+    Returns empty list if no pod context."""
     # No auth or no pod — return empty (pod context required)
     if not current_player or not current_player.current_pod_id:
         decks = []
@@ -45,14 +49,10 @@ async def get_all_decks(current_player: Optional[Player] = Depends(get_optional_
         try:
             pod = await Pod.get(PydanticObjectId(current_player.current_pod_id))
             if pod:
-                decks = await Deck.find(
-                    {
-                        "$and": [
-                            {"player_id": {"$in": pod.member_ids}},
-                            {"$or": [{"disabled": False}, {"disabled": {"$exists": False}}]}
-                        ]
-                    }
-                ).to_list()
+                query: dict = {"player_id": {"$in": pod.member_ids}}
+                if not include_retired:
+                    query = {"$and": [query, {"$or": [{"disabled": False}, {"disabled": {"$exists": False}}]}]}
+                decks = await Deck.find(query).to_list()
             else:
                 logger.warning(f"Pod {current_player.current_pod_id} not found for player {current_player.id}")
                 decks = []

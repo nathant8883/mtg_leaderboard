@@ -106,14 +106,22 @@ async def serialize_match(match: Match) -> dict:
 async def get_all_matches(
     limit: int = 50,
     skip: int = 0,
+    pod_id: Optional[str] = None,
     current_player: Optional[Player] = Depends(get_optional_player)
 ):
-    """Get all matches from current pod. Returns empty list if no pod context."""
-    if not current_player or not current_player.current_pod_id:
+    """Get all matches from current pod, or from pod_id for one of its members or a superuser.
+    Returns empty list if no pod context."""
+    if not current_player:
+        wanted = None
+    elif pod_id:
+        wanted = pod_id if current_player.is_superuser or pod_id in current_player.pod_ids else None
+    else:
+        wanted = current_player.current_pod_id
+    if not wanted:
         matches = []
     else:
         matches = await Match.find(
-            Match.pod_id == current_player.current_pod_id
+            Match.pod_id == wanted
         ).sort(-Match.match_date, -Match.created_at).skip(skip).limit(limit).to_list()
 
     return await serialize_matches(matches)

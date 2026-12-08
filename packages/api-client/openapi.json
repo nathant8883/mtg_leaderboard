@@ -8767,8 +8767,20 @@
     },
     "/api/v1/decks/": {
       "get": {
-        "description": "Get all enabled decks from current pod. Returns empty list if no pod context.",
+        "description": "Get all enabled decks from current pod (with include_retired, the retired ones too).\nReturns empty list if no pod context.",
         "operationId": "decks-get_all_decks",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "include_retired",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Include Retired",
+              "type": "boolean"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {
@@ -8783,6 +8795,16 @@
               }
             },
             "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
           }
         },
         "security": [
@@ -10669,7 +10691,7 @@
     },
     "/api/v1/matches/": {
       "get": {
-        "description": "Get all matches from current pod. Returns empty list if no pod context.",
+        "description": "Get all matches from current pod, or from pod_id for one of its members or a superuser.\nReturns empty list if no pod context.",
         "operationId": "matches-get_all_matches",
         "parameters": [
           {
@@ -10690,6 +10712,22 @@
               "default": 0,
               "title": "Skip",
               "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pod_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pod Id"
             }
           }
         ],

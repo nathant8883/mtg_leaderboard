@@ -4980,9 +4980,23 @@ export type AuthExchangeCodeResponse = AuthExchangeCodeResponses[keyof AuthExcha
 export type DecksGetAllDecksData = {
     body?: never;
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Include Retired
+         */
+        include_retired?: boolean;
+    };
     url: '/api/v1/decks/';
 };
+
+export type DecksGetAllDecksErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DecksGetAllDecksError = DecksGetAllDecksErrors[keyof DecksGetAllDecksErrors];
 
 export type DecksGetAllDecksResponses = {
     /**
@@ -6055,6 +6069,10 @@ export type MatchesGetAllMatchesData = {
          * Skip
          */
         skip?: number;
+        /**
+         * Pod Id
+         */
+        pod_id?: string | null;
     };
     url: '/api/v1/matches/';
 };
