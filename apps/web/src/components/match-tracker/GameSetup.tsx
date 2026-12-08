@@ -175,12 +175,16 @@ function GameSetup({
               </Button>
             ) : (
               <>
-                <Button variant="ghost" className="play-setup__skip" onClick={() => onComplete(playerCount, startingLife, facing, true)}>
-                  Skip seats
-                </Button>
                 <Button className="play-setup__go" onClick={() => onComplete(playerCount, startingLife, facing)}>
                   Choose seats
                 </Button>
+                <IconButton
+                  icon="bolt"
+                  label="Quick Play"
+                  title="Quick Play"
+                  className="play-setup__quick"
+                  onClick={() => onComplete(playerCount, startingLife, facing, true)}
+                />
               </>
             )}
           </div>

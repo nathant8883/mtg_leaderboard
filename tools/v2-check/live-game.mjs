@@ -26,7 +26,7 @@ const GAME_NIGHT = new Date('2026-12-06T20:00:00'); // the clock every run is he
 
 // Setup and seats, by what the controls say, so restyling them doesn't matter
 const LIFE = 40;
-const START = ['Start Game', 'Skip seats', 'Start', 'Play'];
+const START = ['Start Game', 'Quick Play', 'Skip seats', 'Start', 'Play'];
 const FACING = { across: 'Across', outward: 'Outward', oneway: 'One way' };
 
 // The live game itself is frozen (it must stay as it is at cdd719e), so its own class names are safe to use

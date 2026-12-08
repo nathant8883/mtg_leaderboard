@@ -237,7 +237,7 @@ What they depend on in the app:
 | Where | What |
 |---|---|
 | Session | localStorage `mtg_guest_mode = "true"`; path `/match-tracker?mode=quick`, or `/match-tracker` with a saved game in `mtg_active_match` |
-| Setup | buttons named `2` to `6`, `40`, `Across`, `Outward`, `One way`; then the first of `Start Game`, `Skip seats`, `Start`, `Play` it can see, pressed until the seats are on screen |
+| Setup | buttons named `2` to `6`, `40`, `Across`, `Outward`, `One way`; then the first of `Start Game`, `Quick Play`, `Skip seats`, `Start`, `Play` it can see, pressed until the seats are on screen |
 | Live game (frozen, so class names are safe) | `.players-grid .player-slot`, `.life-btn-left`, `.life-btn-right`, `.life-total`, `.floating-menu-btn`, `.elimination-selection-card`, `.killer-btn-with-color`, `.revive-btn-corner`, `.crown-badge` |
 
 If setup grows a different way into a Quick Play game, add its button name to `START` in

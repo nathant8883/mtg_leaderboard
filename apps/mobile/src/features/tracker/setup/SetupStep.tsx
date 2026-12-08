@@ -41,7 +41,7 @@ export function SetupStep({
   /** The faces of the last game's players. No chip without them. */
   /** Choose seats */
   onNext: (playerCount: number, startingLife: number, facing: Facing) => void;
-  /** Skip seats, or Start in Quick Play: straight into a game of numbered players */
+  /** Quick Play's lightning button, or Start in Quick Play: straight into a game of numbered players */
   onQuickPlay: (playerCount: number, startingLife: number, facing: Facing) => void;
   onExit: () => void;
 }) {
@@ -200,12 +200,11 @@ export function SetupStep({
               </Button>
             ) : (
               <>
-                <Button variant="ghost" labelStyle={styles.skipWords} onPress={() => onQuickPlay(playerCount, startingLife, facing)}>
-                  Skip seats
-                </Button>
                 <Button style={styles.go} labelStyle={styles.goWords} onPress={() => onNext(playerCount, startingLife, facing)}>
                   Choose seats
                 </Button>
+                {/* Straight into a game of numbered players: as tall as the button beside it */}
+                <IconButton icon="bolt" label="Quick Play" size={52} onPress={() => onQuickPlay(playerCount, startingLife, facing)} />
               </>
             )}
           </View>
@@ -288,5 +287,4 @@ const useStyles = makeStyles(({ colors, radius, space, type }) => ({
   foot: { flexDirection: 'row', gap: 10 },
   go: { flex: 1 },
   goWords: { fontSize: 17 },
-  skipWords: { color: colors.textSecondary },
 }));

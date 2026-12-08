@@ -518,8 +518,10 @@
     flex: 1;
     font-size: 17px;
   }
-  .play-setup__skip {
-    color: var(--color-text-secondary);
+  /* Straight into a game of numbered players: as tall as the button beside it */
+  .play-setup__quick {
+    width: 52px;
+    height: 52px;
   }
 
   /* ---------- Seat assignment ---------- */

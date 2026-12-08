@@ -102,7 +102,7 @@ export function TrackerSession({ mode, onClose }: { mode: TrackerMode; onClose: 
 
   const update = useCallback((fn: (m: MatchState) => MatchState) => setMatch((m) => (m ? fn(m) : m)), []);
 
-  // Back to New game. Only Quick Play as it was opened stays Quick Play: a game started with Skip seats goes back to the whole screen
+  // Back to New game. Only Quick Play as it was opened stays Quick Play: a game started with the lightning button goes back to the whole screen
   const discard = useCallback(() => {
     void clearSavedMatch();
     setMatch(newMatchState(mode === 'quick'));
