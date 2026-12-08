@@ -71,6 +71,7 @@ export { Art, ArtHero, ArtThumb, useArt, type ArtHeroProps, type ArtPosition, ty
 export { EmptyState, SeasonLine, TopBar, type EmptyStateProps, type SeasonLineProps, type TopBarProps } from '@/ui/Page';
 export { LiveDot, LoadFailed, Loading, Spinner, type LiveDotProps, type LoadFailedProps, type LoadingProps, type SpinnerProps } from '@/ui/States';
 export { Knot, type KnotProps } from '@/ui/Knot';
+export { Mascot, type MascotProps } from '@/ui/Mascot';
 export {
   HeadToHead,
   HeadToHeadBar,

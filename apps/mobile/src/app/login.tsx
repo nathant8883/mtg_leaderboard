@@ -1,23 +1,30 @@
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
+import { LAUNCH_INKS, LAUNCH_WORDMARK, launchFootLift, launchScene, launchWordmarkSize } from '@podpal/core';
 import { useEffect, useState } from 'react';
-import { View } from 'react-native';
+import { useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ArtWall } from '@/features/launch/ArtWall';
+import { LoginCards } from '@/features/launch/LoginCards';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { API_URL, DEV_LOGIN_ENABLED } from '@/lib/config';
 import { makeStyles, useTheme } from '@/theme';
-import { Button, Knot, Press, showToast, Text } from '@/ui';
+import { Button, Mascot, Press, showToast, Text } from '@/ui';
 
 export default function LoginScreen() {
   const styles = useStyles();
-  const { name, radius } = useTheme();
+  const { name, radius, colors } = useTheme();
   const insets = useSafeAreaInsets();
   const { signInWithApple, signInDev } = useAuth();
   const [appleAvailable, setAppleAvailable] = useState(false);
   const [busy, setBusy] = useState(false);
+  // The screen's size and where the words start, for laying out the cards
+  const screen = useWindowDimensions();
+  const [wordsTop, setWordsTop] = useState(screen.height);
+  const em = launchWordmarkSize(screen.width);
+  const { rule } = LAUNCH_WORDMARK;
+  const ruleStyle = { width: rule.width, height: rule.height, backgroundColor: colors.accent };
 
   useEffect(() => {
     void AppleAuthentication.isAvailableAsync().then(setAppleAvailable);
@@ -37,14 +44,44 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.screen}>
-      <ArtWall />
+      <LoginCards scene={launchScene(screen.width, screen.height, wordsTop)} width={screen.width} height={screen.height} />
 
-      <View style={[styles.foot, { paddingBottom: insets.bottom, paddingLeft: Math.max(24, insets.left), paddingRight: Math.max(24, insets.right) }]}>
+      <View
+        onLayout={(e: LayoutChangeEvent) => setWordsTop(e.nativeEvent.layout.y)}
+        style={[
+          styles.foot,
+          {
+            paddingBottom: Math.max(insets.bottom, launchFootLift(screen.width, screen.height)),
+            paddingLeft: Math.max(24, insets.left),
+            paddingRight: Math.max(24, insets.right),
+          },
+        ]}
+      >
         <View style={styles.brand}>
-          <Knot size={84} style={styles.logo} />
-          <Text style={styles.wordmark} accessibilityRole="header">
-            PodPal
-          </Text>
+          <View style={styles.wordmark} accessible accessibilityRole="header" accessibilityLabel="PodPal">
+            {/* Cream on the night canvas, the page's own ink by day */}
+            <Text style={[styles.word, { fontSize: em, lineHeight: em * 1.05, letterSpacing: em * -0.01, color: name === 'night' ? LAUNCH_INKS.cream : colors.textPrimary }]}>
+              P
+            </Text>
+            <Mascot
+              size={em * LAUNCH_WORDMARK.mascot}
+              style={{
+                marginLeft: em * LAUNCH_WORDMARK.before,
+                marginRight: em * LAUNCH_WORDMARK.after,
+                transform: [{ translateY: em * LAUNCH_WORDMARK.drop }],
+              }}
+            />
+            <Text style={[styles.word, { fontSize: em, lineHeight: em * 1.05, letterSpacing: em * -0.01, color: name === 'night' ? LAUNCH_INKS.cream : colors.textPrimary }]}>
+              dPal
+            </Text>
+          </View>
+          <View style={[styles.tagline, { gap: rule.gap }]}>
+            <View style={ruleStyle} />
+            <Text style={styles.taglineWords} numberOfLines={1}>
+              {LAUNCH_WORDMARK.tagline}
+            </Text>
+            <View style={ruleStyle} />
+          </View>
         </View>
 
         <View style={styles.actions}>
@@ -92,9 +129,20 @@ export default function LoginScreen() {
 const useStyles = makeStyles(({ colors, space, type }) => ({
   screen: { flex: 1, overflow: 'hidden', backgroundColor: colors.bgCanvas },
   foot: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  brand: { marginHorizontal: space[1], marginBottom: 38 },
-  logo: { marginBottom: 14 },
-  wordmark: { fontFamily: type.life.fontFamily, fontSize: 64, lineHeight: 58, letterSpacing: -1.28, color: colors.textPrimary },
+  brand: { marginBottom: 38 },
+  // PodPal, with the wizard for its "o" (sizes from @podpal/core LAUNCH_WORDMARK)
+  wordmark: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center' },
+  word: { fontFamily: type.life.fontFamily },
+  tagline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 6 },
+  taglineWords: {
+    ...type.label,
+    flexShrink: 0,
+    textTransform: 'uppercase',
+    letterSpacing: type.label.fontSize * 0.32,
+    // The spacing after the last letter, taken back so the line sits centred
+    marginRight: type.label.fontSize * -0.32,
+    color: colors.textSecondary,
+  },
   actions: { gap: space[3] },
   apple: { height: 52 },
   legal: { height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[5] },

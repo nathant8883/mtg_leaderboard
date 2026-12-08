@@ -102,60 +102,63 @@
     margin-inline: auto;
     overflow: hidden;
   }
-  /* The art wall: three to a row, tilted and dimmed */
-  .play-login__wall {
-    position: absolute;
-    inset: 0 0 auto;
-    height: 560px;
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    grid-auto-rows: 140px;
-    gap: 3px;
-    transform: rotate(-6deg) scale(1.25);
-    transform-origin: 50% 40%;
-  }
-  .play-login__wall img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    object-position: center 30%;
-    display: block;
-    border-radius: 6px;
-    background: var(--color-bg-raised);
-    filter: saturate(0.8) brightness(0.75);
-  }
-  /* The scrim over the wall: it runs out into the page */
-  .play-login__fade {
+  /* The tilted cards behind the words (pages/LoginCards.tsx, laid out by @podpal/core launchScene) */
+  .play-login__cards {
     position: absolute;
     inset: 0;
-    background: linear-gradient(
-      180deg,
-      color-mix(in srgb, var(--color-bg-canvas) 20%, transparent) 0%,
-      color-mix(in srgb, var(--color-bg-canvas) 55%, transparent) 45%,
-      var(--color-bg-canvas) 72%
-    );
+    pointer-events: none;
+  }
+  .play-login__cards svg {
+    position: absolute;
+    inset: 0;
+    overflow: visible;
+  }
+  .play-login__knot {
+    position: absolute;
   }
   .play-login__foot {
     position: absolute;
     left: 0;
     right: 0;
     bottom: 0;
-    padding: 0 max(var(--space-6), env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px)
+    padding: 0 max(var(--space-6), env(safe-area-inset-right, 0px)) max(var(--pp-login-lift, 0px), env(safe-area-inset-bottom, 0px))
       max(var(--space-6), env(safe-area-inset-left, 0px));
   }
   .play-login__brand {
-    margin: 0 var(--space-1) 38px;
+    margin-bottom: 38px;
   }
-  .play-login__logo {
-    width: 84px;
-    height: 84px;
-    margin-bottom: 14px;
-    filter: drop-shadow(0 4px 14px var(--color-bg-overlay));
-  }
-  .play-login__brand h1 {
+  /* PodPal, with the wizard for its "o" (sizes from @podpal/core LAUNCH_WORDMARK) */
+  .play-login__wordmark {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
     margin: 0;
-    font: 800 64px/0.9 var(--font-display);
-    letter-spacing: -0.02em;
+    font-family: var(--font-display);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+  }
+  .play-login__mascot {
+    flex: none;
+  }
+  .play-login__tagline {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 6px 0 0;
+    font: var(--type-label);
+    color: var(--color-text-secondary);
+  }
+  .play-login__tagline-words {
+    text-transform: uppercase;
+    letter-spacing: 0.32em;
+    /* The spacing after the last letter, taken back so the line sits centred */
+    margin-right: -0.32em;
+    white-space: nowrap;
+  }
+  .play-login__rule {
+    flex: none;
+    background: var(--color-accent);
   }
   .play-login__actions {
     display: grid;

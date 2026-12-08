@@ -22,8 +22,8 @@ export default defineConfig({
         // Warmup cache with critical API endpoints on SW install
         // This ensures offline functionality works even on first install
         cleanupOutdatedCaches: true,
-        // The app shell, and the sign-in page's art wall so it is there offline
-        globPatterns: ['**/*.{js,css,html}', 'assets/*.{jpg,webp}'],
+        // The app shell
+        globPatterns: ['**/*.{js,css,html}'],
         // In dev mode, let API requests pass through to Vite's proxy
         // Runtime caching will work via warmup strategy + direct backend calls
         navigateFallbackDenylist: [/^\/api\//],

@@ -271,6 +271,8 @@ if (failed) return <LoadFailed onRetry={retry} className="mt-10" />;
 
 **`Knot`**: the PodPal knot. `size` (px; without it, size it with `className`), `label` (names it; without one it is decorative).
 
+**`Mascot`**: the PodPal wizard (hat, happy face, a fan of three cards, sparkles), drawn from `MASCOT` in `@podpal/core`; the same colours in both themes. `size` (px), `label` (names it; without one it is decorative). The sign-in wordmark uses it for the "o".
+
 ```tsx
 <LiveDot onArt />   <Knot size={64} label="PodPal" />
 ```
