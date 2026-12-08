@@ -223,7 +223,7 @@ def test_bad_link_is_refused(monkeypatch):
         owner, _, _, deck = await setup_world()
         monkeypatch.undo()  # use the real pull: the link is refused before any fetch
         with pytest.raises(HTTPException) as err:
-            await routes.put_decklist(deck.id, routes.LinkRequest(url="https://archidekt.com/decks/1"), owner)
+            await routes.put_decklist(deck.id, routes.LinkRequest(url="https://tappedout.net/mtg-decks/kibo/"), owner)
         assert err.value.status_code == 400
 
     run(check, monkeypatch)

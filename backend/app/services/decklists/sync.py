@@ -1,4 +1,4 @@
-"""Link a deck to its Moxfield / ManaBox list, refresh it, keep versions."""
+"""Link a deck to its Moxfield / ManaBox / Archidekt list, refresh it, keep versions."""
 import logging
 from datetime import datetime, timedelta
 from typing import Optional
@@ -8,6 +8,7 @@ from pymongo.errors import DuplicateKeyError
 
 from app.models.decklist import DeckList, DeckListVersion
 from app.models.player import Deck
+from app.services.decklists.archidekt import fetch_archidekt
 from app.services.decklists.common import DecklistError, ParsedDeck
 from app.services.decklists.links import parse_link
 from app.services.decklists.manabox import fetch_manabox
@@ -21,7 +22,7 @@ logger = logging.getLogger(__name__)
 REFRESH_EVERY = timedelta(days=7)
 RETRY_AFTER_FAILURE = timedelta(days=1)
 
-FETCHERS = {"moxfield": fetch_moxfield, "manabox": fetch_manabox}
+FETCHERS = {"moxfield": fetch_moxfield, "manabox": fetch_manabox, "archidekt": fetch_archidekt}
 
 
 def _client() -> httpx.AsyncClient:

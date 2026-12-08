@@ -1,1 +1,1 @@
-"""Pulling decklists from Moxfield and ManaBox links."""
+"""Pulling decklists from Moxfield, ManaBox and Archidekt links."""

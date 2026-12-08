@@ -1,4 +1,4 @@
-"""Decklists linked from Moxfield / ManaBox: link, refresh, show or hide, history."""
+"""Decklists linked from Moxfield / ManaBox / Archidekt: link, refresh, show or hide, history."""
 from typing import Any, Literal, Optional
 
 from beanie import PydanticObjectId
