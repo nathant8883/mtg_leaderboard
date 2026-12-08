@@ -303,6 +303,15 @@ async def update_match(match_id: PydanticObjectId, request: UpdateMatchRequest):
         # The match as it was, seat by player, for whatever the request leaves out
         before = {p.player_id: p for p in match.players}
         seated = {str(pair["player_id"]) for pair in request.player_deck_pairs}
+        # A new winner swaps places with the old one, unless the request sends the places
+        old_winner = before.get(match.winner_player_id)
+        new_winner = before.get(winner_player_id)
+        swap = {}
+        if old_winner and new_winner and old_winner is not new_winner:
+            swap = {
+                old_winner.player_id: new_winner.elimination_order,
+                new_winner.player_id: old_winner.elimination_order,
+            }
 
         for pair in request.player_deck_pairs:
             player_id = str(pair["player_id"])
@@ -352,12 +361,17 @@ async def update_match(match_id: PydanticObjectId, request: UpdateMatchRequest):
             # Knockout order and details: as sent, otherwise as they were
             if request.elimination_orders is not None:
                 elimination_order = request.elimination_orders.get(player_id)
+            elif player_id in swap:
+                elimination_order = swap[player_id]
             else:
                 elimination_order = prev.elimination_order if prev else None
             if request.elimination_details is not None:
                 elim_detail = request.elimination_details.get(player_id, {})
                 eliminated_by_player_id = elim_detail.get('eliminated_by_player_id')
                 elimination_type = elim_detail.get('elimination_type')
+            elif player_id == winner_player_id or player_id in swap:
+                # The winner did not go out; how the old winner went out is not known
+                eliminated_by_player_id, elimination_type = None, None
             elif prev:
                 # A knockout by someone no longer in the game goes with them
                 eliminated_by_player_id = prev.eliminated_by_player_id if prev.eliminated_by_player_id in seated else None
@@ -410,6 +424,14 @@ async def update_match(match_id: PydanticObjectId, request: UpdateMatchRequest):
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Winner must be one of the players in the match"
             )
+
+        # A new winner swaps places with the old one; the old winner's alt win goes
+        old_winner = next((p for p in match.players if p.player_id == match.winner_player_id), None)
+        new_winner = next((p for p in match.players if p.player_id == winner_player_id), None)
+        if old_winner and new_winner and old_winner is not new_winner:
+            old_winner.elimination_order, new_winner.elimination_order = new_winner.elimination_order, old_winner.elimination_order
+            new_winner.eliminated_by_player_id, new_winner.elimination_type = None, None
+            old_winner.is_alt_win = False
 
         # Update winner info and is_winner flags
         match.winner_player_id = winner_player_id

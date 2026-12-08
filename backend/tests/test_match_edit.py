@@ -118,14 +118,27 @@ async def check_whole_story_edit_replaces():
     }
 
 
-async def check_winner_change_drops_old_alt_win():
+async def check_winner_change_swaps_places():
+    """Today's admin panel can change the winner; the old and new winner swap places."""
     match, admin, plain, (ann, ben, cal, dee), _ = await four_player_game()
     after = await update_match(
         match.id,
         UpdateMatchRequest(player_deck_pairs=plain, winner_player_id=str(ben.id), winner_deck_id=plain[1]["deck_id"])
     )
-    alt = {p["player_name"]: p["is_alt_win"] for p in after["players"]}
-    assert alt == {"Ann": False, "Ben": False, "Cal": False, "Dee": False}
+    assert story(after) == {
+        "Ben": (1, None, None, False, None, True),
+        "Ann": (2, None, None, False, None, False),
+        "Dee": (3, None, "scoop", False, None, False),
+        "Cal": (4, str(ben.id), "kill", False, "Ann", False),
+    }
+
+    # The same with no seats sent
+    again = await update_match(
+        match.id,
+        UpdateMatchRequest(winner_player_id=str(dee.id), winner_deck_id=plain[3]["deck_id"]),
+    )
+    assert {name: s[0] for name, s in story(again).items()} == {"Dee": 1, "Ben": 3, "Ann": 2, "Cal": 4}
+    assert story(again)["Dee"][1:3] == (None, None)
 
 
 async def check_borrow_set_and_removed_seat():
@@ -169,7 +182,7 @@ async def check_draft_deck_edit():
 @pytest.mark.parametrize("check", [
     check_date_edit_keeps_story,
     check_whole_story_edit_replaces,
-    check_winner_change_drops_old_alt_win,
+    check_winner_change_swaps_places,
     check_borrow_set_and_removed_seat,
     check_draft_deck_edit,
 ])
