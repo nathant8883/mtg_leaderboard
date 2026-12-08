@@ -10,10 +10,11 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useAdminDecks, useAdminGames, useAdminPlayers, useDeckGameCounts } from '@/features/admin/adminData';
-import { DangerRow, LeadIcon, NavBar } from '@/features/admin/parts';
+import { DangerRow, LeadIcon, NavBar, SettingValue } from '@/features/admin/parts';
 import { holdDelete } from '@/features/admin/pendingDeletes';
 import { deckPageKeys, fetchBracket, fetchList } from '@/features/dynamics/deck/requests';
 import { apiErrorMessage } from '@/features/manage/apiError';
+import { ArtSelector } from '@/features/manage/decks/ArtSelector';
 import { cardArt, CommanderSearch } from '@/features/manage/decks/CommanderSearch';
 import { needsArtReapply } from '@/features/manage/decks/deckLogic';
 import { useCreateDeck, useUpdateDeck } from '@/features/manage/decks/deckMutations';
@@ -28,6 +29,7 @@ import {
   Figures,
   Group,
   Icon,
+  IconButton,
   IdentityBar,
   Input,
   LoadFailed,
@@ -86,8 +88,8 @@ function DeckEditor({ deck, defaultOwner }: { deck: DeckResponse | null; default
   const [owner, setOwner] = useState(defaultOwner);
   const [searching, setSearching] = useState(!deck);
   const [choosingOwner, setChoosingOwner] = useState(false);
+  const [choosingArt, setChoosingArt] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [nameError, setNameError] = useState<string | null>(null);
 
   const list = useQuery({ queryKey: deckPageKeys.list(deck?.id ?? ''), queryFn: () => fetchList(deck!.id), enabled: !!deck });
   const bracket = useQuery({ queryKey: deckPageKeys.bracket(deck?.id ?? ''), queryFn: () => fetchBracket(deck!.id), enabled: !!deck });
@@ -105,18 +107,20 @@ function DeckEditor({ deck, defaultOwner }: { deck: DeckResponse | null; default
     setSearching(false);
   };
 
+  const ready = name.trim().length > 0 && commander.trim().length > 0;
+
   const save = async () => {
-    if (saving) return;
-    if (!commander.trim()) {
-      setSearching(true);
-      return;
-    }
-    if (!name.trim()) {
-      setNameError('Name the deck');
-      return;
-    }
+    if (saving || !ready) return;
     setSaving(true);
-    const body = { name: name.trim(), commander: commander.trim(), commander_image_url: art || null, colors: colorsOf, disabled: retired };
+    const body = {
+      name: name.trim(),
+      commander: commander.trim(),
+      commander_image_url: art || null,
+      colors: colorsOf,
+      disabled: retired,
+      // A new owner only when it changed
+      ...(deck && owner && owner !== deck.player_id ? { player_id: owner } : {}),
+    };
     try {
       if (deck) {
         const saved = await update.mutateAsync({ path: { deck_id: deck.id }, body });
@@ -142,13 +146,18 @@ function DeckEditor({ deck, defaultOwner }: { deck: DeckResponse | null; default
 
   return (
     <Screen
-      header={<NavBar leading="back" onLeading={leave} title={deck ? 'Edit deck' : 'New deck'} action="Save" onAction={() => void save()} actionBusy={saving} />}
+      header={<NavBar leading="back" onLeading={leave} title={deck ? 'Edit deck' : 'New deck'} action="Save" onAction={() => void save()} actionDisabled={!ready} actionBusy={saving} />}
       scrollProps={{ keyboardShouldPersistTaps: 'handled' }}
     >
       {art ? (
-        <Art src={art} position={{ top: '28%', left: '50%' }} style={styles.banner} label={commander || undefined}>
-          <IdentityBar colors={colorsOf} flush height={4} style={styles.identity} />
-        </Art>
+        <View style={styles.banner}>
+          <Art src={art} position={{ top: '28%', left: '50%' }} style={styles.bannerArt} label={commander || undefined}>
+            <IdentityBar colors={colorsOf} flush height={4} style={styles.identity} />
+          </Art>
+          {commander.trim() ? (
+            <IconButton icon="edit" label="Change art" variant="scrim" size="s" style={styles.changeArt} onPress={() => setChoosingArt(true)} />
+          ) : null}
+        </View>
       ) : null}
 
       {figures ? (
@@ -167,11 +176,7 @@ function DeckEditor({ deck, defaultOwner }: { deck: DeckResponse | null; default
         <TextField
           label="Name"
           value={name}
-          onChangeText={(value) => {
-            setName(value);
-            setNameError(null);
-          }}
-          error={nameError}
+          onChangeText={setName}
           autoCorrect={false}
         />
         <Field label="Commander">
@@ -197,15 +202,15 @@ function DeckEditor({ deck, defaultOwner }: { deck: DeckResponse | null; default
         <Row
           leading={<Avatar name={ownerPlayer?.name ?? ' '} src={ownerPlayer ? avatarSrc(ownerPlayer.custom_avatar, ownerPlayer.picture) : null} size="s" decorative />}
           title="Owner"
-          value={ownerPlayer?.name}
-          chevron={!deck}
-          onPress={deck ? undefined : () => setChoosingOwner(true)}
+          trailing={<SettingValue>{ownerPlayer?.name}</SettingValue>}
+          chevron
+          onPress={() => setChoosingOwner(true)}
         />
         {deck ? (
           <Row
             leading={<LeadIcon name="list" width={28} />}
             title="Decklist"
-            value={listValue || undefined}
+            trailing={<SettingValue>{listValue}</SettingValue>}
             chevron
             href={{ pathname: '/deck/[deckId]', params: { deckId: deck.id, tab: 'list' } }}
           />
@@ -220,6 +225,8 @@ function DeckEditor({ deck, defaultOwner }: { deck: DeckResponse | null; default
           Delete deck
         </DangerRow>
       ) : null}
+
+      <ArtSelector commander={commander.trim()} currentImageUrl={art} visible={choosingArt} onSelect={setArt} onClose={() => setChoosingArt(false)} />
 
       <Sheet open={choosingOwner} onClose={() => setChoosingOwner(false)} title="Owner">
         <Group plain>
@@ -247,7 +254,9 @@ function DeckEditor({ deck, defaultOwner }: { deck: DeckResponse | null; default
 const useStyles = makeStyles(({ radius, space }) => ({
   empty: { marginTop: space[4] },
   banner: { height: 172, borderRadius: radius.md, marginTop: 6, overflow: 'hidden' },
+  bannerArt: { flex: 1 },
   identity: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  changeArt: { position: 'absolute', right: 10, bottom: 14 },
   figures: { marginTop: 18 },
   fields: { gap: space[4], marginTop: 22 },
   group: { marginTop: 22 },

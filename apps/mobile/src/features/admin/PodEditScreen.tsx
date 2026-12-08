@@ -10,14 +10,13 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { seasonsPlayed, useAdminGames, useMyPods, useSeasonList } from '@/features/admin/adminData';
-import { AddRow, DangerRow, NavBar, PhotoPencil, TagChip } from '@/features/admin/parts';
+import { AddRow, DangerRow, NavBar, PhotoChoices, PhotoPencil, TagChip } from '@/features/admin/parts';
 import { holdDelete } from '@/features/admin/pendingDeletes';
 import { apiErrorMessage } from '@/features/manage/apiError';
 import { pickPodImage } from '@/features/manage/pickImage';
 import { useMemberMutations, useUpdatePod } from '@/features/manage/pods/podMutations';
-import { podNameError } from '@/features/manage/validation';
 import { makeStyles } from '@/theme';
-import { Avatar, avatarSrc, EmptyState, Figures, Group, LoadFailed, Loading, Press, Row, Screen, Section, showToast, TextField } from '@/ui';
+import { Avatar, avatarSrc, EmptyState, Figures, Group, Knot, LoadFailed, Loading, Press, Row, Screen, Section, showToast, TextField } from '@/ui';
 
 function leave() {
   if (router.canGoBack()) router.back();
@@ -57,7 +56,6 @@ function PodEditor({ pod }: { pod: PodSummary }) {
   // Admin tags changed here, by player, until Save
   const [admins, setAdmins] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const podGames = games.byPod[pod.id] ?? [];
   const isAdmin = (member: PodMember) => admins[member.player_id] ?? member.is_admin;
@@ -73,9 +71,7 @@ function PodEditor({ pod }: { pod: PodSummary }) {
   };
 
   const save = async () => {
-    const invalid = podNameError(name);
-    setError(invalid);
-    if (invalid || saving) return;
+    if (!name.trim() || saving) return;
     setSaving(true);
     try {
       const body = {
@@ -106,36 +102,30 @@ function PodEditor({ pod }: { pod: PodSummary }) {
 
   return (
     <Screen
-      header={<NavBar leading="back" onLeading={leave} title="Pod" action="Save" onAction={() => void save()} actionBusy={saving} />}
+      header={<NavBar leading="back" onLeading={leave} title="Pod" action="Save" onAction={() => void save()} actionDisabled={!name.trim()} actionBusy={saving} />}
       scrollProps={{ keyboardShouldPersistTaps: 'handled' }}
     >
       <View style={styles.who}>
-        <PhotoPencil name={name} src={picture || null} label="Picture" onPress={() => (picture ? setChoosing(!choosing) : void choosePicture())} />
-        <TextField
-          label="Name"
-          value={name}
-          onChangeText={(value) => {
-            setName(value);
-            setError(null);
-          }}
-          error={error}
-          fieldStyle={styles.name}
+        <PhotoPencil
+          name={name}
+          src={picture || null}
+          label="Change picture"
+          placeholder={<Knot size={45} />}
+          onPress={() => (picture ? setChoosing(true) : void choosePicture())}
         />
+        <TextField label="Name" value={name} onChangeText={setName} fieldStyle={styles.name} />
       </View>
 
-      {choosing ? (
-        <Group style={styles.choices}>
-          <Row plain title="Choose picture" onPress={() => void choosePicture()} />
-          <Row
-            plain
-            title="Remove picture"
-            onPress={() => {
-              setChoosing(false);
-              setPicture('');
-            }}
-          />
-        </Group>
-      ) : null}
+      <PhotoChoices
+        open={choosing}
+        noun="picture"
+        onClose={() => setChoosing(false)}
+        onChoose={() => void choosePicture()}
+        onRemove={() => {
+          setChoosing(false);
+          setPicture('');
+        }}
+      />
 
       <Figures
         style={styles.figures}
@@ -191,7 +181,6 @@ const useStyles = makeStyles(({ space }) => ({
   empty: { marginTop: space[4] },
   who: { flexDirection: 'row', alignItems: 'flex-end', gap: space[4], marginTop: space[2] },
   name: { flex: 1 },
-  choices: { marginTop: space[4] },
   figures: { marginTop: 22 },
   section: { marginTop: space[6] },
   delete: { marginTop: 22 },

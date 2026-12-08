@@ -118,6 +118,7 @@ createRoot(document.getElementById('root')!).render(
                   <Route index element={<AdminPage />} />
                   <Route path={paths.adminNewGame} element={<AdminGamePage />} />
                   <Route path={paths.adminGame} element={<AdminGamePage />} />
+                  <Route path={paths.adminNewDeck} element={<AdminDeckPage />} />
                   <Route path={paths.adminDeck} element={<AdminDeckPage />} />
                   <Route path={paths.adminPod} element={<AdminPodPage />} />
                 </Route>

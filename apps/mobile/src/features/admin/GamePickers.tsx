@@ -4,8 +4,9 @@ import { lengthParts, lengthSeconds, parseDay } from '@podpal/core';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { PodAvatar } from '@/features/admin/parts';
 import { makeStyles, useTheme } from '@/theme';
-import { Avatar, Button, Group, Icon, IconButton, Press, Row, Sheet, Text, TextField } from '@/ui';
+import { Button, Group, Icon, IconButton, Press, Row, Sheet, Text, TextField } from '@/ui';
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -104,7 +105,7 @@ export function PodSheet({ open, onClose, pods, value, onChange }: PodSheetProps
           <Row
             key={pod.id}
             flush
-            leading={<Avatar name={pod.name} src={pod.custom_image || null} size="s" decorative />}
+            leading={<PodAvatar name={pod.name} src={pod.custom_image} size="s" />}
             title={pod.name}
             trailing={pod.id === value ? <Icon name="check" size={22} color={colors.accent} /> : undefined}
             onPress={() => {
@@ -126,33 +127,43 @@ export interface LengthSheetProps {
 }
 
 export function LengthSheet({ open, onClose, seconds, onChange }: LengthSheetProps) {
-  return (
-    <Sheet open={open} onClose={onClose} title="Length">
-      {open ? <LengthFields seconds={seconds} onDone={(next) => { onChange(next); onClose(); }} /> : null}
-    </Sheet>
-  );
-}
-
-function LengthFields({ seconds, onDone }: { seconds: number | null; onDone: (seconds: number | null) => void }) {
   const styles = useStyles();
   const start = lengthParts(seconds);
   const startHours = seconds ? String(start.hours) : '';
   const startMinutes = seconds ? String(start.minutes) : '';
   const [hours, setHours] = useState(startHours);
   const [minutes, setMinutes] = useState(startMinutes);
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setHours(startHours);
+      setMinutes(startMinutes);
+    }
+  }
   const number = (text: string) => Number.parseInt(text.replace(/\D/g, ''), 10) || 0;
-  // Left as it was, the length keeps its seconds
-  const unchanged = hours === startHours && minutes === startMinutes;
+  const done = () => {
+    // Left as it was, the length keeps its seconds
+    const unchanged = hours === startHours && minutes === startMinutes;
+    onChange(unchanged ? seconds : lengthSeconds(number(hours), number(minutes)));
+    onClose();
+  };
   return (
-    <View style={styles.length}>
+    <Sheet
+      open={open}
+      onClose={onClose}
+      title="Length"
+      action={
+        <Button size="s" style={styles.done} onPress={done}>
+          Done
+        </Button>
+      }
+    >
       <View style={styles.lengthFields}>
         <TextField label="Hours" value={hours} onChangeText={setHours} keyboardType="number-pad" fieldStyle={styles.grow} selectTextOnFocus />
         <TextField label="Minutes" value={minutes} onChangeText={setMinutes} keyboardType="number-pad" fieldStyle={styles.grow} selectTextOnFocus />
       </View>
-      <Button block onPress={() => onDone(unchanged ? seconds : lengthSeconds(number(hours), number(minutes)))}>
-        Done
-      </Button>
-    </View>
+    </Sheet>
   );
 }
 
@@ -164,7 +175,7 @@ const useStyles = makeStyles(({ colors, radius, space }) => ({
   weekday: { width: `${100 / 7}%` },
   day: { width: 38, height: 38, borderRadius: radius.full, alignItems: 'center', justifyContent: 'center' },
   dayOn: { backgroundColor: colors.actionPrimaryBg },
-  length: { gap: space[5], paddingTop: space[2], paddingBottom: space[2] },
-  lengthFields: { flexDirection: 'row', gap: space[3] },
+  done: { minWidth: 64 },
+  lengthFields: { flexDirection: 'row', gap: space[3], paddingTop: 2, paddingBottom: space[2] },
   grow: { flex: 1 },
 }));

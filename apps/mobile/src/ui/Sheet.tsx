@@ -18,7 +18,7 @@ export interface SheetProps {
   title?: string;
   /** Names a sheet with no title, for screen readers. */
   label?: string;
-  /** At the end of the title's line: the sheet's Done or Save button. */
+  /** At the end of the title's line: the sheet's Done or Save button. The title is then the smaller display size. */
   action?: ReactNode;
   children: ReactNode;
   /** The content scrolls when it is taller than the screen. Default true; pass false to bring a list of your own. */
@@ -123,7 +123,7 @@ export function Sheet({ open, onClose, title, label, action, children, scroll = 
             <View style={styles.grabber} />
             {title && action ? (
               <View style={styles.titleLine}>
-                <Text variant="displayM" accessibilityRole="header" numberOfLines={1} style={styles.titleGrow}>
+                <Text variant="displayS" accessibilityRole="header" numberOfLines={1} style={styles.titleGrow}>
                   {title}
                 </Text>
                 {action}
@@ -136,11 +136,11 @@ export function Sheet({ open, onClose, title, label, action, children, scroll = 
           </View>
         </GestureDetector>
         {scroll ? (
-          <ScrollView style={styles.scroll} contentContainerStyle={contentStyle} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+          <ScrollView style={styles.scroll} contentContainerStyle={[styles.content, contentStyle]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
             {children}
           </ScrollView>
         ) : (
-          <View style={[styles.scroll, contentStyle]}>{children}</View>
+          <View style={[styles.scroll, styles.content, contentStyle]}>{children}</View>
         )}
       </Animated.View>
     </>
@@ -164,18 +164,19 @@ const useStyles = makeStyles(({ colors, radius, space }) => ({
   fill: { flex: 1 },
   root: { justifyContent: 'flex-end' },
   overlay: { backgroundColor: colors.bgOverlay },
+  // The gutter is on the head and the content, not the panel: a rail that runs to the edges is not cut short
   sheet: {
     flexShrink: 1,
-    paddingHorizontal: space.gutter,
     backgroundColor: colors.bgSurface,
     borderTopLeftRadius: radius.sheet,
     borderTopRightRadius: radius.sheet,
   },
   // The whole head drags, not just the grabber
-  head: { paddingTop: 10 },
+  head: { paddingTop: 10, paddingHorizontal: space.gutter },
   grabber: { alignSelf: 'center', width: 40, height: 5, marginBottom: 14, borderRadius: 3, backgroundColor: colors.lineStrong },
   title: { marginBottom: 6 },
   titleLine: { flexDirection: 'row', alignItems: 'center', gap: space[3], marginBottom: space[4] },
   titleGrow: { flex: 1 },
   scroll: { flexGrow: 0, flexShrink: 1 },
+  content: { paddingHorizontal: space.gutter },
 }));

@@ -1,6 +1,8 @@
 /** A seat of the game being edited: who sat there and with which deck, their own or borrowed. */
 import type { DeckResponse } from '@podpal/api-client';
+import { playersGetPlayerDetailOptions } from '@podpal/api-client/query';
 import type { AdminSeat } from '@podpal/core';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
@@ -30,6 +32,9 @@ export interface SeatSheetProps {
 
 type Source = 'own' | 'borrowed';
 
+/** A deck as the sheet lists it. */
+type SeatDeck = Pick<DeckResponse, 'id' | 'name' | 'player_id' | 'commander_image_url' | 'disabled'>;
+
 interface Opened {
   index: number;
   seat: AdminSeat | null;
@@ -55,37 +60,54 @@ export function SeatSheet({ index, seat, people, decks, seated, onClose, onDone,
 
   const current = opened?.seat ?? null;
   const isNew = opened != null && current == null;
-  const ownerName = (id: string) => people.find((one) => one.id === id)?.name ?? '';
+  const names = new Map(people.map((one) => [one.id, one.name]));
+  if (current?.borrowed_from_player_id && current.borrowed_from_player_name) names.set(current.borrowed_from_player_id, current.borrowed_from_player_name);
+  const ownerName = (id: string) => names.get(id) ?? '';
   // A new seat is for someone not at the table yet
   const choices = isNew ? people.filter((one) => !seated.includes(one.id)) : people;
   const person = people.find((one) => one.id === playerId) ?? null;
 
   // Decks that can be played, and the one the seat has even if it is retired or not in this pod
-  const known: DeckResponse[] = [...decks];
+  const known: SeatDeck[] = [...decks];
   if (current?.deck_id && !decks.some((deck) => deck.id === current.deck_id)) {
     known.push({
       id: current.deck_id,
       name: current.deck_name,
       player_id: current.borrowed_from_player_id ?? current.player_id,
-      commander: '',
       commander_image_url: current.commander_image_url ?? null,
-      colors: [],
       disabled: false,
-      is_quick_deck: false,
-      created_at: '',
-      created_by_player_id: null,
     });
   }
-  const playable = known.filter((deck) => !deck.disabled || deck.id === current?.deck_id);
+  // A player of another pod: their decks are not in the list, so they are asked for
+  const hasOwn = known.some((deck) => deck.player_id === playerId);
+  const theirs = useQuery({
+    ...playersGetPlayerDetailOptions({ path: { player_id: playerId ?? '' } }),
+    enabled: index != null && !!playerId && !hasOwn,
+  });
+  if (playerId && !hasOwn) {
+    for (const deck of theirs.data?.decks ?? []) {
+      if (!known.some((one) => one.id === deck.deck_id)) {
+        known.push({ id: deck.deck_id, name: deck.deck_name, player_id: playerId, commander_image_url: deck.commander_image_url, disabled: deck.disabled });
+      }
+    }
+  }
+  const playable = known.filter((deck) => !deck.disabled || deck.id === deckId || deck.id === current?.deck_id);
   const own = playable.filter((deck) => deck.player_id === playerId).sort((a, b) => a.name.localeCompare(b.name));
+  // Borrowed from someone at hand: the players in the rail
   const borrowed = playable
-    .filter((deck) => deck.player_id !== playerId)
+    .filter((deck) => deck.player_id !== playerId && (names.has(deck.player_id) || deck.id === deckId))
     .sort((a, b) => ownerName(a.player_id).localeCompare(ownerName(b.player_id)) || a.name.localeCompare(b.name));
   const listed = source === 'own' ? own : borrowed;
 
   const choosePlayer = (id: string) => {
     if (id === playerId) return;
     setPlayerId(id);
+    // Back to who sat there: their deck comes back too
+    if (current && id === current.player_id) {
+      setDeckId(current.deck_id || null);
+      setSource(current.borrowed_from_player_id ? 'borrowed' : 'own');
+      return;
+    }
     // A borrowed deck stays with the seat unless it is the new player's own
     const kept = known.find((deck) => deck.id === deckId);
     if (source === 'borrowed' && kept && kept.player_id !== id) return;
@@ -95,17 +117,20 @@ export function SeatSheet({ index, seat, people, decks, seated, onClose, onDone,
   };
 
   const done = () => {
+    if (!person) {
+      onClose();
+      return;
+    }
     const deck = known.find((one) => one.id === deckId);
-    if (!person || !deck) return;
-    const lent = deck.player_id !== person.id;
+    const lender = deck && deck.player_id !== person.id ? deck.player_id : null;
     onDone({
       player_id: person.id,
       player_name: person.name,
-      deck_id: deck.id,
-      deck_name: deck.name,
-      commander_image_url: deck.commander_image_url,
-      borrowed_from_player_id: lent ? deck.player_id : null,
-      borrowed_from_player_name: lent ? ownerName(deck.player_id) || (current?.borrowed_from_player_name ?? null) : null,
+      deck_id: deck?.id ?? '',
+      deck_name: deck?.name ?? '',
+      commander_image_url: deck?.commander_image_url ?? null,
+      borrowed_from_player_id: lender,
+      borrowed_from_player_name: lender ? ownerName(lender) || null : null,
     });
   };
 
@@ -115,7 +140,7 @@ export function SeatSheet({ index, seat, people, decks, seated, onClose, onDone,
       onClose={onClose}
       title={opened ? `Seat ${opened.index + 1}` : 'Seat'}
       action={
-        <Button size="s" style={styles.done} onPress={done} disabled={!person || !deckId}>
+        <Button size="s" style={styles.done} onPress={done}>
           Done
         </Button>
       }

@@ -7,7 +7,7 @@ import { PodInviteSheet } from '../../components/pod/PodInviteSheet';
 import { usePod } from '../../contexts/PodContext';
 import { routes } from '../../routes';
 import { podApi, seasonApi, type Pod, type PodMember, type Season } from '../../services/api';
-import { Avatar, avatarSrc, Button, EmptyState, Figures, Group, Icon, IconButton, LoadFailed, Loading, Row, Section, showToast, TextField } from '../../ui';
+import { Avatar, avatarSrc, Button, EmptyState, Figures, Group, Icon, IconButton, Knot, LoadFailed, Loading, Row, Section, showToast, TextField } from '../../ui';
 import { isHidden, useAdmin } from './adminStore';
 import { AdminNavbar, PhotoField } from './parts';
 
@@ -49,7 +49,8 @@ function PodEditor({ pod, back }: { pod: Pod; back: () => void }) {
   const [picture, setPicture] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [inviting, setInviting] = useState(false);
-  const [changing, setChanging] = useState<string | null>(null);
+  // Admin tags changed here, by player, until Save
+  const [admins, setAdmins] = useState<Record<string, boolean>>({});
   const [seasons, setSeasons] = useState<Season[] | null>(null);
   const id = pod.id!;
 
@@ -71,16 +72,26 @@ function PodEditor({ pod, back }: { pod: Pod; back: () => void }) {
   const members: PodMember[] | undefined = data.members?.[id];
   const days = (data.games ?? []).filter((game) => game.pod_id === id).map((game) => game.match_date.slice(0, 10));
   const shownPicture = picture ?? pod.custom_image ?? '';
+  const isAdmin = (member: PodMember) => admins[member.player_id] ?? member.is_admin;
 
   const save = async () => {
     const trimmed = name.trim();
     if (!trimmed || saving) return;
     setSaving(true);
     try {
-      await podApi.update(id, trimmed !== pod.name ? trimmed : undefined, undefined, picture ?? undefined);
+      if (trimmed !== pod.name || picture !== null) await podApi.update(id, trimmed !== pod.name ? trimmed : undefined, undefined, picture ?? undefined);
+      const changed = (members ?? []).filter((member) => admins[member.player_id] !== undefined && admins[member.player_id] !== member.is_admin);
+      for (const member of changed) {
+        if (admins[member.player_id]) await podApi.promoteToAdmin(id, member.player_id);
+        else await podApi.demoteFromAdmin(id, member.player_id);
+      }
       patch((now) => ({
         ...now,
         pods: now.pods?.map((one) => (one.id === id ? { ...one, name: trimmed, custom_image: picture === null ? one.custom_image : picture || undefined } : one)),
+        members: {
+          ...now.members,
+          [id]: (now.members?.[id] ?? []).map((one) => (admins[one.player_id] !== undefined ? { ...one, is_admin: admins[one.player_id] } : one)),
+        },
       }));
       void refreshPods();
       showToast('Pod saved');
@@ -89,27 +100,6 @@ function PodEditor({ pod, back }: { pod: Pod; back: () => void }) {
       console.error('Error saving pod:', error);
       showToast(apiDetail(error) ?? "Couldn't save the pod");
       setSaving(false);
-    }
-  };
-
-  const toggleAdmin = async (member: PodMember) => {
-    if (changing) return;
-    setChanging(member.player_id);
-    try {
-      if (member.is_admin) await podApi.demoteFromAdmin(id, member.player_id);
-      else await podApi.promoteToAdmin(id, member.player_id);
-      patch((now) => ({
-        ...now,
-        members: {
-          ...now.members,
-          [id]: (now.members?.[id] ?? []).map((one) => (one.player_id === member.player_id ? { ...one, is_admin: !member.is_admin } : one)),
-        },
-      }));
-    } catch (error) {
-      console.error('Error changing admin:', error);
-      showToast(apiDetail(error) ?? "Couldn't change them");
-    } finally {
-      setChanging(null);
     }
   };
 
@@ -129,6 +119,7 @@ function PodEditor({ pod, back }: { pod: Pod; back: () => void }) {
         <PhotoField
           name={name}
           noun="picture"
+          placeholder={<Knot size={45} />}
           src={shownPicture || null}
           removable={Boolean(shownPicture)}
           onPick={setPicture}
@@ -150,26 +141,29 @@ function PodEditor({ pod, back }: { pod: Pod; back: () => void }) {
 
       <Section title="Players" className="admin-section">
         <Group>
-          {(members ?? []).map((member) => (
-            <Row
-              key={member.player_id}
-              className="admin-setting"
-              leading={<Avatar name={member.player_name} src={avatarSrc(member.custom_avatar, member.picture)} size="s" decorative />}
-              title={member.player_name}
-              trailing={
-                <button
-                  type="button"
-                  className={member.is_admin ? 'admin-tag admin-tag--button admin-tag--on' : 'admin-tag admin-tag--button'}
-                  aria-pressed={member.is_admin}
-                  aria-label={`Admin: ${member.player_name}`}
-                  disabled={changing === member.player_id}
-                  onClick={() => toggleAdmin(member)}
-                >
-                  Admin
-                </button>
-              }
-            />
-          ))}
+          {(members ?? []).map((member) => {
+            const admin = isAdmin(member);
+            return (
+              <Row
+                key={member.player_id}
+                className="admin-setting"
+                leading={<Avatar name={member.player_name} src={avatarSrc(member.custom_avatar, member.picture)} size="s" decorative />}
+                title={member.player_name}
+                trailing={
+                  <button
+                    type="button"
+                    className={admin ? 'admin-tag admin-tag--button admin-tag--on' : 'admin-tag admin-tag--button'}
+                    aria-pressed={admin}
+                    aria-label={`Admin: ${member.player_name}`}
+                    disabled={saving}
+                    onClick={() => setAdmins((now) => ({ ...now, [member.player_id]: !admin }))}
+                  >
+                    Admin
+                  </button>
+                }
+              />
+            );
+          })}
           {!members && <Loading className="py-4" />}
           <Row
             className="admin-setting admin-add"

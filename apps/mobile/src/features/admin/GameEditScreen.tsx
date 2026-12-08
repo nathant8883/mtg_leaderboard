@@ -10,7 +10,7 @@ import {
   matchesUpdateMatch,
   type MatchResponse,
 } from '@podpal/api-client';
-import { matchesGetMatchQueryKey } from '@podpal/api-client/query';
+import { matchesGetMatchQueryKey, podsGetPodMembersOptions } from '@podpal/api-client/query';
 import {
   addDraftSeat,
   adminDateLabel,
@@ -30,7 +30,7 @@ import { View } from 'react-native';
 
 import { useAdminDecks, useAdminPlayers, useMyPods } from '@/features/admin/adminData';
 import { DateSheet, dayString, LengthSheet, PodSheet } from '@/features/admin/GamePickers';
-import { AddRow, DangerRow, LeadIcon, NavBar, TagChip } from '@/features/admin/parts';
+import { AddRow, DangerRow, LeadIcon, NavBar, SettingValue, TagChip } from '@/features/admin/parts';
 import { holdDelete } from '@/features/admin/pendingDeletes';
 import { SeatSheet, type SeatPerson } from '@/features/admin/SeatSheet';
 import { StoryEditor } from '@/features/admin/StoryEditor';
@@ -93,13 +93,17 @@ function GameEditor({ start }: { start: GameDraft }) {
   const players = useAdminPlayers();
   const decks = useAdminDecks();
 
-  // Everyone who can sit at the table: the players, and anyone in the game who is not listed (a guest)
+  const members = useQuery({ ...podsGetPodMembersOptions({ path: { pod_id: draft.pod_id ?? '' } }), enabled: !!draft.pod_id });
+
+  // Who can sit at the table: the pod's members (everyone when they are not known), and anyone in the game who is not listed
   const people = useMemo<SeatPerson[]>(() => {
-    const listed = (players.data ?? []).map((one) => ({ id: one.id, name: one.name, photo: avatarSrc(one.custom_avatar, one.picture) }));
+    const listed: SeatPerson[] = members.data
+      ? members.data.map((one) => ({ id: one.player_id, name: one.player_name, photo: avatarSrc(one.custom_avatar, one.picture) }))
+      : (players.data ?? []).map((one) => ({ id: one.id, name: one.name, photo: avatarSrc(one.custom_avatar, one.picture) }));
     const known = new Set(listed.map((one) => one.id));
-    const others = start.seats.filter((seat) => !known.has(seat.player_id)).map((seat) => ({ id: seat.player_id, name: seat.player_name, photo: [] }));
+    const others = draft.seats.filter((seat) => !known.has(seat.player_id)).map((seat) => ({ id: seat.player_id, name: seat.player_name, photo: [] }));
     return [...listed, ...others].sort((a, b) => a.name.localeCompare(b.name));
-  }, [players.data, start.seats]);
+  }, [members.data, players.data, draft.seats]);
 
   const pod = (pods.data ?? []).find((one) => one.id === draft.pod_id);
   const length = formatGameLength(draft.duration_seconds);
@@ -153,9 +157,9 @@ function GameEditor({ start }: { start: GameDraft }) {
       }
     >
       <Group style={styles.facts}>
-        <Row leading={<LeadIcon name="calendar" />} title="Date" value={adminDateLabel(draft.match_date)} chevron onPress={() => setPicker('date')} />
-        <Row leading={<LeadIcon name="users" />} title="Pod" value={pod?.name} chevron onPress={() => setPicker('pod')} />
-        <Row leading={<LeadIcon name="timer" />} title="Length" value={length ?? undefined} chevron onPress={() => setPicker('length')} />
+        <Row leading={<LeadIcon name="calendar" />} title="Date" trailing={<SettingValue>{adminDateLabel(draft.match_date)}</SettingValue>} chevron onPress={() => setPicker('date')} />
+        <Row leading={<LeadIcon name="users" />} title="Pod" trailing={<SettingValue>{pod?.name}</SettingValue>} chevron onPress={() => setPicker('pod')} />
+        <Row leading={<LeadIcon name="timer" />} title="Length" trailing={<SettingValue>{length}</SettingValue>} chevron onPress={() => setPicker('length')} />
       </Group>
 
       <Section title="Seats" style={styles.section}>

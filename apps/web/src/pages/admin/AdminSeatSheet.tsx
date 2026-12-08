@@ -121,13 +121,18 @@ function SeatFields({ title, seat, candidates, decks, onClose, onDone, onRemove 
   const pickPlayer = (id: string) => {
     if (id === playerId) return;
     setPlayerId(id);
+    // Back to who sat there: their deck comes back too
     if (seat && id === seat.player_id) {
       setDeckId(seat.deck_id);
       setSide(seat.borrowed_from_player_id ? 'borrowed' : 'own');
-    } else {
-      setDeckId('');
-      setSide('own');
+      return;
     }
+    // A borrowed deck stays with the seat unless it is the new player's own
+    const kept = unique.find((deck) => deck.id === deckId);
+    if (side === 'borrowed' && kept && kept.player_id !== id) return;
+    const theirs = unique.filter((deck) => deck.player_id === id && !deck.disabled);
+    setSide('own');
+    setDeckId(theirs.length === 1 && theirs[0].id ? theirs[0].id : '');
   };
 
   const done = () => {

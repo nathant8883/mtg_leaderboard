@@ -26,14 +26,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
 import { useAdminDecks, useAdminGames, useAdminPlayers, useDeckGameCounts, useMyPods, usePodMembers } from '@/features/admin/adminData';
-import { ChipRail, CountTrail, ListHead } from '@/features/admin/parts';
+import { ChipRail, CountTrail, ListHead, PodAvatar } from '@/features/admin/parts';
 import { sendHeldDeletes, useHiddenByDelete } from '@/features/admin/pendingDeletes';
 import { PlayerSheet } from '@/features/admin/PlayerSheet';
 import { NewPodSheet } from '@/features/manage/pods/PodForm';
 import { GameThumb } from '@/features/stats/MatchCard';
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
 import { makeStyles } from '@/theme';
-import { ArtThumb, Avatar, avatarSrc, Chip, EmptyState, Group, IconButton, Input, LoadFailed, Loading, Row, Screen, Segmented, Text } from '@/ui';
+import { ArtThumb, Avatar, avatarSrc, Chip, EmptyState, Group, IconButton, Input, LoadFailed, Loading, Row, Screen, Segmented, Sheet, Text } from '@/ui';
 
 const ADD_LABEL: Record<AdminTab, string> = { games: 'New game', decks: 'New deck', players: 'New player', pods: 'New pod' };
 
@@ -56,6 +56,8 @@ export function AdminScreen() {
   // The player in the sheet: a player, 'new', or nobody
   const [editing, setEditing] = useState<PodPlayerResponse | 'new' | null>(null);
   const [newPod, setNewPod] = useState(false);
+  // A player's pods, to pick one of
+  const [podChoices, setPodChoices] = useState<string[] | null>(null);
 
   // Leaving Admin sends the deletes still held
   useEffect(() => () => sendHeldDeletes(), []);
@@ -134,18 +136,7 @@ export function AdminScreen() {
         ) : players.isError && !players.data ? (
           <LoadFailed onRetry={() => void players.refetch()} />
         ) : (
-          <Group style={styles.list}>
-            {adminPlayerRows(allPlayers, allDecks, allGames, query).map((row) => (
-              <Row
-                key={row.player.id}
-                leading={<Avatar name={row.player.name} src={avatarSrc(row.player.custom_avatar, row.player.picture)} decorative />}
-                title={row.player.name}
-                sub={row.sub}
-                chevron
-                onPress={() => setEditing(row.player)}
-              />
-            ))}
-          </Group>
+          <PlayersList players={allPlayers} decks={allDecks} games={allGames} query={query} onOpen={setEditing} />
         )
       ) : null}
 
@@ -155,18 +146,7 @@ export function AdminScreen() {
         ) : pods.isError && !pods.data ? (
           <LoadFailed onRetry={() => void pods.refetch()} />
         ) : (
-          <Group style={styles.list}>
-            {filterAdminPods(allPods, query).map((pod) => (
-              <Row
-                key={pod.id}
-                leading={<Avatar name={pod.name} src={pod.custom_image || null} decorative />}
-                title={pod.name}
-                sub={`${countLabel(pod.member_count, 'player')} · ${countLabel(games.byPod[pod.id]?.length ?? 0, 'game')}`}
-                chevron
-                href={{ pathname: '/admin/pod/[podId]', params: { podId: pod.id } }}
-              />
-            ))}
-          </Group>
+          <PodsList pods={filterAdminPods(allPods, query)} gamesOf={(podId) => games.byPod[podId]?.length ?? 0} />
         )
       ) : null}
 
@@ -181,13 +161,84 @@ export function AdminScreen() {
           switchTab('decks');
         }}
         onPods={(podIds) => {
+          if (podIds.length === 0) return;
           setEditing(null);
           if (podIds.length === 1) router.push({ pathname: '/admin/pod/[podId]', params: { podId: podIds[0] } });
-          else switchTab('pods');
+          else setPodChoices(podIds);
         }}
       />
+      <Sheet open={podChoices != null} onClose={() => setPodChoices(null)} title="Pods">
+        <Group plain>
+          {allPods
+            .filter((pod) => podChoices?.includes(pod.id))
+            .map((pod) => (
+              <Row
+                key={pod.id}
+                flush
+                leading={<PodAvatar name={pod.name} src={pod.custom_image} size="s" />}
+                title={pod.name}
+                chevron
+                onPress={() => {
+                  setPodChoices(null);
+                  router.push({ pathname: '/admin/pod/[podId]', params: { podId: pod.id } });
+                }}
+              />
+            ))}
+        </Group>
+      </Sheet>
       <NewPodSheet open={newPod} onClose={() => setNewPod(false)} />
     </Screen>
+  );
+}
+
+function PlayersList({
+  players,
+  decks,
+  games,
+  query,
+  onOpen,
+}: {
+  players: PodPlayerResponse[];
+  decks: NonNullable<ReturnType<typeof useAdminDecks>['data']>;
+  games: MatchResponse[];
+  query: string;
+  onOpen: (player: PodPlayerResponse) => void;
+}) {
+  const styles = useStyles();
+  const rows = adminPlayerRows(players, decks, games, query);
+  if (rows.length === 0) return <EmptyState icon="profile" title="No players" style={styles.empty} />;
+  return (
+    <Group style={styles.list}>
+      {rows.map((row) => (
+        <Row
+          key={row.player.id}
+          leading={<Avatar name={row.player.name} src={avatarSrc(row.player.custom_avatar, row.player.picture)} decorative />}
+          title={row.player.name}
+          sub={row.sub}
+          chevron
+          onPress={() => onOpen(row.player)}
+        />
+      ))}
+    </Group>
+  );
+}
+
+function PodsList({ pods, gamesOf }: { pods: PodSummary[]; gamesOf: (podId: string) => number }) {
+  const styles = useStyles();
+  if (pods.length === 0) return <EmptyState icon="users" title="No pods" style={styles.empty} />;
+  return (
+    <Group style={styles.list}>
+      {pods.map((pod) => (
+        <Row
+          key={pod.id}
+          leading={<PodAvatar name={pod.name} src={pod.custom_image} />}
+          title={pod.name}
+          sub={`${countLabel(pod.member_count, 'player')} · ${countLabel(gamesOf(pod.id), 'game')}`}
+          chevron
+          href={{ pathname: '/admin/pod/[podId]', params: { podId: pod.id } }}
+        />
+      ))}
+    </Group>
   );
 }
 
@@ -212,13 +263,15 @@ function GamesTab({ games, pods, filter, onFilter, query, loading, failed, onRet
 
   return (
     <>
-      <ChipRail label="Pods" style={styles.chips}>
-        {chips.map((chip) => (
-          <Chip key={chip.label} on={sameGameFilter(chip.filter, chosen)} onPress={() => onFilter(chip.filter)}>
-            {chip.label}
-          </Chip>
-        ))}
-      </ChipRail>
+      {chips.length > 1 ? (
+        <ChipRail label="Show" style={styles.chips}>
+          {chips.map((chip) => (
+            <Chip key={chip.label} on={sameGameFilter(chip.filter, chosen)} onPress={() => onFilter(chip.filter)}>
+              {chip.label}
+            </Chip>
+          ))}
+        </ChipRail>
+      ) : null}
       {loading && games.length === 0 ? <Loading /> : null}
       {failed ? <LoadFailed onRetry={onRetry} /> : null}
       {!loading && !failed && weeks.length === 0 ? <EmptyState icon="dice" title="No games" style={styles.empty} /> : null}
@@ -284,13 +337,15 @@ function DecksTab({ decks, players, counts, owner, onOwner, query, loading, fail
 
   return (
     <>
-      <ChipRail label="Owners" style={styles.chips}>
-        {chips.map((chip) => (
-          <Chip key={chip.filter} on={chip.filter === chosen} onPress={() => onOwner(chip.filter)}>
-            {chip.label}
-          </Chip>
-        ))}
-      </ChipRail>
+      {chips.length > 1 ? (
+        <ChipRail label="Owner" style={styles.chips}>
+          {chips.map((chip) => (
+            <Chip key={chip.filter} on={chip.filter === chosen} onPress={() => onOwner(chip.filter)}>
+              {chip.label}
+            </Chip>
+          ))}
+        </ChipRail>
+      ) : null}
       {loading ? <Loading /> : null}
       {failed ? <LoadFailed onRetry={onRetry} /> : null}
       {!loading && !failed && groups.length === 0 ? <EmptyState icon="deck" title="No decks" style={styles.empty} /> : null}

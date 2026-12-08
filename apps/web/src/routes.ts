@@ -32,6 +32,7 @@ export const paths = {
   admin: '/admin',
   adminNewGame: '/admin/games/new',
   adminGame: '/admin/games/:matchId',
+  adminNewDeck: '/admin/decks/new',
   adminDeck: '/admin/decks/:deckId',
   adminPod: '/admin/pods/:podId',
   kit: '/kit',
@@ -99,6 +100,8 @@ export const routes = {
   adminNewGame: () => paths.adminNewGame,
   /** Editing a recorded game: its seats and how it went. */
   adminGame: (matchId: string) => `/admin/games/${id(matchId)}`,
+  /** A new deck, for any player. */
+  adminNewDeck: () => paths.adminNewDeck,
   adminDeck: (deckId: string) => `/admin/decks/${id(deckId)}`,
   adminPod: (podId: string) => `/admin/pods/${id(podId)}`,
 } as const;
@@ -138,6 +141,7 @@ const SHELL: readonly (ShellPlace & { path: string })[] = [
   { path: paths.admin, tab: 'me', bar: false },
   { path: paths.adminNewGame, tab: 'me', bar: false },
   { path: paths.adminGame, tab: 'me', bar: false },
+  { path: paths.adminNewDeck, tab: 'me', bar: false },
   { path: paths.adminDeck, tab: 'me', bar: false },
   { path: paths.adminPod, tab: 'me', bar: false },
 ];

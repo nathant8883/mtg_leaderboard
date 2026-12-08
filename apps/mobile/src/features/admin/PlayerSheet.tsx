@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { View } from 'react-native';
 
-import { DangerRow, LeadIcon, PhotoPencil } from '@/features/admin/parts';
+import { DangerRow, LeadIcon, PhotoChoices, PhotoPencil, SettingValue } from '@/features/admin/parts';
 import { holdDelete } from '@/features/admin/pendingDeletes';
 import { apiErrorMessage } from '@/features/manage/apiError';
 import { pickAvatar } from '@/features/manage/pickImage';
@@ -35,6 +35,7 @@ export function PlayerSheet({ player, onClose, pods, deckCount, onDecks, onPods 
   const styles = useStyles();
   const saveRef = useRef<(() => void) | null>(null);
   const [busy, setBusy] = useState(false);
+  const [ready, setReady] = useState(false);
 
   return (
     <Sheet
@@ -42,7 +43,7 @@ export function PlayerSheet({ player, onClose, pods, deckCount, onDecks, onPods 
       onClose={onClose}
       title={isNew ? 'New player' : 'Edit player'}
       action={
-        <Button size="s" style={styles.save} onPress={() => saveRef.current?.()} loading={busy}>
+        <Button size="s" style={styles.save} onPress={() => saveRef.current?.()} disabled={!ready} loading={busy}>
           Save
         </Button>
       }
@@ -52,6 +53,7 @@ export function PlayerSheet({ player, onClose, pods, deckCount, onDecks, onPods 
           key={`${isNew ? 'new' : target.id}:${opening}`}
           saveRef={saveRef}
           setBusy={setBusy}
+          setReady={setReady}
           player={isNew ? null : target}
           onClose={onClose}
           pods={pods}
@@ -73,10 +75,12 @@ function PlayerFields({
   onPods,
   saveRef,
   setBusy,
+  setReady,
 }: Omit<PlayerSheetProps, 'player'> & {
   player: PodPlayerResponse | null;
   saveRef: RefObject<(() => void) | null>;
   setBusy: (busy: boolean) => void;
+  setReady: (ready: boolean) => void;
 }) {
   const styles = useStyles();
   const queryClient = useQueryClient();
@@ -85,7 +89,8 @@ function PlayerFields({
   const [photo, setPhoto] = useState<string | null>(player?.custom_avatar ?? null);
   const [photoChanged, setPhotoChanged] = useState(false);
   const [choosing, setChoosing] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const ready = name.trim().length > 0;
+  useEffect(() => setReady(ready), [ready, setReady]);
 
   const choosePhoto = async () => {
     setChoosing(false);
@@ -102,10 +107,7 @@ function PlayerFields({
 
   const save = async () => {
     const trimmed = name.trim();
-    if (!trimmed) {
-      setError('Name them');
-      return;
-    }
+    if (!trimmed) return;
     setBusy(true);
     try {
       if (player) {
@@ -147,38 +149,31 @@ function PlayerFields({
         <PhotoPencil
           name={name}
           src={photo ? photo : photoChanged ? null : avatarSrc(null, player?.picture ?? null)}
-          label="Photo"
+          label="Change photo"
           on="surface"
-          onPress={() => (photo ? setChoosing(!choosing) : void choosePhoto())}
+          onPress={() => (photo ? setChoosing(true) : void choosePhoto())}
         />
         <TextField
           label="Name"
           value={name}
-          onChangeText={(value) => {
-            setName(value);
-            setError(null);
-          }}
-          error={error}
+          onChangeText={setName}
           autoCorrect={false}
           autoFocus={!player}
           fieldStyle={styles.name}
         />
       </View>
 
-      {choosing ? (
-        <Group style={styles.group}>
-          <Row plain title="Choose photo" onPress={() => void choosePhoto()} />
-          <Row
-            plain
-            title="Remove photo"
-            onPress={() => {
-              setChoosing(false);
-              setPhoto(null);
-              setPhotoChanged(true);
-            }}
-          />
-        </Group>
-      ) : null}
+      <PhotoChoices
+        open={choosing}
+        noun="photo"
+        onClose={() => setChoosing(false)}
+        onChoose={() => void choosePhoto()}
+        onRemove={() => {
+          setChoosing(false);
+          setPhoto(null);
+          setPhotoChanged(true);
+        }}
+      />
 
       {player ? (
         <>
@@ -187,11 +182,11 @@ function PlayerFields({
               plain
               leading={<LeadIcon name="users" />}
               title="Pods"
-              value={pods.map((pod) => pod.name).join(', ') || undefined}
+              trailing={<SettingValue>{pods.map((pod) => pod.name).join(', ')}</SettingValue>}
               chevron
               onPress={() => onPods(pods.map((pod) => pod.id))}
             />
-            <Row plain leading={<LeadIcon name="deck" />} title="Decks" value={deckCount} chevron onPress={() => onDecks(player.id)} />
+            <Row plain leading={<LeadIcon name="deck" />} title="Decks" trailing={<SettingValue>{deckCount}</SettingValue>} chevron onPress={() => onDecks(player.id)} />
           </Group>
           <DangerRow onPress={remove} style={styles.delete}>
             Delete player

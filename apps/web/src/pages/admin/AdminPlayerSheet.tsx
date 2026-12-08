@@ -5,7 +5,7 @@ import { routes } from '../../routes';
 import { playerApi, type Player } from '../../services/api';
 import { avatarSrc, Button, Group, Icon, Row, Sheet, showToast, TextField } from '../../ui';
 import { useAdmin } from './adminStore';
-import { PhotoField } from './parts';
+import { PhotoField, PodAvatar } from './parts';
 
 export interface AdminPlayerSheetProps {
   open: boolean;
@@ -72,6 +72,7 @@ function PlayerFields({ player, onClose, onDecks }: Omit<AdminPlayerSheetProps, 
         ...now,
         players: id ? now.players?.map((one) => (one.id === id ? saved : one)) : [...(now.players ?? []), saved],
       }));
+      showToast(id ? 'Player saved' : 'Player added');
       onClose();
     } catch (error) {
       console.error('Error saving player:', error);
@@ -138,7 +139,14 @@ function PlayerFields({ player, onClose, onDecks }: Omit<AdminPlayerSheetProps, 
 
           <Sheet open={pickingPod} onClose={() => setPickingPod(false)} title="Pods">
             {pods.map((pod) => (
-              <Row key={pod.id} flush plain title={pod.name} chevron to={pod.id ? routes.adminPod(pod.id) : undefined} />
+              <Row
+                key={pod.id}
+                flush
+                leading={<PodAvatar name={pod.name} src={pod.custom_image} size="s" />}
+                title={pod.name}
+                chevron
+                to={pod.id ? routes.adminPod(pod.id) : undefined}
+              />
             ))}
           </Sheet>
         </>

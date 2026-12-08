@@ -22,11 +22,11 @@ import { apiDetail, apiStatus } from '../../components/home/apiDetail';
 import { usePod } from '../../contexts/PodContext';
 import { routes } from '../../routes';
 import { matchApi } from '../../services/api';
-import { ArtThumb, avatarSrc, Button, EmptyState, Group, Icon, IconButton, Loading, Row, Section, Sheet, showToast, TextField } from '../../ui';
+import { ArtThumb, avatarSrc, Button, EmptyState, Group, Icon, IconButton, LoadFailed, Loading, Row, Section, Sheet, showToast, TextField } from '../../ui';
 import { AdminSeatSheet, type SeatCandidate } from './AdminSeatSheet';
 import { AdminStoryEditor } from './AdminStoryEditor';
 import { useAdmin } from './adminStore';
-import { AdminNavbar } from './parts';
+import { AdminNavbar, PodAvatar } from './parts';
 
 /** Which seat the sheet is open on: an index, or a new seat. */
 type SeatAt = { index: number } | { index: null };
@@ -153,11 +153,7 @@ export function AdminGamePage() {
         {problem === 'missing' ? (
           <EmptyState className="mt-4" icon="dice" title="Game not found" />
         ) : problem === 'failed' ? (
-          <EmptyState className="mt-4" icon="dice" title="Game didn't load">
-            <Button size="s" onClick={() => setAttempt((count) => count + 1)}>
-              Try again
-            </Button>
-          </EmptyState>
+          <LoadFailed className="mt-10" onRetry={() => setAttempt((count) => count + 1)} />
         ) : (
           <Loading className="mt-10" />
         )}
@@ -167,7 +163,6 @@ export function AdminGamePage() {
 
   const seatTitle = seatAt ? `Seat ${(seatAt.index ?? draft.seats.length) + 1}` : '';
   const seatNow = seatAt && seatAt.index !== null ? (draft.seats[seatAt.index] ?? null) : null;
-  const length = lengthParts(draft.duration_seconds);
 
   return (
     <>
@@ -263,7 +258,7 @@ export function AdminGamePage() {
         open={seatAt != null}
         title={seatTitle}
         seat={seatNow}
-        candidates={candidates}
+        candidates={seatAt?.index === null ? candidates.filter((one) => !draft.seats.some((seat) => seat.player_id === one.id)) : candidates}
         decks={data.decks ?? []}
         onClose={() => setSeatAt(null)}
         onDone={(seat) => {
@@ -278,7 +273,7 @@ export function AdminGamePage() {
           <Row
             key={one.id}
             flush
-            plain
+            leading={<PodAvatar name={one.name} src={one.custom_image} size="s" />}
             title={one.name}
             trailing={one.id === draft.pod_id ? <Icon name="check" size={22} className="admin-ok" /> : undefined}
             onClick={() => {
@@ -291,10 +286,9 @@ export function AdminGamePage() {
 
       <LengthSheet
         open={pickingLength}
-        hours={length.hours}
-        minutes={length.minutes}
+        seconds={draft.duration_seconds}
         onClose={() => setPickingLength(false)}
-        onDone={(hours, minutes) => setDraft({ ...draft, duration_seconds: lengthSeconds(hours, minutes) })}
+        onDone={(duration_seconds) => setDraft({ ...draft, duration_seconds })}
       />
     </>
   );
@@ -302,26 +296,30 @@ export function AdminGamePage() {
 
 interface LengthSheetProps {
   open: boolean;
-  hours: number;
-  minutes: number;
+  seconds: number | null;
   onClose: () => void;
-  onDone: (hours: number, minutes: number) => void;
+  onDone: (seconds: number | null) => void;
 }
 
 /** The game's length in hours and minutes. */
-function LengthSheet({ open, hours, minutes, onClose, onDone }: LengthSheetProps) {
-  const [h, setH] = useState(String(hours));
-  const [m, setM] = useState(String(minutes));
+function LengthSheet({ open, seconds, onClose, onDone }: LengthSheetProps) {
+  const start = lengthParts(seconds);
+  const startHours = seconds ? String(start.hours) : '';
+  const startMinutes = seconds ? String(start.minutes) : '';
+  const [h, setH] = useState(startHours);
+  const [m, setM] = useState(startMinutes);
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
     setWasOpen(open);
     if (open) {
-      setH(String(hours));
-      setM(String(minutes));
+      setH(startHours);
+      setM(startMinutes);
     }
   }
   const done = () => {
-    onDone(Number(h) || 0, Number(m) || 0);
+    // Left as it was, the length keeps its seconds
+    const unchanged = h === startHours && m === startMinutes;
+    onDone(unchanged ? seconds : lengthSeconds(Number(h) || 0, Number(m) || 0));
     onClose();
   };
   return (

@@ -1,7 +1,7 @@
 /** Pieces the admin screens share: the bar at the top, a list's heading, a photo with its pencil. */
 import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 
-import { Avatar, Icon, Row, Sheet, showToast } from '../../ui';
+import { Avatar, type AvatarSize, Icon, Knot, Row, Sheet, showToast } from '../../ui';
 import { shrinkImage } from '../../utils/shrinkImage';
 
 export interface AdminNavbarProps {
@@ -34,6 +34,18 @@ export function AdminListHead({ label, count }: { label: ReactNode; count: numbe
   );
 }
 
+const AVATAR_SIDES = { s: 28, m: 40, l: 72 } as const;
+
+/** A pod's picture, or the knot when it has none. */
+export function PodAvatar({ name, src, size = 'm' }: { name: string; src?: string | null; size?: AvatarSize }) {
+  const side = typeof size === 'number' ? size : AVATAR_SIDES[size];
+  return (
+    <Avatar name={name} src={src || null} size={size} decorative>
+      <Knot size={Math.round(side * 0.62)} />
+    </Avatar>
+  );
+}
+
 const TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
 /** The largest picture sent as it is when the browser can't shrink it, as before. */
 const MAX_BYTES = 2 * 1024 * 1024;
@@ -51,10 +63,12 @@ export interface PhotoFieldProps {
   disabled?: boolean;
   /** What the pencil changes: "photo", "picture". */
   noun?: string;
+  /** In place of the initial when there is no photo. */
+  placeholder?: ReactNode;
 }
 
 /** A photo with a pencil on it: choose another, or take it away. */
-export function PhotoField({ name, src, removable, onPick, onRemove, disabled, noun = 'photo' }: PhotoFieldProps) {
+export function PhotoField({ name, src, removable, onPick, onRemove, disabled, noun = 'photo', placeholder }: PhotoFieldProps) {
   const file = useRef<HTMLInputElement>(null);
   const [asking, setAsking] = useState(false);
 
@@ -89,7 +103,9 @@ export function PhotoField({ name, src, removable, onPick, onRemove, disabled, n
 
   return (
     <span className="admin-photo">
-      <Avatar name={name} src={src} size="l" decorative />
+      <Avatar name={name} src={src} size="l" decorative>
+        {placeholder}
+      </Avatar>
       <button type="button" className="admin-photo__pencil" aria-label={`Change ${noun}`} onClick={press} disabled={disabled}>
         <Icon name="edit" size={15} />
       </button>

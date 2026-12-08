@@ -19,7 +19,6 @@ import { useMemo, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { CreatePodModal } from '../../components/CreatePodModal';
-import DeckForm from '../../components/DeckForm';
 import { useBack } from '../../components/events/useBack';
 import { GameThumb } from '../../components/GameRows';
 import { usePod } from '../../contexts/PodContext';
@@ -28,7 +27,7 @@ import { podApi, type Player } from '../../services/api';
 import { ArtThumb, Avatar, avatarSrc, Chip, EmptyState, Group, IconButton, Input, LoadFailed, Loading, Row, Segmented } from '../../ui';
 import { AdminPlayerSheet } from './AdminPlayerSheet';
 import { isHidden, useAdmin, type AdminKey } from './adminStore';
-import { AdminListHead, AdminNavbar } from './parts';
+import { AdminListHead, AdminNavbar, PodAvatar } from './parts';
 
 const EVERYTHING: readonly AdminKey[] = ['pods', 'games', 'decks', 'counts', 'players', 'members'];
 
@@ -56,7 +55,6 @@ export function AdminPage() {
   const tab = tabFrom(params, ADMIN_TAB_VALUES);
   const { data, failed, hidden, reload, view, setView } = useAdmin(EVERYTHING);
   const today = useMemo(() => new Date(), []);
-  const [addingDeck, setAddingDeck] = useState(false);
   const [addingPod, setAddingPod] = useState(false);
   // The player in the sheet: one of the list, or a new one
   const [editing, setEditing] = useState<{ player: Player | null } | null>(null);
@@ -79,7 +77,7 @@ export function AdminPage() {
 
   const add = () => {
     if (tab === 'games') navigate(routes.adminNewGame());
-    else if (tab === 'decks') setAddingDeck(true);
+    else if (tab === 'decks') navigate(routes.adminNewDeck());
     else if (tab === 'players') setEditing({ player: null });
     else setAddingPod(true);
   };
@@ -106,7 +104,7 @@ export function AdminPage() {
     const rows = adminPlayerRows(players, decks, games, query);
     list =
       rows.length === 0 ? (
-        <EmptyState className="mt-6" icon="profile" title="No players" />
+        <EmptyState className="mt-4" icon="profile" title="No players" />
       ) : (
         <Group className="mt-4">
           {rows.map((row) => (
@@ -126,7 +124,7 @@ export function AdminPage() {
     const shown = filterAdminPods(pods, query);
     list =
       shown.length === 0 ? (
-        <EmptyState className="mt-6" icon="users" title="No pods" />
+        <EmptyState className="mt-4" icon="users" title="No pods" />
       ) : (
         <Group className="mt-4">
           {shown.map((pod) => (
@@ -134,7 +132,7 @@ export function AdminPage() {
               key={pod.id}
               className="admin-row"
               to={pod.id ? routes.adminPod(pod.id) : undefined}
-              leading={<Avatar name={pod.name} src={pod.custom_image || null} decorative />}
+              leading={<PodAvatar name={pod.name} src={pod.custom_image} />}
               title={pod.name}
               sub={`${countLabel(pod.member_count ?? 0, 'player')} · ${countLabel(
                 games.filter((game) => game.pod_id === pod.id).length,
@@ -178,14 +176,6 @@ export function AdminPage() {
       <div role="tabpanel" id={`admin-panel-${tab}`} aria-labelledby={`admin-tab-${tab}`}>
         {list}
       </div>
-
-      <DeckForm
-        open={addingDeck}
-        onClose={() => setAddingDeck(false)}
-        players={players}
-        showPlayerSelector
-        onChanged={() => reload(['decks', 'counts'])}
-      />
 
       {addingPod && (
         <CreatePodModal
@@ -233,7 +223,7 @@ export function AdminPage() {
             ))}
           </div>
         )}
-        {weeks.length === 0 && <EmptyState className="mt-6" icon="dice" title="No games" />}
+        {weeks.length === 0 && <EmptyState className="mt-4" icon="dice" title="No games" />}
         {weeks.map((week) => (
           <section key={week.key}>
             <AdminListHead label={week.label} count={week.games.length} />
@@ -281,7 +271,7 @@ export function AdminPage() {
             ))}
           </div>
         )}
-        {groups.length === 0 && <EmptyState className="mt-6" icon="deck" title="No decks" />}
+        {groups.length === 0 && <EmptyState className="mt-4" icon="deck" title="No decks" />}
         {groups.map((group) => (
           <section key={group.key}>
             <AdminListHead label={group.label} count={group.rows.length} />
