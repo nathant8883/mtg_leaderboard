@@ -27,7 +27,7 @@ const BRACKET_ROWS: { key: BracketCardKey; title: string }[] = [
   { key: 'extra_turns', title: 'Extra turns' },
   { key: 'tutors', title: 'Tutors' },
 ];
-const SOURCE_NAMES: Record<string, string> = { moxfield: 'Moxfield', manabox: 'ManaBox' };
+const SOURCE_NAMES: Record<string, string> = { moxfield: 'Moxfield', manabox: 'ManaBox', archidekt: 'Archidekt' };
 
 const tooltipStyle = {
   contentStyle: { background: '#1a1b1e', border: '1px solid #2C2E33', borderRadius: 8, fontSize: 12 },

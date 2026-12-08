@@ -46,7 +46,8 @@ def test_parse_link(url, expected):
 
 
 @pytest.mark.parametrize("url", [
-    "", "https://archidekt.com/decks/123", "https://moxfield.com/users/someone",
+    "", "https://archidekt.com/decks/baby_lasagna", "https://archidekt.com/u/someone",
+    "https://moxfield.com/users/someone",
     "https://moxfield.com/decks/", "https://evil.example/moxfield.com/decks/abc",
 ])
 def test_parse_link_rejects(url):

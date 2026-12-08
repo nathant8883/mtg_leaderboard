@@ -12,7 +12,7 @@ interface DecklistModalProps {
   onChanged?: () => void;
 }
 
-const SOURCE_NAMES: Record<string, string> = { moxfield: 'Moxfield', manabox: 'ManaBox' };
+const SOURCE_NAMES: Record<string, string> = { moxfield: 'Moxfield', manabox: 'ManaBox', archidekt: 'Archidekt' };
 
 const BOARD_TITLES: Record<string, string> = {
   commander: 'Commander',
@@ -377,7 +377,7 @@ function DecklistModal({ deckId, deckName, isOwner, onClose, onChanged }: Deckli
             {showLinkForm ? (
               <form onSubmit={handleLink} className="flex flex-col gap-2">
                 <label htmlFor="decklist-url" className="text-[#C1C2C5] text-sm font-semibold">
-                  Moxfield or ManaBox link
+                  Moxfield, ManaBox or Archidekt link
                 </label>
                 <div className="flex gap-2">
                   <input
