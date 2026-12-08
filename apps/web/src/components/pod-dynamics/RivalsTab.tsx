@@ -1,4 +1,5 @@
-import { statsHeadToHeads, statsMatrix, statsMatrixNames, statsMatrixTint } from '@podpal/core';
+import { statsHeadToHeads, statsMatrix, statsMatrixNames, statsMatrixTint, statsRivalHighlights, type StatsRival } from '@podpal/core';
+import { Link } from 'react-router-dom';
 import { useId, useState, type CSSProperties } from 'react';
 
 import { usePod } from '../../contexts/PodContext';
@@ -6,7 +7,7 @@ import { useSeason } from '../../contexts/SeasonContext';
 import { routes } from '../../routes';
 import { podDynamicsApi } from '../../services/api';
 import { useTheme } from '../../theme';
-import { HeadToHead, IconFigures, LoadFailed, Loading, Sheet } from '../../ui';
+import { Avatar, Group, HeadToHead, IconFigures, LoadFailed, Loading, Row, Sheet, WinLossBar } from '../../ui';
 import { NoGames } from './shared';
 import { useLoad } from './useLoad';
 
@@ -17,8 +18,8 @@ interface RivalsTabProps {
   playerSrc?: string | null;
 }
 
-/** Every player against every other as a win-rate matrix, then you against each of them. */
-export function RivalsTab({ playerId, playerName, playerSrc }: RivalsTabProps) {
+/** Your best partner and nemesis, every player against every other as a win-rate matrix, then you against each of them. */
+export function RivalsTab({ playerId, playerSrc }: RivalsTabProps) {
   const { selected: season } = useSeason();
   const { currentPod } = usePod();
   const { resolved: theme } = useTheme();
@@ -40,6 +41,7 @@ export function RivalsTab({ playerId, playerName, playerSrc }: RivalsTabProps) {
     together.partners,
     matrix.players.map((player) => player.id),
   );
+  const highlights = statsRivalHighlights(together);
   if (matrix.players.length === 0 && rivals.length === 0) return <NoGames className="mt-5" />;
 
   // Photos come with the list of the people you have sat with; your own from your session
@@ -53,9 +55,25 @@ export function RivalsTab({ playerId, playerName, playerSrc }: RivalsTabProps) {
 
   return (
     <>
+      {highlights.bestPartner || highlights.nemesis ? (
+        <div className="stats-rival-cards mt-5">
+          {highlights.bestPartner ? (
+            <RivalCard title="Best partner" rival={highlights.bestPartner} value={`${highlights.bestPartner.percent}%`} word="Your win rate" />
+          ) : null}
+          {highlights.nemesis ? (
+            <RivalCard
+              title="Nemesis"
+              rival={highlights.nemesis}
+              value={highlights.nemesis.theirs}
+              word={highlights.nemesis.theirs === 1 ? 'Win over you' : 'Wins over you'}
+            />
+          ) : null}
+        </div>
+      ) : null}
+
       {matrix.players.length > 1 ? (
         <>
-          <h2 className="stats-title mt-5">Win rate against</h2>
+          <h2 className={`stats-title ${highlights.bestPartner || highlights.nemesis ? 'mt-[26px]' : 'mt-5'}`}>Win rate against</h2>
           <svg width="0" height="0" className="absolute" aria-hidden="true">
             <defs>
               <pattern id={hatch} width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
@@ -117,16 +135,26 @@ export function RivalsTab({ playerId, playerName, playerSrc }: RivalsTabProps) {
       {rivals.length > 0 ? (
         <>
           <h2 className={`stats-title ${matrix.players.length > 1 ? 'mt-[26px]' : 'mt-5'}`}>Head to head</h2>
-          <div className="grid gap-2">
+          <Group>
             {rivals.map((rival) => (
-              <HeadToHead
+              <Row
                 key={rival.id}
-                left={{ name: playerName ?? 'You', src: playerSrc, me: true, wins: rival.mine }}
-                right={{ name: rival.name, src: rival.avatar, wins: rival.theirs }}
                 to={routes.player(rival.id)}
-              />
+                leading={<Avatar name={rival.name} src={rival.avatar} />}
+                trailing={
+                  <span className="stats-h2h__record">
+                    <b>
+                      {rival.mine}–{rival.theirs}
+                    </b>
+                    <small>{rival.games === 1 ? '1 game' : `${rival.games} games`}</small>
+                  </span>
+                }
+              >
+                <span className="stats-h2h__name">{rival.name}</span>
+                <WinLossBar wins={rival.mine} losses={rival.theirs} className="mt-2" />
+              </Row>
             ))}
-          </div>
+          </Group>
         </>
       ) : null}
 
@@ -147,5 +175,20 @@ export function RivalsTab({ playerId, playerName, playerSrc }: RivalsTabProps) {
         ) : null}
       </Sheet>
     </>
+  );
+}
+
+/** Best partner or nemesis: who, and the one figure that makes them so. Opens their page. */
+function RivalCard({ title, rival, value, word }: { title: string; rival: StatsRival; value: string | number; word: string }) {
+  return (
+    <Link to={routes.player(rival.id)} className="stats-rival-card">
+      <span className="stats-rival-card__title">{title}</span>
+      <span className="stats-rival-card__who">
+        <Avatar name={rival.name} src={rival.avatar} size="s" />
+        <span>{rival.name}</span>
+      </span>
+      <b>{value}</b>
+      <small>{word}</small>
+    </Link>
   );
 }

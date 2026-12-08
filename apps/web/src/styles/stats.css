@@ -351,6 +351,78 @@
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
+  /* Best partner and nemesis, side by side above the grid. */
+  .stats-rival-cards {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-2);
+  }
+  .stats-rival-card {
+    display: grid;
+    align-content: start;
+    gap: 6px;
+    min-width: 0;
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+    background: var(--color-bg-surface);
+    box-shadow: var(--elevation-1);
+    color: var(--color-text-primary);
+    text-decoration: none;
+  }
+  .stats-rival-card:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  .stats-rival-card__title {
+    font: 600 12px/16px var(--font-ui);
+    color: var(--color-text-tertiary);
+  }
+  .stats-rival-card__who {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font: var(--type-title);
+  }
+  .stats-rival-card__who > span:last-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .stats-rival-card b {
+    margin-top: 4px;
+    font: 700 26px/1 var(--font-ui);
+    font-stretch: 78%;
+    font-variant-numeric: tabular-nums;
+  }
+  .stats-rival-card small {
+    font: var(--type-caption);
+    color: var(--color-text-secondary);
+  }
+  /* Head to head: one row per player you have sat with; your record against them at the end. */
+  .stats-h2h__name {
+    display: block;
+    font: var(--type-title);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .stats-h2h__record {
+    display: grid;
+    justify-items: end;
+    gap: 4px;
+    flex: none;
+  }
+  .stats-h2h__record b {
+    font: 700 20px/1 var(--font-ui);
+    font-stretch: 78%;
+    font-variant-numeric: tabular-nums;
+  }
+  .stats-h2h__record small {
+    font: var(--type-caption);
+    color: var(--color-text-tertiary);
+  }
   /* Players head the rows and columns by first name. */
   .stats-mx__name {
     justify-self: stretch;

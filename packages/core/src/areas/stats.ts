@@ -870,6 +870,49 @@ export function statsHeadToHeads(partners: readonly StatsPartnerInput[] | null |
     .sort((a, b) => rank(a.id) - rank(b.id) || b.games - a.games || a.name.localeCompare(b.name));
 }
 
+export interface StatsRival {
+  id: string;
+  name: string;
+  avatar: string | null;
+  games: number;
+  /** Your wins in the games you played together. */
+  mine: number;
+  /** Their wins in those games. */
+  theirs: number;
+  /** Your win rate in those games, 0 to 100. */
+  percent: number;
+}
+
+export interface StatsRivalHighlights {
+  /** The player you win most often alongside (at least 4 games together, as the server counts). */
+  bestPartner: StatsRival | null;
+  /** The player who has beaten you most. */
+  nemesis: StatsRival | null;
+}
+
+function rivalOf(partner: StatsPartnerInput | null | undefined): StatsRival | null {
+  if (!partner?.player_id) return null;
+  const games = whole(partner.games_together);
+  const mine = whole(partner.my_wins);
+  return {
+    id: partner.player_id,
+    name: partner.player_name,
+    avatar: partner.avatar ?? null,
+    games,
+    mine,
+    theirs: whole(partner.their_wins),
+    percent: games > 0 ? percentOf(mine, games) : 0,
+  };
+}
+
+/** Best partner and nemesis, as the games-together answer picks them. A nemesis who never beat you is no nemesis. */
+export function statsRivalHighlights(
+  data: { best_partner?: StatsPartnerInput | null; nemesis?: StatsPartnerInput | null } | null | undefined,
+): StatsRivalHighlights {
+  const nemesis = rivalOf(data?.nemesis);
+  return { bestPartner: rivalOf(data?.best_partner), nemesis: nemesis && nemesis.theirs > 0 ? nemesis : null };
+}
+
 // ---------------------------------------------------------------------------------------------
 // Insights
 // ---------------------------------------------------------------------------------------------

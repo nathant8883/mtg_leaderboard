@@ -36,6 +36,7 @@ import {
   statsTableSizes,
   statsTierRows,
   statsMatrixNames,
+  statsRivalHighlights,
   statsVarietyWord,
   versionSummary,
   type DeckBracket,
@@ -774,5 +775,22 @@ describe('statsMatrixNames', () => {
       { id: 'f', name: '' },
     ]);
     expect([...names.values()]).toEqual(['Nathan', 'Chris B', 'chris L', 'Priya', 'Jess', '?']);
+  });
+});
+
+describe('statsRivalHighlights', () => {
+  const partner = (id: string, name: string, games: number, mine: number, theirs: number) => ({
+    player_id: id, player_name: name, avatar: null, games_together: games, my_wins: mine, their_wins: theirs,
+  });
+
+  it('maps best partner and nemesis with your win rate in your games together', () => {
+    const { bestPartner, nemesis } = statsRivalHighlights({ best_partner: partner('t', 'Theo', 13, 8, 5), nemesis: partner('j', 'Jess', 11, 4, 7) });
+    expect(bestPartner).toMatchObject({ id: 't', name: 'Theo', games: 13, mine: 8, theirs: 5, percent: 62 });
+    expect(nemesis).toMatchObject({ id: 'j', name: 'Jess', theirs: 7 });
+  });
+
+  it('has neither when the answer has none, and no nemesis who never beat you', () => {
+    expect(statsRivalHighlights(null)).toEqual({ bestPartner: null, nemesis: null });
+    expect(statsRivalHighlights({ best_partner: null, nemesis: partner('o', 'Owen', 5, 5, 0) }).nemesis).toBeNull();
   });
 });
