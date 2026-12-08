@@ -40,6 +40,11 @@ export interface DeckTileProps extends PressTarget, Omit<HTMLAttributes<HTMLElem
    * It can still be pressed; `disabled` is what stops that.
    */
   off?: ReactNode;
+  /**
+   * A small button of its own on the art's top-left corner (the owner's Edit). It sits beside
+   * the tile rather than inside it, so pressing it does not press the tile.
+   */
+  corner?: ReactNode;
 }
 
 function percent(rate: number | null | undefined): string {
@@ -47,7 +52,7 @@ function percent(rate: number | null | undefined): string {
 }
 
 /** A deck as a card: 63:88 with card corners, its art under a scrim, its record and its colours. */
-export function DeckTile({ name, sub, art, colors, commander, winRate, wins, losses, place, listed, bracket, large, off, className, ...rest }: DeckTileProps) {
+export function DeckTile({ name, sub, art, colors, commander, winRate, wins, losses, place, listed, bracket, large, off, corner, className, ...rest }: DeckTileProps) {
   const image = useImage(art);
   const hasRecord = wins != null || losses != null;
   const tag = bracketTag(bracket);
@@ -102,8 +107,8 @@ export function DeckTile({ name, sub, art, colors, commander, winRate, wins, los
     </>
   );
 
-  return (
-    <Pressable as="article" className={cx('pp-tile', large && 'pp-tile--l', isOff && 'pp-tile--off', className)} {...rest}>
+  const tile = (
+    <Pressable as="article" className={cx('pp-tile', large && 'pp-tile--l', isOff && 'pp-tile--off', corner == null && className)} {...rest}>
       {isOff ? (
         <>
           {/* The whole face fades as one; the word on it does not */}
@@ -114,6 +119,13 @@ export function DeckTile({ name, sub, art, colors, commander, winRate, wins, los
         face
       )}
     </Pressable>
+  );
+  if (corner == null) return tile;
+  return (
+    <div className={cx('pp-tile-wrap', className)}>
+      {tile}
+      <span className="pp-tile__corner">{corner}</span>
+    </div>
   );
 }
 

@@ -57,6 +57,11 @@ export interface DeckTileProps extends PressTarget {
   large?: boolean;
   /** The deck is switched off: drawn faded with this word on the art ("Disabled"). It can still be pressed; `disabled` is what stops that. */
   off?: string | null;
+  /**
+   * A small button of its own on the art's top-left corner (the owner's Edit). It sits beside
+   * the tile rather than inside it, so pressing it does not press the tile.
+   */
+  corner?: ReactNode;
   /** A fixed width. Without one the tile fills its place in a `DeckGrid` or a `DeckRail`. */
   width?: number;
   accessibilityLabel?: string;
@@ -79,6 +84,7 @@ export function DeckTile({
   bracket,
   large = false,
   off,
+  corner,
   width,
   accessibilityLabel,
   testID,
@@ -107,7 +113,7 @@ export function DeckTile({
       label={label}
       plainRole="image"
       testID={testID}
-      style={[styles.tile, elevationStyle(themeName, 2), { borderRadius: card.radius }, width != null && { width }, off ? styles.off : style]}
+      style={[styles.tile, elevationStyle(themeName, 2), { borderRadius: card.radius }, width != null && { width }, off ? styles.off : corner == null && style]}
     >
       <View style={[StyleSheet.absoluteFill, styles.clip, { borderRadius: card.radius }]} onLayout={card.onLayout}>
         {image.shown && art ? (
@@ -160,14 +166,17 @@ export function DeckTile({
       </View>
     </Press>
   );
-  if (!off) return tile;
-  // The word sits over the dimmed tile at full strength
+  if (!off && corner == null) return tile;
+  // The word sits over the dimmed tile at full strength, under the corner button when there is one
   return (
     <View style={style}>
       {tile}
-      <View style={styles.offChip} pointerEvents="none">
-        <Chip>{off}</Chip>
-      </View>
+      {off ? (
+        <View style={[styles.offChip, corner != null && styles.offChipLow]} pointerEvents="none">
+          <Chip>{off}</Chip>
+        </View>
+      ) : null}
+      {corner != null ? <View style={styles.corner}>{corner}</View> : null}
     </View>
   );
 }
@@ -303,6 +312,8 @@ const useStyles = makeStyles(({ colors, radius, space, type }) => ({
   place: { position: 'absolute', top: space[2], left: space[2] },
   off: { opacity: 0.55 },
   offChip: { position: 'absolute', top: space[2], left: space[2] },
+  offChipLow: { top: 44 },
+  corner: { position: 'absolute', top: 6, left: 6 },
   listed: {
     position: 'absolute',
     top: space[2],

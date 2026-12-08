@@ -860,6 +860,23 @@
     z-index: 2;
   }
   /* A deck with its list loaded: the bracket rides on the art. */
+  /* A tile with a button of its own on the art's corner */
+  .pp-tile-wrap {
+    position: relative;
+  }
+  .pp-tile__corner {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    z-index: 4;
+  }
+  .pp-tile__corner .pp-btn--icon {
+    width: 32px;
+    height: 32px;
+  }
+  .pp-tile-wrap .pp-tile__off {
+    top: 44px;
+  }
   .pp-tile__listed {
     position: absolute;
     top: 8px;

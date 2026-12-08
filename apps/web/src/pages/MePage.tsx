@@ -17,7 +17,7 @@ import { usePod } from '../contexts/PodContext';
 import { useSeason } from '../contexts/SeasonContext';
 import { routes, tabFrom } from '../routes';
 import { deckApi, playerApi, podDynamicsApi, type Deck, type DeckMatchCounts, type PlayerDeckStats, type PlayerDetail } from '../services/api';
-import { AddDeckTile, ArtThumb, Avatar, DeckGrid, DeckTile, Figures, Group, IconButton, Row, Segmented, Sheet, TopBar, avatarSrc, showToast } from '../ui';
+import { AddDeckTile, Avatar, DeckGrid, DeckTile, Figures, IconButton, Segmented, TopBar, avatarSrc, showToast } from '../ui';
 import { NotFound } from './NotFound';
 
 const TAB_LABELS: Record<MeTab, string> = { decks: 'Decks', games: 'Games', rivals: 'Rivals' };
@@ -47,7 +47,6 @@ function Profile() {
   // Games each deck has ever played: the figures on the page are the season's
   const [everPlayed, setEverPlayed] = useState<DeckMatchCounts | null>(null);
   const [listStamp, setListStamp] = useState(0);
-  const [managing, setManaging] = useState(false);
   const [editingProfile, setEditingProfile] = useState(false);
 
   const playerId = currentPlayer!.id;
@@ -206,36 +205,17 @@ function Profile() {
                   bracket={brackets[deck.deck_id]}
                   off={deck.disabled ? 'Disabled' : undefined}
                   to={routes.deck(deck.deck_id)}
+                  corner={<IconButton icon="edit" label={`Edit ${deck.deck_name}`} variant="scrim" size="s" iconSize={16} to={here({ deck: deck.deck_id })} />}
                 />
               ))}
               <AddDeckTile onClick={() => navigate(here({ deck: NEW_DECK }))} />
             </DeckGrid>
-            {decks.length > 0 && (
-              <Group className="mt-4">
-                <Row plain title="Edit decks" chevron onClick={() => setManaging(true)} />
-              </Group>
-            )}
           </>
         )}
         {tab === 'games' && <ProfileGames playerId={playerId} />}
         {tab === 'rivals' && <ProfileRivals playerId={playerId} playerName={name} playerPhoto={photo} />}
       </div>
 
-      <Sheet open={managing} onClose={() => setManaging(false)} title="Decks">
-        {decks.map((deck) => (
-          <Row
-            key={deck.deck_id}
-            card
-            className="px-0"
-            leading={<ArtThumb src={deck.commander_image_url} />}
-            title={deck.deck_name}
-            sub={deck.commander}
-            value={deck.disabled ? 'Disabled' : undefined}
-            chevron
-            to={here({ deck: deck.deck_id })}
-          />
-        ))}
-      </Sheet>
 
       <DeckForm
         open={sheetOpen}

@@ -3,7 +3,7 @@ import { decksGetDeckMatchCountsOptions, decksGetPendingDecksOptions, playersGet
 import { profileFigures, winRateOf } from '@podpal/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo } from 'react';
 import { View } from 'react-native';
 
 import { SeasonSelector } from '@/features/stats/SeasonSelector';
@@ -19,7 +19,7 @@ import { useSeason } from '@/features/stats/season';
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { makeStyles } from '@/theme';
-import { AddDeckTile, ArtThumb, Avatar, avatarSrc, DeckGrid, DeckTile, Figures, Group, IconButton, Press, Row, Screen, Segmented, Sheet, Text, TopBar } from '@/ui';
+import { AddDeckTile, Avatar, avatarSrc, DeckGrid, DeckTile, Figures, IconButton, Press, Screen, Segmented, Text, TopBar } from '@/ui';
 
 const TABS = [
   { value: 'decks', label: 'Decks' },
@@ -51,7 +51,6 @@ export default function MeScreen() {
   const deckParam = params.deck || null;
   const { seasonParam } = useSeason();
   const { podId, pod } = useCurrentPod();
-  const [managing, setManaging] = useState(false);
 
   const playerId = player?.id ?? '';
   const detail = useQuery({
@@ -157,42 +156,17 @@ export default function MeScreen() {
                   bracket={brackets[deck.deck_id]}
                   off={deck.disabled ? 'Disabled' : null}
                   href={{ pathname: '/deck/[deckId]', params: { deckId: deck.deck_id } }}
+                  corner={<IconButton icon="edit" label={`Edit ${deck.deck_name}`} variant="scrim" size={32} iconSize={16} onPress={() => openDeck(deck.deck_id)} />}
                 />
               ))}
               <AddDeckTile onPress={() => openDeck(NEW_DECK)} />
             </DeckGrid>
-            {decks.length > 0 && (
-              <Group style={styles.manage}>
-                <Row plain title="Edit decks" chevron onPress={() => setManaging(true)} />
-              </Group>
-            )}
           </>
         )}
         {tab === 'games' && <ProfileGames playerId={playerId} />}
         {tab === 'rivals' && <ProfileRivals playerId={playerId} playerName={name} playerPhoto={photo} />}
       </View>
 
-      <Sheet open={managing} onClose={() => setManaging(false)} title="Decks">
-        <Group plain>
-          {decks.map((deck) => (
-            <Row
-              key={deck.deck_id}
-              card
-              flush
-              leading={<ArtThumb src={deck.commander_image_url} />}
-              title={deck.deck_name}
-              sub={deck.commander}
-              value={deck.disabled ? 'Disabled' : undefined}
-              chevron
-              onPress={() => {
-                // The list gives way to the deck's sheet
-                setManaging(false);
-                openDeck(deck.deck_id);
-              }}
-            />
-          ))}
-        </Group>
-      </Sheet>
 
       <DeckSheet
         open={sheetOpen}
@@ -216,5 +190,4 @@ const useStyles = makeStyles(({ radius, space }) => ({
   tabs: { marginTop: 26 },
   panel: { marginTop: 14 },
   pending: { marginTop: 0, marginBottom: space[6] },
-  manage: { marginTop: space[4] },
 }));
