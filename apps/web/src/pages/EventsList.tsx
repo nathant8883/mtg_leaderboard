@@ -1,24 +1,38 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { isAhead } from '@podpal/core';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 
 import { EventCard } from '../components/events/EventCard';
+import { NightCard } from '../components/nights/NightCard';
+import { useNights } from '../components/nights/useNights';
 import { NoPodPlaceholder } from '../components/NoPodPlaceholder';
 import { useAuth } from '../contexts/AuthContext';
 import { usePod } from '../contexts/PodContext';
 import { routes } from '../routes';
 import type { Deck, TournamentEvent } from '../services/api';
 import { deckApi, eventApi } from '../services/api';
-import { Button, EmptyState, IconButton, Loading, TopBar } from '../ui';
+import { Button, EmptyState, Icon, IconButton, Loading, Row, Sheet, TopBar } from '../ui';
 
-/** Events: the pod's tournaments and drafts as cards, newest first, and the way to make one. */
+/** When an event or a night happened, for putting them in one list. */
+function eventTime(event: TournamentEvent): number {
+  const at = Date.parse(event.event_date);
+  return Number.isNaN(at) ? 0 : at;
+}
+
+/**
+ * Events: game nights to come at the top (soonest first), then past nights and the pod's
+ * tournaments and drafts together, newest first. New offers a game night or a tournament.
+ */
 export function EventsList() {
   const { currentPlayer, isGuest } = useAuth();
   const { currentPod, loading: podLoading } = usePod();
   const [events, setEvents] = useState<TournamentEvent[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [decks, setDecks] = useState<Deck[]>([]);
+  const [choosing, setChoosing] = useState(false);
 
   const podId = currentPod?.id;
   const canCreate = !isGuest && Boolean(currentPod);
+  const { nights, failed: nightsFailed } = useNights(isGuest ? null : podId);
 
   const load = useCallback(async () => {
     if (!podId) {
@@ -67,14 +81,33 @@ export function EventsList() {
   }
 
   // No pod yet is not "no events": wait for the pod before saying so
-  const loading = podLoading || (events === null && !failed);
-  const hasEvents = (events?.length ?? 0) > 0;
+  const loading = podLoading || (events === null && !failed) || (nights === null && !nightsFailed);
+  const hasEvents = (events?.length ?? 0) + (nights?.length ?? 0) > 0;
+
+  // Past nights slot in among the events (both newest first), each list keeping its own order
+  const ahead = (nights ?? []).filter(isAhead);
+  const past = (nights ?? []).filter((night) => !isAhead(night));
+  const cards: ReactNode[] = [];
+  const rest = events ?? [];
+  let e = 0;
+  let n = 0;
+  while (e < rest.length || n < past.length) {
+    const night = past[n];
+    const event = rest[e];
+    if (night && (!event || Date.parse(night.starts_at) >= eventTime(event))) {
+      cards.push(<NightCard key={`night-${night.id}`} night={night} myId={currentPlayer?.id} />);
+      n += 1;
+    } else {
+      cards.push(<EventCard key={event.id} event={event} myId={currentPlayer?.id} fallbackArt={fallbackArt} />);
+      e += 1;
+    }
+  }
 
   return (
     <>
       <TopBar
         title="Events"
-        actions={canCreate && hasEvents ? <IconButton icon="plus" label="Create event" to={routes.eventCreate()} /> : undefined}
+        actions={canCreate && hasEvents ? <IconButton icon="plus" label="New" onClick={() => setChoosing(true)} /> : undefined}
       />
 
       {loading && (
@@ -92,17 +125,20 @@ export function EventsList() {
       {!loading && events !== null && !hasEvents && (
         <EmptyState className="mt-4" icon="events" title="No events yet">
           {canCreate ? (
-            <Button size="s" to={routes.eventCreate()}>
-              Create event
+            <Button size="s" onClick={() => setChoosing(true)}>
+              New event
             </Button>
           ) : null}
         </EmptyState>
       )}
 
-      {!loading &&
-        events?.map((event) => (
-          <EventCard key={event.id} event={event} myId={currentPlayer?.id} fallbackArt={fallbackArt} />
-        ))}
+      {!loading && ahead.map((night) => <NightCard key={`night-${night.id}`} night={night} myId={currentPlayer?.id} />)}
+      {!loading && cards}
+
+      <Sheet open={choosing} onClose={() => setChoosing(false)} label="New">
+        <Row className="pl-0" plain leading={<Icon name="calendar" size={20} />} title="Game night" to={routes.nightCreate()} />
+        <Row className="pl-0" plain leading={<Icon name="crown" size={20} />} title="Tournament" to={routes.eventCreate()} />
+      </Sheet>
     </>
   );
 }

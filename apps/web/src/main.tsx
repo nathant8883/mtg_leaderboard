@@ -25,6 +25,9 @@ import { EventCreate } from './pages/EventCreate.tsx'
 import { EventDashboard } from './pages/EventDashboard.tsx'
 import EventMatchTracker from './pages/EventMatchTracker.tsx'
 import { EventLiveView } from './pages/EventLiveView.tsx'
+import { NightEdit } from './pages/NightEdit.tsx'
+import { NightPage } from './pages/NightPage.tsx'
+import { LinkDiscord } from './pages/LinkDiscord.tsx'
 import { Settings } from './pages/Settings.tsx'
 import { PodPage } from './pages/PodPage.tsx'
 import { MePage } from './pages/MePage.tsx'
@@ -126,6 +129,10 @@ createRoot(document.getElementById('root')!).render(
                 </Route>
                 <Route path={paths.eventCreate} element={<EventCreate />} />
                 <Route path={paths.event} element={<EventDashboard />} />
+                <Route path={paths.nightCreate} element={<NightEdit />} />
+                <Route path={paths.night} element={<NightPage />} />
+                <Route path={paths.nightEdit} element={<NightEdit />} />
+                <Route path={paths.linkDiscord} element={<LinkDiscord />} />
               </Route>
 
               <Route path="*" element={<NotFound />} />

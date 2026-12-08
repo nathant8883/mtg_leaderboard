@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { VersionGate } from '@/components/VersionGate';
 import { Launch } from '@/features/launch/Launch';
 import { LoadingScreen } from '@/features/launch/LoadingScreen';
+import { usePush } from '@/features/nights/push';
 import { CACHE_MAX_AGE, queryClient, queryPersister } from '@/lib/api';
 import { AuthProvider, useAuth } from '@/lib/auth/AuthProvider';
 import { APP_VERSION } from '@/lib/config';
@@ -34,7 +35,8 @@ export const unstable_settings = { anchor: '(tabs)' };
  * they switch it off.
  */
 function RootNavigator() {
-  const { status } = useAuth();
+  const { status, player } = useAuth();
+  usePush(status === 'signedIn', player?.id);
 
   // The loading screen is over this until the session is known
   if (status === 'loading') return null;
@@ -50,6 +52,7 @@ function RootNavigator() {
         <Stack.Screen name="recap/[season]" />
         <Stack.Screen name="admin" options={{ headerShown: false }} />
         <Stack.Screen name="welcome" options={{ headerShown: false }} />
+        <Stack.Screen name="link/discord" options={{ title: 'Discord' }} />
         {/* No swipe-back mid-game, as in the tracker */}
         <Stack.Screen name="event-match/[eventId]/[podIndex]" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />
       </Stack.Protected>

@@ -106,6 +106,13 @@ function GameEditor({ start }: { start: GameDraft }) {
   }, [members.data, players.data, draft.seats]);
 
   const pod = (pods.data ?? []).find((one) => one.id === draft.pod_id);
+
+  // A new game starts in the current pod; when I am not its admin, in the first of mine
+  const mine = pods.data;
+  const fallback = mine?.[0]?.id ?? null;
+  if (!draft.id && mine && !mine.some((one) => one.id === draft.pod_id) && draft.pod_id !== fallback) {
+    setDraft({ ...draft, pod_id: fallback });
+  }
   const length = formatGameLength(draft.duration_seconds);
   const ready = draftReady(draft);
 
@@ -117,12 +124,7 @@ function GameEditor({ start }: { start: GameDraft }) {
       if (draft.id) {
         await matchesUpdateMatch({ path: { match_id: draft.id }, body, throwOnError: true });
       } else {
-        // A new game goes in the current pod; one meant for another pod is moved there
-        const { pod_id: podId, ...create } = body;
-        const { data } = await matchesCreateMatch({ body: create, throwOnError: true });
-        if (podId && data.pod_id !== podId) {
-          await matchesUpdateMatch({ path: { match_id: data.id }, body, throwOnError: true });
-        }
+        await matchesCreateMatch({ body, throwOnError: true });
       }
       showToast('Game saved');
       leave();

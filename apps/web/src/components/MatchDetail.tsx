@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 
 import { useAuth } from '../contexts/AuthContext';
+import { usePod } from '../contexts/PodContext';
 import { routes } from '../routes';
 import { matchApi } from '../services/api';
 import { ArtHero, ArtThumb, Button, Elo, EmptyState, type Figure, Figures, GameStory, Group, Icon, IconButton, Loading, Row, Section, TopBar } from '../ui';
@@ -27,8 +28,10 @@ function MatchDetail() {
   const today = useMemo(() => new Date(), []);
   const back = useBack(routes.matches());
 
-  // Editing a game (and deleting it, from its edit page) is an admin's
-  const canManage = !isGuest && Boolean(currentPlayer?.is_superuser);
+  // Editing a game (and deleting it, from its edit page) is a superuser's or its pod's admin's
+  const { userPods } = usePod();
+  const podAdmin = Boolean(match?.pod_id && userPods.some((pod) => pod.id === match.pod_id && pod.is_admin));
+  const canManage = !isGuest && (Boolean(currentPlayer?.is_superuser) || podAdmin);
 
   useEffect(() => {
     if (!matchId) return;

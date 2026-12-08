@@ -8,7 +8,7 @@ import { mergeGames, reachesBefore, type AdminGame, type AdminGameFilter } from 
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 
 import { apiDetail } from '../../components/home/apiDetail';
-import { deckApi, matchApi, playerApi, podApi, type AdminTotals, type Deck, type DeckMatchCounts, type Player, type Pod, type PodMember } from '../../services/api';
+import { adminApi, deckApi, matchApi, podApi, type AdminDeck, type AdminPlayer, type AdminTotals, type DeckMatchCounts, type Pod, type PodMember } from '../../services/api';
 import { dismissToast, showToast } from '../../ui';
 
 /** A recorded game as the admin screens read it. */
@@ -16,15 +16,17 @@ export type AdminMatch = AdminGame & { id: string };
 
 /** What the admin pages load, each when a page first needs it. */
 export interface AdminData {
+  /** The pods I am an admin of: every pod for a superuser */
   pods?: Pod[];
   /** My pods' games, newest first, back to the first day asked for (see `coverGames`) */
   games?: AdminMatch[];
   /** All-time counts of each deck, player and pod */
   totals?: AdminTotals;
-  /** The current pod's decks, the retired ones too */
-  decks?: Deck[];
+  /** My pods' members' decks, the retired ones too */
+  decks?: AdminDeck[];
   counts?: DeckMatchCounts;
-  players?: Player[];
+  /** My pods' members and the guests who have played in them */
+  players?: AdminPlayer[];
   /** Each of my pods' members, by pod id */
   members?: Record<string, PodMember[]>;
 }
@@ -90,19 +92,19 @@ async function podGames(podId: string, start: string | null): Promise<AdminMatch
 }
 
 async function myPods(): Promise<Pod[]> {
-  return (await podApi.getAll()).filter((pod) => pod.id);
+  return (await adminApi.pods()).filter((pod) => pod.id);
 }
 
 const FETCH: { [K in AdminKey]: () => Promise<AdminData[K]> } = {
-  pods: () => podApi.getAll(),
+  pods: () => adminApi.pods(),
   games: async () => {
     const start = gamesFrom ?? null;
     return mergeGames(await Promise.all((await myPods()).map((pod) => podGames(pod.id!, start))));
   },
-  totals: () => matchApi.getAdminTotals(),
-  decks: () => deckApi.getAll(true),
+  totals: () => adminApi.totals(),
+  decks: () => adminApi.decks(),
   counts: () => deckApi.getMatchCounts(),
-  players: () => playerApi.getAll(),
+  players: () => adminApi.players(),
   members: async () => {
     const pods = await myPods();
     const answers = await Promise.all(pods.map((pod) => podApi.getMembers(pod.id!)));

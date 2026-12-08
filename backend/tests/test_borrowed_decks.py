@@ -10,6 +10,8 @@ from datetime import date
 
 import pytest
 from beanie import init_beanie
+
+from app.database import DOCUMENT_MODELS
 from pymongo import AsyncMongoClient
 
 from app.models.analytics import EloHistoryEntry, PlayerEloRating
@@ -80,7 +82,7 @@ async def run_with_test_db(check):
         return False
     name = f"test_borrow_{uuid.uuid4().hex[:8]}"
     try:
-        await init_beanie(database=client[name], document_models=[Player, Deck, Match, Pod, EloHistoryEntry, PlayerEloRating])
+        await init_beanie(database=client[name], document_models=DOCUMENT_MODELS)
         await check()
     finally:
         await client.drop_database(name)

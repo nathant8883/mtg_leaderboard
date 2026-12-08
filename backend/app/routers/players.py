@@ -7,6 +7,7 @@ from pydantic import BaseModel
 
 from app.models.player import Player, Deck
 from app.models.match import Match
+from app.routers.admin import can_edit_player
 from app.routers.auth import PlayerProfileUpdate
 from app.models.pod import Pod
 from app.models.event import Event
@@ -373,13 +374,13 @@ async def update_player(
     updated_player: Player,
     current_player: Player = Depends(get_current_player)
 ):
-    """Update a player (requires authentication, can only update own profile unless superuser)"""
+    """Update a player: your own profile, a guest of a pod you are an admin of, or anyone for a superuser"""
     player = await Player.get(player_id)
     if not player:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Player not found")
 
-    # Authorization check: user must be updating their own profile OR be a superuser
-    if str(current_player.id) != str(player_id) and not current_player.is_superuser:
+    # Yourself, a superuser, or for a guest an admin of a pod the guest played in
+    if not await can_edit_player(current_player, player):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="You can only update your own profile"

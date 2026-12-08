@@ -1,7 +1,7 @@
 /**
  * Pod management, from the pencil on the pod page. An admin renames the pod, sets its picture
- * and description, invites, promotes, demotes and removes members; the creator deletes the
- * pod; everyone else leaves it. A member who is not an admin sees only Leave pod.
+ * and description, invites, promotes, demotes and removes members, and connects the pod's
+ * Discord; the creator deletes the pod; everyone else leaves it. A member who is not an admin sees only Leave pod.
  */
 import type { PodMember, PodSummary } from '@podpal/api-client';
 import { podsGetPodMembersOptions, podsGetUserPodsOptions } from '@podpal/api-client/query';
@@ -17,6 +17,7 @@ import { useLeaveOrDeletePod } from '@/features/manage/pods/leavePod';
 import { PodFields, PodPictureField } from '@/features/manage/pods/PodForm';
 import { useMemberMutations, useUpdatePod } from '@/features/manage/pods/podMutations';
 import { podNameError } from '@/features/manage/validation';
+import { PodDiscord } from '@/features/nights/PodDiscord';
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { makeStyles } from '@/theme';
@@ -84,6 +85,7 @@ export function ManagePodScreen({ podId }: { podId: string }) {
                     />
                   </Group>
                 </Section>
+                <PodDiscord podId={pod.id} />
               </>
             ) : null}
 

@@ -242,6 +242,7 @@ async def get_me(current_player: Player = Depends(get_current_player)):
         "is_superuser": current_player.is_superuser,
         "pod_ids": current_player.pod_ids,
         "current_pod_id": current_player.current_pod_id,
+        "discord_username": current_player.discord_username,
         "created_at": current_player.created_at
     }
 

@@ -2,12 +2,15 @@ import { useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { useShell } from '../components/MainLayout.context';
+import { NotificationsRow } from '../components/nights/NotificationsRow';
 import ProfileEditModal from '../components/ProfileEditModal';
 import { useAuth } from '../contexts/AuthContext';
+import { usePod } from '../contexts/PodContext';
 import { routes } from '../routes';
+import { discordApi } from '../services/api';
 import { authService } from '../services/auth';
 import { useTheme, type ThemePreference } from '../theme';
-import { Button, Field, Group, Icon, Row, Segmented, Sheet, TopBar } from '../ui';
+import { Button, Field, Group, Icon, Row, Segmented, Sheet, showToast, TopBar } from '../ui';
 import { APP_VERSION } from '../version';
 
 /*
@@ -55,11 +58,14 @@ const THEMES: { value: ThemePreference; label: string }[] = [
 export function Settings() {
   const navigate = useNavigate();
   const { currentPlayer, isGuest, logout, refreshPlayer } = useAuth();
+  const { userPods } = usePod();
+  const adminOfAPod = userPods.some((pod) => pod.is_admin);
   const { preference, setPreference } = useTheme();
   const { recordGame, openUnsynced, unsynced } = useShell();
   const browserInstall = useSyncExternalStore(subscribeInstall, () => installEvent);
   const [editingProfile, setEditingProfile] = useState(false);
   const [showSteps, setShowSteps] = useState(false);
+  const [unlinking, setUnlinking] = useState(false);
 
   const signedIn = !isGuest && !!currentPlayer;
   const canInstall = browserInstall != null || (isIOS && !isInstalled());
@@ -77,6 +83,20 @@ export function Settings() {
       console.debug('Install prompt unavailable:', err);
     }
     setInstallEvent(null);
+  };
+
+  const unlinkDiscord = async () => {
+    setUnlinking(true);
+    try {
+      await discordApi.unlink();
+      await refreshPlayer();
+      showToast('Discord unlinked');
+    } catch (err) {
+      console.error('Error unlinking Discord:', err);
+      showToast("Couldn't unlink Discord");
+    } finally {
+      setUnlinking(false);
+    }
   };
 
   const signOut = async () => {
@@ -102,6 +122,19 @@ export function Settings() {
         {signedIn && (
           <Group>
             <Row plain title="Edit profile" chevron onClick={() => setEditingProfile(true)} />
+            <NotificationsRow />
+            {currentPlayer.discord_username ? (
+              <Row
+                plain
+                title="Discord"
+                sub={`@${currentPlayer.discord_username}`}
+                actions={
+                  <Button variant="secondary" size="s" onClick={unlinkDiscord} disabled={unlinking}>
+                    Unlink
+                  </Button>
+                }
+              />
+            ) : null}
           </Group>
         )}
 
@@ -112,7 +145,7 @@ export function Settings() {
         </Group>
 
         <Group>
-          {signedIn && currentPlayer.is_superuser && <Row plain title="Admin" chevron to={routes.admin()} />}
+          {signedIn && (currentPlayer.is_superuser || adminOfAPod) && <Row plain title="Admin" chevron to={routes.admin()} />}
           <Row plain title="Privacy" chevron to={routes.privacy()} />
           <Row plain title="Terms" chevron to={routes.terms()} />
           <Row plain title="Version" value={APP_VERSION} />

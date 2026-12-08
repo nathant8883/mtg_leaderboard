@@ -14,7 +14,9 @@ from app.models.match import Match
 from app.models.player import Deck, Player
 from app.models.pod import Pod
 from app.routers.decks import CreateDeckRequest, get_all_decks, update_deck
-from app.routers.matches import CreateMatchRequest, create_match, get_admin_totals, get_all_matches
+from app.models.match import MatchPlayer
+from app.routers.admin import get_admin_decks, get_admin_players, get_admin_pods, get_admin_totals
+from app.routers.matches import CreateMatchRequest, create_match, get_all_matches
 from app.routers.players import update_player
 from tests.test_borrowed_decks import MONGO_URL, make_player, run_with_test_db
 
@@ -171,7 +173,70 @@ async def check_admin_totals():
     assert set(mine["pods"]) == {str(home.id)}
 
 
-@pytest.mark.parametrize("check", [check_games_of_a_pod, check_retired_decks, check_player_edit_keeps_what_was_not_sent, check_deck_owner_and_retired, check_admin_totals])
+async def check_pod_admin_scope():
+    (ann, ben, cal), (home, away), (ann_decks, ben_decks, cal_decks) = await two_pods()
+    # Ann admins Home; Ben created Away; Cal admins nothing
+    guest = await Player(name="Gus", is_guest=True).insert()
+    await Match(
+        players=[
+            MatchPlayer(player_id=str(ann.id), player_name="Ann", deck_id=str(ann_decks[0].id), deck_name="A", is_winner=True),
+            MatchPlayer(player_id=str(guest.id), player_name="Gus", deck_id="draft-x", deck_name="Draft Deck"),
+            MatchPlayer(player_id=str(cal.id), player_name="Cal", deck_id=str(cal_decks[0].id), deck_name="C"),
+        ],
+        winner_player_id=str(ann.id), winner_deck_id=str(ann_decks[0].id), pod_id=str(home.id), match_date=date(2026, 11, 7),
+    ).insert()
+    admin = await Player(name="Admin", is_superuser=True).insert()
+
+    assert [p["id"] for p in await get_admin_pods(current_player=ann)] == [str(home.id)]
+    assert [p["id"] for p in await get_admin_pods(current_player=ben)] == [str(away.id)]
+    assert await get_admin_pods(current_player=cal) == []
+    assert {p["id"] for p in await get_admin_pods(current_player=admin)} == {str(home.id), str(away.id)}
+
+    # Ann's players: Home's members, and the guest who played there; she may change herself and the guest
+    seen = {p["name"]: p for p in await get_admin_players(current_player=ann)}
+    assert set(seen) == {"Ann", "Ben", "Cal", "Gus"}
+    assert {name: p["can_edit"] for name, p in seen.items()} == {"Ann": True, "Ben": False, "Cal": False, "Gus": True}
+    assert seen["Gus"]["is_guest"] and seen["Gus"]["pod_ids"] == [str(home.id)]
+    assert seen["Ben"]["pod_ids"] == [str(home.id)]
+    # Ben (Away) does not see the guest of Home
+    assert "Gus" not in {p["name"] for p in await get_admin_players(current_player=ben)}
+
+    # Ann renames the guest; not Ben (another pod's admin) and not a real account
+    await update_player(guest.id, Player(name="Gus T"), current_player=ann)
+    assert (await Player.get(guest.id)).name == "Gus T"
+    for who, target in ((ben, guest), (ann, ben)):
+        with pytest.raises(HTTPException) as err:
+            await update_player(target.id, Player(name="X"), current_player=who)
+        assert err.value.status_code == 403
+
+    # Decks of Home's members, hers the only ones she may change
+    decks = await get_admin_decks(current_player=ann)
+    assert {d["id"] for d in decks} == {str(d.id) for d in (*ann_decks, *ben_decks, *cal_decks)}
+    assert {d["id"] for d in decks if d["can_edit"]} == {str(d.id) for d in ann_decks}
+    assert all(d["can_edit"] for d in await get_admin_decks(current_player=admin))
+
+    # Totals over Ben's pod only
+    assert (await get_admin_totals(current_player=ben))["pods"] == {str(away.id): {"games": 1, "seasons": 1}}
+
+
+async def check_new_game_in_a_chosen_pod():
+    (ann, ben, cal), (home, away), (_, ben_decks, cal_decks) = await two_pods()
+    pairs = [{"player_id": str(ben.id), "deck_id": str(ben_decks[0].id)}, {"player_id": str(cal.id), "deck_id": str(cal_decks[0].id)}]
+    made = await create_match(
+        CreateMatchRequest(player_deck_pairs=pairs, winner_player_id=str(cal.id), winner_deck_id=str(cal_decks[0].id), match_date=date(2026, 11, 8), pod_id=str(away.id)),
+        current_player=ben,  # Ben's current pod is Home
+    )
+    assert (await Match.get(made["id"])).pod_id == str(away.id)
+    # Not one of Ann's pods
+    with pytest.raises(HTTPException) as err:
+        await create_match(
+            CreateMatchRequest(player_deck_pairs=pairs, winner_player_id=str(cal.id), winner_deck_id=str(cal_decks[0].id), match_date=date(2026, 11, 8), pod_id=str(away.id)),
+            current_player=ann,
+        )
+    assert err.value.status_code == 403
+
+
+@pytest.mark.parametrize("check", [check_games_of_a_pod, check_retired_decks, check_player_edit_keeps_what_was_not_sent, check_deck_owner_and_retired, check_admin_totals, check_pod_admin_scope, check_new_game_in_a_chosen_pod])
 def test_admin_queries(check):
     if not asyncio.run(run_with_test_db(check)):
         pytest.skip(f"MongoDB not reachable at {MONGO_URL}")

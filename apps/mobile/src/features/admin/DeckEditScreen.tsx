@@ -2,7 +2,7 @@
  * Edit deck, from Admin's Decks: the art, its games, wins and win rate, the name, the commander,
  * the owner, the decklist and Retired. A deck with no games can be deleted. `deckId` "new" adds one.
  */
-import { decksDeleteDeck, type CommanderCard, type DeckResponse } from '@podpal/api-client';
+import { decksDeleteDeck, type AdminDeck, type CommanderCard } from '@podpal/api-client';
 import { adminDeckFigures, bracketTag, countLabel, suggestDeckName } from '@podpal/core';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
@@ -71,7 +71,7 @@ export function DeckEditScreen({ deckId }: { deckId: string }) {
   );
 }
 
-function DeckEditor({ deck, defaultOwner }: { deck: DeckResponse | null; defaultOwner: string }) {
+function DeckEditor({ deck, defaultOwner }: { deck: AdminDeck | null; defaultOwner: string }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const totals = useAdminTotals();
@@ -94,6 +94,10 @@ function DeckEditor({ deck, defaultOwner }: { deck: DeckResponse | null; default
   const list = useQuery({ queryKey: deckPageKeys.list(deck?.id ?? ''), queryFn: () => fetchList(deck!.id), enabled: !!deck });
   const bracket = useQuery({ queryKey: deckPageKeys.bracket(deck?.id ?? ''), queryFn: () => fetchBracket(deck!.id), enabled: !!deck });
 
+  const { player: me } = useAuth();
+  // Someone else's deck: to look at, not change. Only a superuser gives a deck a new owner.
+  const locked = deck != null && !deck.can_edit;
+  const ownerChangeable = !deck || (!locked && Boolean(me?.is_superuser));
   const ownerPlayer = (players.data ?? []).find((one) => one.id === owner);
   const figures = deck ? adminDeckFigures(totals.data?.decks[deck.id]) : null;
   const played = deck && counts.data ? (counts.data[deck.id] ?? 0) : null;
@@ -110,7 +114,7 @@ function DeckEditor({ deck, defaultOwner }: { deck: DeckResponse | null; default
   const ready = name.trim().length > 0 && commander.trim().length > 0;
 
   const save = async () => {
-    if (saving || !ready) return;
+    if (saving || !ready || locked) return;
     setSaving(true);
     const body = {
       name: name.trim(),
@@ -146,7 +150,13 @@ function DeckEditor({ deck, defaultOwner }: { deck: DeckResponse | null; default
 
   return (
     <Screen
-      header={<NavBar leading="back" onLeading={leave} title={deck ? 'Edit deck' : 'New deck'} action="Save" onAction={() => void save()} actionDisabled={!ready} actionBusy={saving} />}
+      header={
+        locked ? (
+          <NavBar leading="back" onLeading={leave} title="Deck" />
+        ) : (
+          <NavBar leading="back" onLeading={leave} title={deck ? 'Edit deck' : 'New deck'} action="Save" onAction={() => void save()} actionDisabled={!ready} actionBusy={saving} />
+        )
+      }
       scrollProps={{ keyboardShouldPersistTaps: 'handled' }}
     >
       {art ? (
@@ -154,7 +164,7 @@ function DeckEditor({ deck, defaultOwner }: { deck: DeckResponse | null; default
           <Art src={art} position={{ top: '28%', left: '50%' }} style={styles.bannerArt} label={commander || undefined}>
             <IdentityBar colors={colorsOf} flush height={4} style={styles.identity} />
           </Art>
-          {commander.trim() ? (
+          {commander.trim() && !locked ? (
             <IconButton icon="edit" label="Change art" variant="scrim" size="s" style={styles.changeArt} onPress={() => setChoosingArt(true)} />
           ) : null}
         </View>
@@ -178,12 +188,13 @@ function DeckEditor({ deck, defaultOwner }: { deck: DeckResponse | null; default
           value={name}
           onChangeText={setName}
           autoCorrect={false}
+          editable={!locked}
         />
         <Field label="Commander">
-          {searching ? (
+          {searching && !locked ? (
             <CommanderSearch onSelect={pick} autoFocus={!!deck} />
           ) : (
-            <Press onPress={() => setSearching(true)} label={`Commander, ${commander}`}>
+            <Press onPress={() => setSearching(true)} label={`Commander, ${commander}`} disabled={locked}>
               <View pointerEvents="none">
                 <Input
                   icon="search"
@@ -203,8 +214,8 @@ function DeckEditor({ deck, defaultOwner }: { deck: DeckResponse | null; default
           leading={<Avatar name={ownerPlayer?.name ?? ' '} src={ownerPlayer ? avatarSrc(ownerPlayer.custom_avatar, ownerPlayer.picture) : null} size="s" decorative />}
           title="Owner"
           trailing={<SettingValue>{ownerPlayer?.name}</SettingValue>}
-          chevron
-          onPress={() => setChoosingOwner(true)}
+          chevron={ownerChangeable}
+          onPress={ownerChangeable ? () => setChoosingOwner(true) : undefined}
         />
         {deck ? (
           <Row
@@ -216,11 +227,11 @@ function DeckEditor({ deck, defaultOwner }: { deck: DeckResponse | null; default
           />
         ) : null}
         <Row leading={<LeadIcon name="pause" width={28} />}>
-          <Switch label="Retired" checked={retired} onChange={setRetired} />
+          <Switch label="Retired" checked={retired} onChange={setRetired} disabled={locked} />
         </Row>
       </Group>
 
-      {deck && played === 0 ? (
+      {deck && played === 0 && !locked ? (
         <DangerRow onPress={remove} style={styles.delete}>
           Delete deck
         </DangerRow>
@@ -230,7 +241,8 @@ function DeckEditor({ deck, defaultOwner }: { deck: DeckResponse | null; default
 
       <Sheet open={choosingOwner} onClose={() => setChoosingOwner(false)} title="Owner">
         <Group plain>
-          {[...(players.data ?? [])]
+          {(players.data ?? [])
+            .filter((one) => !one.is_guest)
             .sort((a, b) => a.name.localeCompare(b.name))
             .map((one) => (
               <Row

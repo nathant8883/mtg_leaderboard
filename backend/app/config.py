@@ -54,6 +54,18 @@ class Settings(BaseSettings):
     # EDHREC card salt: off stops every EDHREC request; Salt then lists combos only
     edhrec_card_salt: bool = True
 
+    # Discord: the Pod Pal application (Developer Portal) that posts game nights and takes RSVPs
+    discord_application_id: str = ""
+    discord_public_key: str = ""  # Verifies interaction requests
+    discord_bot_token: str = ""
+    discord_client_secret: str = ""  # Bot install (OAuth2 code exchange)
+    discord_redirect_uri: str = "http://localhost:7777/api/discord/connect/callback"
+
+    # Push notifications: web push (VAPID) for the PWA; Expo's push service needs no key
+    vapid_public_key: str = ""
+    vapid_private_key: str = ""
+    vapid_subject: str = "https://podpal.app"
+
     # Logfire observability
     logfire_token: str = ""
 

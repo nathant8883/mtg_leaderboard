@@ -12,6 +12,8 @@ from datetime import datetime, timedelta
 import httpx
 import pytest
 from beanie import init_beanie
+
+from app.database import DOCUMENT_MODELS
 from fastapi import HTTPException
 from pymongo import AsyncMongoClient
 
@@ -22,7 +24,6 @@ from app.models.event import Event
 from app.models.match import Match, MatchPlayer
 from app.models.player import Deck, Player
 from app.models.pod import Pod, PodInvite
-from app.models.power_data import CardRoles, CardSalt, DataRefresh
 from app.models.season import SeasonAward, SeasonFinalization
 from app.routers import decklists as routes
 from app.routers.decks import delete_deck
@@ -34,8 +35,7 @@ from app.services.seasons import SeasonScope
 from app.utils.jwt import create_access_token
 
 MONGO_URL = os.environ.get("MTG_TEST_MONGO_URL", "mongodb://localhost:27099")
-MODELS = [Player, Deck, Match, Pod, PodInvite, PlayerEloRating, EloHistoryEntry, Event,
-          SeasonAward, SeasonFinalization, DeckList, DeckListVersion, CardRoles, CardSalt, DataRefresh]
+MODELS = DOCUMENT_MODELS
 SECRET_CARD = "Zzyzx, Hidden Sentinel"
 SECRET_ID = "SecretDeckId123"
 URL = f"https://moxfield.com/decks/{SECRET_ID}"

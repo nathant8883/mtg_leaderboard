@@ -52,6 +52,7 @@ class MeResponse(ApiModel):
     is_superuser: bool
     pod_ids: list[str]
     current_pod_id: str | None
+    discord_username: str | None = None
     created_at: datetime
 
 
@@ -76,6 +77,8 @@ class ExportProfile(ApiModel):
     google_id: str | None
     picture: str | None
     apple_id: str | None
+    discord_id: str | None
+    discord_username: str | None
     custom_avatar: str | None
     kill_messages: list[str]
     is_superuser: bool
@@ -133,6 +136,8 @@ class ExportMatch(ApiModel):
     event_id: str | None
     event_round: int | None
     game_mode: str | None
+    started_at: datetime | None
+    game_night_id: str | None
     created_at: datetime
 
 

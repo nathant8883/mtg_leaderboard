@@ -1,8 +1,9 @@
 /**
- * Settings, under Me: the theme, your profile, games still to sync, Admin (superusers), your
+ * Settings, under Me: the theme, notifications, your profile, your linked Discord, games still to sync, Admin (superusers), your
  * data, the legal pages, the version, sign out and delete account. Pods and invites are on home's header. The route is `src/app/(tabs)/me/settings.tsx`.
  */
-import { useQueryClient } from '@tanstack/react-query';
+import { podsGetUserPodsOptions } from '@podpal/api-client/query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
@@ -11,6 +12,7 @@ import { UnsyncedGamesSheet, useUnsyncedGames } from '@/components/shell/Unsynce
 import { apiErrorMessage } from '@/features/manage/apiError';
 import { confirmDestructive } from '@/features/manage/confirm';
 import { shareAccountExport } from '@/features/manage/exportAccount';
+import { DiscordAccount, NotificationsSwitch } from '@/features/nights/SettingsRows';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { API_URL, APP_VERSION } from '@/lib/config';
 import { makeStyles, useTheme, type ThemePreference } from '@/theme';
@@ -27,6 +29,8 @@ export function SettingsScreen() {
   const { preference, setPreference } = useTheme();
   const { player, signOut, deleteAccount } = useAuth();
   const queryClient = useQueryClient();
+  const myPods = useQuery({ ...podsGetUserPodsOptions(), enabled: !!player });
+  const adminOfAPod = Boolean(myPods.data?.some((pod) => pod.is_admin));
   const queue = useUnsyncedGames();
   const [showUnsynced, setShowUnsynced] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -58,16 +62,20 @@ export function SettingsScreen() {
         <Segmented options={THEMES} value={preference} onChange={setPreference} label="Theme" />
       </Field>
 
+      <NotificationsSwitch />
+
       <Group>
         <Row plain title="Edit profile" chevron href="/me/profile" />
       </Group>
+
+      <DiscordAccount />
 
       <Group>
         <Row plain title="Unsynced games" value={queue.pending.length} chevron onPress={() => setShowUnsynced(true)} />
       </Group>
 
       <Group>
-        {player?.is_superuser ? <Row plain title="Admin" chevron href="/admin" /> : null}
+        {player?.is_superuser || adminOfAPod ? <Row plain title="Admin" chevron href="/admin" /> : null}
         <Row plain title="Export data" chevron onPress={() => void exportData()} disabled={exporting || deleting} />
         <Row plain title="Privacy" chevron onPress={() => void WebBrowser.openBrowserAsync(`${API_URL}/privacy`)} />
         <Row plain title="Terms" chevron onPress={() => void WebBrowser.openBrowserAsync(`${API_URL}/terms`)} />

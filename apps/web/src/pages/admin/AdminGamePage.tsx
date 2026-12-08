@@ -69,8 +69,9 @@ export function AdminGamePage() {
     };
   }, [matchId, attempt]);
 
-  // A new game is played in the current pod unless another is picked
-  const podForNew = currentPod?.id ?? null;
+  // A new game is played in the current pod (or, when I am not its admin, the first of mine) unless another is picked
+  const mine = data.pods;
+  const podForNew = mine ? (mine.find((one) => one.id === currentPod?.id) ?? mine[0])?.id ?? null : null;
   useEffect(() => {
     if (!matchId && podForNew) setDraft((now) => (now && !now.id && !now.pod_id ? { ...now, pod_id: podForNew } : now));
   }, [matchId, podForNew]);
@@ -97,10 +98,7 @@ export function AdminGamePage() {
       if (draft.id) {
         await matchApi.update(draft.id, body);
       } else {
-        const made = await matchApi.create(body);
-        // The server puts a new game in the current pod: move it when another was picked
-        const madePod = (made as { pod_id?: string | null }).pod_id ?? null;
-        if (made.id && draft.pod_id && madePod !== draft.pod_id) await matchApi.update(made.id, body);
+        await matchApi.create(body);
       }
       reload(['games', 'counts', 'totals']);
       window.dispatchEvent(new CustomEvent('refreshMatches'));

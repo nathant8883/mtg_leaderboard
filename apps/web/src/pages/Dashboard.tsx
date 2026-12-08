@@ -12,6 +12,8 @@ import { LastGame } from '../components/home/LastGame';
 import { PodsSheet } from '../components/home/PodsSheet';
 import { useHomeData, useUnsyncedGames } from '../components/home/useHomeData';
 import { Welcome } from '../components/home/Welcome';
+import { HomeNight } from '../components/nights/HomeNight';
+import { useNights } from '../components/nights/useNights';
 import { useShell } from '../components/MainLayout.context';
 import { useAuth } from '../contexts/AuthContext';
 import { usePod } from '../contexts/PodContext';
@@ -34,6 +36,7 @@ export function Dashboard() {
   const me = !isGuest && currentPlayer ? currentPlayer : null;
   const { data, status, reload } = useHomeData(me?.id ?? null, currentPod?.id ?? null, selected);
   const unsyncedGames = useUnsyncedGames(unsynced);
+  const { nights } = useNights(me ? currentPod?.id : null);
   // Only the season being looked at: a finished event from last season does not lead home
   const seasonEvents = useMemo(() => homeSeasonEvents(data.events, selected, currentSeason?.number), [data.events, selected, currentSeason?.number]);
   const artByDeck = useMemo(
@@ -93,6 +96,7 @@ export function Dashboard() {
             Start a game
           </Button>
         </EmptyState>
+        <HomeNight className="mt-[26px]" nights={nights} meId={me.id} />
         <HomeEvent className="mt-[26px]" events={seasonEvents} decks={data.decks} standings={data.players} meId={me.id} />
       </>
     );
@@ -103,6 +107,7 @@ export function Dashboard() {
     body = (
       <>
         <HomePulse className="mt-8" stats={data.stats} standings={data.players} />
+        <HomeNight className="mt-[26px]" nights={nights} meId={me.id} />
         {live ? event : null}
         <HomeStandings className="mt-[22px]" standings={data.players} />
         {last ? <LastGame className="mt-[26px]" game={last} /> : null}

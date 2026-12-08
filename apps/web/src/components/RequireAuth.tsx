@@ -1,5 +1,7 @@
+import { useEffect } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { forgetReturnPath, rememberReturnPath, returnPath } from '../utils/returnPath';
 import { LoadingScreen } from './LoadingScreen';
 
 interface RequireAuthProps {
@@ -17,11 +19,17 @@ interface RequireAuthProps {
  * - Shows loading state while auth is being checked (prevents flash of login page)
  * - Redirects to /login if user is not authenticated (no currentPlayer and not guest)
  * - Redirects to / if guest mode user tries to access a protected route (allowGuest=false)
- * - Preserves the intended destination in location state for post-login redirect
+ * - Remembers the intended destination (utils/returnPath) so signing in comes back to it
  */
 export function RequireAuth({ children, allowGuest = true }: RequireAuthProps) {
   const { currentPlayer, loading, isGuest } = useAuth();
   const location = useLocation();
+  const here = location.pathname + location.search;
+
+  // Arrived where signing in was headed: done with it
+  useEffect(() => {
+    if (!loading && currentPlayer && returnPath() === here) forgetReturnPath();
+  }, [loading, currentPlayer, here]);
 
   // Show loading state while checking auth (prevents flash of login page)
   if (loading) {
@@ -30,6 +38,7 @@ export function RequireAuth({ children, allowGuest = true }: RequireAuthProps) {
 
   // Not authenticated at all - redirect to login
   if (!currentPlayer && !isGuest) {
+    rememberReturnPath(here);
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 

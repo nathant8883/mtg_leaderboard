@@ -20,6 +20,7 @@ export interface CreateMatchRequest {
   first_player_position?: number;
   elimination_orders?: Record<string, number>;  // Maps player_id to placement (1=winner, 2=2nd, etc.)
   elimination_details?: Record<string, EliminationDetail>;
+  started_at?: string;  // ISO datetime the game started (places it in the pod's game night)
 }
 
 export interface MatchPlayer {

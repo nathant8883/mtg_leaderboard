@@ -100,7 +100,185 @@
         "title": "AccountExportResponse",
         "type": "object"
       },
+      "AdminDeck": {
+        "additionalProperties": true,
+        "properties": {
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "colors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Colors",
+            "type": "array"
+          },
+          "commander": {
+            "title": "Commander",
+            "type": "string"
+          },
+          "commander_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commander Image Url"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by_player_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By Player Id"
+          },
+          "disabled": {
+            "title": "Disabled",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "is_quick_deck": {
+            "title": "Is Quick Deck",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "player_id",
+          "commander",
+          "commander_image_url",
+          "colors",
+          "disabled",
+          "is_quick_deck",
+          "created_by_player_id",
+          "created_at",
+          "can_edit"
+        ],
+        "title": "AdminDeck",
+        "type": "object"
+      },
+      "AdminPlayer": {
+        "additionalProperties": true,
+        "properties": {
+          "avatar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar"
+          },
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "custom_avatar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Avatar"
+          },
+          "deck_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Deck Ids",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "is_guest": {
+            "title": "Is Guest",
+            "type": "boolean"
+          },
+          "kill_messages": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Kill Messages",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "picture": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Picture"
+          },
+          "pod_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Pod Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "avatar",
+          "picture",
+          "custom_avatar",
+          "kill_messages",
+          "deck_ids",
+          "created_at",
+          "is_guest",
+          "pod_ids",
+          "can_edit"
+        ],
+        "title": "AdminPlayer",
+        "type": "object"
+      },
       "AdminTotals": {
+        "additionalProperties": true,
         "properties": {
           "decks": {
             "additionalProperties": {
@@ -415,6 +593,19 @@
           "pod_index"
         ],
         "title": "CancelPodMatchResponse",
+        "type": "object"
+      },
+      "ChannelRequest": {
+        "properties": {
+          "channel_id": {
+            "title": "Channel Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "channel_id"
+        ],
+        "title": "ChannelRequest",
         "type": "object"
       },
       "CodeExchangeRequest": {
@@ -829,6 +1020,20 @@
         "title": "CompleteMatchRequest",
         "type": "object"
       },
+      "ConnectUrl": {
+        "additionalProperties": true,
+        "properties": {
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "ConnectUrl",
+        "type": "object"
+      },
       "Consistency": {
         "additionalProperties": true,
         "description": "Empty object until the player has 5+ games with placement data",
@@ -1085,6 +1290,29 @@
             },
             "title": "Player Deck Pairs",
             "type": "array"
+          },
+          "pod_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pod Id"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
           },
           "winner_deck_id": {
             "title": "Winner Deck Id",
@@ -1709,6 +1937,7 @@
         "type": "object"
       },
       "DeckTotals": {
+        "additionalProperties": true,
         "properties": {
           "games": {
             "title": "Games",
@@ -1724,6 +1953,80 @@
           "wins"
         ],
         "title": "DeckTotals",
+        "type": "object"
+      },
+      "DiscordChannel": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "DiscordChannel",
+        "type": "object"
+      },
+      "DiscordPodStatus": {
+        "additionalProperties": true,
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "channel_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel Id"
+          },
+          "channel_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Channel Name"
+          },
+          "connected": {
+            "title": "Connected",
+            "type": "boolean"
+          },
+          "guild_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guild Name"
+          }
+        },
+        "required": [
+          "available",
+          "connected",
+          "guild_name",
+          "channel_id",
+          "channel_name"
+        ],
+        "title": "DiscordPodStatus",
         "type": "object"
       },
       "DominantPlayer": {
@@ -3087,6 +3390,17 @@
             ],
             "title": "Game Mode"
           },
+          "game_night_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Night Id"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -3114,6 +3428,18 @@
             ],
             "title": "Pod Id"
           },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
+          },
           "winner_deck_id": {
             "title": "Winner Deck Id",
             "type": "string"
@@ -3135,6 +3461,8 @@
           "event_id",
           "event_round",
           "game_mode",
+          "started_at",
+          "game_night_id",
           "created_at"
         ],
         "title": "ExportMatch",
@@ -3342,6 +3670,28 @@
             ],
             "title": "Deleted At"
           },
+          "discord_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Id"
+          },
+          "discord_username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Username"
+          },
           "email": {
             "anyOf": [
               {
@@ -3422,6 +3772,8 @@
           "google_id",
           "picture",
           "apple_id",
+          "discord_id",
+          "discord_username",
           "custom_avatar",
           "kill_messages",
           "is_superuser",
@@ -3645,6 +3997,407 @@
           }
         },
         "title": "FirstPlayerStats",
+        "type": "object"
+      },
+      "GameNightDetail": {
+        "additionalProperties": true,
+        "properties": {
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "created_from": {
+            "enum": [
+              "app",
+              "discord"
+            ],
+            "title": "Created From",
+            "type": "string"
+          },
+          "discord_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Url"
+          },
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "game_count": {
+            "title": "Game Count",
+            "type": "integer"
+          },
+          "games": {
+            "items": {
+              "$ref": "#/components/schemas/MatchResponse"
+            },
+            "title": "Games",
+            "type": "array"
+          },
+          "host_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host Name"
+          },
+          "host_player_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host Player Id"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "my_rsvp": {
+            "anyOf": [
+              {
+                "enum": [
+                  "going",
+                  "maybe",
+                  "no"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Rsvp"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "pod_id": {
+            "title": "Pod Id",
+            "type": "string"
+          },
+          "rsvps": {
+            "items": {
+              "$ref": "#/components/schemas/RsvpResponse"
+            },
+            "title": "Rsvps",
+            "type": "array"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "upcoming",
+              "live",
+              "over",
+              "wrapped",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "wrapped_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wrapped At"
+          },
+          "wrapup": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WrapupResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "pod_id",
+          "title",
+          "starts_at",
+          "ends_at",
+          "location",
+          "notes",
+          "host_player_id",
+          "host_name",
+          "created_by",
+          "created_from",
+          "status",
+          "rsvps",
+          "my_rsvp",
+          "game_count",
+          "discord_url",
+          "cancelled_at",
+          "wrapped_at",
+          "created_at",
+          "games",
+          "wrapup"
+        ],
+        "title": "GameNightDetail",
+        "type": "object"
+      },
+      "GameNightResponse": {
+        "additionalProperties": true,
+        "properties": {
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By"
+          },
+          "created_from": {
+            "enum": [
+              "app",
+              "discord"
+            ],
+            "title": "Created From",
+            "type": "string"
+          },
+          "discord_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Url"
+          },
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "game_count": {
+            "title": "Game Count",
+            "type": "integer"
+          },
+          "host_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host Name"
+          },
+          "host_player_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host Player Id"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "my_rsvp": {
+            "anyOf": [
+              {
+                "enum": [
+                  "going",
+                  "maybe",
+                  "no"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Rsvp"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "pod_id": {
+            "title": "Pod Id",
+            "type": "string"
+          },
+          "rsvps": {
+            "items": {
+              "$ref": "#/components/schemas/RsvpResponse"
+            },
+            "title": "Rsvps",
+            "type": "array"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "upcoming",
+              "live",
+              "over",
+              "wrapped",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "wrapped_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wrapped At"
+          }
+        },
+        "required": [
+          "id",
+          "pod_id",
+          "title",
+          "starts_at",
+          "ends_at",
+          "location",
+          "notes",
+          "host_player_id",
+          "host_name",
+          "created_by",
+          "created_from",
+          "status",
+          "rsvps",
+          "my_rsvp",
+          "game_count",
+          "discord_url",
+          "cancelled_at",
+          "wrapped_at",
+          "created_at"
+        ],
+        "title": "GameNightResponse",
         "type": "object"
       },
       "GamesTogetherPartner": {
@@ -4167,17 +4920,39 @@
         "title": "KingmakerResponse",
         "type": "object"
       },
-      "LinkRequest": {
+      "LinkPreview": {
+        "additionalProperties": true,
         "properties": {
-          "url": {
-            "title": "Url",
+          "discord_username": {
+            "title": "Discord Username",
             "type": "string"
           }
         },
         "required": [
-          "url"
+          "discord_username"
         ],
-        "title": "LinkRequest",
+        "title": "LinkPreview",
+        "type": "object"
+      },
+      "LinkResult": {
+        "additionalProperties": true,
+        "properties": {
+          "discord_username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Username"
+          }
+        },
+        "required": [
+          "discord_username"
+        ],
+        "title": "LinkResult",
         "type": "object"
       },
       "LoginPlayer": {
@@ -4495,6 +5270,17 @@
             ],
             "title": "First Player Position"
           },
+          "game_night_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Night Id"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -4521,6 +5307,18 @@
               }
             ],
             "title": "Pod Id"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Started At"
           },
           "winner_deck_id": {
             "title": "Winner Deck Id",
@@ -4678,6 +5476,17 @@
             },
             "title": "Deck Ids",
             "type": "array"
+          },
+          "discord_username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Username"
           },
           "email": {
             "anyOf": [
@@ -4872,6 +5681,145 @@
           "games_played"
         ],
         "title": "MostPlayedDeck",
+        "type": "object"
+      },
+      "NightRequest": {
+        "properties": {
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "host_player_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host Player Id"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "pod_id": {
+            "title": "Pod Id",
+            "type": "string"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "title": {
+            "default": "Commander night",
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "pod_id",
+          "starts_at",
+          "ends_at"
+        ],
+        "title": "NightRequest",
+        "type": "object"
+      },
+      "NightUpdate": {
+        "properties": {
+          "ends_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "host_player_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Host Player Id"
+          },
+          "location": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Location"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          }
+        },
+        "title": "NightUpdate",
         "type": "object"
       },
       "OrganizerActiveEvent": {
@@ -5153,6 +6101,28 @@
               }
             ],
             "title": "Deleted At"
+          },
+          "discord_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Id"
+          },
+          "discord_username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord Username"
           },
           "email": {
             "anyOf": [
@@ -6690,6 +7660,7 @@
         "type": "object"
       },
       "PodTotals": {
+        "additionalProperties": true,
         "properties": {
           "games": {
             "title": "Games",
@@ -7118,6 +8089,63 @@
         "title": "ProfileResponse",
         "type": "object"
       },
+      "PushKeyResponse": {
+        "additionalProperties": true,
+        "properties": {
+          "public_key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Public Key"
+          }
+        },
+        "required": [
+          "public_key"
+        ],
+        "title": "PushKeyResponse",
+        "type": "object"
+      },
+      "PushTargetRequest": {
+        "properties": {
+          "kind": {
+            "enum": [
+              "expo",
+              "web"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "token"
+        ],
+        "title": "PushTargetRequest",
+        "type": "object"
+      },
+      "PushTargetResponse": {
+        "additionalProperties": true,
+        "properties": {
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "title": "PushTargetResponse",
+        "type": "object"
+      },
       "PydanticObjectId": {
         "example": "5eb7cf5a86d9755df3a6c593",
         "maxLength": 24,
@@ -7440,6 +8468,90 @@
           "docs"
         ],
         "title": "RootResponse",
+        "type": "object"
+      },
+      "RsvpRequest": {
+        "properties": {
+          "answer": {
+            "enum": [
+              "going",
+              "maybe",
+              "no"
+            ],
+            "title": "Answer",
+            "type": "string"
+          }
+        },
+        "required": [
+          "answer"
+        ],
+        "title": "RsvpRequest",
+        "type": "object"
+      },
+      "RsvpResponse": {
+        "additionalProperties": true,
+        "properties": {
+          "answer": {
+            "enum": [
+              "going",
+              "maybe",
+              "no"
+            ],
+            "title": "Answer",
+            "type": "string"
+          },
+          "avatar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar"
+          },
+          "discord_user_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Discord User Id"
+          },
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "player_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Player Id"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "player_id",
+          "discord_user_id",
+          "display_name",
+          "answer",
+          "avatar",
+          "updated_at"
+        ],
+        "title": "RsvpResponse",
         "type": "object"
       },
       "SeasonAwardResponse": {
@@ -8583,6 +9695,387 @@
         ],
         "title": "WinRateTrendPoint",
         "type": "object"
+      },
+      "WrapupDeck": {
+        "additionalProperties": true,
+        "properties": {
+          "colors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Colors",
+            "type": "array"
+          },
+          "deck_id": {
+            "title": "Deck Id",
+            "type": "string"
+          },
+          "deck_name": {
+            "title": "Deck Name",
+            "type": "string"
+          },
+          "games": {
+            "title": "Games",
+            "type": "integer"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "string"
+          },
+          "player_name": {
+            "title": "Player Name",
+            "type": "string"
+          },
+          "wins": {
+            "title": "Wins",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "deck_id",
+          "deck_name",
+          "player_id",
+          "player_name",
+          "colors",
+          "games",
+          "wins"
+        ],
+        "title": "WrapupDeck",
+        "type": "object"
+      },
+      "WrapupFastestWin": {
+        "additionalProperties": true,
+        "properties": {
+          "deck_name": {
+            "title": "Deck Name",
+            "type": "string"
+          },
+          "match_id": {
+            "title": "Match Id",
+            "type": "string"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "string"
+          },
+          "player_name": {
+            "title": "Player Name",
+            "type": "string"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "match_id",
+          "seconds",
+          "player_id",
+          "player_name",
+          "deck_name"
+        ],
+        "title": "WrapupFastestWin",
+        "type": "object"
+      },
+      "WrapupKnockouts": {
+        "additionalProperties": true,
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "string"
+          },
+          "player_name": {
+            "title": "Player Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "player_id",
+          "player_name",
+          "count"
+        ],
+        "title": "WrapupKnockouts",
+        "type": "object"
+      },
+      "WrapupMoment": {
+        "additionalProperties": true,
+        "properties": {
+          "match_id": {
+            "title": "Match Id",
+            "type": "string"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "match_id",
+          "seconds"
+        ],
+        "title": "WrapupMoment",
+        "type": "object"
+      },
+      "WrapupMvp": {
+        "additionalProperties": true,
+        "properties": {
+          "games": {
+            "title": "Games",
+            "type": "integer"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "string"
+          },
+          "player_name": {
+            "title": "Player Name",
+            "type": "string"
+          },
+          "wins": {
+            "title": "Wins",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "player_id",
+          "player_name",
+          "wins",
+          "games"
+        ],
+        "title": "WrapupMvp",
+        "type": "object"
+      },
+      "WrapupPlayer": {
+        "additionalProperties": true,
+        "properties": {
+          "elo_change": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Elo Change"
+          },
+          "first_bloods": {
+            "title": "First Bloods",
+            "type": "integer"
+          },
+          "games": {
+            "title": "Games",
+            "type": "integer"
+          },
+          "knockouts": {
+            "title": "Knockouts",
+            "type": "integer"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "string"
+          },
+          "player_name": {
+            "title": "Player Name",
+            "type": "string"
+          },
+          "scoops": {
+            "title": "Scoops",
+            "type": "integer"
+          },
+          "wins": {
+            "title": "Wins",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "player_id",
+          "player_name",
+          "games",
+          "wins",
+          "knockouts",
+          "scoops",
+          "first_bloods",
+          "elo_change"
+        ],
+        "title": "WrapupPlayer",
+        "type": "object"
+      },
+      "WrapupResponse": {
+        "additionalProperties": true,
+        "properties": {
+          "alt_wins": {
+            "title": "Alt Wins",
+            "type": "integer"
+          },
+          "decks": {
+            "items": {
+              "$ref": "#/components/schemas/WrapupDeck"
+            },
+            "title": "Decks",
+            "type": "array"
+          },
+          "fastest_win": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WrapupFastestWin"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "games": {
+            "title": "Games",
+            "type": "integer"
+          },
+          "longest_game": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WrapupMoment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "most_knockouts": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WrapupKnockouts"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "mvp": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WrapupMvp"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/WrapupPlayer"
+            },
+            "title": "Players",
+            "type": "array"
+          },
+          "scoops": {
+            "title": "Scoops",
+            "type": "integer"
+          },
+          "table_seconds": {
+            "title": "Table Seconds",
+            "type": "integer"
+          },
+          "turnout": {
+            "$ref": "#/components/schemas/WrapupTurnout"
+          },
+          "went_first_games": {
+            "title": "Went First Games",
+            "type": "integer"
+          },
+          "went_first_wins": {
+            "title": "Went First Wins",
+            "type": "integer"
+          },
+          "winner_colors": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Winner Colors",
+            "type": "object"
+          }
+        },
+        "required": [
+          "games",
+          "table_seconds",
+          "longest_game",
+          "fastest_win",
+          "mvp",
+          "most_knockouts",
+          "players",
+          "scoops",
+          "alt_wins",
+          "went_first_games",
+          "went_first_wins",
+          "decks",
+          "winner_colors",
+          "turnout"
+        ],
+        "title": "WrapupResponse",
+        "type": "object"
+      },
+      "WrapupTurnout": {
+        "additionalProperties": true,
+        "properties": {
+          "going": {
+            "title": "Going",
+            "type": "integer"
+          },
+          "no_shows": {
+            "items": {
+              "type": "string"
+            },
+            "title": "No Shows",
+            "type": "array"
+          },
+          "played": {
+            "title": "Played",
+            "type": "integer"
+          },
+          "walk_ins": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Walk Ins",
+            "type": "array"
+          }
+        },
+        "required": [
+          "going",
+          "played",
+          "no_shows",
+          "walk_ins"
+        ],
+        "title": "WrapupTurnout",
+        "type": "object"
+      },
+      "app__routers__decklists__LinkRequest": {
+        "properties": {
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "LinkRequest",
+        "type": "object"
+      },
+      "app__routers__discord__LinkRequest": {
+        "properties": {
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "LinkRequest",
+        "type": "object"
       }
     },
     "securitySchemes": {
@@ -8615,6 +10108,126 @@
           }
         },
         "summary": "Root"
+      }
+    },
+    "/api/v1/admin/decks": {
+      "get": {
+        "description": "Every deck of my pods' members, the retired ones too (every deck for a superuser).",
+        "operationId": "admin-get_admin_decks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminDeck"
+                  },
+                  "title": "Response Admin-Get Admin Decks",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Admin Decks",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/players": {
+      "get": {
+        "description": "The members of my pods (every player for a superuser) and the guests who played in them.",
+        "operationId": "admin-get_admin_players",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminPlayer"
+                  },
+                  "title": "Response Admin-Get Admin Players",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Admin Players",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/pods": {
+      "get": {
+        "description": "The pods I administer.",
+        "operationId": "admin-get_admin_pods",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PodSummary"
+                  },
+                  "title": "Response Admin-Get Admin Pods",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Admin Pods",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/totals": {
+      "get": {
+        "description": "All-time games (and wins) of each deck, games of each player, and games and seasons played\nof each pod, over every game of my pods: the admin screens' counts, without loading every game.",
+        "operationId": "admin-get_admin_totals",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTotals"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Admin Totals",
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/api/v1/analytics/elo/leader": {
@@ -9780,7 +11393,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/LinkRequest"
+                "$ref": "#/components/schemas/app__routers__decklists__LinkRequest"
               }
             }
           },
@@ -10038,6 +11651,399 @@
         "summary": "Get Version",
         "tags": [
           "decklists"
+        ]
+      }
+    },
+    "/api/v1/discord/link": {
+      "delete": {
+        "operationId": "discord-unlink",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Unlink",
+        "tags": [
+          "discord"
+        ]
+      },
+      "get": {
+        "operationId": "discord-link_preview",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "t",
+            "required": true,
+            "schema": {
+              "title": "T",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkPreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Link Preview",
+        "tags": [
+          "discord"
+        ]
+      },
+      "post": {
+        "operationId": "discord-link",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/app__routers__discord__LinkRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkResult"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Link",
+        "tags": [
+          "discord"
+        ]
+      }
+    },
+    "/api/v1/discord/pods/{pod_id}": {
+      "delete": {
+        "operationId": "discord-disconnect",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pod_id",
+            "required": true,
+            "schema": {
+              "title": "Pod Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscordPodStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Disconnect",
+        "tags": [
+          "discord"
+        ]
+      },
+      "get": {
+        "operationId": "discord-get_pod_discord",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pod_id",
+            "required": true,
+            "schema": {
+              "title": "Pod Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscordPodStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Pod Discord",
+        "tags": [
+          "discord"
+        ]
+      }
+    },
+    "/api/v1/discord/pods/{pod_id}/channel": {
+      "put": {
+        "operationId": "discord-set_channel",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pod_id",
+            "required": true,
+            "schema": {
+              "title": "Pod Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChannelRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscordPodStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set Channel",
+        "tags": [
+          "discord"
+        ]
+      }
+    },
+    "/api/v1/discord/pods/{pod_id}/channels": {
+      "get": {
+        "operationId": "discord-list_channels",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pod_id",
+            "required": true,
+            "schema": {
+              "title": "Pod Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/DiscordChannel"
+                  },
+                  "title": "Response Discord-List Channels",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Channels",
+        "tags": [
+          "discord"
+        ]
+      }
+    },
+    "/api/v1/discord/pods/{pod_id}/connect-url": {
+      "get": {
+        "description": "Where to send the admin to add the bot to their server. timezone (IANA, from the admin's device) becomes the\npod's, for reading times typed in Discord.",
+        "operationId": "discord-connect_url",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pod_id",
+            "required": true,
+            "schema": {
+              "title": "Pod Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "return_to",
+            "required": false,
+            "schema": {
+              "default": "web",
+              "enum": [
+                "web",
+                "app"
+              ],
+              "title": "Return To",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "timezone",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Timezone"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectUrl"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Connect Url",
+        "tags": [
+          "discord"
         ]
       }
     },
@@ -10946,6 +12952,358 @@
         ]
       }
     },
+    "/api/v1/game-nights/": {
+      "post": {
+        "operationId": "game-nights-create_night",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NightRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameNightDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Night",
+        "tags": [
+          "game-nights"
+        ]
+      }
+    },
+    "/api/v1/game-nights/pod/{pod_id}": {
+      "get": {
+        "description": "Upcoming and live nights first (soonest first), then past ones (latest first).",
+        "operationId": "game-nights-list_nights",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "pod_id",
+            "required": true,
+            "schema": {
+              "title": "Pod Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GameNightResponse"
+                  },
+                  "title": "Response Game-Nights-List Nights",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Nights",
+        "tags": [
+          "game-nights"
+        ]
+      }
+    },
+    "/api/v1/game-nights/{night_id}": {
+      "get": {
+        "operationId": "game-nights-get_night",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "night_id",
+            "required": true,
+            "schema": {
+              "title": "Night Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameNightDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Night",
+        "tags": [
+          "game-nights"
+        ]
+      },
+      "put": {
+        "operationId": "game-nights-update_night",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "night_id",
+            "required": true,
+            "schema": {
+              "title": "Night Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NightUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameNightDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Night",
+        "tags": [
+          "game-nights"
+        ]
+      }
+    },
+    "/api/v1/game-nights/{night_id}/cancel": {
+      "post": {
+        "operationId": "game-nights-cancel_night",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "night_id",
+            "required": true,
+            "schema": {
+              "title": "Night Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameNightDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Cancel Night",
+        "tags": [
+          "game-nights"
+        ]
+      }
+    },
+    "/api/v1/game-nights/{night_id}/end": {
+      "post": {
+        "description": "Wrap the night up now instead of an hour after it was set to end.",
+        "operationId": "game-nights-end_night",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "night_id",
+            "required": true,
+            "schema": {
+              "title": "Night Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameNightDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "End Night",
+        "tags": [
+          "game-nights"
+        ]
+      }
+    },
+    "/api/v1/game-nights/{night_id}/rsvp": {
+      "put": {
+        "operationId": "game-nights-rsvp",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "night_id",
+            "required": true,
+            "schema": {
+              "title": "Night Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RsvpRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameNightDetail"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Rsvp",
+        "tags": [
+          "game-nights"
+        ]
+      }
+    },
     "/api/v1/images/{key}": {
       "get": {
         "description": "A picture. Its address names its content, so it never changes and caches for a year.",
@@ -11286,33 +13644,6 @@
           }
         ],
         "summary": "Create Match",
-        "tags": [
-          "matches"
-        ]
-      }
-    },
-    "/api/v1/matches/admin-totals": {
-      "get": {
-        "description": "All-time games (and wins) of each deck, games of each player, and games and seasons played of\neach pod, over every game of the caller's pods (every pod for a superuser): the admin screens'\ncounts, without loading every game.",
-        "operationId": "matches-get_admin_totals",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminTotals"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Get Admin Totals",
         "tags": [
           "matches"
         ]
@@ -11752,7 +14083,7 @@
         ]
       },
       "put": {
-        "description": "Update a player (requires authentication, can only update own profile unless superuser)",
+        "description": "Update a player: your own profile, a guest of a pod you are an admin of, or anyone for a superuser",
         "operationId": "players-update_player",
         "parameters": [
           {
@@ -13449,6 +15780,120 @@
         "summary": "Get Power Rankings",
         "tags": [
           "power"
+        ]
+      }
+    },
+    "/api/v1/push/targets": {
+      "post": {
+        "description": "Register this device for the signed-in player (a device that changed hands moves to them).",
+        "operationId": "push-add_target",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushTargetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushTargetResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Add Target",
+        "tags": [
+          "push"
+        ]
+      }
+    },
+    "/api/v1/push/targets/remove": {
+      "post": {
+        "operationId": "push-remove_target",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PushTargetRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushTargetResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Remove Target",
+        "tags": [
+          "push"
+        ]
+      }
+    },
+    "/api/v1/push/web-key": {
+      "get": {
+        "operationId": "push-web_key",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushKeyResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Web Key",
+        "tags": [
+          "push"
         ]
       }
     },

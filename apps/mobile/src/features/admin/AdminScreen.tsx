@@ -1,8 +1,9 @@
 /**
- * Admin, for superusers, opened from Me's settings: every game, deck, player and pod, with a
- * search and filter chips. The + adds one of whatever the tab shows.
+ * Admin, opened from Me's settings: for a superuser every pod, for anyone else the pods they are
+ * an admin of; their games, decks, players and pods, with a search and filter chips. The + adds one
+ * of whatever the tab shows, when it is theirs to add.
  */
-import type { MatchResponse, PodPlayerResponse, PodSummary } from '@podpal/api-client';
+import type { AdminPlayer, MatchResponse, PodSummary } from '@podpal/api-client';
 import {
   ADMIN_TABS,
   adminDeckChips,
@@ -26,7 +27,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { useAdminDecks, useAdminGames, useAdminPlayers, useAdminTotals, useDeckGameCounts, useMyPods, usePodMembers } from '@/features/admin/adminData';
+import { useAdminDecks, useAdminGames, useAdminPlayers, useAdminTotals, useDeckGameCounts, useMyPods } from '@/features/admin/adminData';
 import { ChipRail, CountTrail, ListHead, PodAvatar } from '@/features/admin/parts';
 import { sendHeldDeletes, useHiddenByDelete } from '@/features/admin/pendingDeletes';
 import { PlayerSheet } from '@/features/admin/PlayerSheet';
@@ -35,6 +36,7 @@ import { GameThumb } from '@/features/stats/MatchCard';
 import { useSeason } from '@/features/stats/season';
 import { SeasonSelector } from '@/features/stats/SeasonSelector';
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
+import { useAuth } from '@/lib/auth/AuthProvider';
 import { makeStyles } from '@/theme';
 import { ArtThumb, Avatar, avatarSrc, Chip, EmptyState, Group, IconButton, Input, LoadFailed, Loading, Row, Screen, Segmented, Sheet, Text } from '@/ui';
 
@@ -57,7 +59,7 @@ export function AdminScreen() {
   const [gameFilter, setGameFilter] = useState<AdminGameFilter>('all');
   const [owner, setOwner] = useState(params.owner ?? 'all');
   // The player in the sheet: a player, 'new', or nobody
-  const [editing, setEditing] = useState<PodPlayerResponse | 'new' | null>(null);
+  const [editing, setEditing] = useState<AdminPlayer | 'new' | null>(null);
   const [newPod, setNewPod] = useState(false);
   // A player's pods, to pick one of
   const [podChoices, setPodChoices] = useState<string[] | null>(null);
@@ -77,9 +79,11 @@ export function AdminScreen() {
   const decks = useAdminDecks();
   const counts = useDeckGameCounts();
   const players = useAdminPlayers();
-  const members = usePodMembers(pods.data ?? []);
   const hidden = useHiddenByDelete();
 
+  // New decks and players are a superuser's; anyone here records games and makes pods
+  const { player: me } = useAuth();
+  const canAdd = Boolean(me?.is_superuser) || tab === 'games' || tab === 'pods';
   const add = () => {
     if (tab === 'games') router.push({ pathname: '/admin/game/[matchId]', params: { matchId: 'new' } });
     else if (tab === 'decks') router.push({ pathname: '/admin/deck/[deckId]', params: { deckId: 'new' } });
@@ -103,7 +107,7 @@ export function AdminScreen() {
     <Screen refreshing={refreshing} onRefresh={onRefresh} scrollProps={{ keyboardShouldPersistTaps: 'handled' }}>
       <View style={styles.bar}>
         <IconButton icon="back" label="Back" variant="plain" onPress={goBack} />
-        <IconButton icon="plus" label={ADD_LABEL[tab]} onPress={add} />
+        {canAdd ? <IconButton icon="plus" label={ADD_LABEL[tab]} onPress={add} /> : <View />}
       </View>
       <Text variant="displayL" accessibilityRole="header" style={styles.title}>
         Admin
@@ -163,7 +167,7 @@ export function AdminScreen() {
       <PlayerSheet
         player={editing}
         onClose={() => setEditing(null)}
-        pods={allPods.filter((pod) => editing && editing !== 'new' && (members[pod.id] ?? []).some((member) => member.player_id === editing.id))}
+        pods={allPods.filter((pod) => editing && editing !== 'new' && editing.pod_ids.includes(pod.id))}
         deckCount={editing && editing !== 'new' ? allDecks.filter((deck) => deck.player_id === editing.id).length : 0}
         onDecks={(playerId) => {
           setEditing(null);
@@ -208,11 +212,11 @@ function PlayersList({
   query,
   onOpen,
 }: {
-  players: PodPlayerResponse[];
+  players: AdminPlayer[];
   decks: NonNullable<ReturnType<typeof useAdminDecks>['data']>;
   gameCounts: Record<string, number>;
   query: string;
-  onOpen: (player: PodPlayerResponse) => void;
+  onOpen: (player: AdminPlayer) => void;
 }) {
   const styles = useStyles();
   const rows = adminPlayerRows(players, decks, gameCounts, query);
@@ -330,7 +334,7 @@ function AdminGameRow({ game }: { game: MatchResponse }) {
 
 interface DecksTabProps {
   decks: NonNullable<ReturnType<typeof useAdminDecks>['data']>;
-  players: PodPlayerResponse[];
+  players: AdminPlayer[];
   counts: Record<string, number>;
   owner: string;
   onOwner: (owner: string) => void;

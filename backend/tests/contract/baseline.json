@@ -6,6 +6,7 @@
    "event_id": null,
    "event_round": null,
    "first_player_position": 0,
+   "game_night_id": null,
    "id": "<id0>",
    "match_date": "2026-07-03",
    "players": [
@@ -26,6 +27,7 @@
      "elimination_type": null,
      "elo_after": 1016.0,
      "elo_change": 16.0,
+     "is_alt_win": false,
      "is_winner": true,
      "player_id": "<id2>",
      "player_name": "Alice"
@@ -44,6 +46,7 @@
      "elimination_type": "kill",
      "elo_after": 994.7,
      "elo_change": -5.3,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id4>",
      "player_name": "Bob"
@@ -63,6 +66,7 @@
      "elimination_type": "scoop",
      "elo_after": 994.7,
      "elo_change": -5.3,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id6>",
      "player_name": "Cara"
@@ -81,12 +85,14 @@
      "elimination_type": "kill",
      "elo_after": 994.7,
      "elo_change": -5.3,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id8>",
      "player_name": "Dan"
     }
    ],
    "pod_id": "<id9>",
+   "started_at": null,
    "winner_deck_id": "<id1>",
    "winner_player_id": "<id2>"
   },
@@ -100,6 +106,7 @@
    "event_id": null,
    "event_round": null,
    "first_player_position": 1,
+   "game_night_id": null,
    "id": "<id10>",
    "match_date": "2026-07-10",
    "players": [
@@ -117,6 +124,7 @@
      "elimination_type": null,
      "elo_after": 1011.1,
      "elo_change": 16.4,
+     "is_alt_win": false,
      "is_winner": true,
      "player_id": "<id4>",
      "player_name": "Bob"
@@ -138,6 +146,7 @@
      "elimination_type": "kill",
      "elo_after": 1009.8,
      "elo_change": -6.2,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id2>",
      "player_name": "Alice"
@@ -156,6 +165,7 @@
      "elimination_type": "scoop",
      "elo_after": 989.8,
      "elo_change": -4.9,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id8>",
      "player_name": "Dan"
@@ -176,12 +186,14 @@
      "elimination_type": "kill",
      "elo_after": 994.7,
      "elo_change": -5.3,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id12>",
      "player_name": "Eve"
     }
    ],
    "pod_id": "<id9>",
+   "started_at": null,
    "winner_deck_id": "<id3>",
    "winner_player_id": "<id4>"
   },
@@ -195,6 +207,7 @@
    "event_id": null,
    "event_round": null,
    "first_player_position": 2,
+   "game_night_id": null,
    "id": "<id13>",
    "match_date": "2026-07-17",
    "players": [
@@ -213,6 +226,7 @@
      "elimination_type": null,
      "elo_after": 1011.1,
      "elo_change": 16.4,
+     "is_alt_win": false,
      "is_winner": true,
      "player_id": "<id6>",
      "player_name": "Cara"
@@ -231,6 +245,7 @@
      "elimination_type": "kill",
      "elo_after": 1002.3,
      "elo_change": -8.8,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id4>",
      "player_name": "Bob"
@@ -251,12 +266,14 @@
      "elimination_type": "scoop",
      "elo_after": 987.1,
      "elo_change": -7.6,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id12>",
      "player_name": "Eve"
     }
    ],
    "pod_id": "<id9>",
+   "started_at": null,
    "winner_deck_id": "<id5>",
    "winner_player_id": "<id6>"
   },
@@ -270,6 +287,7 @@
    "event_id": null,
    "event_round": null,
    "first_player_position": 3,
+   "game_night_id": null,
    "id": "<id15>",
    "match_date": "2026-08-01",
    "players": [
@@ -290,6 +308,7 @@
      "elimination_type": null,
      "elo_after": 1025.2,
      "elo_change": 15.4,
+     "is_alt_win": false,
      "is_winner": true,
      "player_id": "<id2>",
      "player_name": "Alice"
@@ -309,6 +328,7 @@
      "elimination_type": "kill",
      "elo_after": 1006.5,
      "elo_change": -4.6,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id6>",
      "player_name": "Cara"
@@ -327,6 +347,7 @@
      "elimination_type": "scoop",
      "elo_after": 986.4,
      "elo_change": -3.4,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id8>",
      "player_name": "Dan"
@@ -347,6 +368,7 @@
      "elimination_type": "kill",
      "elo_after": 983.8,
      "elo_change": -3.3,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id12>",
      "player_name": "Eve"
@@ -365,12 +387,14 @@
      "elimination_type": "scoop",
      "elo_after": 998.2,
      "elo_change": -4.1,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id4>",
      "player_name": "Bob"
     }
    ],
    "pod_id": "<id9>",
+   "started_at": null,
    "winner_deck_id": "<id16>",
    "winner_player_id": "<id2>"
   },
@@ -384,6 +408,7 @@
    "event_id": null,
    "event_round": null,
    "first_player_position": 0,
+   "game_night_id": null,
    "id": "<id18>",
    "match_date": "2026-08-22",
    "players": [
@@ -401,6 +426,7 @@
      "elimination_type": null,
      "elo_after": 1003.5,
      "elo_change": 17.1,
+     "is_alt_win": false,
      "is_winner": true,
      "player_id": "<id8>",
      "player_name": "Dan"
@@ -422,6 +448,7 @@
      "elimination_type": "kill",
      "elo_after": 1018.6,
      "elo_change": -6.6,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id2>",
      "player_name": "Alice"
@@ -440,6 +467,7 @@
      "elimination_type": "scoop",
      "elo_after": 993.2,
      "elo_change": -5.0,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id4>",
      "player_name": "Bob"
@@ -459,12 +487,14 @@
      "elimination_type": "kill",
      "elo_after": 1001.0,
      "elo_change": -5.5,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id6>",
      "player_name": "Cara"
     }
    ],
    "pod_id": "<id9>",
+   "started_at": null,
    "winner_deck_id": "<id7>",
    "winner_player_id": "<id8>"
   },
@@ -478,6 +508,7 @@
    "event_id": null,
    "event_round": null,
    "first_player_position": 1,
+   "game_night_id": null,
    "id": "<id20>",
    "match_date": "2026-09-05",
    "players": [
@@ -498,6 +529,7 @@
      "elimination_type": null,
      "elo_after": 1033.4,
      "elo_change": 14.8,
+     "is_alt_win": false,
      "is_winner": true,
      "player_id": "<id2>",
      "player_name": "Alice"
@@ -518,6 +550,7 @@
      "elimination_type": "kill",
      "elo_after": 979.4,
      "elo_change": -4.4,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id12>",
      "player_name": "Eve"
@@ -537,6 +570,7 @@
      "elimination_type": "scoop",
      "elo_after": 995.6,
      "elo_change": -5.4,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id6>",
      "player_name": "Cara"
@@ -555,12 +589,14 @@
      "elimination_type": "kill",
      "elo_after": 988.2,
      "elo_change": -5.0,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id4>",
      "player_name": "Bob"
     }
    ],
    "pod_id": "<id9>",
+   "started_at": null,
    "winner_deck_id": "<id1>",
    "winner_player_id": "<id2>"
   },
@@ -574,6 +610,7 @@
    "event_id": null,
    "event_round": null,
    "first_player_position": 2,
+   "game_night_id": null,
    "id": "<id21>",
    "match_date": "2026-09-26",
    "players": [
@@ -593,6 +630,7 @@
      "elimination_type": null,
      "elo_after": 996.8,
      "elo_change": 17.4,
+     "is_alt_win": false,
      "is_winner": true,
      "player_id": "<id12>",
      "player_name": "Eve"
@@ -611,6 +649,7 @@
      "elimination_type": "kill",
      "elo_after": 998.1,
      "elo_change": -5.4,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id8>",
      "player_name": "Dan"
@@ -632,6 +671,7 @@
      "elimination_type": "scoop",
      "elo_after": 1026.2,
      "elo_change": -7.2,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id2>",
      "player_name": "Alice"
@@ -651,12 +691,14 @@
      "elimination_type": "kill",
      "elo_after": 990.7,
      "elo_change": -4.9,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id6>",
      "player_name": "Cara"
     }
    ],
    "pod_id": "<id9>",
+   "started_at": null,
    "winner_deck_id": "<id11>",
    "winner_player_id": "<id12>"
   },
@@ -670,6 +712,7 @@
    "event_id": null,
    "event_round": null,
    "first_player_position": 3,
+   "game_night_id": null,
    "id": "<id22>",
    "match_date": "2026-10-03",
    "players": [
@@ -687,6 +730,7 @@
      "elimination_type": null,
      "elo_after": 1005.0,
      "elo_change": 16.8,
+     "is_alt_win": false,
      "is_winner": true,
      "player_id": "<id4>",
      "player_name": "Bob"
@@ -708,6 +752,7 @@
      "elimination_type": "kill",
      "elo_after": 1019.3,
      "elo_change": -6.9,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id2>",
      "player_name": "Alice"
@@ -727,6 +772,7 @@
      "elimination_type": "scoop",
      "elo_after": 986.0,
      "elo_change": -4.7,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id6>",
      "player_name": "Cara"
@@ -745,12 +791,14 @@
      "elimination_type": "kill",
      "elo_after": 992.9,
      "elo_change": -5.2,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id8>",
      "player_name": "Dan"
     }
    ],
    "pod_id": "<id9>",
+   "started_at": null,
    "winner_deck_id": "<id14>",
    "winner_player_id": "<id4>"
   },
@@ -764,6 +812,7 @@
    "event_id": null,
    "event_round": null,
    "first_player_position": 2,
+   "game_night_id": null,
    "id": "<id23>",
    "match_date": "2026-10-10",
    "players": [
@@ -784,6 +833,7 @@
      "elimination_type": null,
      "elo_after": 1034.4,
      "elo_change": 15.1,
+     "is_alt_win": false,
      "is_winner": true,
      "player_id": "<id2>",
      "player_name": "Alice"
@@ -802,6 +852,7 @@
      "elimination_type": "kill",
      "elo_after": 997.1,
      "elo_change": -7.9,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id4>",
      "player_name": "Bob"
@@ -820,12 +871,14 @@
      "elimination_type": "scoop",
      "elo_after": 985.8,
      "elo_change": -7.1,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id8>",
      "player_name": "Dan"
     }
    ],
    "pod_id": "<id9>",
+   "started_at": null,
    "winner_deck_id": "<id1>",
    "winner_player_id": "<id2>"
   },
@@ -839,6 +892,7 @@
    "event_id": null,
    "event_round": null,
    "first_player_position": 4,
+   "game_night_id": null,
    "id": "<id24>",
    "match_date": "2026-10-17",
    "players": [
@@ -857,6 +911,7 @@
      "elimination_type": null,
      "elo_after": 1002.8,
      "elo_change": 16.8,
+     "is_alt_win": false,
      "is_winner": true,
      "player_id": "<id6>",
      "player_name": "Cara"
@@ -877,6 +932,7 @@
      "elimination_type": "kill",
      "elo_after": 993.0,
      "elo_change": -3.8,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id12>",
      "player_name": "Eve"
@@ -898,6 +954,7 @@
      "elimination_type": "scoop",
      "elo_after": 1028.4,
      "elo_change": -6.0,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id2>",
      "player_name": "Alice"
@@ -916,6 +973,7 @@
      "elimination_type": "kill",
      "elo_after": 993.3,
      "elo_change": -3.8,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id4>",
      "player_name": "Bob"
@@ -934,12 +992,14 @@
      "elimination_type": "scoop",
      "elo_after": 982.6,
      "elo_change": -3.2,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id8>",
      "player_name": "Dan"
     }
    ],
    "pod_id": "<id9>",
+   "started_at": null,
    "winner_deck_id": "<id19>",
    "winner_player_id": "<id6>"
   },
@@ -953,6 +1013,7 @@
    "event_id": null,
    "event_round": null,
    "first_player_position": 0,
+   "game_night_id": null,
    "id": "<id0>",
    "match_date": "2026-07-03",
    "players": [
@@ -973,6 +1034,7 @@
      "elimination_type": null,
      "elo_after": 1016.0,
      "elo_change": 16.0,
+     "is_alt_win": false,
      "is_winner": true,
      "player_id": "<id2>",
      "player_name": "Alice"
@@ -991,6 +1053,7 @@
      "elimination_type": "kill",
      "elo_after": 994.7,
      "elo_change": -5.3,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id4>",
      "player_name": "Bob"
@@ -1010,6 +1073,7 @@
      "elimination_type": "scoop",
      "elo_after": 994.7,
      "elo_change": -5.3,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id6>",
      "player_name": "Cara"
@@ -1028,12 +1092,14 @@
      "elimination_type": "kill",
      "elo_after": 994.7,
      "elo_change": -5.3,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id8>",
      "player_name": "Dan"
     }
    ],
    "pod_id": "<id9>",
+   "started_at": null,
    "winner_deck_id": "<id1>",
    "winner_player_id": "<id2>"
   },
@@ -1122,6 +1188,7 @@
     "<id1>",
     "<id16>"
    ],
+   "discord_username": null,
    "email": "alice@example.com",
    "id": "<id2>",
    "is_superuser": false,
@@ -1638,6 +1705,7 @@
     "event_id": null,
     "event_round": null,
     "first_player_position": 4,
+    "game_night_id": null,
     "id": "<id24>",
     "match_date": "2026-10-17",
     "players": [
@@ -1656,6 +1724,7 @@
       "elimination_type": null,
       "elo_after": 1002.8,
       "elo_change": 16.8,
+      "is_alt_win": false,
       "is_winner": true,
       "player_id": "<id6>",
       "player_name": "Cara"
@@ -1676,6 +1745,7 @@
       "elimination_type": "kill",
       "elo_after": 993.0,
       "elo_change": -3.8,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id12>",
       "player_name": "Eve"
@@ -1697,6 +1767,7 @@
       "elimination_type": "scoop",
       "elo_after": 1028.4,
       "elo_change": -6.0,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id2>",
       "player_name": "Alice"
@@ -1715,6 +1786,7 @@
       "elimination_type": "kill",
       "elo_after": 993.3,
       "elo_change": -3.8,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id4>",
       "player_name": "Bob"
@@ -1733,12 +1805,14 @@
       "elimination_type": "scoop",
       "elo_after": 982.6,
       "elo_change": -3.2,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id8>",
       "player_name": "Dan"
      }
     ],
     "pod_id": "<id9>",
+    "started_at": null,
     "winner_deck_id": "<id19>",
     "winner_player_id": "<id6>"
    },
@@ -1748,6 +1822,7 @@
     "event_id": null,
     "event_round": null,
     "first_player_position": 2,
+    "game_night_id": null,
     "id": "<id23>",
     "match_date": "2026-10-10",
     "players": [
@@ -1768,6 +1843,7 @@
       "elimination_type": null,
       "elo_after": 1034.4,
       "elo_change": 15.1,
+      "is_alt_win": false,
       "is_winner": true,
       "player_id": "<id2>",
       "player_name": "Alice"
@@ -1786,6 +1862,7 @@
       "elimination_type": "kill",
       "elo_after": 997.1,
       "elo_change": -7.9,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id4>",
       "player_name": "Bob"
@@ -1804,12 +1881,14 @@
       "elimination_type": "scoop",
       "elo_after": 985.8,
       "elo_change": -7.1,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id8>",
       "player_name": "Dan"
      }
     ],
     "pod_id": "<id9>",
+    "started_at": null,
     "winner_deck_id": "<id1>",
     "winner_player_id": "<id2>"
    },
@@ -1819,6 +1898,7 @@
     "event_id": null,
     "event_round": null,
     "first_player_position": 3,
+    "game_night_id": null,
     "id": "<id22>",
     "match_date": "2026-10-03",
     "players": [
@@ -1836,6 +1916,7 @@
       "elimination_type": null,
       "elo_after": 1005.0,
       "elo_change": 16.8,
+      "is_alt_win": false,
       "is_winner": true,
       "player_id": "<id4>",
       "player_name": "Bob"
@@ -1857,6 +1938,7 @@
       "elimination_type": "kill",
       "elo_after": 1019.3,
       "elo_change": -6.9,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id2>",
       "player_name": "Alice"
@@ -1876,6 +1958,7 @@
       "elimination_type": "scoop",
       "elo_after": 986.0,
       "elo_change": -4.7,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id6>",
       "player_name": "Cara"
@@ -1894,12 +1977,14 @@
       "elimination_type": "kill",
       "elo_after": 992.9,
       "elo_change": -5.2,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id8>",
       "player_name": "Dan"
      }
     ],
     "pod_id": "<id9>",
+    "started_at": null,
     "winner_deck_id": "<id14>",
     "winner_player_id": "<id4>"
    },
@@ -1909,6 +1994,7 @@
     "event_id": null,
     "event_round": null,
     "first_player_position": 2,
+    "game_night_id": null,
     "id": "<id21>",
     "match_date": "2026-09-26",
     "players": [
@@ -1928,6 +2014,7 @@
       "elimination_type": null,
       "elo_after": 996.8,
       "elo_change": 17.4,
+      "is_alt_win": false,
       "is_winner": true,
       "player_id": "<id12>",
       "player_name": "Eve"
@@ -1946,6 +2033,7 @@
       "elimination_type": "kill",
       "elo_after": 998.1,
       "elo_change": -5.4,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id8>",
       "player_name": "Dan"
@@ -1967,6 +2055,7 @@
       "elimination_type": "scoop",
       "elo_after": 1026.2,
       "elo_change": -7.2,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id2>",
       "player_name": "Alice"
@@ -1986,12 +2075,14 @@
       "elimination_type": "kill",
       "elo_after": 990.7,
       "elo_change": -4.9,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id6>",
       "player_name": "Cara"
      }
     ],
     "pod_id": "<id9>",
+    "started_at": null,
     "winner_deck_id": "<id11>",
     "winner_player_id": "<id12>"
    },
@@ -2001,6 +2092,7 @@
     "event_id": null,
     "event_round": null,
     "first_player_position": 1,
+    "game_night_id": null,
     "id": "<id20>",
     "match_date": "2026-09-05",
     "players": [
@@ -2021,6 +2113,7 @@
       "elimination_type": null,
       "elo_after": 1033.4,
       "elo_change": 14.8,
+      "is_alt_win": false,
       "is_winner": true,
       "player_id": "<id2>",
       "player_name": "Alice"
@@ -2041,6 +2134,7 @@
       "elimination_type": "kill",
       "elo_after": 979.4,
       "elo_change": -4.4,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id12>",
       "player_name": "Eve"
@@ -2060,6 +2154,7 @@
       "elimination_type": "scoop",
       "elo_after": 995.6,
       "elo_change": -5.4,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id6>",
       "player_name": "Cara"
@@ -2078,12 +2173,14 @@
       "elimination_type": "kill",
       "elo_after": 988.2,
       "elo_change": -5.0,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id4>",
       "player_name": "Bob"
      }
     ],
     "pod_id": "<id9>",
+    "started_at": null,
     "winner_deck_id": "<id1>",
     "winner_player_id": "<id2>"
    },
@@ -2093,6 +2190,7 @@
     "event_id": null,
     "event_round": null,
     "first_player_position": 0,
+    "game_night_id": null,
     "id": "<id18>",
     "match_date": "2026-08-22",
     "players": [
@@ -2110,6 +2208,7 @@
       "elimination_type": null,
       "elo_after": 1003.5,
       "elo_change": 17.1,
+      "is_alt_win": false,
       "is_winner": true,
       "player_id": "<id8>",
       "player_name": "Dan"
@@ -2131,6 +2230,7 @@
       "elimination_type": "kill",
       "elo_after": 1018.6,
       "elo_change": -6.6,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id2>",
       "player_name": "Alice"
@@ -2149,6 +2249,7 @@
       "elimination_type": "scoop",
       "elo_after": 993.2,
       "elo_change": -5.0,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id4>",
       "player_name": "Bob"
@@ -2168,12 +2269,14 @@
       "elimination_type": "kill",
       "elo_after": 1001.0,
       "elo_change": -5.5,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id6>",
       "player_name": "Cara"
      }
     ],
     "pod_id": "<id9>",
+    "started_at": null,
     "winner_deck_id": "<id7>",
     "winner_player_id": "<id8>"
    },
@@ -2183,6 +2286,7 @@
     "event_id": null,
     "event_round": null,
     "first_player_position": 3,
+    "game_night_id": null,
     "id": "<id15>",
     "match_date": "2026-08-01",
     "players": [
@@ -2203,6 +2307,7 @@
       "elimination_type": null,
       "elo_after": 1025.2,
       "elo_change": 15.4,
+      "is_alt_win": false,
       "is_winner": true,
       "player_id": "<id2>",
       "player_name": "Alice"
@@ -2222,6 +2327,7 @@
       "elimination_type": "kill",
       "elo_after": 1006.5,
       "elo_change": -4.6,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id6>",
       "player_name": "Cara"
@@ -2240,6 +2346,7 @@
       "elimination_type": "scoop",
       "elo_after": 986.4,
       "elo_change": -3.4,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id8>",
       "player_name": "Dan"
@@ -2260,6 +2367,7 @@
       "elimination_type": "kill",
       "elo_after": 983.8,
       "elo_change": -3.3,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id12>",
       "player_name": "Eve"
@@ -2278,12 +2386,14 @@
       "elimination_type": "scoop",
       "elo_after": 998.2,
       "elo_change": -4.1,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id4>",
       "player_name": "Bob"
      }
     ],
     "pod_id": "<id9>",
+    "started_at": null,
     "winner_deck_id": "<id16>",
     "winner_player_id": "<id2>"
    },
@@ -2293,6 +2403,7 @@
     "event_id": null,
     "event_round": null,
     "first_player_position": 2,
+    "game_night_id": null,
     "id": "<id13>",
     "match_date": "2026-07-17",
     "players": [
@@ -2311,6 +2422,7 @@
       "elimination_type": null,
       "elo_after": 1011.1,
       "elo_change": 16.4,
+      "is_alt_win": false,
       "is_winner": true,
       "player_id": "<id6>",
       "player_name": "Cara"
@@ -2329,6 +2441,7 @@
       "elimination_type": "kill",
       "elo_after": 1002.3,
       "elo_change": -8.8,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id4>",
       "player_name": "Bob"
@@ -2349,12 +2462,14 @@
       "elimination_type": "scoop",
       "elo_after": 987.1,
       "elo_change": -7.6,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id12>",
       "player_name": "Eve"
      }
     ],
     "pod_id": "<id9>",
+    "started_at": null,
     "winner_deck_id": "<id5>",
     "winner_player_id": "<id6>"
    },
@@ -2364,6 +2479,7 @@
     "event_id": null,
     "event_round": null,
     "first_player_position": 1,
+    "game_night_id": null,
     "id": "<id10>",
     "match_date": "2026-07-10",
     "players": [
@@ -2381,6 +2497,7 @@
       "elimination_type": null,
       "elo_after": 1011.1,
       "elo_change": 16.4,
+      "is_alt_win": false,
       "is_winner": true,
       "player_id": "<id4>",
       "player_name": "Bob"
@@ -2402,6 +2519,7 @@
       "elimination_type": "kill",
       "elo_after": 1009.8,
       "elo_change": -6.2,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id2>",
       "player_name": "Alice"
@@ -2420,6 +2538,7 @@
       "elimination_type": "scoop",
       "elo_after": 989.8,
       "elo_change": -4.9,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id8>",
       "player_name": "Dan"
@@ -2440,12 +2559,14 @@
       "elimination_type": "kill",
       "elo_after": 994.7,
       "elo_change": -5.3,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id12>",
       "player_name": "Eve"
      }
     ],
     "pod_id": "<id9>",
+    "started_at": null,
     "winner_deck_id": "<id3>",
     "winner_player_id": "<id4>"
    },
@@ -2455,6 +2576,7 @@
     "event_id": null,
     "event_round": null,
     "first_player_position": 0,
+    "game_night_id": null,
     "id": "<id0>",
     "match_date": "2026-07-03",
     "players": [
@@ -2475,6 +2597,7 @@
       "elimination_type": null,
       "elo_after": 1016.0,
       "elo_change": 16.0,
+      "is_alt_win": false,
       "is_winner": true,
       "player_id": "<id2>",
       "player_name": "Alice"
@@ -2493,6 +2616,7 @@
       "elimination_type": "kill",
       "elo_after": 994.7,
       "elo_change": -5.3,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id4>",
       "player_name": "Bob"
@@ -2512,6 +2636,7 @@
       "elimination_type": "scoop",
       "elo_after": 994.7,
       "elo_change": -5.3,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id6>",
       "player_name": "Cara"
@@ -2530,12 +2655,14 @@
       "elimination_type": "kill",
       "elo_after": 994.7,
       "elo_change": -5.3,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id8>",
       "player_name": "Dan"
      }
     ],
     "pod_id": "<id9>",
+    "started_at": null,
     "winner_deck_id": "<id1>",
     "winner_player_id": "<id2>"
    }
@@ -2551,6 +2678,7 @@
     "event_id": null,
     "event_round": null,
     "first_player_position": 3,
+    "game_night_id": null,
     "id": "<id22>",
     "match_date": "2026-10-03",
     "players": [
@@ -2568,6 +2696,7 @@
       "elimination_type": null,
       "elo_after": 1005.0,
       "elo_change": 16.8,
+      "is_alt_win": false,
       "is_winner": true,
       "player_id": "<id4>",
       "player_name": "Bob"
@@ -2589,6 +2718,7 @@
       "elimination_type": "kill",
       "elo_after": 1019.3,
       "elo_change": -6.9,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id2>",
       "player_name": "Alice"
@@ -2608,6 +2738,7 @@
       "elimination_type": "scoop",
       "elo_after": 986.0,
       "elo_change": -4.7,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id6>",
       "player_name": "Cara"
@@ -2626,12 +2757,14 @@
       "elimination_type": "kill",
       "elo_after": 992.9,
       "elo_change": -5.2,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id8>",
       "player_name": "Dan"
      }
     ],
     "pod_id": "<id9>",
+    "started_at": null,
     "winner_deck_id": "<id14>",
     "winner_player_id": "<id4>"
    },
@@ -2641,6 +2774,7 @@
     "event_id": null,
     "event_round": null,
     "first_player_position": 2,
+    "game_night_id": null,
     "id": "<id21>",
     "match_date": "2026-09-26",
     "players": [
@@ -2660,6 +2794,7 @@
       "elimination_type": null,
       "elo_after": 996.8,
       "elo_change": 17.4,
+      "is_alt_win": false,
       "is_winner": true,
       "player_id": "<id12>",
       "player_name": "Eve"
@@ -2678,6 +2813,7 @@
       "elimination_type": "kill",
       "elo_after": 998.1,
       "elo_change": -5.4,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id8>",
       "player_name": "Dan"
@@ -2699,6 +2835,7 @@
       "elimination_type": "scoop",
       "elo_after": 1026.2,
       "elo_change": -7.2,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id2>",
       "player_name": "Alice"
@@ -2718,12 +2855,14 @@
       "elimination_type": "kill",
       "elo_after": 990.7,
       "elo_change": -4.9,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id6>",
       "player_name": "Cara"
      }
     ],
     "pod_id": "<id9>",
+    "started_at": null,
     "winner_deck_id": "<id11>",
     "winner_player_id": "<id12>"
    },
@@ -2733,6 +2872,7 @@
     "event_id": null,
     "event_round": null,
     "first_player_position": 1,
+    "game_night_id": null,
     "id": "<id20>",
     "match_date": "2026-09-05",
     "players": [
@@ -2753,6 +2893,7 @@
       "elimination_type": null,
       "elo_after": 1033.4,
       "elo_change": 14.8,
+      "is_alt_win": false,
       "is_winner": true,
       "player_id": "<id2>",
       "player_name": "Alice"
@@ -2773,6 +2914,7 @@
       "elimination_type": "kill",
       "elo_after": 979.4,
       "elo_change": -4.4,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id12>",
       "player_name": "Eve"
@@ -2792,6 +2934,7 @@
       "elimination_type": "scoop",
       "elo_after": 995.6,
       "elo_change": -5.4,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id6>",
       "player_name": "Cara"
@@ -2810,12 +2953,14 @@
       "elimination_type": "kill",
       "elo_after": 988.2,
       "elo_change": -5.0,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id4>",
       "player_name": "Bob"
      }
     ],
     "pod_id": "<id9>",
+    "started_at": null,
     "winner_deck_id": "<id1>",
     "winner_player_id": "<id2>"
    }
@@ -2831,6 +2976,7 @@
     "event_id": null,
     "event_round": null,
     "first_player_position": 4,
+    "game_night_id": null,
     "id": "<id24>",
     "match_date": "2026-10-17",
     "players": [
@@ -2849,6 +2995,7 @@
       "elimination_type": null,
       "elo_after": 1002.8,
       "elo_change": 16.8,
+      "is_alt_win": false,
       "is_winner": true,
       "player_id": "<id6>",
       "player_name": "Cara"
@@ -2869,6 +3016,7 @@
       "elimination_type": "kill",
       "elo_after": 993.0,
       "elo_change": -3.8,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id12>",
       "player_name": "Eve"
@@ -2890,6 +3038,7 @@
       "elimination_type": "scoop",
       "elo_after": 1028.4,
       "elo_change": -6.0,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id2>",
       "player_name": "Alice"
@@ -2908,6 +3057,7 @@
       "elimination_type": "kill",
       "elo_after": 993.3,
       "elo_change": -3.8,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id4>",
       "player_name": "Bob"
@@ -2926,12 +3076,14 @@
       "elimination_type": "scoop",
       "elo_after": 982.6,
       "elo_change": -3.2,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id8>",
       "player_name": "Dan"
      }
     ],
     "pod_id": "<id9>",
+    "started_at": null,
     "winner_deck_id": "<id19>",
     "winner_player_id": "<id6>"
    },
@@ -2941,6 +3093,7 @@
     "event_id": null,
     "event_round": null,
     "first_player_position": 2,
+    "game_night_id": null,
     "id": "<id23>",
     "match_date": "2026-10-10",
     "players": [
@@ -2961,6 +3114,7 @@
       "elimination_type": null,
       "elo_after": 1034.4,
       "elo_change": 15.1,
+      "is_alt_win": false,
       "is_winner": true,
       "player_id": "<id2>",
       "player_name": "Alice"
@@ -2979,6 +3133,7 @@
       "elimination_type": "kill",
       "elo_after": 997.1,
       "elo_change": -7.9,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id4>",
       "player_name": "Bob"
@@ -2997,12 +3152,14 @@
       "elimination_type": "scoop",
       "elo_after": 985.8,
       "elo_change": -7.1,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id8>",
       "player_name": "Dan"
      }
     ],
     "pod_id": "<id9>",
+    "started_at": null,
     "winner_deck_id": "<id1>",
     "winner_player_id": "<id2>"
    },
@@ -3012,6 +3169,7 @@
     "event_id": null,
     "event_round": null,
     "first_player_position": 3,
+    "game_night_id": null,
     "id": "<id22>",
     "match_date": "2026-10-03",
     "players": [
@@ -3029,6 +3187,7 @@
       "elimination_type": null,
       "elo_after": 1005.0,
       "elo_change": 16.8,
+      "is_alt_win": false,
       "is_winner": true,
       "player_id": "<id4>",
       "player_name": "Bob"
@@ -3050,6 +3209,7 @@
       "elimination_type": "kill",
       "elo_after": 1019.3,
       "elo_change": -6.9,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id2>",
       "player_name": "Alice"
@@ -3069,6 +3229,7 @@
       "elimination_type": "scoop",
       "elo_after": 986.0,
       "elo_change": -4.7,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id6>",
       "player_name": "Cara"
@@ -3087,12 +3248,14 @@
       "elimination_type": "kill",
       "elo_after": 992.9,
       "elo_change": -5.2,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id8>",
       "player_name": "Dan"
      }
     ],
     "pod_id": "<id9>",
+    "started_at": null,
     "winner_deck_id": "<id14>",
     "winner_player_id": "<id4>"
    },
@@ -3102,6 +3265,7 @@
     "event_id": null,
     "event_round": null,
     "first_player_position": 2,
+    "game_night_id": null,
     "id": "<id21>",
     "match_date": "2026-09-26",
     "players": [
@@ -3121,6 +3285,7 @@
       "elimination_type": null,
       "elo_after": 996.8,
       "elo_change": 17.4,
+      "is_alt_win": false,
       "is_winner": true,
       "player_id": "<id12>",
       "player_name": "Eve"
@@ -3139,6 +3304,7 @@
       "elimination_type": "kill",
       "elo_after": 998.1,
       "elo_change": -5.4,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id8>",
       "player_name": "Dan"
@@ -3160,6 +3326,7 @@
       "elimination_type": "scoop",
       "elo_after": 1026.2,
       "elo_change": -7.2,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id2>",
       "player_name": "Alice"
@@ -3179,12 +3346,14 @@
       "elimination_type": "kill",
       "elo_after": 990.7,
       "elo_change": -4.9,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id6>",
       "player_name": "Cara"
      }
     ],
     "pod_id": "<id9>",
+    "started_at": null,
     "winner_deck_id": "<id11>",
     "winner_player_id": "<id12>"
    },
@@ -3194,6 +3363,7 @@
     "event_id": null,
     "event_round": null,
     "first_player_position": 1,
+    "game_night_id": null,
     "id": "<id20>",
     "match_date": "2026-09-05",
     "players": [
@@ -3214,6 +3384,7 @@
       "elimination_type": null,
       "elo_after": 1033.4,
       "elo_change": 14.8,
+      "is_alt_win": false,
       "is_winner": true,
       "player_id": "<id2>",
       "player_name": "Alice"
@@ -3234,6 +3405,7 @@
       "elimination_type": "kill",
       "elo_after": 979.4,
       "elo_change": -4.4,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id12>",
       "player_name": "Eve"
@@ -3253,6 +3425,7 @@
       "elimination_type": "scoop",
       "elo_after": 995.6,
       "elo_change": -5.4,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id6>",
       "player_name": "Cara"
@@ -3271,12 +3444,14 @@
       "elimination_type": "kill",
       "elo_after": 988.2,
       "elo_change": -5.0,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id4>",
       "player_name": "Bob"
      }
     ],
     "pod_id": "<id9>",
+    "started_at": null,
     "winner_deck_id": "<id1>",
     "winner_player_id": "<id2>"
    },
@@ -3286,6 +3461,7 @@
     "event_id": null,
     "event_round": null,
     "first_player_position": 0,
+    "game_night_id": null,
     "id": "<id18>",
     "match_date": "2026-08-22",
     "players": [
@@ -3303,6 +3479,7 @@
       "elimination_type": null,
       "elo_after": 1003.5,
       "elo_change": 17.1,
+      "is_alt_win": false,
       "is_winner": true,
       "player_id": "<id8>",
       "player_name": "Dan"
@@ -3324,6 +3501,7 @@
       "elimination_type": "kill",
       "elo_after": 1018.6,
       "elo_change": -6.6,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id2>",
       "player_name": "Alice"
@@ -3342,6 +3520,7 @@
       "elimination_type": "scoop",
       "elo_after": 993.2,
       "elo_change": -5.0,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id4>",
       "player_name": "Bob"
@@ -3361,12 +3540,14 @@
       "elimination_type": "kill",
       "elo_after": 1001.0,
       "elo_change": -5.5,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id6>",
       "player_name": "Cara"
      }
     ],
     "pod_id": "<id9>",
+    "started_at": null,
     "winner_deck_id": "<id7>",
     "winner_player_id": "<id8>"
    },
@@ -3376,6 +3557,7 @@
     "event_id": null,
     "event_round": null,
     "first_player_position": 3,
+    "game_night_id": null,
     "id": "<id15>",
     "match_date": "2026-08-01",
     "players": [
@@ -3396,6 +3578,7 @@
       "elimination_type": null,
       "elo_after": 1025.2,
       "elo_change": 15.4,
+      "is_alt_win": false,
       "is_winner": true,
       "player_id": "<id2>",
       "player_name": "Alice"
@@ -3415,6 +3598,7 @@
       "elimination_type": "kill",
       "elo_after": 1006.5,
       "elo_change": -4.6,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id6>",
       "player_name": "Cara"
@@ -3433,6 +3617,7 @@
       "elimination_type": "scoop",
       "elo_after": 986.4,
       "elo_change": -3.4,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id8>",
       "player_name": "Dan"
@@ -3453,6 +3638,7 @@
       "elimination_type": "kill",
       "elo_after": 983.8,
       "elo_change": -3.3,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id12>",
       "player_name": "Eve"
@@ -3471,12 +3657,14 @@
       "elimination_type": "scoop",
       "elo_after": 998.2,
       "elo_change": -4.1,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id4>",
       "player_name": "Bob"
      }
     ],
     "pod_id": "<id9>",
+    "started_at": null,
     "winner_deck_id": "<id16>",
     "winner_player_id": "<id2>"
    },
@@ -3486,6 +3674,7 @@
     "event_id": null,
     "event_round": null,
     "first_player_position": 2,
+    "game_night_id": null,
     "id": "<id13>",
     "match_date": "2026-07-17",
     "players": [
@@ -3504,6 +3693,7 @@
       "elimination_type": null,
       "elo_after": 1011.1,
       "elo_change": 16.4,
+      "is_alt_win": false,
       "is_winner": true,
       "player_id": "<id6>",
       "player_name": "Cara"
@@ -3522,6 +3712,7 @@
       "elimination_type": "kill",
       "elo_after": 1002.3,
       "elo_change": -8.8,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id4>",
       "player_name": "Bob"
@@ -3542,12 +3733,14 @@
       "elimination_type": "scoop",
       "elo_after": 987.1,
       "elo_change": -7.6,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id12>",
       "player_name": "Eve"
      }
     ],
     "pod_id": "<id9>",
+    "started_at": null,
     "winner_deck_id": "<id5>",
     "winner_player_id": "<id6>"
    },
@@ -3557,6 +3750,7 @@
     "event_id": null,
     "event_round": null,
     "first_player_position": 1,
+    "game_night_id": null,
     "id": "<id10>",
     "match_date": "2026-07-10",
     "players": [
@@ -3574,6 +3768,7 @@
       "elimination_type": null,
       "elo_after": 1011.1,
       "elo_change": 16.4,
+      "is_alt_win": false,
       "is_winner": true,
       "player_id": "<id4>",
       "player_name": "Bob"
@@ -3595,6 +3790,7 @@
       "elimination_type": "kill",
       "elo_after": 1009.8,
       "elo_change": -6.2,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id2>",
       "player_name": "Alice"
@@ -3613,6 +3809,7 @@
       "elimination_type": "scoop",
       "elo_after": 989.8,
       "elo_change": -4.9,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id8>",
       "player_name": "Dan"
@@ -3633,12 +3830,14 @@
       "elimination_type": "kill",
       "elo_after": 994.7,
       "elo_change": -5.3,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id12>",
       "player_name": "Eve"
      }
     ],
     "pod_id": "<id9>",
+    "started_at": null,
     "winner_deck_id": "<id3>",
     "winner_player_id": "<id4>"
    },
@@ -3648,6 +3847,7 @@
     "event_id": null,
     "event_round": null,
     "first_player_position": 0,
+    "game_night_id": null,
     "id": "<id0>",
     "match_date": "2026-07-03",
     "players": [
@@ -3668,6 +3868,7 @@
       "elimination_type": null,
       "elo_after": 1016.0,
       "elo_change": 16.0,
+      "is_alt_win": false,
       "is_winner": true,
       "player_id": "<id2>",
       "player_name": "Alice"
@@ -3686,6 +3887,7 @@
       "elimination_type": "kill",
       "elo_after": 994.7,
       "elo_change": -5.3,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id4>",
       "player_name": "Bob"
@@ -3705,6 +3907,7 @@
       "elimination_type": "scoop",
       "elo_after": 994.7,
       "elo_change": -5.3,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id6>",
       "player_name": "Cara"
@@ -3723,12 +3926,14 @@
       "elimination_type": "kill",
       "elo_after": 994.7,
       "elo_change": -5.3,
+      "is_alt_win": false,
       "is_winner": false,
       "player_id": "<id8>",
       "player_name": "Dan"
      }
     ],
     "pod_id": "<id9>",
+    "started_at": null,
     "winner_deck_id": "<id1>",
     "winner_player_id": "<id2>"
    }
@@ -3743,6 +3948,7 @@
    "event_id": null,
    "event_round": null,
    "first_player_position": 3,
+   "game_night_id": null,
    "id": "<id15>",
    "match_date": "2026-08-01",
    "players": [
@@ -3763,6 +3969,7 @@
      "elimination_type": null,
      "elo_after": 1025.2,
      "elo_change": 15.4,
+     "is_alt_win": false,
      "is_winner": true,
      "player_id": "<id2>",
      "player_name": "Alice"
@@ -3782,6 +3989,7 @@
      "elimination_type": "kill",
      "elo_after": 1006.5,
      "elo_change": -4.6,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id6>",
      "player_name": "Cara"
@@ -3800,6 +4008,7 @@
      "elimination_type": "scoop",
      "elo_after": 986.4,
      "elo_change": -3.4,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id8>",
      "player_name": "Dan"
@@ -3820,6 +4029,7 @@
      "elimination_type": "kill",
      "elo_after": 983.8,
      "elo_change": -3.3,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id12>",
      "player_name": "Eve"
@@ -3838,12 +4048,14 @@
      "elimination_type": "scoop",
      "elo_after": 998.2,
      "elo_change": -4.1,
+     "is_alt_win": false,
      "is_winner": false,
      "player_id": "<id4>",
      "player_name": "Bob"
     }
    ],
    "pod_id": "<id9>",
+   "started_at": null,
    "winner_deck_id": "<id16>",
    "winner_player_id": "<id2>"
   },
@@ -5153,18 +5365,6 @@
  {
   "body": {
    "calendar": [
-    {
-     "count": 0,
-     "date": "2025-12-07",
-     "month": 12,
-     "weekday": 6
-    },
-    {
-     "count": 0,
-     "date": "2025-12-08",
-     "month": 12,
-     "weekday": 0
-    },
     {
      "count": 0,
      "date": "2025-12-09",
@@ -7342,6 +7542,18 @@
      "date": "2026-12-06",
      "month": 12,
      "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2026-12-07",
+     "month": 12,
+     "weekday": 0
+    },
+    {
+     "count": 0,
+     "date": "2026-12-08",
+     "month": 12,
+     "weekday": 1
     }
    ],
    "stats": {
@@ -7350,7 +7562,7 @@
     "best_weekday_count": 7,
     "busiest_month": "2026-10",
     "busiest_month_count": 3,
-    "days_since_last_game": 50,
+    "days_since_last_game": 52,
     "longest_gap_days": 21,
     "total_days_played": 10,
     "total_games": 10
