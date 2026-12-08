@@ -328,7 +328,7 @@ A card is `{ kind, title, foot?, key?, to?, href?, onClick? }` plus, by `kind`:
 
 **`ArtThumb`**: a small block of commander art for rows. `src`, `width` (44), `height` (the width).
 
-**`ArtHero`**: the head of a deck, game or player page: full-bleed art under a scrim that fades into the page, back and action buttons, a title block. `art`, `height` (230), `onBack` or `backTo`, `actions` (`IconButton`s with `variant="scrim"`), `kicker` (above the title), `title` (the h1), `sub`, `children` (more in the title block), `bleed` (default true).
+**`ArtHero`**: the head of a deck, game or player page: full-bleed art under a scrim that fades into the page, back and action buttons, a title block. `art`, `height` (230), `onBack` or `backTo`, `actions` (`IconButton`s with `variant="scrim"`), `kicker` (above the title), `title` (the h1), `sub`, `children` (more in the title block), `bleed` (default true), `veiled` (the whole picture held back evenly, for a player page).
 
 ```tsx
 <ArtHero art={art} height={300} backTo="/me" actions={<IconButton icon="edit" label="Edit" variant="scrim" onClick={edit} />}

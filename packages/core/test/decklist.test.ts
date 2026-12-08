@@ -263,7 +263,7 @@ describe('group and sort choices', () => {
     expect(DECKLIST_GROUP_OPTIONS).toEqual([
       { value: 'type', label: 'Type' },
       { value: 'mana', label: 'Mana value' },
-      { value: 'color', label: 'Color' },
+      { value: 'color', label: 'Colour' },
       { value: 'none', label: 'None' },
     ]);
     expect(DECKLIST_SORT_OPTIONS).toEqual([

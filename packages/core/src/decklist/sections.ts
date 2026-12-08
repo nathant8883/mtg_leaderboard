@@ -14,7 +14,7 @@ export type DecklistSortBy = 'name' | 'mana';
 export const DECKLIST_GROUP_OPTIONS: { value: DecklistGroupBy; label: string }[] = [
   { value: 'type', label: 'Type' },
   { value: 'mana', label: 'Mana value' },
-  { value: 'color', label: 'Color' },
+  { value: 'color', label: 'Colour' },
   { value: 'none', label: 'None' },
 ];
 

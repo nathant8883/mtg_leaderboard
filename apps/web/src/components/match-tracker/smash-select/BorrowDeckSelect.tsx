@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { deckApi, playerApi, type Deck, type Player } from '../../../services/api';
 import { isSideways, type SeatRotation } from '@podpal/core';
-import { EmptyState } from '../../../ui';
+import { EmptyState, Spinner } from '../../../ui';
 import { seatScreen } from '../seatLayout';
 import SmashHeader from './SmashHeader';
 import DeckTile from './DeckTile';
@@ -79,7 +79,7 @@ function BorrowDeckSelect({
 
       {loading ? (
         <div className="play-picker__body">
-          <span className="pp-spinner play-picker__wait" role="status" aria-label="Loading" />
+          <Spinner size="m" className="m-auto" />
         </div>
       ) : owners.length === 0 ? (
         <div className="play-picker__body">

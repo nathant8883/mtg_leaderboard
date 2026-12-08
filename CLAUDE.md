@@ -303,68 +303,27 @@ app.include_router(new_router.router, prefix="/api/endpoint", tags=["tag"])
 2. Winner must be one of the participating players
 3. Each player in a match needs both player_id and deck_id
 
-### Player Position Rotation System
+### Seats and Facing in the Match Tracker
 
-**Critical for Match Tracker UI:** The app is designed for landscape orientation with the phone in the center of the table. Players sit on opposite sides, so the UI rotates elements 180° for players on the opposite side to view their cards right-side up.
+The tracker runs in landscape with the phone in the middle of the table. New game picks a **Facing**, kept on `MatchState.facing` (read it with `getFacing()`; games saved before Facing are `across`):
 
-**Layout System** (`apps/web/src/index.css`):
-- Uses CSS grid with class pattern: `players-grid layout-{layout} players-{playerCount}`
-- Grid layouts:
-  - **3 players**: 2x2 grid (4 slots, one blank)
-  - **4 players**: 2x2 grid (2 top rotated, 2 bottom)
-  - **5 players**: 3x2 grid (3 top rotated, 2 bottom)
-  - **6 players**: 3x2 grid (3 top rotated, 3 bottom)
+| Facing | Seats | How it is drawn |
+|---|---|---|
+| `across` | Two rows; the far row reads from the far long side | The grid the live game has always had: `.players-grid.layout-table.players-N` |
+| `outward` | Every seat reads from the edge it sits at, short sides included | `.players-grid.facing-grid.facing-outward` |
+| `oneway` | Two rows, every seat reads from the near long side | `.players-grid.facing-grid.facing-oneway` |
 
-**Rotation Implementation:**
+**One geometry.** `seatGeometry(playerCount, facing)` in `packages/core/src/game/seatGeometry.ts` says where every seat sits (column weights, cell, spans) and how far it is turned (`0`, `180`, `90`, `-90`). The New game preview (`TablePreview.tsx`), seat assignment and the live game on web and native all draw from it, so the preview is the table you get. `placeSeats()` handles a table where players chose which slot to leave free; `seatHub()` says where the centre menu meets a seat.
 
-1. **CSS-based Auto-rotation** (`ROTATION TRANSFORMS` in `index.css`):
-   - Top-row players automatically rotated 180° via nth-child selectors
-   - Example for 4 players:
-     ```css
-     .players-grid.layout-table.players-4 .player-slot:nth-child(1),
-     .players-grid.layout-table.players-4 .player-slot:nth-child(2) {
-       transform: rotate(180deg);
-     }
-     ```
+**Across** (`apps/web/src/index.css`, the fenced live-game block). Slots are grid children in position order; the far row is turned by `:nth-child` rules, and so is every descendant (`.player-slot:nth-child(n) * { transform: rotate(180deg) }`), with overrides that turn SVGs, titles and buttons back. Anything new inside a seat needs its far-row rule, and an animation that sets `transform` needs a `*Rotated` twin. Top-row positions are 1 for two players, 1-2 for three and four, 1-3 for five and six. The live game facing across must not change: check with `tools/v2-check/live-game.mjs`, `live-states.mjs` and `pixeldiff.mjs`.
 
-2. **Double Rotation Pattern**:
-   - Parent element (`.player-slot` or `.player-card`) rotated 180°
-   - All children (`*`) also rotated 180° to appear upright to opposite players
-   - This preserves readability for players on the opposite side
+**Outward and one way** (`match-tracker/seatLayout.ts` and the `FACING: OUTWARD AND ONE WAY` block in `index.css`). `seatTable()` returns the grid's class and column tracks (it returns `null` for across, which falls through to the rules above). Each seat is a direct child placed by inline `grid-column` / `grid-row` from `seatPanel()`, still in position order so the `:nth-child` colours stay with the seat, and the whole panel is turned once by `--seat-turn`. Nothing inside it is rotated: write the panel as a near-side seat. A sideways seat (`.seat-sideways`) is sized the other way round and then turned. Each panel is a size container (`container: seat / size`), so what it draws follows the panel with `cqw` / `cqh` and `@container seat (...)` queries, and `.seat-hub-<top|bottom>-<left|center|right>` says which corner or edge the centre menu covers.
 
-3. **Position-based Logic** (Components):
-   - `PlayerAssignment.tsx` and `ActiveGame.tsx` calculate which positions are top row
-   - For 3-4 players: positions 1-2 are top row (rotated)
-   - For 5-6 players: positions 1-3 are top row (rotated)
-   - Components apply inline styles: `style={{ transform: 'rotate(180deg)' }}`
+**Who took them out.** The card is fitted to its panel at every table size: by `@container seat` rules in the turned facings and by `@container knockout` rules facing across (the `ACROSS: WHO TOOK THEM OUT` block). `tools/v2-check/live-states.mjs --states question` measures it.
 
-4. **Animation Preservation**:
-   - Special `@keyframes` variants maintain rotation during animations
-   - `shakeRotated` keyframes: Includes `rotate(180deg)` in all transform states
-   - `swipeTransitionRotated` keyframes: For commander damage mode transitions
-   - Applied via CSS selectors targeting specific player positions
+**Seat assignment and the pickers** use the same geometry at every facing (`seatTile()`, `.play-table` in `styles/play.css`); a full-screen picker is turned to face its seat with `seatScreen()`.
 
-5. **Button Positioning Compensation**:
-   - Buttons in rotated cards have flipped positioning
-   - Example: Revive button moves from `top-right` to `bottom-left` for rotated positions
-   - Ensures buttons appear in correct visual corner for opposite-side players
-
-6. **Flex-direction Reversal**:
-   - Vertical stacks (`vertical-stack` class) use `flex-direction: column-reverse` for rotated positions
-   - Prevents content from appearing upside-down within rotated containers
-
-**Important for New Features:**
-- When adding interactive elements (buttons, indicators) to player cards, always account for rotation
-- Use position-based CSS selectors to adjust positioning for rotated cards
-- Test with 3, 4, 5, and 6 player layouts to ensure rotation works correctly
-- For animations that modify `transform`, create separate `*Rotated` keyframes variants
-- Remember: rotation is position-based (top vs bottom row), not player-based
-
-**Files to Reference:**
-- CSS: `apps/web/src/index.css`
-- Components:
-  - `apps/web/src/components/match-tracker/PlayerAssignment.tsx`
-  - `apps/web/src/components/match-tracker/ActiveGame.tsx`
+**When adding to a seat:** test 2 to 6 players at all three facings, and at 568x320 as well as 844x390.
 
 ### API Response Formats
 

@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { deckApi, type Deck } from '../../../services/api';
 import { isSideways, type SeatRotation } from '@podpal/core';
-import { Button, EmptyState, Icon } from '../../../ui';
+import { Button, EmptyState, Icon, Spinner } from '../../../ui';
 import { seatScreen } from '../seatLayout';
 import SmashHeader from './SmashHeader';
 import DeckTile from './DeckTile';
@@ -82,7 +82,7 @@ function SmashDeckSelect({
 
         <div className="play-picker__body">
           {loading ? (
-            <span className="pp-spinner play-picker__wait" role="status" aria-label="Loading" />
+            <Spinner size="m" className="m-auto" />
           ) : decks.length === 0 ? (
             <EmptyState icon="deck" title="No decks" className="play-picker__empty">
               <div className="play-picker__empty-actions">

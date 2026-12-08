@@ -553,8 +553,10 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
 
   // Determine total grid slots based on player count (to match PlayerAssignment layout)
   // 2 players use 2 slots (1x2), 3 players use 4 slots (2x2), 5 players use 6 slots (3x2), others use exact count
-  // Across with five or six players: the who-took-them-out card is fitted to its panel (index.css)
-  const fitsKnockoutCard = !table && playerCount >= 5;
+  // Across: where the who-took-them-out card (fitted to its panel in index.css) puts its revive
+  // button. With three or four players the centre menu has that corner in seats 2 and 3.
+  const reviveCorner = (position: number): string =>
+    (playerCount === 3 || playerCount === 4) && (position === 2 || position === 3) ? 'top-2 left-2' : 'top-2 right-2';
 
   const totalSlots = getTotalSlots(playerCount);
   const allSlots = table ? table.positions : Array.from({ length: totalSlots }, (_, i) => i + 1);
@@ -666,11 +668,11 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
           const hubOnFarEdge = hub?.y === 'top' ? hub.x : null;
           // With the centre menu on a far corner, the revive button has the corner the first-player
           // marker sits in: the marker stays out of its way while the question is up
-          // Across with five or six, the revive button sits in the corner beside the title: the marker
-          // gives way the same in the seats where that is its corner too
+          // Across, the revive button sits in a corner beside the title: the marker gives way the same
+          // in the seats where that is its corner too
           const sharesReviveCorner = panel !== null
             ? hubOnFarEdge === 'left' || hubOnFarEdge === 'right'
-            : fitsKnockoutCard && getBadgePositionClasses(player.position) === 'top-2 right-2';
+            : getBadgePositionClasses(player.position) === reviveCorner(player.position);
           const markerGivesWay = sharesReviveCorner
             && playerState.eliminated && !playerState.eliminationConfirmed && !playerState.forceEliminated;
 
@@ -725,8 +727,8 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
                                   className="killer-color-square"
                                   style={{ backgroundColor: seatColor.primary }}
                                 />
-                                {/* Outward, one way, and across with five or six: a name that can be cut short, so the answers always fit their panel */}
-                                {panel || fitsKnockoutCard ? <span className="killer-name">{p.playerName}</span> : p.playerName}
+                                {/* A name that can be cut short, so the answers always fit their panel */}
+                                <span className="killer-name">{p.playerName}</span>
                               </button>
                             );
                           })}

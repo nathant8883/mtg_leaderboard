@@ -111,7 +111,7 @@ function PlayerDetail() {
 
   return (
     <>
-      <ArtHero art={hero?.commander_image_url} height={190} />
+      <ArtHero art={hero?.commander_image_url} height={190} veiled />
 
       <div className="relative z-[2] -mt-11">
         <Avatar

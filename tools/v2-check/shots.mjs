@@ -2,7 +2,14 @@
 // Screenshots of the app for every entry in the route tables, in night and in day.
 //
 //   node tools/v2-check/shots.mjs --slot 1 [--area home,me] [--only home,profile] [--theme night|day] [--out dir]
+//   node tools/v2-check/shots.mjs --slot 1 --size 320x568 [--reduced-motion] --out dir    another screen
 //   node tools/v2-check/shots.mjs --slot 1 --native     the mobile app in the browser (stack.sh native <slot>)
+//
+// --size is the screen held upright (default 390x844; landscape entries get it turned; 1000 wide or
+// more is a desktop window with a mouse). --reduced-motion asks the app for less motion. Give such
+// a run its own --out, or it overwrites the 390x844 shots the side-by-sides are made from.
+// A page that is wider than its screen, or has something cut off at the screen's right edge, gets
+// a warning.
 //
 // The route tables are routes/<area>.json (see README.md for the entry fields). --pending also shoots
 // planned routes that have no way to be reached today. --base and --routes point it at another
@@ -13,7 +20,7 @@
 // Output: <out>/shots/<area>/<name>.<theme>.png and <out>/shots/manifest.json.
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, join, relative, resolve } from 'node:path';
-import { HERE, TICK_MS, heldPage, launch, list, outRoot, parseArgs, phoneContext, slotSettings, ticker, usage, watchNetwork } from './lib.mjs';
+import { HERE, TICK_MS, heldPage, launch, list, outRoot, parseArgs, parseSize, phoneContext, slotSettings, ticker, usage, watchNetwork } from './lib.mjs';
 
 const LOAD_MS = 3000; // app time given to a page to load and finish its entrance animations
 const STEP_MS = 600; // app time given after each step
@@ -34,6 +41,8 @@ const routesDir = resolve(flags.routes || join(HERE, native ? 'routes-native' : 
 const themes = flags.theme && flags.theme !== 'both' ? list(flags.theme) : ['night', 'day'];
 const only = list(flags.only);
 const areas = list(flags.area);
+const size = flags.size ? parseSize(flags.size) : null;
+const reducedMotion = Boolean(flags['reduced-motion']);
 const root = native && !flags.out ? join(outRoot(flags), 'native') : outRoot(flags);
 const outDir = join(root, 'shots');
 // The app's "now": the seed's day when the stack pinned one, otherwise the real moment the run started
@@ -158,7 +167,7 @@ const SCROLL = (amount) => {
 
 async function shoot(browser, entry, theme, session, fill) {
   const warnings = [];
-  const context = await phoneContext(browser, { landscape: entry.landscape, theme });
+  const context = await phoneContext(browser, { landscape: entry.landscape, theme, size, reducedMotion });
   try {
     // The session, stored the way each app stores it. Web: services/auth.ts, contexts/AuthContext.tsx.
     // Mobile: src/lib/auth/session.ts keeps both tokens in SecureStore, which in the browser is
@@ -284,6 +293,30 @@ async function shoot(browser, entry, theme, session, fill) {
       await loaded();
     }
 
+    // Wider than the screen, or something cut off at its right edge
+    const spill = await page.evaluate(() => {
+      const screen = document.documentElement.clientWidth;
+      const scrollsSideways = (el) => {
+        for (let up = el.parentElement; up; up = up.parentElement) {
+          const style = getComputedStyle(up);
+          if (/(auto|scroll|hidden|clip)/.test(style.overflowX) && up.scrollWidth > up.clientWidth + 1) return true;
+          if (style.position === 'fixed') break;
+        }
+        return false;
+      };
+      const cut = [];
+      for (const el of document.querySelectorAll('button, a, input, select, textarea, h1, h2, h3, p, span, img')) {
+        const box = el.getBoundingClientRect();
+        if (box.width === 0 || box.height === 0 || box.left >= screen || box.right <= screen + 1) continue;
+        const style = getComputedStyle(el);
+        if (style.visibility === 'hidden' || style.display === 'none' || Number(style.opacity) === 0 || scrollsSideways(el)) continue;
+        cut.push((el.textContent || el.getAttribute('aria-label') || el.tagName).trim().slice(0, 30));
+      }
+      return { wider: document.documentElement.scrollWidth - screen, cut: [...new Set(cut)].slice(0, 4) };
+    });
+    if (spill.wider > 1) warnings.push(`wider than the screen by ${spill.wider}px`);
+    if (spill.cut.length) warnings.push(`cut off at the right edge: ${spill.cut.join(' | ')}`);
+
     const file = join(outDir, entry.area, `${entry.name}.${theme}.png`);
     mkdirSync(join(outDir, entry.area), { recursive: true });
     const options = { path: file, caret: 'hide', animations: entry.at === undefined ? 'disabled' : 'allow' };
@@ -328,7 +361,9 @@ async function shoot(browser, entry, theme, session, fill) {
 // --- the run ---
 
 const entries = loadRoutes();
-const needsLogin = entries.some((entry) => (entry.as ?? 'player') === 'player');
+// The dev login signs entries in as the player, and is also who looks up what a placeholder stands
+// for: a guest's or a signed-out entry can use {match:1} or {event:Fall Brawl} too
+const needsLogin = entries.some((entry) => (entry.as ?? 'player') === 'player' || /\{(me|pod|player|deck|art|event|match)[:}]/.test(JSON.stringify(entry)));
 const session = needsLogin ? await devLogin() : null;
 const fill = makeResolver(session);
 const browser = await launch();

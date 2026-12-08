@@ -5,7 +5,7 @@
 //
 // Prints one JSON line. Exits 0 when the pictures are identical, 1 when they differ.
 // --tolerance is the largest per-channel difference (0-255) still counted as the same pixel.
-// The diff picture is the first image dimmed to grey with every differing pixel in magenta.
+// The diff picture (only with --out) is the first image dimmed to grey with every differing pixel in magenta.
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { filePage, launch, parseArgs, usage } from './lib.mjs';
@@ -17,7 +17,7 @@ if (flags.help || positional.length !== 2) {
 }
 const [a, b] = positional.map((file) => resolve(file));
 for (const file of [a, b]) if (!existsSync(file)) throw new Error(`no such file: ${file}`);
-const out = resolve(flags.out || 'pixeldiff.png');
+const out = flags.out ? resolve(flags.out) : null;
 const tolerance = Number(flags.tolerance ?? 0);
 
 const browser = await launch();
@@ -72,8 +72,10 @@ const result = await page.evaluate(
 );
 await browser.close();
 
-mkdirSync(dirname(out), { recursive: true });
-writeFileSync(out, Buffer.from(result.png, 'base64'));
+if (out) {
+  mkdirSync(dirname(out), { recursive: true });
+  writeFileSync(out, Buffer.from(result.png, 'base64'));
+}
 delete result.png;
 console.log(
   JSON.stringify({
@@ -82,7 +84,7 @@ console.log(
     ...result,
     percent: Number(((result.different / result.total) * 100).toFixed(4)),
     tolerance,
-    diff: out,
+    ...(out ? { diff: out } : null),
   }),
 );
 process.exit(result.different === 0 ? 0 : 1);

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { formatWinnerLength, winnerPlacings } from '@podpal/core';
 import type { PlayerSlot, ActiveGameState } from '../../pages/MatchTracker';
-import { Button, Icon, Row } from '../../ui';
+import { Button, Icon, Row, Switch } from '../../ui';
 
 interface WinnerScreenProps {
   players: PlayerSlot[];
@@ -60,16 +60,7 @@ function WinnerScreen({ players, gameState, winnerPosition, onSave, onDiscard, o
         <div className="play-winner__acts">
           {/* Alt-win toggle (for tournament event matches) */}
           {showAltWinToggle ? (
-            <label className="play-switch">
-              <span>Alternative win</span>
-              <input
-                type="checkbox"
-                role="switch"
-                checked={!!isAltWin}
-                onChange={(event) => onAltWinChange?.(event.target.checked)}
-              />
-              <i aria-hidden="true" />
-            </label>
+            <Switch label="Alternative win" checked={!!isAltWin} onChange={(on) => onAltWinChange?.(on)} />
           ) : null}
 
           {onPlayAgain ? (

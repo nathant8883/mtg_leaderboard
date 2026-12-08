@@ -14,7 +14,7 @@ import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { useOrientationLock } from '../hooks/useOrientationLock';
 import { routes } from '../routes';
-import { Button, Sheet, showToast } from '../ui';
+import { Button, Sheet, SheetActions, showToast } from '../ui';
 import {
   buildMatchRequest,
   createInitialGameState,
@@ -456,14 +456,14 @@ function MatchTracker() {
       />
 
       <Sheet open={showResumeModal} onClose={handleResumeGame} title="Resume game?">
-        <div className="play-sheet-actions">
+        <SheetActions>
           <Button variant="secondary" onClick={handleStartNewGame}>
             Start new
           </Button>
           <Button onClick={handleResumeGame} data-autofocus>
             Resume
           </Button>
-        </div>
+        </SheetActions>
       </Sheet>
 
       {matchState.currentStep === 'setup' && (

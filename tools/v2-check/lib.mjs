@@ -109,14 +109,25 @@ export function imageSize(file) {
 const sleep = (ms) => new Promise((done) => setTimeout(done, ms));
 
 /** A phone-sized browser context: 390x844, or 844x390 for landscape, at 2x, with touch. */
-export function phoneContext(browser, { landscape = false, theme = 'night' } = {}) {
+export function phoneContext(browser, { landscape = false, theme = 'night', size = null, reducedMotion = false } = {}) {
+  // A size is given as a phone held upright; a landscape entry gets it turned
+  const viewport = size ? (landscape ? { width: Math.max(size.width, size.height), height: Math.min(size.width, size.height) } : size) : landscape ? LANDSCAPE : PORTRAIT;
+  const phone = viewport.width < 1000;
   return browser.newContext({
-    viewport: landscape ? LANDSCAPE : PORTRAIT,
+    viewport,
     deviceScaleFactor: SCALE,
-    isMobile: true,
-    hasTouch: true,
+    isMobile: phone,
+    hasTouch: phone,
     colorScheme: theme === 'day' ? 'light' : 'dark',
+    reducedMotion: reducedMotion ? 'reduce' : 'no-preference',
   });
+}
+
+/** "390x844" as { width, height } */
+export function parseSize(text) {
+  const [width, height] = String(text).split('x').map(Number);
+  if (!(width > 0 && height > 0)) throw new Error(`a size is <width>x<height>, not ${text}`);
+  return { width, height };
 }
 
 /**
