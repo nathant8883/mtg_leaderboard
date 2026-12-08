@@ -83,6 +83,10 @@ export function buildMatchRequest(
     }
   }
 
+  // When the game started: places it in the pod's game night. A restored game can carry the time as a string
+  const started = new Date(gameState.startTime);
+  const startedAt = Number.isNaN(started.getTime()) ? undefined : started.toISOString();
+
   return {
     player_deck_pairs: playerDeckPairs,
     winner_player_id: winner.playerId,
@@ -92,6 +96,7 @@ export function buildMatchRequest(
     first_player_position: firstPlayerPosition,
     elimination_orders: Object.keys(eliminationOrders).length > 0 ? eliminationOrders : undefined,
     elimination_details: Object.keys(eliminationDetails).length > 0 ? eliminationDetails : undefined,
+    started_at: startedAt,
   };
 }
 

@@ -3,8 +3,8 @@
 import { type DefaultError, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { analyticsGetEloLeader, analyticsGetEloLeaderboard, analyticsGetPlayerKingmaker, analyticsGetPodBalance, analyticsGetRisingStarEndpoint, authAppleNativeLogin, authDeleteMe, authDevLogin, authExchangeCode, authExportMe, authGetMe, authGoogleCallback, authGoogleLogin, authGoogleNativeLogin, authLogout, authRefresh, authSwitchPod, authUpdateProfile, decklistsDeleteDecklist, decklistsGetBracket, decklistsGetDecklist, decklistsGetStats, decklistsGetVersion, decklistsListVersions, decklistsPatchDecklist, decklistsPutDecklist, decklistsRefreshDecklist, decksAcceptQuickDeck, decksCreateDeck, decksCreateQuickDeck, decksDeleteDeck, decksGetAllDecks, decksGetDeck, decksGetDeckMatchCounts, decksGetPendingDecks, decksUpdateDeck, eventsAdvanceRound, eventsCancelEvent, eventsCancelPodMatch, eventsCompletePodMatch, eventsCompleteTournament, eventsCreateEvent, eventsDeleteEvent, eventsGetBusyPlayers, eventsGetEvent, eventsGetLiveEvent, eventsListEventsForPod, eventsRegisterDraftDeck, eventsSearchSets, eventsSetPodDeck, eventsStartPodMatch, eventsStartTournament, eventsUpdateGameState, imagesGetImage, leaderboardGetDashboardStats, leaderboardGetDeckLeaderboard, leaderboardGetPlayerLeaderboard, matchesCreateMatch, matchesDeleteMatch, matchesGetAllMatches, matchesGetMatch, matchesGetRecentMatches, matchesUpdateMatch, metaGetAppConfig, type Options, playersCreateGuestPlayer, playersCreatePlayer, playersDeletePlayer, playersGetAllPlayers, playersGetPlayer, playersGetPlayerDetail, playersGetPlayerEventPlacements, playersSearchPlayers, playersUpdatePlayer, podDynamicsGetAutoInsights, podDynamicsGetColorStats, podDynamicsGetDeckStats, podDynamicsGetEliminationStats, podDynamicsGetEloHistory, podDynamicsGetGamesTogetherStats, podDynamicsGetHeadToHeadMatchups, podDynamicsGetPlayerTrends, podDynamicsGetPlayFrequencyCalendar, podDynamicsGetPodDynamicsOverview, podsAcceptInvite, podsCreatePod, podsDeclineInvite, podsDeletePod, podsDemoteFromAdmin, podsGetInviteCode, podsGetPendingInvites, podsGetPod, podsGetPodMembers, podsGetUserPods, podsInviteToPod, podsJoinPod, podsLeavePod, podsPromoteToAdmin, podsRemoveMember, podsUpdatePod, root, scryfallGetCommanderDetails, scryfallGetCommanderPrintings, scryfallSearchCommanders, seasonsGetAwards, seasonsGetHallOfFame, seasonsGetPendingRecap, seasonsGetSeasonRecap, seasonsGetSeasonStandings, seasonsListAllSeasons, seasonsMarkRecapSeen, seasonsRefinalizeSeason } from '../sdk.gen';
-import type { AnalyticsGetEloLeaderboardData, AnalyticsGetEloLeaderboardResponse, AnalyticsGetEloLeaderData, AnalyticsGetEloLeaderResponse, AnalyticsGetPlayerKingmakerData, AnalyticsGetPlayerKingmakerError, AnalyticsGetPlayerKingmakerResponse, AnalyticsGetPodBalanceData, AnalyticsGetPodBalanceResponse, AnalyticsGetRisingStarEndpointData, AnalyticsGetRisingStarEndpointResponse, AuthAppleNativeLoginData, AuthAppleNativeLoginError, AuthAppleNativeLoginResponse, AuthDeleteMeData, AuthDeleteMeResponse, AuthDevLoginData, AuthDevLoginResponse, AuthExchangeCodeData, AuthExchangeCodeError, AuthExchangeCodeResponse, AuthExportMeData, AuthExportMeResponse, AuthGetMeData, AuthGetMeResponse, AuthGoogleCallbackData, AuthGoogleLoginData, AuthGoogleNativeLoginData, AuthGoogleNativeLoginError, AuthGoogleNativeLoginResponse, AuthLogoutData, AuthLogoutError, AuthLogoutResponse, AuthRefreshData, AuthRefreshError, AuthRefreshResponse, AuthSwitchPodData, AuthSwitchPodError, AuthSwitchPodResponse, AuthUpdateProfileData, AuthUpdateProfileError, AuthUpdateProfileResponse, DecklistsDeleteDecklistData, DecklistsDeleteDecklistError, DecklistsDeleteDecklistResponse, DecklistsGetBracketData, DecklistsGetBracketError, DecklistsGetDecklistData, DecklistsGetDecklistError, DecklistsGetStatsData, DecklistsGetStatsError, DecklistsGetVersionData, DecklistsGetVersionError, DecklistsListVersionsData, DecklistsListVersionsError, DecklistsPatchDecklistData, DecklistsPatchDecklistError, DecklistsPutDecklistData, DecklistsPutDecklistError, DecklistsRefreshDecklistData, DecklistsRefreshDecklistError, DecksAcceptQuickDeckData, DecksAcceptQuickDeckError, DecksAcceptQuickDeckResponse, DecksCreateDeckData, DecksCreateDeckError, DecksCreateDeckResponse, DecksCreateQuickDeckData, DecksCreateQuickDeckError, DecksCreateQuickDeckResponse, DecksDeleteDeckData, DecksDeleteDeckError, DecksDeleteDeckResponse, DecksGetAllDecksData, DecksGetAllDecksError, DecksGetAllDecksResponse, DecksGetDeckData, DecksGetDeckError, DecksGetDeckMatchCountsData, DecksGetDeckMatchCountsResponse, DecksGetDeckResponse, DecksGetPendingDecksData, DecksGetPendingDecksResponse, DecksUpdateDeckData, DecksUpdateDeckError, DecksUpdateDeckResponse, EventsAdvanceRoundData, EventsAdvanceRoundError, EventsAdvanceRoundResponse, EventsCancelEventData, EventsCancelEventError, EventsCancelEventResponse, EventsCancelPodMatchData, EventsCancelPodMatchError, EventsCancelPodMatchResponse, EventsCompletePodMatchData, EventsCompletePodMatchError, EventsCompletePodMatchResponse, EventsCompleteTournamentData, EventsCompleteTournamentError, EventsCompleteTournamentResponse, EventsCreateEventData, EventsCreateEventError, EventsCreateEventResponse, EventsDeleteEventData, EventsDeleteEventError, EventsDeleteEventResponse, EventsGetBusyPlayersData, EventsGetBusyPlayersResponse, EventsGetEventData, EventsGetEventError, EventsGetEventResponse, EventsGetLiveEventData, EventsGetLiveEventError, EventsGetLiveEventResponse, EventsListEventsForPodData, EventsListEventsForPodError, EventsListEventsForPodResponse, EventsRegisterDraftDeckData, EventsRegisterDraftDeckError, EventsRegisterDraftDeckResponse, EventsSearchSetsData, EventsSearchSetsError, EventsSearchSetsResponse, EventsSetPodDeckData, EventsSetPodDeckError, EventsSetPodDeckResponse, EventsStartPodMatchData, EventsStartPodMatchError, EventsStartPodMatchResponse, EventsStartTournamentData, EventsStartTournamentError, EventsStartTournamentResponse, EventsUpdateGameStateData, EventsUpdateGameStateError, EventsUpdateGameStateResponse, ImagesGetImageData, ImagesGetImageError, LeaderboardGetDashboardStatsData, LeaderboardGetDashboardStatsError, LeaderboardGetDashboardStatsResponse, LeaderboardGetDeckLeaderboardData, LeaderboardGetDeckLeaderboardError, LeaderboardGetDeckLeaderboardResponse, LeaderboardGetPlayerLeaderboardData, LeaderboardGetPlayerLeaderboardError, LeaderboardGetPlayerLeaderboardResponse, MatchesCreateMatchData, MatchesCreateMatchError, MatchesCreateMatchResponse, MatchesDeleteMatchData, MatchesDeleteMatchError, MatchesDeleteMatchResponse, MatchesGetAllMatchesData, MatchesGetAllMatchesError, MatchesGetAllMatchesResponse, MatchesGetMatchData, MatchesGetMatchError, MatchesGetMatchResponse, MatchesGetRecentMatchesData, MatchesGetRecentMatchesError, MatchesGetRecentMatchesResponse, MatchesUpdateMatchData, MatchesUpdateMatchError, MatchesUpdateMatchResponse, MetaGetAppConfigData, MetaGetAppConfigResponse, PlayersCreateGuestPlayerData, PlayersCreateGuestPlayerError, PlayersCreateGuestPlayerResponse, PlayersCreatePlayerData, PlayersCreatePlayerError, PlayersCreatePlayerResponse, PlayersDeletePlayerData, PlayersDeletePlayerError, PlayersDeletePlayerResponse, PlayersGetAllPlayersData, PlayersGetAllPlayersResponse, PlayersGetPlayerData, PlayersGetPlayerDetailData, PlayersGetPlayerDetailError, PlayersGetPlayerDetailResponse, PlayersGetPlayerError, PlayersGetPlayerEventPlacementsData, PlayersGetPlayerEventPlacementsError, PlayersGetPlayerEventPlacementsResponse, PlayersGetPlayerResponse, PlayersSearchPlayersData, PlayersSearchPlayersError, PlayersSearchPlayersResponse, PlayersUpdatePlayerData, PlayersUpdatePlayerError, PlayersUpdatePlayerResponse, PodDynamicsGetAutoInsightsData, PodDynamicsGetAutoInsightsError, PodDynamicsGetAutoInsightsResponse, PodDynamicsGetColorStatsData, PodDynamicsGetColorStatsError, PodDynamicsGetColorStatsResponse, PodDynamicsGetDeckStatsData, PodDynamicsGetDeckStatsError, PodDynamicsGetDeckStatsResponse, PodDynamicsGetEliminationStatsData, PodDynamicsGetEliminationStatsError, PodDynamicsGetEliminationStatsResponse, PodDynamicsGetEloHistoryData, PodDynamicsGetEloHistoryError, PodDynamicsGetEloHistoryResponse, PodDynamicsGetGamesTogetherStatsData, PodDynamicsGetGamesTogetherStatsError, PodDynamicsGetGamesTogetherStatsResponse, PodDynamicsGetHeadToHeadMatchupsData, PodDynamicsGetHeadToHeadMatchupsError, PodDynamicsGetHeadToHeadMatchupsResponse, PodDynamicsGetPlayerTrendsData, PodDynamicsGetPlayerTrendsError, PodDynamicsGetPlayerTrendsResponse, PodDynamicsGetPlayFrequencyCalendarData, PodDynamicsGetPlayFrequencyCalendarResponse, PodDynamicsGetPodDynamicsOverviewData, PodDynamicsGetPodDynamicsOverviewError, PodDynamicsGetPodDynamicsOverviewResponse, PodsAcceptInviteData, PodsAcceptInviteError, PodsAcceptInviteResponse, PodsCreatePodData, PodsCreatePodError, PodsCreatePodResponse, PodsDeclineInviteData, PodsDeclineInviteError, PodsDeclineInviteResponse, PodsDeletePodData, PodsDeletePodError, PodsDeletePodResponse, PodsDemoteFromAdminData, PodsDemoteFromAdminError, PodsDemoteFromAdminResponse, PodsGetInviteCodeData, PodsGetInviteCodeError, PodsGetInviteCodeResponse, PodsGetPendingInvitesData, PodsGetPendingInvitesResponse, PodsGetPodData, PodsGetPodError, PodsGetPodMembersData, PodsGetPodMembersError, PodsGetPodMembersResponse, PodsGetPodResponse, PodsGetUserPodsData, PodsGetUserPodsResponse, PodsInviteToPodData, PodsInviteToPodError, PodsInviteToPodResponse, PodsJoinPodData, PodsJoinPodError, PodsJoinPodResponse, PodsLeavePodData, PodsLeavePodError, PodsLeavePodResponse, PodsPromoteToAdminData, PodsPromoteToAdminError, PodsPromoteToAdminResponse, PodsRemoveMemberData, PodsRemoveMemberError, PodsRemoveMemberResponse, PodsUpdatePodData, PodsUpdatePodError, PodsUpdatePodResponse, RootData, RootResponse2, ScryfallGetCommanderDetailsData, ScryfallGetCommanderDetailsError, ScryfallGetCommanderDetailsResponse, ScryfallGetCommanderPrintingsData, ScryfallGetCommanderPrintingsError, ScryfallGetCommanderPrintingsResponse, ScryfallSearchCommandersData, ScryfallSearchCommandersError, ScryfallSearchCommandersResponse, SeasonsGetAwardsData, SeasonsGetAwardsError, SeasonsGetAwardsResponse, SeasonsGetHallOfFameData, SeasonsGetHallOfFameResponse, SeasonsGetPendingRecapData, SeasonsGetPendingRecapResponse, SeasonsGetSeasonRecapData, SeasonsGetSeasonRecapError, SeasonsGetSeasonRecapResponse, SeasonsGetSeasonStandingsData, SeasonsGetSeasonStandingsError, SeasonsGetSeasonStandingsResponse, SeasonsListAllSeasonsData, SeasonsListAllSeasonsResponse, SeasonsMarkRecapSeenData, SeasonsMarkRecapSeenError, SeasonsMarkRecapSeenResponse, SeasonsRefinalizeSeasonData, SeasonsRefinalizeSeasonError, SeasonsRefinalizeSeasonResponse } from '../types.gen';
+import { analyticsGetEloLeader, analyticsGetEloLeaderboard, analyticsGetPlayerKingmaker, analyticsGetPodBalance, analyticsGetRisingStarEndpoint, authAppleNativeLogin, authDeleteMe, authDevLogin, authExchangeCode, authExportMe, authGetMe, authGoogleCallback, authGoogleLogin, authGoogleNativeLogin, authLogout, authRefresh, authSwitchPod, authUpdateProfile, decklistsDeleteDecklist, decklistsGetBracket, decklistsGetDecklist, decklistsGetStats, decklistsGetVersion, decklistsListVersions, decklistsPatchDecklist, decklistsPutDecklist, decklistsRefreshDecklist, decksAcceptQuickDeck, decksCreateDeck, decksCreateQuickDeck, decksDeleteDeck, decksGetAllDecks, decksGetDeck, decksGetDeckMatchCounts, decksGetPendingDecks, decksUpdateDeck, discordConnectUrl, discordDisconnect, discordGetPodDiscord, discordLink, discordLinkPreview, discordListChannels, discordSetChannel, discordUnlink, eventsAdvanceRound, eventsCancelEvent, eventsCancelPodMatch, eventsCompletePodMatch, eventsCompleteTournament, eventsCreateEvent, eventsDeleteEvent, eventsGetBusyPlayers, eventsGetEvent, eventsGetLiveEvent, eventsListEventsForPod, eventsRegisterDraftDeck, eventsSearchSets, eventsSetPodDeck, eventsStartPodMatch, eventsStartTournament, eventsUpdateGameState, gameNightsCancelNight, gameNightsCreateNight, gameNightsEndNight, gameNightsGetNight, gameNightsListNights, gameNightsRsvp, gameNightsUpdateNight, imagesGetImage, leaderboardGetDashboardStats, leaderboardGetDeckLeaderboard, leaderboardGetPlayerLeaderboard, matchesCreateMatch, matchesDeleteMatch, matchesGetAllMatches, matchesGetMatch, matchesGetRecentMatches, matchesUpdateMatch, metaGetAppConfig, type Options, playersCreateGuestPlayer, playersCreatePlayer, playersDeletePlayer, playersGetAllPlayers, playersGetPlayer, playersGetPlayerDetail, playersGetPlayerEventPlacements, playersSearchPlayers, playersUpdatePlayer, podDynamicsGetAutoInsights, podDynamicsGetColorStats, podDynamicsGetDeckStats, podDynamicsGetEliminationStats, podDynamicsGetEloHistory, podDynamicsGetGamesTogetherStats, podDynamicsGetHeadToHeadMatchups, podDynamicsGetPlayerTrends, podDynamicsGetPlayFrequencyCalendar, podDynamicsGetPodDynamicsOverview, podsAcceptInvite, podsCreatePod, podsDeclineInvite, podsDeletePod, podsDemoteFromAdmin, podsGetInviteCode, podsGetPendingInvites, podsGetPod, podsGetPodMembers, podsGetUserPods, podsInviteToPod, podsJoinPod, podsLeavePod, podsPromoteToAdmin, podsRemoveMember, podsUpdatePod, pushAddTarget, pushRemoveTarget, pushWebKey, root, scryfallGetCommanderDetails, scryfallGetCommanderPrintings, scryfallSearchCommanders, seasonsGetAwards, seasonsGetHallOfFame, seasonsGetPendingRecap, seasonsGetSeasonRecap, seasonsGetSeasonStandings, seasonsListAllSeasons, seasonsMarkRecapSeen, seasonsRefinalizeSeason } from '../sdk.gen';
+import type { AnalyticsGetEloLeaderboardData, AnalyticsGetEloLeaderboardResponse, AnalyticsGetEloLeaderData, AnalyticsGetEloLeaderResponse, AnalyticsGetPlayerKingmakerData, AnalyticsGetPlayerKingmakerError, AnalyticsGetPlayerKingmakerResponse, AnalyticsGetPodBalanceData, AnalyticsGetPodBalanceResponse, AnalyticsGetRisingStarEndpointData, AnalyticsGetRisingStarEndpointResponse, AuthAppleNativeLoginData, AuthAppleNativeLoginError, AuthAppleNativeLoginResponse, AuthDeleteMeData, AuthDeleteMeResponse, AuthDevLoginData, AuthDevLoginResponse, AuthExchangeCodeData, AuthExchangeCodeError, AuthExchangeCodeResponse, AuthExportMeData, AuthExportMeResponse, AuthGetMeData, AuthGetMeResponse, AuthGoogleCallbackData, AuthGoogleLoginData, AuthGoogleNativeLoginData, AuthGoogleNativeLoginError, AuthGoogleNativeLoginResponse, AuthLogoutData, AuthLogoutError, AuthLogoutResponse, AuthRefreshData, AuthRefreshError, AuthRefreshResponse, AuthSwitchPodData, AuthSwitchPodError, AuthSwitchPodResponse, AuthUpdateProfileData, AuthUpdateProfileError, AuthUpdateProfileResponse, DecklistsDeleteDecklistData, DecklistsDeleteDecklistError, DecklistsDeleteDecklistResponse, DecklistsGetBracketData, DecklistsGetBracketError, DecklistsGetDecklistData, DecklistsGetDecklistError, DecklistsGetStatsData, DecklistsGetStatsError, DecklistsGetVersionData, DecklistsGetVersionError, DecklistsListVersionsData, DecklistsListVersionsError, DecklistsPatchDecklistData, DecklistsPatchDecklistError, DecklistsPutDecklistData, DecklistsPutDecklistError, DecklistsRefreshDecklistData, DecklistsRefreshDecklistError, DecksAcceptQuickDeckData, DecksAcceptQuickDeckError, DecksAcceptQuickDeckResponse, DecksCreateDeckData, DecksCreateDeckError, DecksCreateDeckResponse, DecksCreateQuickDeckData, DecksCreateQuickDeckError, DecksCreateQuickDeckResponse, DecksDeleteDeckData, DecksDeleteDeckError, DecksDeleteDeckResponse, DecksGetAllDecksData, DecksGetAllDecksError, DecksGetAllDecksResponse, DecksGetDeckData, DecksGetDeckError, DecksGetDeckMatchCountsData, DecksGetDeckMatchCountsResponse, DecksGetDeckResponse, DecksGetPendingDecksData, DecksGetPendingDecksResponse, DecksUpdateDeckData, DecksUpdateDeckError, DecksUpdateDeckResponse, DiscordConnectUrlData, DiscordConnectUrlError, DiscordConnectUrlResponse, DiscordDisconnectData, DiscordDisconnectError, DiscordDisconnectResponse, DiscordGetPodDiscordData, DiscordGetPodDiscordError, DiscordGetPodDiscordResponse, DiscordLinkData, DiscordLinkError, DiscordLinkPreviewData, DiscordLinkPreviewError, DiscordLinkPreviewResponse, DiscordLinkResponse, DiscordListChannelsData, DiscordListChannelsError, DiscordListChannelsResponse, DiscordSetChannelData, DiscordSetChannelError, DiscordSetChannelResponse, DiscordUnlinkData, DiscordUnlinkResponse, EventsAdvanceRoundData, EventsAdvanceRoundError, EventsAdvanceRoundResponse, EventsCancelEventData, EventsCancelEventError, EventsCancelEventResponse, EventsCancelPodMatchData, EventsCancelPodMatchError, EventsCancelPodMatchResponse, EventsCompletePodMatchData, EventsCompletePodMatchError, EventsCompletePodMatchResponse, EventsCompleteTournamentData, EventsCompleteTournamentError, EventsCompleteTournamentResponse, EventsCreateEventData, EventsCreateEventError, EventsCreateEventResponse, EventsDeleteEventData, EventsDeleteEventError, EventsDeleteEventResponse, EventsGetBusyPlayersData, EventsGetBusyPlayersResponse, EventsGetEventData, EventsGetEventError, EventsGetEventResponse, EventsGetLiveEventData, EventsGetLiveEventError, EventsGetLiveEventResponse, EventsListEventsForPodData, EventsListEventsForPodError, EventsListEventsForPodResponse, EventsRegisterDraftDeckData, EventsRegisterDraftDeckError, EventsRegisterDraftDeckResponse, EventsSearchSetsData, EventsSearchSetsError, EventsSearchSetsResponse, EventsSetPodDeckData, EventsSetPodDeckError, EventsSetPodDeckResponse, EventsStartPodMatchData, EventsStartPodMatchError, EventsStartPodMatchResponse, EventsStartTournamentData, EventsStartTournamentError, EventsStartTournamentResponse, EventsUpdateGameStateData, EventsUpdateGameStateError, EventsUpdateGameStateResponse, GameNightsCancelNightData, GameNightsCancelNightError, GameNightsCancelNightResponse, GameNightsCreateNightData, GameNightsCreateNightError, GameNightsCreateNightResponse, GameNightsEndNightData, GameNightsEndNightError, GameNightsEndNightResponse, GameNightsGetNightData, GameNightsGetNightError, GameNightsGetNightResponse, GameNightsListNightsData, GameNightsListNightsError, GameNightsListNightsResponse, GameNightsRsvpData, GameNightsRsvpError, GameNightsRsvpResponse, GameNightsUpdateNightData, GameNightsUpdateNightError, GameNightsUpdateNightResponse, ImagesGetImageData, ImagesGetImageError, LeaderboardGetDashboardStatsData, LeaderboardGetDashboardStatsError, LeaderboardGetDashboardStatsResponse, LeaderboardGetDeckLeaderboardData, LeaderboardGetDeckLeaderboardError, LeaderboardGetDeckLeaderboardResponse, LeaderboardGetPlayerLeaderboardData, LeaderboardGetPlayerLeaderboardError, LeaderboardGetPlayerLeaderboardResponse, MatchesCreateMatchData, MatchesCreateMatchError, MatchesCreateMatchResponse, MatchesDeleteMatchData, MatchesDeleteMatchError, MatchesDeleteMatchResponse, MatchesGetAllMatchesData, MatchesGetAllMatchesError, MatchesGetAllMatchesResponse, MatchesGetMatchData, MatchesGetMatchError, MatchesGetMatchResponse, MatchesGetRecentMatchesData, MatchesGetRecentMatchesError, MatchesGetRecentMatchesResponse, MatchesUpdateMatchData, MatchesUpdateMatchError, MatchesUpdateMatchResponse, MetaGetAppConfigData, MetaGetAppConfigResponse, PlayersCreateGuestPlayerData, PlayersCreateGuestPlayerError, PlayersCreateGuestPlayerResponse, PlayersCreatePlayerData, PlayersCreatePlayerError, PlayersCreatePlayerResponse, PlayersDeletePlayerData, PlayersDeletePlayerError, PlayersDeletePlayerResponse, PlayersGetAllPlayersData, PlayersGetAllPlayersResponse, PlayersGetPlayerData, PlayersGetPlayerDetailData, PlayersGetPlayerDetailError, PlayersGetPlayerDetailResponse, PlayersGetPlayerError, PlayersGetPlayerEventPlacementsData, PlayersGetPlayerEventPlacementsError, PlayersGetPlayerEventPlacementsResponse, PlayersGetPlayerResponse, PlayersSearchPlayersData, PlayersSearchPlayersError, PlayersSearchPlayersResponse, PlayersUpdatePlayerData, PlayersUpdatePlayerError, PlayersUpdatePlayerResponse, PodDynamicsGetAutoInsightsData, PodDynamicsGetAutoInsightsError, PodDynamicsGetAutoInsightsResponse, PodDynamicsGetColorStatsData, PodDynamicsGetColorStatsError, PodDynamicsGetColorStatsResponse, PodDynamicsGetDeckStatsData, PodDynamicsGetDeckStatsError, PodDynamicsGetDeckStatsResponse, PodDynamicsGetEliminationStatsData, PodDynamicsGetEliminationStatsError, PodDynamicsGetEliminationStatsResponse, PodDynamicsGetEloHistoryData, PodDynamicsGetEloHistoryError, PodDynamicsGetEloHistoryResponse, PodDynamicsGetGamesTogetherStatsData, PodDynamicsGetGamesTogetherStatsError, PodDynamicsGetGamesTogetherStatsResponse, PodDynamicsGetHeadToHeadMatchupsData, PodDynamicsGetHeadToHeadMatchupsError, PodDynamicsGetHeadToHeadMatchupsResponse, PodDynamicsGetPlayerTrendsData, PodDynamicsGetPlayerTrendsError, PodDynamicsGetPlayerTrendsResponse, PodDynamicsGetPlayFrequencyCalendarData, PodDynamicsGetPlayFrequencyCalendarResponse, PodDynamicsGetPodDynamicsOverviewData, PodDynamicsGetPodDynamicsOverviewError, PodDynamicsGetPodDynamicsOverviewResponse, PodsAcceptInviteData, PodsAcceptInviteError, PodsAcceptInviteResponse, PodsCreatePodData, PodsCreatePodError, PodsCreatePodResponse, PodsDeclineInviteData, PodsDeclineInviteError, PodsDeclineInviteResponse, PodsDeletePodData, PodsDeletePodError, PodsDeletePodResponse, PodsDemoteFromAdminData, PodsDemoteFromAdminError, PodsDemoteFromAdminResponse, PodsGetInviteCodeData, PodsGetInviteCodeError, PodsGetInviteCodeResponse, PodsGetPendingInvitesData, PodsGetPendingInvitesResponse, PodsGetPodData, PodsGetPodError, PodsGetPodMembersData, PodsGetPodMembersError, PodsGetPodMembersResponse, PodsGetPodResponse, PodsGetUserPodsData, PodsGetUserPodsResponse, PodsInviteToPodData, PodsInviteToPodError, PodsInviteToPodResponse, PodsJoinPodData, PodsJoinPodError, PodsJoinPodResponse, PodsLeavePodData, PodsLeavePodError, PodsLeavePodResponse, PodsPromoteToAdminData, PodsPromoteToAdminError, PodsPromoteToAdminResponse, PodsRemoveMemberData, PodsRemoveMemberError, PodsRemoveMemberResponse, PodsUpdatePodData, PodsUpdatePodError, PodsUpdatePodResponse, PushAddTargetData, PushAddTargetError, PushAddTargetResponse, PushRemoveTargetData, PushRemoveTargetError, PushRemoveTargetResponse, PushWebKeyData, PushWebKeyResponse, RootData, RootResponse2, ScryfallGetCommanderDetailsData, ScryfallGetCommanderDetailsError, ScryfallGetCommanderDetailsResponse, ScryfallGetCommanderPrintingsData, ScryfallGetCommanderPrintingsError, ScryfallGetCommanderPrintingsResponse, ScryfallSearchCommandersData, ScryfallSearchCommandersError, ScryfallSearchCommandersResponse, SeasonsGetAwardsData, SeasonsGetAwardsError, SeasonsGetAwardsResponse, SeasonsGetHallOfFameData, SeasonsGetHallOfFameResponse, SeasonsGetPendingRecapData, SeasonsGetPendingRecapResponse, SeasonsGetSeasonRecapData, SeasonsGetSeasonRecapError, SeasonsGetSeasonRecapResponse, SeasonsGetSeasonStandingsData, SeasonsGetSeasonStandingsError, SeasonsGetSeasonStandingsResponse, SeasonsListAllSeasonsData, SeasonsListAllSeasonsResponse, SeasonsMarkRecapSeenData, SeasonsMarkRecapSeenError, SeasonsMarkRecapSeenResponse, SeasonsRefinalizeSeasonData, SeasonsRefinalizeSeasonError, SeasonsRefinalizeSeasonResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -786,6 +786,148 @@ export const decklistsGetVersionOptions = (options: Options<DecklistsGetVersionD
 });
 
 /**
+ * Unlink
+ */
+export const discordUnlinkMutation = (options?: Partial<Options<DiscordUnlinkData>>): UseMutationOptions<DiscordUnlinkResponse, DefaultError, Options<DiscordUnlinkData>> => {
+    const mutationOptions: UseMutationOptions<DiscordUnlinkResponse, DefaultError, Options<DiscordUnlinkData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await discordUnlink({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const discordLinkPreviewQueryKey = (options: Options<DiscordLinkPreviewData>) => createQueryKey('discordLinkPreview', options);
+
+/**
+ * Link Preview
+ */
+export const discordLinkPreviewOptions = (options: Options<DiscordLinkPreviewData>) => queryOptions<DiscordLinkPreviewResponse, DiscordLinkPreviewError, DiscordLinkPreviewResponse, ReturnType<typeof discordLinkPreviewQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await discordLinkPreview({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: discordLinkPreviewQueryKey(options)
+});
+
+/**
+ * Link
+ */
+export const discordLinkMutation = (options?: Partial<Options<DiscordLinkData>>): UseMutationOptions<DiscordLinkResponse, DiscordLinkError, Options<DiscordLinkData>> => {
+    const mutationOptions: UseMutationOptions<DiscordLinkResponse, DiscordLinkError, Options<DiscordLinkData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await discordLink({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Disconnect
+ */
+export const discordDisconnectMutation = (options?: Partial<Options<DiscordDisconnectData>>): UseMutationOptions<DiscordDisconnectResponse, DiscordDisconnectError, Options<DiscordDisconnectData>> => {
+    const mutationOptions: UseMutationOptions<DiscordDisconnectResponse, DiscordDisconnectError, Options<DiscordDisconnectData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await discordDisconnect({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const discordGetPodDiscordQueryKey = (options: Options<DiscordGetPodDiscordData>) => createQueryKey('discordGetPodDiscord', options);
+
+/**
+ * Get Pod Discord
+ */
+export const discordGetPodDiscordOptions = (options: Options<DiscordGetPodDiscordData>) => queryOptions<DiscordGetPodDiscordResponse, DiscordGetPodDiscordError, DiscordGetPodDiscordResponse, ReturnType<typeof discordGetPodDiscordQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await discordGetPodDiscord({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: discordGetPodDiscordQueryKey(options)
+});
+
+/**
+ * Set Channel
+ */
+export const discordSetChannelMutation = (options?: Partial<Options<DiscordSetChannelData>>): UseMutationOptions<DiscordSetChannelResponse, DiscordSetChannelError, Options<DiscordSetChannelData>> => {
+    const mutationOptions: UseMutationOptions<DiscordSetChannelResponse, DiscordSetChannelError, Options<DiscordSetChannelData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await discordSetChannel({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const discordListChannelsQueryKey = (options: Options<DiscordListChannelsData>) => createQueryKey('discordListChannels', options);
+
+/**
+ * List Channels
+ */
+export const discordListChannelsOptions = (options: Options<DiscordListChannelsData>) => queryOptions<DiscordListChannelsResponse, DiscordListChannelsError, DiscordListChannelsResponse, ReturnType<typeof discordListChannelsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await discordListChannels({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: discordListChannelsQueryKey(options)
+});
+
+export const discordConnectUrlQueryKey = (options: Options<DiscordConnectUrlData>) => createQueryKey('discordConnectUrl', options);
+
+/**
+ * Connect Url
+ *
+ * Where to send the admin to add the bot to their server.
+ */
+export const discordConnectUrlOptions = (options: Options<DiscordConnectUrlData>) => queryOptions<DiscordConnectUrlResponse, DiscordConnectUrlError, DiscordConnectUrlResponse, ReturnType<typeof discordConnectUrlQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await discordConnectUrl({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: discordConnectUrlQueryKey(options)
+});
+
+/**
  * Create Event
  *
  * Create a new tournament event (any pod member)
@@ -1104,6 +1246,131 @@ export const eventsStartTournamentMutation = (options?: Partial<Options<EventsSt
     const mutationOptions: UseMutationOptions<EventsStartTournamentResponse, EventsStartTournamentError, Options<EventsStartTournamentData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await eventsStartTournament({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Create Night
+ */
+export const gameNightsCreateNightMutation = (options?: Partial<Options<GameNightsCreateNightData>>): UseMutationOptions<GameNightsCreateNightResponse, GameNightsCreateNightError, Options<GameNightsCreateNightData>> => {
+    const mutationOptions: UseMutationOptions<GameNightsCreateNightResponse, GameNightsCreateNightError, Options<GameNightsCreateNightData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await gameNightsCreateNight({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const gameNightsListNightsQueryKey = (options: Options<GameNightsListNightsData>) => createQueryKey('gameNightsListNights', options);
+
+/**
+ * List Nights
+ *
+ * Upcoming and live nights first (soonest first), then past ones (latest first).
+ */
+export const gameNightsListNightsOptions = (options: Options<GameNightsListNightsData>) => queryOptions<GameNightsListNightsResponse, GameNightsListNightsError, GameNightsListNightsResponse, ReturnType<typeof gameNightsListNightsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await gameNightsListNights({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: gameNightsListNightsQueryKey(options)
+});
+
+export const gameNightsGetNightQueryKey = (options: Options<GameNightsGetNightData>) => createQueryKey('gameNightsGetNight', options);
+
+/**
+ * Get Night
+ */
+export const gameNightsGetNightOptions = (options: Options<GameNightsGetNightData>) => queryOptions<GameNightsGetNightResponse, GameNightsGetNightError, GameNightsGetNightResponse, ReturnType<typeof gameNightsGetNightQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await gameNightsGetNight({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: gameNightsGetNightQueryKey(options)
+});
+
+/**
+ * Update Night
+ */
+export const gameNightsUpdateNightMutation = (options?: Partial<Options<GameNightsUpdateNightData>>): UseMutationOptions<GameNightsUpdateNightResponse, GameNightsUpdateNightError, Options<GameNightsUpdateNightData>> => {
+    const mutationOptions: UseMutationOptions<GameNightsUpdateNightResponse, GameNightsUpdateNightError, Options<GameNightsUpdateNightData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await gameNightsUpdateNight({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Cancel Night
+ */
+export const gameNightsCancelNightMutation = (options?: Partial<Options<GameNightsCancelNightData>>): UseMutationOptions<GameNightsCancelNightResponse, GameNightsCancelNightError, Options<GameNightsCancelNightData>> => {
+    const mutationOptions: UseMutationOptions<GameNightsCancelNightResponse, GameNightsCancelNightError, Options<GameNightsCancelNightData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await gameNightsCancelNight({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * End Night
+ *
+ * Wrap the night up now instead of an hour after it was set to end.
+ */
+export const gameNightsEndNightMutation = (options?: Partial<Options<GameNightsEndNightData>>): UseMutationOptions<GameNightsEndNightResponse, GameNightsEndNightError, Options<GameNightsEndNightData>> => {
+    const mutationOptions: UseMutationOptions<GameNightsEndNightResponse, GameNightsEndNightError, Options<GameNightsEndNightData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await gameNightsEndNight({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Rsvp
+ */
+export const gameNightsRsvpMutation = (options?: Partial<Options<GameNightsRsvpData>>): UseMutationOptions<GameNightsRsvpResponse, GameNightsRsvpError, Options<GameNightsRsvpData>> => {
+    const mutationOptions: UseMutationOptions<GameNightsRsvpResponse, GameNightsRsvpError, Options<GameNightsRsvpData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await gameNightsRsvp({
                 ...options,
                 ...fnOptions,
                 throwOnError: true
@@ -2041,6 +2308,60 @@ export const podsPromoteToAdminMutation = (options?: Partial<Options<PodsPromote
     };
     return mutationOptions;
 };
+
+/**
+ * Add Target
+ *
+ * Register this device for the signed-in player (a device that changed hands moves to them).
+ */
+export const pushAddTargetMutation = (options?: Partial<Options<PushAddTargetData>>): UseMutationOptions<PushAddTargetResponse, PushAddTargetError, Options<PushAddTargetData>> => {
+    const mutationOptions: UseMutationOptions<PushAddTargetResponse, PushAddTargetError, Options<PushAddTargetData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await pushAddTarget({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Remove Target
+ */
+export const pushRemoveTargetMutation = (options?: Partial<Options<PushRemoveTargetData>>): UseMutationOptions<PushRemoveTargetResponse, PushRemoveTargetError, Options<PushRemoveTargetData>> => {
+    const mutationOptions: UseMutationOptions<PushRemoveTargetResponse, PushRemoveTargetError, Options<PushRemoveTargetData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await pushRemoveTarget({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const pushWebKeyQueryKey = (options?: Options<PushWebKeyData>) => createQueryKey('pushWebKey', options);
+
+/**
+ * Web Key
+ */
+export const pushWebKeyOptions = (options?: Options<PushWebKeyData>) => queryOptions<PushWebKeyResponse, DefaultError, PushWebKeyResponse, ReturnType<typeof pushWebKeyQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await pushWebKey({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: pushWebKeyQueryKey(options)
+});
 
 export const scryfallSearchCommandersQueryKey = (options: Options<ScryfallSearchCommandersData>) => createQueryKey('scryfallSearchCommanders', options);
 

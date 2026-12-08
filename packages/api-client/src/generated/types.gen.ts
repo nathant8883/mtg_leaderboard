@@ -215,6 +215,16 @@ export type CancelPodMatchResponse = {
 };
 
 /**
+ * ChannelRequest
+ */
+export type ChannelRequest = {
+    /**
+     * Channel Id
+     */
+    channel_id: string;
+};
+
+/**
  * CodeExchangeRequest
  */
 export type CodeExchangeRequest = {
@@ -461,6 +471,17 @@ export type CompleteMatchRequest = {
 };
 
 /**
+ * ConnectUrl
+ */
+export type ConnectUrl = {
+    /**
+     * Url
+     */
+    url: string;
+    [key: string]: unknown;
+};
+
+/**
  * Consistency
  *
  * Empty object until the player has 5+ games with placement data
@@ -599,6 +620,10 @@ export type CreateMatchRequest = {
     player_deck_pairs: Array<{
         [key: string]: unknown;
     }>;
+    /**
+     * Started At
+     */
+    started_at?: string | null;
     /**
      * Winner Deck Id
      */
@@ -848,6 +873,48 @@ export type DeckStatsResponse = {
      * Total Games
      */
     total_games: number;
+    [key: string]: unknown;
+};
+
+/**
+ * DiscordChannel
+ */
+export type DiscordChannel = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    [key: string]: unknown;
+};
+
+/**
+ * DiscordPodStatus
+ */
+export type DiscordPodStatus = {
+    /**
+     * Available
+     */
+    available: boolean;
+    /**
+     * Channel Id
+     */
+    channel_id: string | null;
+    /**
+     * Channel Name
+     */
+    channel_name: string | null;
+    /**
+     * Connected
+     */
+    connected: boolean;
+    /**
+     * Guild Name
+     */
+    guild_name: string | null;
     [key: string]: unknown;
 };
 
@@ -1691,6 +1758,10 @@ export type ExportMatch = {
      */
     game_mode: string | null;
     /**
+     * Game Night Id
+     */
+    game_night_id: string | null;
+    /**
      * Id
      */
     id: string;
@@ -1706,6 +1777,10 @@ export type ExportMatch = {
      * Pod Id
      */
     pod_id: string | null;
+    /**
+     * Started At
+     */
+    started_at: string | null;
     /**
      * Winner Deck Id
      */
@@ -1823,6 +1898,14 @@ export type ExportProfile = {
      * Deleted At
      */
     deleted_at: string | null;
+    /**
+     * Discord Id
+     */
+    discord_id: string | null;
+    /**
+     * Discord Username
+     */
+    discord_username: string | null;
     /**
      * Email
      */
@@ -1966,6 +2049,177 @@ export type FirstPlayerSplit = {
 export type FirstPlayerStats = {
     as_first?: FirstPlayerSplit | null;
     not_first?: FirstPlayerSplit | null;
+    [key: string]: unknown;
+};
+
+/**
+ * GameNightDetail
+ */
+export type GameNightDetail = {
+    /**
+     * Cancelled At
+     */
+    cancelled_at: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Created By
+     */
+    created_by: string | null;
+    /**
+     * Created From
+     */
+    created_from: 'app' | 'discord';
+    /**
+     * Discord Url
+     */
+    discord_url: string | null;
+    /**
+     * Ends At
+     */
+    ends_at: string;
+    /**
+     * Game Count
+     */
+    game_count: number;
+    /**
+     * Games
+     */
+    games: Array<MatchResponse>;
+    /**
+     * Host Name
+     */
+    host_name: string | null;
+    /**
+     * Host Player Id
+     */
+    host_player_id: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Location
+     */
+    location: string | null;
+    /**
+     * My Rsvp
+     */
+    my_rsvp: 'going' | 'maybe' | 'no' | null;
+    /**
+     * Notes
+     */
+    notes: string | null;
+    /**
+     * Pod Id
+     */
+    pod_id: string;
+    /**
+     * Rsvps
+     */
+    rsvps: Array<RsvpResponse>;
+    /**
+     * Starts At
+     */
+    starts_at: string;
+    /**
+     * Status
+     */
+    status: 'upcoming' | 'live' | 'over' | 'wrapped' | 'cancelled';
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Wrapped At
+     */
+    wrapped_at: string | null;
+    wrapup: WrapupResponse | null;
+    [key: string]: unknown;
+};
+
+/**
+ * GameNightResponse
+ */
+export type GameNightResponse = {
+    /**
+     * Cancelled At
+     */
+    cancelled_at: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Created By
+     */
+    created_by: string | null;
+    /**
+     * Created From
+     */
+    created_from: 'app' | 'discord';
+    /**
+     * Discord Url
+     */
+    discord_url: string | null;
+    /**
+     * Ends At
+     */
+    ends_at: string;
+    /**
+     * Game Count
+     */
+    game_count: number;
+    /**
+     * Host Name
+     */
+    host_name: string | null;
+    /**
+     * Host Player Id
+     */
+    host_player_id: string | null;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Location
+     */
+    location: string | null;
+    /**
+     * My Rsvp
+     */
+    my_rsvp: 'going' | 'maybe' | 'no' | null;
+    /**
+     * Notes
+     */
+    notes: string | null;
+    /**
+     * Pod Id
+     */
+    pod_id: string;
+    /**
+     * Rsvps
+     */
+    rsvps: Array<RsvpResponse>;
+    /**
+     * Starts At
+     */
+    starts_at: string;
+    /**
+     * Status
+     */
+    status: 'upcoming' | 'live' | 'over' | 'wrapped' | 'cancelled';
+    /**
+     * Title
+     */
+    title: string;
+    /**
+     * Wrapped At
+     */
+    wrapped_at: string | null;
     [key: string]: unknown;
 };
 
@@ -2267,13 +2521,25 @@ export type KingmakerResponse = {
 };
 
 /**
- * LinkRequest
+ * LinkPreview
  */
-export type LinkRequest = {
+export type LinkPreview = {
     /**
-     * Url
+     * Discord Username
      */
-    url: string;
+    discord_username: string;
+    [key: string]: unknown;
+};
+
+/**
+ * LinkResult
+ */
+export type LinkResult = {
+    /**
+     * Discord Username
+     */
+    discord_username: string | null;
+    [key: string]: unknown;
 };
 
 /**
@@ -2440,6 +2706,10 @@ export type MatchResponse = {
      */
     first_player_position: number | null;
     /**
+     * Game Night Id
+     */
+    game_night_id?: string | null;
+    /**
      * Id
      */
     id: string;
@@ -2455,6 +2725,10 @@ export type MatchResponse = {
      * Pod Id
      */
     pod_id: string | null;
+    /**
+     * Started At
+     */
+    started_at?: string | null;
     /**
      * Winner Deck Id
      */
@@ -2549,6 +2823,10 @@ export type MeResponse = {
      * Deck Ids
      */
     deck_ids: Array<string>;
+    /**
+     * Discord Username
+     */
+    discord_username?: string | null;
     /**
      * Email
      */
@@ -2647,6 +2925,70 @@ export type MostPlayedDeck = {
      */
     player_picture: string | null;
     [key: string]: unknown;
+};
+
+/**
+ * NightRequest
+ */
+export type NightRequest = {
+    /**
+     * Ends At
+     */
+    ends_at: string;
+    /**
+     * Host Player Id
+     */
+    host_player_id?: string | null;
+    /**
+     * Location
+     */
+    location?: string | null;
+    /**
+     * Notes
+     */
+    notes?: string | null;
+    /**
+     * Pod Id
+     */
+    pod_id: string;
+    /**
+     * Starts At
+     */
+    starts_at: string;
+    /**
+     * Title
+     */
+    title?: string;
+};
+
+/**
+ * NightUpdate
+ */
+export type NightUpdate = {
+    /**
+     * Ends At
+     */
+    ends_at?: string | null;
+    /**
+     * Host Player Id
+     */
+    host_player_id?: string | null;
+    /**
+     * Location
+     */
+    location?: string | null;
+    /**
+     * Notes
+     */
+    notes?: string | null;
+    /**
+     * Starts At
+     */
+    starts_at?: string | null;
+    /**
+     * Title
+     */
+    title?: string | null;
 };
 
 /**
@@ -2809,6 +3151,14 @@ export type Player = {
      * Deleted At
      */
     deleted_at?: string | null;
+    /**
+     * Discord Id
+     */
+    discord_id?: string | null;
+    /**
+     * Discord Username
+     */
+    discord_username?: string | null;
     /**
      * Email
      */
@@ -3745,6 +4095,42 @@ export type ProfileResponse = {
     [key: string]: unknown;
 };
 
+/**
+ * PushKeyResponse
+ */
+export type PushKeyResponse = {
+    /**
+     * Public Key
+     */
+    public_key: string | null;
+    [key: string]: unknown;
+};
+
+/**
+ * PushTargetRequest
+ */
+export type PushTargetRequest = {
+    /**
+     * Kind
+     */
+    kind: 'expo' | 'web';
+    /**
+     * Token
+     */
+    token: string;
+};
+
+/**
+ * PushTargetResponse
+ */
+export type PushTargetResponse = {
+    /**
+     * Ok
+     */
+    ok: boolean;
+    [key: string]: unknown;
+};
+
 export type PydanticObjectId = string;
 
 /**
@@ -3924,6 +4310,47 @@ export type RootResponse = {
      * Version
      */
     version: string;
+    [key: string]: unknown;
+};
+
+/**
+ * RsvpRequest
+ */
+export type RsvpRequest = {
+    /**
+     * Answer
+     */
+    answer: 'going' | 'maybe' | 'no';
+};
+
+/**
+ * RsvpResponse
+ */
+export type RsvpResponse = {
+    /**
+     * Answer
+     */
+    answer: 'going' | 'maybe' | 'no';
+    /**
+     * Avatar
+     */
+    avatar: string | null;
+    /**
+     * Discord User Id
+     */
+    discord_user_id: string | null;
+    /**
+     * Display Name
+     */
+    display_name: string;
+    /**
+     * Player Id
+     */
+    player_id: string | null;
+    /**
+     * Updated At
+     */
+    updated_at: string;
     [key: string]: unknown;
 };
 
@@ -4588,6 +5015,257 @@ export type WinRateTrendPoint = {
      */
     win_rate: number;
     [key: string]: unknown;
+};
+
+/**
+ * WrapupDeck
+ */
+export type WrapupDeck = {
+    /**
+     * Colors
+     */
+    colors: Array<string>;
+    /**
+     * Deck Id
+     */
+    deck_id: string;
+    /**
+     * Deck Name
+     */
+    deck_name: string;
+    /**
+     * Games
+     */
+    games: number;
+    /**
+     * Player Id
+     */
+    player_id: string;
+    /**
+     * Player Name
+     */
+    player_name: string;
+    /**
+     * Wins
+     */
+    wins: number;
+    [key: string]: unknown;
+};
+
+/**
+ * WrapupFastestWin
+ */
+export type WrapupFastestWin = {
+    /**
+     * Deck Name
+     */
+    deck_name: string;
+    /**
+     * Match Id
+     */
+    match_id: string;
+    /**
+     * Player Id
+     */
+    player_id: string;
+    /**
+     * Player Name
+     */
+    player_name: string;
+    /**
+     * Seconds
+     */
+    seconds: number;
+    [key: string]: unknown;
+};
+
+/**
+ * WrapupKnockouts
+ */
+export type WrapupKnockouts = {
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Player Id
+     */
+    player_id: string;
+    /**
+     * Player Name
+     */
+    player_name: string;
+    [key: string]: unknown;
+};
+
+/**
+ * WrapupMoment
+ */
+export type WrapupMoment = {
+    /**
+     * Match Id
+     */
+    match_id: string;
+    /**
+     * Seconds
+     */
+    seconds: number;
+    [key: string]: unknown;
+};
+
+/**
+ * WrapupMvp
+ */
+export type WrapupMvp = {
+    /**
+     * Games
+     */
+    games: number;
+    /**
+     * Player Id
+     */
+    player_id: string;
+    /**
+     * Player Name
+     */
+    player_name: string;
+    /**
+     * Wins
+     */
+    wins: number;
+    [key: string]: unknown;
+};
+
+/**
+ * WrapupPlayer
+ */
+export type WrapupPlayer = {
+    /**
+     * Elo Change
+     */
+    elo_change: number | null;
+    /**
+     * First Bloods
+     */
+    first_bloods: number;
+    /**
+     * Games
+     */
+    games: number;
+    /**
+     * Knockouts
+     */
+    knockouts: number;
+    /**
+     * Player Id
+     */
+    player_id: string;
+    /**
+     * Player Name
+     */
+    player_name: string;
+    /**
+     * Scoops
+     */
+    scoops: number;
+    /**
+     * Wins
+     */
+    wins: number;
+    [key: string]: unknown;
+};
+
+/**
+ * WrapupResponse
+ */
+export type WrapupResponse = {
+    /**
+     * Alt Wins
+     */
+    alt_wins: number;
+    /**
+     * Decks
+     */
+    decks: Array<WrapupDeck>;
+    fastest_win: WrapupFastestWin | null;
+    /**
+     * Games
+     */
+    games: number;
+    longest_game: WrapupMoment | null;
+    most_knockouts: WrapupKnockouts | null;
+    mvp: WrapupMvp | null;
+    /**
+     * Players
+     */
+    players: Array<WrapupPlayer>;
+    /**
+     * Scoops
+     */
+    scoops: number;
+    /**
+     * Table Seconds
+     */
+    table_seconds: number;
+    turnout: WrapupTurnout;
+    /**
+     * Went First Games
+     */
+    went_first_games: number;
+    /**
+     * Went First Wins
+     */
+    went_first_wins: number;
+    /**
+     * Winner Colors
+     */
+    winner_colors: {
+        [key: string]: number;
+    };
+    [key: string]: unknown;
+};
+
+/**
+ * WrapupTurnout
+ */
+export type WrapupTurnout = {
+    /**
+     * Going
+     */
+    going: number;
+    /**
+     * No Shows
+     */
+    no_shows: Array<string>;
+    /**
+     * Played
+     */
+    played: number;
+    /**
+     * Walk Ins
+     */
+    walk_ins: Array<string>;
+    [key: string]: unknown;
+};
+
+/**
+ * LinkRequest
+ */
+export type AppRoutersDecklistsLinkRequest = {
+    /**
+     * Url
+     */
+    url: string;
+};
+
+/**
+ * LinkRequest
+ */
+export type AppRoutersDiscordLinkRequest = {
+    /**
+     * Token
+     */
+    token: string;
 };
 
 export type RootData = {
@@ -5287,7 +5965,7 @@ export type DecklistsPatchDecklistResponses = {
 };
 
 export type DecklistsPutDecklistData = {
-    body: LinkRequest;
+    body: AppRoutersDecklistsLinkRequest;
     path: {
         deck_id: PydanticObjectId;
     };
@@ -5439,6 +6117,234 @@ export type DecklistsGetVersionResponses = {
      */
     200: unknown;
 };
+
+export type DiscordUnlinkData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/discord/link';
+};
+
+export type DiscordUnlinkResponses = {
+    /**
+     * Successful Response
+     */
+    200: LinkResult;
+};
+
+export type DiscordUnlinkResponse = DiscordUnlinkResponses[keyof DiscordUnlinkResponses];
+
+export type DiscordLinkPreviewData = {
+    body?: never;
+    path?: never;
+    query: {
+        /**
+         * T
+         */
+        t: string;
+    };
+    url: '/api/v1/discord/link';
+};
+
+export type DiscordLinkPreviewErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DiscordLinkPreviewError = DiscordLinkPreviewErrors[keyof DiscordLinkPreviewErrors];
+
+export type DiscordLinkPreviewResponses = {
+    /**
+     * Successful Response
+     */
+    200: LinkPreview;
+};
+
+export type DiscordLinkPreviewResponse = DiscordLinkPreviewResponses[keyof DiscordLinkPreviewResponses];
+
+export type DiscordLinkData = {
+    body: AppRoutersDiscordLinkRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/discord/link';
+};
+
+export type DiscordLinkErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DiscordLinkError = DiscordLinkErrors[keyof DiscordLinkErrors];
+
+export type DiscordLinkResponses = {
+    /**
+     * Successful Response
+     */
+    200: LinkResult;
+};
+
+export type DiscordLinkResponse = DiscordLinkResponses[keyof DiscordLinkResponses];
+
+export type DiscordDisconnectData = {
+    body?: never;
+    path: {
+        /**
+         * Pod Id
+         */
+        pod_id: string;
+    };
+    query?: never;
+    url: '/api/v1/discord/pods/{pod_id}';
+};
+
+export type DiscordDisconnectErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DiscordDisconnectError = DiscordDisconnectErrors[keyof DiscordDisconnectErrors];
+
+export type DiscordDisconnectResponses = {
+    /**
+     * Successful Response
+     */
+    200: DiscordPodStatus;
+};
+
+export type DiscordDisconnectResponse = DiscordDisconnectResponses[keyof DiscordDisconnectResponses];
+
+export type DiscordGetPodDiscordData = {
+    body?: never;
+    path: {
+        /**
+         * Pod Id
+         */
+        pod_id: string;
+    };
+    query?: never;
+    url: '/api/v1/discord/pods/{pod_id}';
+};
+
+export type DiscordGetPodDiscordErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DiscordGetPodDiscordError = DiscordGetPodDiscordErrors[keyof DiscordGetPodDiscordErrors];
+
+export type DiscordGetPodDiscordResponses = {
+    /**
+     * Successful Response
+     */
+    200: DiscordPodStatus;
+};
+
+export type DiscordGetPodDiscordResponse = DiscordGetPodDiscordResponses[keyof DiscordGetPodDiscordResponses];
+
+export type DiscordSetChannelData = {
+    body: ChannelRequest;
+    path: {
+        /**
+         * Pod Id
+         */
+        pod_id: string;
+    };
+    query?: never;
+    url: '/api/v1/discord/pods/{pod_id}/channel';
+};
+
+export type DiscordSetChannelErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DiscordSetChannelError = DiscordSetChannelErrors[keyof DiscordSetChannelErrors];
+
+export type DiscordSetChannelResponses = {
+    /**
+     * Successful Response
+     */
+    200: DiscordPodStatus;
+};
+
+export type DiscordSetChannelResponse = DiscordSetChannelResponses[keyof DiscordSetChannelResponses];
+
+export type DiscordListChannelsData = {
+    body?: never;
+    path: {
+        /**
+         * Pod Id
+         */
+        pod_id: string;
+    };
+    query?: never;
+    url: '/api/v1/discord/pods/{pod_id}/channels';
+};
+
+export type DiscordListChannelsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DiscordListChannelsError = DiscordListChannelsErrors[keyof DiscordListChannelsErrors];
+
+export type DiscordListChannelsResponses = {
+    /**
+     * Response Discord-List Channels
+     *
+     * Successful Response
+     */
+    200: Array<DiscordChannel>;
+};
+
+export type DiscordListChannelsResponse = DiscordListChannelsResponses[keyof DiscordListChannelsResponses];
+
+export type DiscordConnectUrlData = {
+    body?: never;
+    path: {
+        /**
+         * Pod Id
+         */
+        pod_id: string;
+    };
+    query?: {
+        /**
+         * Return To
+         */
+        return_to?: 'web' | 'app';
+    };
+    url: '/api/v1/discord/pods/{pod_id}/connect-url';
+};
+
+export type DiscordConnectUrlErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DiscordConnectUrlError = DiscordConnectUrlErrors[keyof DiscordConnectUrlErrors];
+
+export type DiscordConnectUrlResponses = {
+    /**
+     * Successful Response
+     */
+    200: ConnectUrl;
+};
+
+export type DiscordConnectUrlResponse = DiscordConnectUrlResponses[keyof DiscordConnectUrlResponses];
 
 export type EventsCreateEventData = {
     body: CreateEventRequest;
@@ -5932,6 +6838,213 @@ export type EventsStartTournamentResponses = {
 };
 
 export type EventsStartTournamentResponse = EventsStartTournamentResponses[keyof EventsStartTournamentResponses];
+
+export type GameNightsCreateNightData = {
+    body: NightRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/game-nights/';
+};
+
+export type GameNightsCreateNightErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GameNightsCreateNightError = GameNightsCreateNightErrors[keyof GameNightsCreateNightErrors];
+
+export type GameNightsCreateNightResponses = {
+    /**
+     * Successful Response
+     */
+    201: GameNightDetail;
+};
+
+export type GameNightsCreateNightResponse = GameNightsCreateNightResponses[keyof GameNightsCreateNightResponses];
+
+export type GameNightsListNightsData = {
+    body?: never;
+    path: {
+        /**
+         * Pod Id
+         */
+        pod_id: string;
+    };
+    query?: never;
+    url: '/api/v1/game-nights/pod/{pod_id}';
+};
+
+export type GameNightsListNightsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GameNightsListNightsError = GameNightsListNightsErrors[keyof GameNightsListNightsErrors];
+
+export type GameNightsListNightsResponses = {
+    /**
+     * Response Game-Nights-List Nights
+     *
+     * Successful Response
+     */
+    200: Array<GameNightResponse>;
+};
+
+export type GameNightsListNightsResponse = GameNightsListNightsResponses[keyof GameNightsListNightsResponses];
+
+export type GameNightsGetNightData = {
+    body?: never;
+    path: {
+        /**
+         * Night Id
+         */
+        night_id: string;
+    };
+    query?: never;
+    url: '/api/v1/game-nights/{night_id}';
+};
+
+export type GameNightsGetNightErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GameNightsGetNightError = GameNightsGetNightErrors[keyof GameNightsGetNightErrors];
+
+export type GameNightsGetNightResponses = {
+    /**
+     * Successful Response
+     */
+    200: GameNightDetail;
+};
+
+export type GameNightsGetNightResponse = GameNightsGetNightResponses[keyof GameNightsGetNightResponses];
+
+export type GameNightsUpdateNightData = {
+    body: NightUpdate;
+    path: {
+        /**
+         * Night Id
+         */
+        night_id: string;
+    };
+    query?: never;
+    url: '/api/v1/game-nights/{night_id}';
+};
+
+export type GameNightsUpdateNightErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GameNightsUpdateNightError = GameNightsUpdateNightErrors[keyof GameNightsUpdateNightErrors];
+
+export type GameNightsUpdateNightResponses = {
+    /**
+     * Successful Response
+     */
+    200: GameNightDetail;
+};
+
+export type GameNightsUpdateNightResponse = GameNightsUpdateNightResponses[keyof GameNightsUpdateNightResponses];
+
+export type GameNightsCancelNightData = {
+    body?: never;
+    path: {
+        /**
+         * Night Id
+         */
+        night_id: string;
+    };
+    query?: never;
+    url: '/api/v1/game-nights/{night_id}/cancel';
+};
+
+export type GameNightsCancelNightErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GameNightsCancelNightError = GameNightsCancelNightErrors[keyof GameNightsCancelNightErrors];
+
+export type GameNightsCancelNightResponses = {
+    /**
+     * Successful Response
+     */
+    200: GameNightDetail;
+};
+
+export type GameNightsCancelNightResponse = GameNightsCancelNightResponses[keyof GameNightsCancelNightResponses];
+
+export type GameNightsEndNightData = {
+    body?: never;
+    path: {
+        /**
+         * Night Id
+         */
+        night_id: string;
+    };
+    query?: never;
+    url: '/api/v1/game-nights/{night_id}/end';
+};
+
+export type GameNightsEndNightErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GameNightsEndNightError = GameNightsEndNightErrors[keyof GameNightsEndNightErrors];
+
+export type GameNightsEndNightResponses = {
+    /**
+     * Successful Response
+     */
+    200: GameNightDetail;
+};
+
+export type GameNightsEndNightResponse = GameNightsEndNightResponses[keyof GameNightsEndNightResponses];
+
+export type GameNightsRsvpData = {
+    body: RsvpRequest;
+    path: {
+        /**
+         * Night Id
+         */
+        night_id: string;
+    };
+    query?: never;
+    url: '/api/v1/game-nights/{night_id}/rsvp';
+};
+
+export type GameNightsRsvpErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type GameNightsRsvpError = GameNightsRsvpErrors[keyof GameNightsRsvpErrors];
+
+export type GameNightsRsvpResponses = {
+    /**
+     * Successful Response
+     */
+    200: GameNightDetail;
+};
+
+export type GameNightsRsvpResponse = GameNightsRsvpResponses[keyof GameNightsRsvpResponses];
 
 export type ImagesGetImageData = {
     body?: never;
@@ -7272,6 +8385,72 @@ export type PodsPromoteToAdminResponses = {
 };
 
 export type PodsPromoteToAdminResponse = PodsPromoteToAdminResponses[keyof PodsPromoteToAdminResponses];
+
+export type PushAddTargetData = {
+    body: PushTargetRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/push/targets';
+};
+
+export type PushAddTargetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PushAddTargetError = PushAddTargetErrors[keyof PushAddTargetErrors];
+
+export type PushAddTargetResponses = {
+    /**
+     * Successful Response
+     */
+    200: PushTargetResponse;
+};
+
+export type PushAddTargetResponse = PushAddTargetResponses[keyof PushAddTargetResponses];
+
+export type PushRemoveTargetData = {
+    body: PushTargetRequest;
+    path?: never;
+    query?: never;
+    url: '/api/v1/push/targets/remove';
+};
+
+export type PushRemoveTargetErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PushRemoveTargetError = PushRemoveTargetErrors[keyof PushRemoveTargetErrors];
+
+export type PushRemoveTargetResponses = {
+    /**
+     * Successful Response
+     */
+    200: PushTargetResponse;
+};
+
+export type PushRemoveTargetResponse = PushRemoveTargetResponses[keyof PushRemoveTargetResponses];
+
+export type PushWebKeyData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/push/web-key';
+};
+
+export type PushWebKeyResponses = {
+    /**
+     * Successful Response
+     */
+    200: PushKeyResponse;
+};
+
+export type PushWebKeyResponse = PushWebKeyResponses[keyof PushWebKeyResponses];
 
 export type ScryfallSearchCommandersData = {
     body?: never;

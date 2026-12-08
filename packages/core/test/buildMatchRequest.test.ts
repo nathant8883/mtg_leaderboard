@@ -70,6 +70,7 @@ describe('buildMatchRequest', () => {
         p3: { eliminated_by_player_id: 'p2', elimination_type: 'kill' },
         p4: { eliminated_by_player_id: 'p1', elimination_type: 'kill' },
       },
+      started_at: START.toISOString(), // places the game in the pod's game night
     });
   });
 
