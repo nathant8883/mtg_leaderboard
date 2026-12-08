@@ -4,9 +4,10 @@
  */
 import { isSideways, type SeatRotation } from '@podpal/core';
 import { webElevation } from '@podpal/tokens';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
+  BackHandler,
   KeyboardAvoidingView,
   Pressable,
   View,
@@ -125,6 +126,23 @@ export function Switch({
   );
 }
 
+/** The device's back button does what a layer's own way back does. The layer opened last hears it first. */
+export function useHardwareBack(onBack: (() => void) | undefined): void {
+  const latest = useRef(onBack);
+  useEffect(() => {
+    latest.current = onBack;
+  });
+  const has = !!onBack;
+  useEffect(() => {
+    if (!has) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      latest.current?.();
+      return true;
+    });
+    return () => sub.remove();
+  }, [has]);
+}
+
 /**
  * A card in the middle of the tracker, over a dimmed table, turned to face the seat it is
  * for. A tap outside it calls `onDismiss`. It keeps clear of the keyboard.
@@ -145,6 +163,7 @@ export function Dialog({
   const { motion, name } = useTheme();
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
+  useHardwareBack(onDismiss);
   return (
     <Animated.View
       entering={reduced ? undefined : FadeIn.duration(motion.quick)}
