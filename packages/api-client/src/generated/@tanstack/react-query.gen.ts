@@ -912,7 +912,8 @@ export const discordConnectUrlQueryKey = (options: Options<DiscordConnectUrlData
 /**
  * Connect Url
  *
- * Where to send the admin to add the bot to their server.
+ * Where to send the admin to add the bot to their server. timezone (IANA, from the admin's device) becomes the
+ * pod's, for reading times typed in Discord.
  */
 export const discordConnectUrlOptions = (options: Options<DiscordConnectUrlData>) => queryOptions<DiscordConnectUrlResponse, DiscordConnectUrlError, DiscordConnectUrlResponse, ReturnType<typeof discordConnectUrlQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {

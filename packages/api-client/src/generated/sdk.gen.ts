@@ -525,7 +525,8 @@ export const discordListChannels = <ThrowOnError extends boolean = false>(option
 /**
  * Connect Url
  *
- * Where to send the admin to add the bot to their server.
+ * Where to send the admin to add the bot to their server. timezone (IANA, from the admin's device) becomes the
+ * pod's, for reading times typed in Discord.
  */
 export const discordConnectUrl = <ThrowOnError extends boolean = false>(options: Options<DiscordConnectUrlData, ThrowOnError>): RequestResult<DiscordConnectUrlResponses, DiscordConnectUrlErrors, ThrowOnError> => (options.client ?? client).get<DiscordConnectUrlResponses, DiscordConnectUrlErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],

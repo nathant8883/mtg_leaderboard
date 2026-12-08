@@ -6324,6 +6324,10 @@ export type DiscordConnectUrlData = {
          * Return To
          */
         return_to?: 'web' | 'app';
+        /**
+         * Timezone
+         */
+        timezone?: string | null;
     };
     url: '/api/v1/discord/pods/{pod_id}/connect-url';
 };

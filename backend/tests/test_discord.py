@@ -55,12 +55,12 @@ async def test_slash_command_opens_the_form_and_submitting_it_posts_the_night(cl
     base = {"guild_id": "G1", "channel_id": "C1", "token": "itok", **member("D-CAM", "Camden")}
 
     r = await interact(client, {**base, "type": 2, "data": {"name": "podpal", "options": [{"name": "night", "type": 1}]}})
-    assert r.json()["type"] == 9 and r.json()["data"]["custom_id"] == "night:new"
+    assert r.json()["type"] == 9 and r.json()["data"]["custom_id"] == f"night:new:{t.pod.id}"
 
     rows = [{"type": 1, "components": [{"type": 4, "custom_id": k, "value": v}]} for k, v in
             {"title": "commander @ Uptons", "when": "tomorrow 6pm", "length": "3h 30m",
              "where": "2012 Bradford Dr", "notes": ""}.items()]
-    r = await interact(client, {**base, "type": 5, "data": {"custom_id": "night:new", "components": rows}})
+    r = await interact(client, {**base, "type": 5, "data": {"custom_id": f"night:new:{t.pod.id}", "components": rows}})
     body = r.json()
     assert body["type"] == 4
     embed = body["data"]["embeds"][0]
@@ -80,9 +80,44 @@ async def test_unreadable_time_is_quoted_back(client, monkeypatch):
     _, t = await connected_table(monkeypatch)
     rows = [{"type": 1, "components": [{"type": 4, "custom_id": "when", "value": "whenever qq"}]}]
     r = await interact(client, {"guild_id": "G1", "channel_id": "C1", "token": "t", "type": 5,
-                                **member("D1", "X"), "data": {"custom_id": "night:new", "components": rows}})
+                                **member("D1", "X"), "data": {"custom_id": f"night:new:{t.pod.id}", "components": rows}})
     assert r.json()["data"]["flags"] == 64 and "whenever qq" in r.json()["data"]["content"]
     assert await GameNight.find_one() is None
+
+
+async def test_one_server_several_pods(client, monkeypatch):
+    fake, t = await connected_table(monkeypatch)
+    other = await make_table("Ann", "Bea", "Cy", pod_name="Ann's Pod")
+    await other.pod.set({Pod.discord_guild_id: "G1", Pod.discord_channel_id: "C2"})
+    stranger = await make_table("Zed", "Yan", "Xia", pod_name="Elsewhere")
+    await stranger.pod.set({Pod.discord_guild_id: "G9", Pod.discord_channel_id: "C9"})
+    command = {"type": 2, "token": "t", "guild_id": "G1", **member("D1", "Ann"),
+               "data": {"name": "podpal", "options": [{"name": "night", "type": 1}]}}
+
+    # In a pod's own channel: that pod's form
+    r = await interact(client, {**command, "channel_id": "C2"})
+    assert r.json()["data"]["custom_id"] == f"night:new:{other.pod.id}"
+
+    # Anywhere else in the server: which pod?
+    r = await interact(client, {**command, "channel_id": "LOBBY"})
+    buttons = [b for row in r.json()["data"]["components"] for b in row["components"]]
+    assert r.json()["data"]["flags"] == 64
+    assert [b["label"] for b in buttons] == ["Ann's Pod", "Friday Night"]
+    r = await interact(client, {"type": 3, "token": "t", "guild_id": "G1", "channel_id": "LOBBY",
+                                **member("D1", "Ann"), "data": {"custom_id": buttons[0]["custom_id"]}})
+    assert r.json()["type"] == 9 and r.json()["data"]["custom_id"] == f"night:new:{other.pod.id}"
+
+    # A pod from another server can't be reached from this one
+    rows = [{"type": 1, "components": [{"type": 4, "custom_id": "when", "value": "tomorrow 6pm"}]}]
+    r = await interact(client, {"type": 5, "token": "t", "guild_id": "G1", "channel_id": "LOBBY", **member("D1", "Ann"),
+                                "data": {"custom_id": f"night:new:{stranger.pod.id}", "components": rows}})
+    assert r.json()["data"]["flags"] == 64 and await GameNight.find_one() is None
+
+    # The night lands in the pod that was picked
+    r = await interact(client, {"type": 5, "token": "t", "guild_id": "G1", "channel_id": "LOBBY", **member("D1", "Ann"),
+                                "data": {"custom_id": f"night:new:{other.pod.id}", "components": rows}})
+    assert r.json()["type"] == 4
+    assert (await GameNight.find_one()).pod_id == str(other.pod.id)
 
 
 async def test_server_without_a_pod_is_told(client, monkeypatch):
@@ -149,11 +184,15 @@ async def test_admin_connects_a_pod_and_picks_a_channel(client, monkeypatch):
     pod_id = str(t.pod.id)
     assert (await client.get(f"/api/discord/pods/{pod_id}/connect-url", headers=auth(t[1]))).status_code == 403
 
-    url = (await client.get(f"/api/discord/pods/{pod_id}/connect-url", headers=auth(t[0]))).json()["url"]
+    assert (await client.get(f"/api/discord/pods/{pod_id}/connect-url", params={"timezone": "Mars/Base"},
+                             headers=auth(t[0]))).status_code == 400
+    url = (await client.get(f"/api/discord/pods/{pod_id}/connect-url", params={"timezone": "America/Denver"},
+                            headers=auth(t[0]))).json()["url"]
     state = parse_qs(urlparse(url).query)["state"][0]
     r = await client.get("/api/discord/connect/callback", params={"state": state, "code": "abc", "guild_id": "G1"})
     assert r.status_code == 307 and r.headers["location"].endswith("/pod?discord=connected")
 
+    assert (await Pod.get(t.pod.id)).timezone == "America/Denver"
     status = (await client.get(f"/api/discord/pods/{pod_id}", headers=auth(t[1]))).json()
     assert status["connected"] and status["guild_name"] == "The Uptons" and status["channel_id"] is None
 

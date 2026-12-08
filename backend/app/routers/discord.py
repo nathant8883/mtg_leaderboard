@@ -5,6 +5,7 @@ import logging
 from datetime import timedelta
 from typing import Literal, Optional
 from urllib.parse import urlencode
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from beanie import PydanticObjectId
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, status
@@ -89,11 +90,18 @@ async def get_pod_discord(pod_id: str, current_player: Player = Depends(get_curr
 
 
 @router.get("/pods/{pod_id}/connect-url", response_model=ConnectUrl)
-async def connect_url(pod_id: str, return_to: Literal["web", "app"] = "web",
+async def connect_url(pod_id: str, return_to: Literal["web", "app"] = "web", timezone: Optional[str] = None,
                       current_player: Player = Depends(get_current_player)):
-    """Where to send the admin to add the bot to their server."""
+    """Where to send the admin to add the bot to their server. timezone (IANA, from the admin's device) becomes the
+    pod's, for reading times typed in Discord."""
     await load_admin_pod(pod_id, current_player)
-    state = _signer("discord-connect").dumps({"pod": pod_id, "player": str(current_player.id), "r": return_to})
+    if timezone:
+        try:
+            ZoneInfo(timezone)
+        except (ZoneInfoNotFoundError, ValueError):
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unknown timezone")
+    state = _signer("discord-connect").dumps(
+        {"pod": pod_id, "player": str(current_player.id), "r": return_to, "tz": timezone})
     query = urlencode({
         "client_id": settings.discord_application_id,
         "scope": "bot applications.commands",
@@ -127,6 +135,8 @@ async def connect_callback(state: str, code: Optional[str] = None, error: Option
     if not guild:
         return back_to_app(data["r"], data["pod"], "failed")
     changes = {Pod.discord_guild_id: guild["id"], Pod.discord_guild_name: guild.get("name")}
+    if data.get("tz"):
+        changes[Pod.timezone] = data["tz"]
     if pod.discord_guild_id != guild["id"]:
         changes.update({Pod.discord_channel_id: None, Pod.discord_channel_name: None})
     await pod.set(changes)
@@ -238,15 +248,21 @@ def discord_user(payload: dict) -> tuple[str, str, str]:
     return user.get("id", ""), user.get("username") or display, display
 
 
-async def pod_for(payload: dict) -> Optional[Pod]:
+async def pods_for(payload: dict) -> list[Pod]:
+    """The pod whose channel this is; otherwise every pod connected to this server (one server can hold several)."""
     channel_id, guild_id = payload.get("channel_id"), payload.get("guild_id")
+    if not guild_id:
+        return []
     if channel_id:
-        pod = await Pod.find_one(Pod.discord_channel_id == channel_id)
+        pod = await Pod.find_one(Pod.discord_guild_id == guild_id, Pod.discord_channel_id == channel_id)
         if pod:
-            return pod
-    if guild_id:
-        return await Pod.find_one(Pod.discord_guild_id == guild_id)
-    return None
+            return [pod]
+    return await Pod.find(Pod.discord_guild_id == guild_id).sort(+Pod.name).to_list()
+
+
+async def pod_in_server(pod_id: str, payload: dict) -> Optional[Pod]:
+    pod = await effects.get_pod(pod_id)
+    return pod if pod and pod.discord_guild_id and pod.discord_guild_id == payload.get("guild_id") else None
 
 
 def text_input(custom_id: str, label: str, style: int = 1, value: str = "", required: bool = True,
@@ -259,20 +275,28 @@ def text_input(custom_id: str, label: str, style: int = 1, value: str = "", requ
     return {"type": 1, "components": [field]}
 
 
-NIGHT_MODAL = {
-    "type": MODAL,
-    "data": {
-        "custom_id": "night:new",
-        "title": "Game night",
-        "components": [
-            text_input("title", "Title", value="Commander night"),
-            text_input("when", "When", placeholder="Tuesday 6pm"),
-            text_input("length", "Length", value="3h 30m"),
-            text_input("where", "Where", required=False),
-            text_input("notes", "Notes", style=2, required=False),
-        ],
-    },
-}
+def night_modal(pod: Pod) -> dict:
+    return {
+        "type": MODAL,
+        "data": {
+            "custom_id": f"night:new:{pod.id}",
+            "title": f"Game night · {pod.name}"[:45],
+            "components": [
+                text_input("title", "Title", value="Commander night"),
+                text_input("when", "When", placeholder="Tuesday 6pm"),
+                text_input("length", "Length", value="3h 30m"),
+                text_input("where", "Where", required=False),
+                text_input("notes", "Notes", style=2, required=False),
+            ],
+        },
+    }
+
+
+def pick_pod(pods: list[Pod]) -> dict:
+    """Several pods share this server and the channel is none of theirs: ask which one."""
+    buttons = [{"type": 2, "style": 2, "label": p.name[:80], "custom_id": f"night:pod:{p.id}"} for p in pods[:25]]
+    rows = [{"type": 1, "components": buttons[i:i + 5]} for i in range(0, len(buttons), 5)]
+    return {"type": MESSAGE, "data": {"content": "Which pod?", "flags": EPHEMERAL, "components": rows}}
 
 
 def modal_values(payload: dict) -> dict[str, str]:
@@ -292,9 +316,10 @@ async def remember_card(night_id: str, interaction_token: str) -> None:
 
 
 async def night_from_modal(payload: dict, background: BackgroundTasks) -> dict:
-    pod = await pod_for(payload)
+    pod_id = payload["data"]["custom_id"].split(":")[2]
+    pod = await pod_in_server(pod_id, payload)
     if not pod:
-        return ephemeral("This server isn't connected to a Pod Pal pod.")
+        return ephemeral("This server isn't connected to that pod.")
     values = modal_values(payload)
     zone = pod.timezone or settings.season_timezone
     starts_at = parse_when(values.get("when", ""), zone)
@@ -366,15 +391,20 @@ async def interactions(request: Request, background: BackgroundTasks):
 
     if kind == PING:
         return {"type": PONG}
+    custom_id = payload.get("data", {}).get("custom_id", "")
     if kind == COMMAND:
         options = payload.get("data", {}).get("options") or []
         if payload.get("data", {}).get("name") == "podpal" and options and options[0].get("name") == "night":
-            if not await pod_for(payload):
+            pods = await pods_for(payload)
+            if not pods:
                 return ephemeral("This server isn't connected to a Pod Pal pod.")
-            return NIGHT_MODAL
+            return night_modal(pods[0]) if len(pods) == 1 else pick_pod(pods)
         return ephemeral("Unknown command.")
-    if kind == MODAL_SUBMIT and payload.get("data", {}).get("custom_id") == "night:new":
+    if kind == COMPONENT and custom_id.startswith("night:pod:"):
+        pod = await pod_in_server(custom_id.split(":")[2], payload)
+        return night_modal(pod) if pod else ephemeral("This server isn't connected to that pod.")
+    if kind == MODAL_SUBMIT and custom_id.startswith("night:new:"):
         return await night_from_modal(payload, background)
-    if kind == COMPONENT and payload.get("data", {}).get("custom_id", "").startswith("rsvp:"):
+    if kind == COMPONENT and custom_id.startswith("rsvp:"):
         return await rsvp_from_button(payload, background)
     return ephemeral("Unknown action.")

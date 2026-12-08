@@ -11191,7 +11191,7 @@
     },
     "/api/v1/discord/pods/{pod_id}/connect-url": {
       "get": {
-        "description": "Where to send the admin to add the bot to their server.",
+        "description": "Where to send the admin to add the bot to their server. timezone (IANA, from the admin's device) becomes the\npod's, for reading times typed in Discord.",
         "operationId": "discord-connect_url",
         "parameters": [
           {
@@ -11215,6 +11215,22 @@
               ],
               "title": "Return To",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "timezone",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Timezone"
             }
           }
         ],
