@@ -1,13 +1,12 @@
 import {
   countUp,
   pulseBar,
+  pulseFlowFrame,
+  pulseFlowLoopMs,
   pulseReducedMotion,
-  pulseTimeline,
   PULSE_BAR_MS,
   PULSE_BAR_STAGGER_MS,
   PULSE_COUNT_MS,
-  PULSE_GLIDE_MS,
-  PULSE_STEP_MS,
   type PulseFrame,
 } from '@podpal/core';
 import { createContext, useContext, useLayoutEffect, useRef, useState, type HTMLAttributes } from 'react';
@@ -240,10 +239,10 @@ export interface PulseStripProps extends Omit<HTMLAttributes<HTMLDivElement>, 'c
 }
 
 /**
- * The home stats strip: titled cards that glide along one at a time and loop, their figures
- * counting up and bars growing as each arrives, with dots underneath. Follows the timeline in
- * @podpal/core. With reduced motion nothing glides: the figures are final and the strip
- * scrolls by hand.
+ * The home stats strip: titled cards that drift past at a steady speed and loop, their figures
+ * counting up and bars growing once when the strip appears. The drift pauses while a pointer is
+ * on it, so a card can be read and pressed. With reduced motion nothing moves: the figures are
+ * final and the strip scrolls by hand, with dots underneath.
  */
 export function PulseStrip({ cards, bleed = true, elapsed, label, className, ...rest }: PulseStripProps) {
   const root = useRef<HTMLDivElement>(null);
@@ -255,10 +254,12 @@ export function PulseStrip({ cards, bleed = true, elapsed, label, className, ...
   const still = reduced && elapsed == null;
   // How many whole cards fit: a phone shows two
   const [visible, setVisible] = useState(2);
-  const stops = pulseReducedMotion(cards.length, { visible }).dots;
+  const stops = still ? pulseReducedMotion(cards.length, { visible }).dots : 1;
 
   const keys = cards.map((card, index) => card.key ?? `${card.title}-${index}`);
   const shape = cards.map((card, index) => `${keys[index]}:${card.kind}`).join('|');
+  // The drift shows the cards twice in a row, so the loop has no seam
+  const copies = still ? 1 : 2;
 
   useLayoutEffect(() => {
     const railNode = rail.current;
@@ -266,20 +267,19 @@ export function PulseStrip({ cards, bleed = true, elapsed, label, className, ...
     if (!railNode || !rootNode) return;
 
     const items = [...railNode.children] as HTMLElement[];
+    const count = cards.length;
     const counts = items.map((item) => [...item.querySelectorAll<HTMLElement>('[data-pp-count]')]);
     const bars = items.map((item) => [...item.querySelectorAll<HTMLElement>('[data-pp-bar]')]);
     const written = new Map<HTMLElement, string>();
-    // Figures and bars are busy for this long after their card arrives
+    // Figures and bars are busy for this long after the strip appears
     const busyMs = Math.max(PULSE_COUNT_MS, PULSE_BAR_MS + PULSE_BAR_STAGGER_MS * Math.max(0, ...bars.map((list) => list.length)));
     let step = 0;
-    let lastShift: string | null = null;
     let lastDot = -1;
 
     const measure = () => {
       if (items.length === 0) return;
       const gap = parseFloat(getComputedStyle(railNode).columnGap) || 0;
-      const width = items[0].offsetWidth;
-      step = width + gap;
+      step = items[0].offsetWidth + gap;
       const style = getComputedStyle(railNode);
       const room = rootNode.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0);
       setVisible(Math.max(1, Math.floor((room + gap) / step)));
@@ -292,13 +292,9 @@ export function PulseStrip({ cards, bleed = true, elapsed, label, className, ...
     };
 
     const draw = (frame: PulseFrame) => {
-      const shift = still ? '' : `translate3d(${-Math.round(frame.index * step * 100) / 100}px, 0, 0)`;
-      if (shift !== lastShift) {
-        railNode.style.transform = shift;
-        lastShift = shift;
-      }
-      if (!still) lightDot(frame.activeDot);
-      frame.cards.forEach((card, index) => {
+      items.forEach((_, index) => {
+        const card = frame.cards[index % Math.max(1, count)];
+        if (!card) return;
         counts[index]?.forEach((node) => write(node, String(countUp(Number(node.dataset.ppCount), card.progress))));
         bars[index]?.forEach((node, bar) => {
           node.style.transform = `scaleY(${pulseBar(card.elapsed, bar)})`;
@@ -318,7 +314,7 @@ export function PulseStrip({ cards, bleed = true, elapsed, label, className, ...
 
     // Reduced motion: final figures, and the dots follow the hand
     if (still) {
-      redraw.current = () => draw(pulseReducedMotion(cards.length, { visible }));
+      redraw.current = () => draw(pulseReducedMotion(count, { visible }));
       redraw.current();
       const onScroll = () => lightDot(step > 0 ? Math.min(stops - 1, Math.round(railNode.scrollLeft / step)) : 0);
       onScroll();
@@ -329,40 +325,63 @@ export function PulseStrip({ cards, bleed = true, elapsed, label, className, ...
       };
     }
 
+    // The drift itself runs on the compositor: one linear animation over one set of cards
+    const second = items[count] as HTMLElement | undefined;
+    const loopPx = second ? second.offsetLeft - items[0].offsetLeft : 0;
+    // Too few cards to run past the edge: they sit still
+    const drifts = loopPx > rootNode.clientWidth;
+    const drift = drifts
+      ? railNode.animate([{ transform: 'translate3d(0, 0, 0)' }, { transform: `translate3d(${-loopPx}px, 0, 0)` }], {
+          duration: pulseFlowLoopMs(loopPx),
+          iterations: Infinity,
+          easing: 'linear',
+        })
+      : null;
+    railNode.toggleAttribute('data-pp-drifts', drifts);
+
     // Held at one moment
     if (elapsed != null) {
-      redraw.current = () => draw(pulseTimeline(elapsed, cards.length, { visible }));
+      if (drift) {
+        drift.currentTime = elapsed % Math.max(1, pulseFlowLoopMs(loopPx));
+        drift.pause();
+      }
+      redraw.current = () => draw(pulseFlowFrame(elapsed, count));
       redraw.current();
-      return () => observer.disconnect();
+      return () => {
+        observer.disconnect();
+        drift?.cancel();
+      };
     }
 
-    // Running: a frame at a time while something moves, asleep until the next glide otherwise
+    // A pointer on the strip holds it still, so a card can be read and pressed
+    const hold = () => drift?.pause();
+    const go = () => drift?.play();
+    rootNode.addEventListener('pointerenter', hold);
+    rootNode.addEventListener('pointerleave', go);
+    rootNode.addEventListener('pointercancel', go);
+    rootNode.addEventListener('focusin', hold);
+    rootNode.addEventListener('focusout', go);
+
+    // The figures count up once, a frame at a time, then the loop sleeps
     const started = performance.now();
     let raf = 0;
-    let timer = 0;
-    redraw.current = () => draw(pulseTimeline(performance.now() - started, cards.length, { visible }));
+    redraw.current = () => draw(pulseFlowFrame(performance.now() - started, count));
     const tick = () => {
       const t = performance.now() - started;
-      const frame = pulseTimeline(t, cards.length, { visible });
-      draw(frame);
-      const glides = frame.dots > 1;
-      const intoStep = t % PULSE_STEP_MS;
-      const gliding = glides && intoStep >= PULSE_STEP_MS - PULSE_GLIDE_MS;
-      const counting = frame.cards.some((card) => card.elapsed >= 0 && card.elapsed < busyMs);
-      if (gliding || counting) {
-        raf = requestAnimationFrame(tick);
-      } else if (glides) {
-        timer = window.setTimeout(() => {
-          raf = requestAnimationFrame(tick);
-        }, PULSE_STEP_MS - PULSE_GLIDE_MS - intoStep);
-      }
+      draw(pulseFlowFrame(t, count));
+      if (t < busyMs) raf = requestAnimationFrame(tick);
     };
     tick();
 
     return () => {
       observer.disconnect();
       cancelAnimationFrame(raf);
-      window.clearTimeout(timer);
+      drift?.cancel();
+      rootNode.removeEventListener('pointerenter', hold);
+      rootNode.removeEventListener('pointerleave', go);
+      rootNode.removeEventListener('pointercancel', go);
+      rootNode.removeEventListener('focusin', hold);
+      rootNode.removeEventListener('focusout', go);
     };
     // `shape` stands for the cards: the same cards with new numbers keep the strip where it is
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -376,11 +395,14 @@ export function PulseStrip({ cards, bleed = true, elapsed, label, className, ...
   const strip = (
     <div ref={root} className={cx('pp-pulse', bleed && 'pp-pulse--bleed', still && 'pp-pulse--still', className)} role="group" aria-label={label} {...rest}>
       <ul ref={rail} className="pp-pulse__rail">
-        {cards.map((card, index) => (
-          <li key={keys[index]}>
-            <PulseCard card={card} />
-          </li>
-        ))}
+        {Array.from({ length: copies }, (_, copy) =>
+          cards.map((card, index) => (
+            // The second set only closes the loop: screen readers and the keyboard skip it
+            <li key={`${copy}-${keys[index]}`} aria-hidden={copy > 0 || undefined} inert={copy > 0 || undefined}>
+              <PulseCard card={card} />
+            </li>
+          )),
+        )}
       </ul>
       {stops > 1 ? (
         <div ref={dots} className="pp-pulse__dots" aria-hidden="true">

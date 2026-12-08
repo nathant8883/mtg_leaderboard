@@ -12,6 +12,10 @@ import {
   pulseBar,
   pulseReducedMotion,
   pulseTimeline,
+  pulseFlowLoopMs,
+  pulseFlowOffset,
+  pulseFlowFrame,
+  PULSE_FLOW_PX_PER_S,
 } from '../src';
 
 /**
@@ -222,5 +226,27 @@ describe('pulseReducedMotion', () => {
     }
     expect(pulseReducedMotion(7, { visible: 1 }).dots).toBe(7);
     expect(pulseReducedMotion(0).cards).toEqual([]);
+  });
+});
+
+describe('the drift', () => {
+  it('moves at a steady speed and loops after one set of cards', () => {
+    expect(pulseFlowLoopMs(1176)).toBe(49000);
+    expect(pulseFlowLoopMs(0)).toBe(0);
+    expect(pulseFlowOffset(0, 1176)).toBe(0);
+    expect(pulseFlowOffset(1000, 1176)).toBeCloseTo(PULSE_FLOW_PX_PER_S, 5);
+    expect(pulseFlowOffset(49000, 1176)).toBe(0);
+    expect(pulseFlowOffset(49000 + 500, 1176)).toBeCloseTo(12, 5);
+    expect(pulseFlowOffset(Number.NaN, 1176)).toBe(0);
+  });
+
+  it('counts every card up together once, then holds, with one resting place', () => {
+    const start = pulseFlowFrame(0, 7);
+    expect(start.dots).toBe(1);
+    expect(start.cards).toHaveLength(7);
+    expect(start.cards.every((card) => card.progress === 0)).toBe(true);
+    const done = pulseFlowFrame(PULSE_COUNT_MS, 7);
+    expect(done.cards.every((card) => card.progress === 1)).toBe(true);
+    expect(pulseFlowFrame(60000, 7).cards[3].progress).toBe(1);
   });
 });

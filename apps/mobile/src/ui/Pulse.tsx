@@ -2,18 +2,18 @@ import {
   countUp,
   identityColors,
   pulseBar,
+  pulseFlowFrame,
+  pulseFlowLoopMs,
+  pulseFlowOffset,
   pulseReducedMotion,
-  pulseTimeline,
   PULSE_BAR_MS,
   PULSE_BAR_STAGGER_MS,
   PULSE_COUNT_MS,
-  PULSE_GLIDE_MS,
-  PULSE_STEP_MS,
   type PulseFrame,
 } from '@podpal/core';
 import { createContext, use, useEffect, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 
 import { makeStyles, useTheme } from '@/theme';
 import { Art } from '@/ui/Art';
@@ -321,21 +321,58 @@ function Dots({ count, active }: { count: number; active: number }) {
   );
 }
 
-function ClockDots({ clock, count }: { clock: PulseClock; count: number }) {
-  const read = () => clock.get().activeDot;
-  return <Dots count={count} active={useSyncExternalStore(clock.subscribe, read, read)} />;
-}
 
 /** The rail when it is driven: shifted by the timeline, one card's step at a time. */
-function GlidingRail({ clock, children, style }: { clock: PulseClock; children: ReactNode; style: StyleProp<ViewStyle> }) {
-  const shift = useSharedValue(-clock.get().index * CARD_STEP);
+// The drift never needs to end: one animation this many loops long is hours of it
+const DRIFT_LOOPS = 1000;
+
+/**
+ * The rail drifting left at a steady speed on the UI thread, looping every `loopPx` (one set of
+ * cards; the rail holds two). A finger on it holds it still until it lifts. `held` pins it at
+ * that many milliseconds, for stills.
+ */
+function DriftRail({ loopPx, held, children, style }: { loopPx: number; held?: number; children: ReactNode; style: StyleProp<ViewStyle> }) {
+  // How far it has drifted in all, in pixels; the rail shows this modulo one loop
+  const travelled = useSharedValue(held != null ? pulseFlowOffset(held, loopPx) : 0);
+  const loopMs = pulseFlowLoopMs(loopPx);
+
+  const run = () => {
+    if (held != null || loopMs === 0) return;
+    const from = travelled.get() % loopPx;
+    travelled.set(from);
+    travelled.set(withTiming(from + loopPx * DRIFT_LOOPS, { duration: loopMs * DRIFT_LOOPS, easing: Easing.linear }));
+  };
+
   useEffect(() => {
-    const draw = () => shift.set(-clock.get().index * CARD_STEP);
-    draw();
-    return clock.subscribe(draw);
-  }, [clock, shift]);
-  const motion = useAnimatedStyle(() => ({ transform: [{ translateX: shift.get() }] }));
-  return <Animated.View style={[style, motion]}>{children}</Animated.View>;
+    if (held != null) {
+      cancelAnimation(travelled);
+      travelled.set(pulseFlowOffset(held, loopPx));
+      return;
+    }
+    run();
+    return () => cancelAnimation(travelled);
+    // run reads loopPx and held, both listed
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loopPx, held]);
+
+  const motion = useAnimatedStyle(() => ({ transform: [{ translateX: loopPx > 0 ? -(travelled.get() % loopPx) : 0 }] }));
+  return (
+    <Animated.View
+      style={[style, motion]}
+      onTouchStart={() => cancelAnimation(travelled)}
+      onTouchEnd={run}
+      onTouchCancel={run}
+      // A mouse in the browser preview
+      onPointerDown={(event) => {
+        if (event.nativeEvent.pointerType === 'mouse') cancelAnimation(travelled);
+      }}
+      onPointerUp={(event) => {
+        if (event.nativeEvent.pointerType === 'mouse') run();
+      }}
+    >
+      {children}
+    </Animated.View>
+  );
 }
 
 export interface PulseStripProps {
@@ -351,10 +388,9 @@ export interface PulseStripProps {
 }
 
 /**
- * The home stats strip: titled cards that glide along one at a time and loop, their figures
- * counting up and bars growing as each arrives, with dots underneath. Every frame comes from
- * `pulseTimeline` in @podpal/core. With reduced motion nothing glides: the figures are
- * final and the strip scrolls by hand.
+ * The home stats strip: titled cards that drift past at a steady speed and loop, their figures
+ * counting up and bars growing once when the strip appears. A finger on it holds it still. With
+ * reduced motion nothing moves: the figures are final and the strip scrolls by hand, with dots.
  */
 export function PulseStrip({ cards, bleed = true, elapsed, label, testID, style }: PulseStripProps) {
   const styles = useStyles();
@@ -363,18 +399,24 @@ export function PulseStrip({ cards, bleed = true, elapsed, label, testID, style 
   const still = reduced && elapsed == null;
   const count = cards.length;
 
-  // How many whole cards fit: a phone shows two
+  // How many whole cards fit (a phone shows two), and how wide the strip is
   const [visible, setVisible] = useState(2);
+  const [room, setRoom] = useState(0);
   const [handDot, setHandDot] = useState(0);
   const stops = pulseReducedMotion(count, { visible }).dots;
-  const [clock] = useState(() => createClock(pulseTimeline(elapsed ?? 0, count, { visible: 2 })));
+  const [clock] = useState(() => createClock(still ? pulseReducedMotion(count) : pulseFlowFrame(elapsed ?? 0, count)));
 
   const keys = cards.map((card, index) => card.key ?? `${card.title}-${index}`);
   // The same cards with new numbers keep the strip where it is
   const shape = cards.map((card, index) => `${keys[index]}:${card.kind}`).join('|');
   const mostBars = Math.max(0, ...cards.map((card) => (card.kind === 'balance' ? card.bars.length : 0)));
-  // Figures and bars are busy for this long after their card arrives
+  // Figures and bars are busy for this long after the strip appears
   const busyMs = Math.max(PULSE_COUNT_MS, PULSE_BAR_MS + PULSE_BAR_STAGGER_MS * mostBars);
+
+  // One set of cards end to end, gaps included: the drift loops after this far
+  const loopPx = count * CARD_STEP;
+  // Too few cards to run past the edge: they sit still
+  const drifts = !still && room > 0 && loopPx > room;
 
   useEffect(() => {
     if (still) {
@@ -382,41 +424,30 @@ export function PulseStrip({ cards, bleed = true, elapsed, label, testID, style 
       return;
     }
     if (elapsed != null) {
-      clock.set(pulseTimeline(elapsed, count, { visible }));
+      clock.set(pulseFlowFrame(elapsed, count));
       return;
     }
-    // Running: a frame at a time while something moves, asleep until the next glide otherwise
+    // The figures count up once, a frame at a time, then the loop sleeps
     const started = performance.now();
     let frameRequest = 0;
-    let wake: ReturnType<typeof setTimeout> | undefined;
     const tick = () => {
       const t = performance.now() - started;
-      const frame = pulseTimeline(t, count, { visible });
-      clock.set(frame);
-      const glides = frame.dots > 1;
-      const intoStep = t % PULSE_STEP_MS;
-      const gliding = glides && intoStep >= PULSE_STEP_MS - PULSE_GLIDE_MS;
-      const counting = frame.cards.some((card) => card.elapsed >= 0 && card.elapsed < busyMs);
-      if (gliding || counting) {
-        frameRequest = requestAnimationFrame(tick);
-      } else if (glides) {
-        wake = setTimeout(() => {
-          frameRequest = requestAnimationFrame(tick);
-        }, PULSE_STEP_MS - PULSE_GLIDE_MS - intoStep);
-      }
+      clock.set(pulseFlowFrame(t, count));
+      if (t < busyMs) frameRequest = requestAnimationFrame(tick);
     };
     tick();
-    return () => {
-      cancelAnimationFrame(frameRequest);
-      clearTimeout(wake);
-    };
+    return () => cancelAnimationFrame(frameRequest);
   }, [clock, shape, count, visible, still, elapsed, busyMs]);
 
-  const rail = cards.map((card, index) => (
-    <ClockContext key={keys[index]} value={{ clock, index }}>
-      <PulseCard card={card} />
-    </ClockContext>
-  ));
+  const set = (copy: number) =>
+    cards.map((card, index) => (
+      // The second set only closes the loop: screen readers skip it
+      <View key={`${copy}-${keys[index]}`} accessibilityElementsHidden={copy > 0} importantForAccessibility={copy > 0 ? 'no-hide-descendants' : 'auto'}>
+        <ClockContext value={{ clock, index }}>
+          <PulseCard card={card} />
+        </ClockContext>
+      </View>
+    ));
   const railStyle = [styles.rail, bleed && { paddingHorizontal: space.gutter }];
 
   return (
@@ -425,8 +456,9 @@ export function PulseStrip({ cards, bleed = true, elapsed, label, testID, style 
       accessibilityLabel={label}
       testID={testID}
       onLayout={(event) => {
-        const room = event.nativeEvent.layout.width - (bleed ? space.gutter * 2 : 0);
-        const fit = Math.max(1, Math.floor((room + CARD_GAP) / CARD_STEP));
+        const width = event.nativeEvent.layout.width;
+        if (width !== room) setRoom(width);
+        const fit = Math.max(1, Math.floor((width - (bleed ? space.gutter * 2 : 0) + CARD_GAP) / CARD_STEP));
         if (fit !== visible) setVisible(fit);
       }}
     >
@@ -443,14 +475,17 @@ export function PulseStrip({ cards, bleed = true, elapsed, label, testID, style 
             if (dot !== handDot) setHandDot(dot);
           }}
         >
-          {rail}
+          {set(0)}
         </ScrollView>
+      ) : drifts ? (
+        <DriftRail loopPx={loopPx} held={elapsed} style={railStyle}>
+          {set(0)}
+          {set(1)}
+        </DriftRail>
       ) : (
-        <GlidingRail clock={clock} style={railStyle}>
-          {rail}
-        </GlidingRail>
+        <View style={railStyle}>{set(0)}</View>
       )}
-      {stops > 1 ? still ? <Dots count={stops} active={handDot} /> : <ClockDots clock={clock} count={stops} /> : null}
+      {still && stops > 1 ? <Dots count={stops} active={handDot} /> : null}
     </View>
   );
 }

@@ -110,3 +110,43 @@ export function countUp(to: number, progress: number): number {
 export function pulseBar(cardElapsed: number, barIndex: number): number {
   return easeOutCubic((cardElapsed - barIndex * PULSE_BAR_STAGGER_MS) / PULSE_BAR_MS);
 }
+
+/**
+ * The strip as a steady drift: the cards scroll past at this speed, without stopping, and
+ * loop. (The glide above stops on each card; Nathan preferred the drift, 2026-12-08.)
+ */
+export const PULSE_FLOW_PX_PER_S = 24;
+
+/** How long one loop of the drift takes, for a loop this many pixels long (one set of cards). */
+export function pulseFlowLoopMs(loopPx: number): number {
+  if (!Number.isFinite(loopPx) || loopPx <= 0) return 0;
+  return Math.round((loopPx / PULSE_FLOW_PX_PER_S) * 1000);
+}
+
+/**
+ * How far the drift has moved after `elapsedMs`, in pixels, within one loop: shift the rail by
+ * minus this. The rail holds the cards twice, so at a whole loop the second set sits exactly
+ * where the first began.
+ */
+export function pulseFlowOffset(elapsedMs: number, loopPx: number): number {
+  const loop = pulseFlowLoopMs(loopPx);
+  if (loop === 0) return 0;
+  const t = Number.isFinite(elapsedMs) ? Math.max(0, elapsedMs) : 0;
+  return ((t % loop) / loop) * loopPx;
+}
+
+/**
+ * The cards' figures in the drift: every card counts up together when the strip appears, then
+ * holds. There is one resting place, so no dots.
+ */
+export function pulseFlowFrame(elapsedMs: number, cardCount: number): PulseFrame {
+  const count = cardCountOf(cardCount);
+  const t = Number.isFinite(elapsedMs) ? Math.max(0, elapsedMs) : 0;
+  const progress = easeOutCubic(t / PULSE_COUNT_MS);
+  return {
+    index: 0,
+    activeDot: 0,
+    dots: 1,
+    cards: Array.from({ length: count }, () => ({ elapsed: t, progress })),
+  };
+}

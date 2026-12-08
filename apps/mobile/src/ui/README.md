@@ -289,7 +289,7 @@ if (await confirm({ title: 'Delete Ninja Tax?', action: 'Delete' })) remove();
 
 ## Pulse (the home stats strip)
 
-**`PulseStrip`**: titled cards that glide along one at a time and loop; figures count up and bars grow as each card arrives; dots underneath. Every frame comes from `pulseTimeline` in `@podpal/core`. With reduced motion nothing glides, the figures are final and the strip scrolls by hand. `cards`, `bleed` (default true), `label`, `elapsed` (ms: holds it at that moment, for stills and tests).
+**`PulseStrip`**: titled cards that drift past at a steady speed on the UI thread and loop (the cards are drawn twice for a seamless loop; the second set is hidden from screen readers); figures count up and bars grow once when it appears; a finger on it holds it still. Timing from `pulseFlowLoopMs`, `pulseFlowOffset` and `pulseFlowFrame` in `@podpal/core`. With reduced motion nothing moves, the figures are final and the strip scrolls by hand with dots underneath. `cards`, `bleed` (default true), `label`, `elapsed` (ms: holds it at that moment, for stills and tests).
 
 A card is `{ kind, title, foot?, key?, onPress?, href? }` plus, by `kind`:
 

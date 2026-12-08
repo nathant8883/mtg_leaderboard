@@ -277,7 +277,7 @@ if (failed) return <LoadFailed onRetry={retry} className="mt-10" />;
 
 ## Pulse (the home stats strip)
 
-**`PulseStrip`**: titled cards that glide along one at a time and loop; figures count up and bars grow as each card arrives; dots underneath. Runs on `pulseTimeline` from `@podpal/core`. With reduced motion nothing glides, the figures are final and the strip scrolls by hand. `cards`, `bleed` (default true), `label`, `elapsed` (ms: holds it at that moment, for stills and tests).
+**`PulseStrip`**: titled cards that drift past at a steady speed and loop (the cards are drawn twice for a seamless loop; the second set is hidden from screen readers); figures count up and bars grow once when it appears; a pointer on it pauses the drift. Runs on `pulseFlowLoopMs` and `pulseFlowFrame` from `@podpal/core`. With reduced motion nothing moves, the figures are final and the strip scrolls by hand with dots underneath. `cards`, `bleed` (default true), `label`, `elapsed` (ms: holds it at that moment, for stills and tests).
 
 A card is `{ kind, title, foot?, key?, to?, href?, onClick? }` plus, by `kind`:
 
