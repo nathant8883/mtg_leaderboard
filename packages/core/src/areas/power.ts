@@ -128,7 +128,7 @@ export function saltStrip(salt: PowerSalt, deckId: string): { dots: PowerDot[]; 
 }
 
 // ---------------------------------------------------------------------------------------------
-// In the list
+// Construction
 // ---------------------------------------------------------------------------------------------
 
 export const POWER_LIST_TITLES = {
@@ -166,7 +166,7 @@ function count(value: number | null | undefined): number {
   return value != null && Number.isFinite(value) && value > 0 ? Math.trunc(value) : 0;
 }
 
-/** The eleven rows of In the list, zero rows included. */
+/** The eleven rows of Construction, zero rows included. */
 export function powerListRows(power: DeckPower, bracket: DeckBracket | null | undefined): PowerListRow[] {
   const reasons = bracket?.reasons ?? [];
   return (Object.keys(POWER_LIST_TITLES) as PowerListKey[]).map((key) => {

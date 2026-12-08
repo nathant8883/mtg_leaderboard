@@ -877,7 +877,7 @@
   .stats-power-score__value span {
     margin-top: 10px;
   }
-  /* The Salt Sum: the score block a size down, under the section above */
+  /* The Salt Sum: the score block a size down, under its section head */
   .stats-power-score--salt {
     margin-top: 0;
   }
@@ -1017,7 +1017,7 @@
     color: var(--color-text-primary);
   }
 
-  /* In the list: a count per row, a gem on what sets the bracket, the cards under an open row. */
+  /* Construction: a count per row, a gem on what sets the bracket, the cards under an open row. */
   .stats-power-item {
     min-height: 50px;
   }

@@ -84,7 +84,7 @@ The deck page's Power tab replaces Bracket, and `/stats/power` (`pages/PowerRank
 - The deck page's top figures are Record with its win rate ("6–11 (35%)"), Bracket and Power. On the Power tab they are hidden: Against the Meta has its own Record, Expected wins and Edge, and the Power mocks show none.
 - Nathan's wording over the mocks: the score is labelled "Composite Power", and the List and Results meters are "Deck list" and "Track record" under an "Against the Meta" head, whose right side says Overperforming, Underperforming or On par. Edge is the win rate above what an average deck would win at the same tables.
 - A deck with no list has one tab, so the tab bar is hidden; its games list stays under the Power panel.
-- `power-new` stops after Bracket. A new deck with a list still shows In the list and Salt; Against is left out while it is empty.
+- `power-new` stops after Bracket. A new deck with a list still shows Construction and Salt; Against is left out while it is empty.
 - No Banned row, and no curve in the list score.
 - The rank and its "of N decks" open the rankings; each Against row opens that deck's Power tab.
 - Old `?tab=bracket` addresses land on Power.

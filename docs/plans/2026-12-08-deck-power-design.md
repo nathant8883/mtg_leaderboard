@@ -39,11 +39,11 @@ My earlier mockup was dropped.
 - **Results use winner-only ranks:** the winner is 1st and everyone else ties for 2nd. Strong decks get targeted and die first, so finishing order would punish the decks we're trying to recognise. Winner-only also treats tracker and manual games the same, and matches the pod's player Elo.
 - **What counts:** results are per pod (the viewer's current pod). Only games with 3+ decks count, as with Elo. Draft decks (`deck_id` starting `draft-`) are skipped. Borrowed games count for the deck.
 - Decks without a list still get a power score from results (List shows "–").
-- **Hidden lists:** someone else sees power, the figures, the bracket, the "In the list" counts and Against. They don't see card names: rows don't open and there's no Salt section. This follows Milo's `power-other` mock, where "someone else's deck shows counts only".
+- **Hidden lists:** someone else sees power, the figures, the bracket, the Construction counts and Against. They don't see card names: rows don't open and there's no Salt section. This follows Milo's `power-other` mock, where "someone else's deck shows counts only".
 - **Departures from the mocks:**
   - The deck page's top figures are Record with its win rate after it ("6–11 (35%)"), Bracket and Power (Games and Win rate folded into Record on 2026-12-08, to make room for Power). On the Power tab they are hidden, because Against the Meta has its own Record, Expected wins and Edge. The Power mocks have no top figures.
   - With one tab (no list), the tab bar is hidden.
-  - `power-new` stops after Bracket, but a new deck with a list still shows In the list and Salt. Its Against is empty, so it's left out.
+  - `power-new` stops after Bracket, but a new deck with a list still shows Construction and Salt. Its Against is empty, so it's left out.
 - **Salt rows:** the deck's five saltiest items (combos and cards together), highest first. Above them (2026-12-08, Nathan asked) the deck's Salt Sum, its rank among the pod's lists and a strip like Power's, in place of Milo's "{top} of 4" headline.
 - **The rankings' chips:**
   - All decks, Mine, and one B chip per bracket present (B3, B4…) form one single-choice group.
@@ -53,10 +53,10 @@ My earlier mockup was dropped.
   - The row of the deck you came from is tinted.
   - Your own decks' dots on the strip are orange.
   - Tapping a row opens that deck's Power tab.
-- **The curve is back as its own row** (2026-12-08, Nathan asked): "Avg mana value" sits in In the list after Ramp, so the score shows what it counts. Milo's rows have none.
+- **The curve is back as its own row** (2026-12-08, Nathan asked): "Avg mana value" sits in Construction after Ramp, so the score shows what it counts. Milo's rows have none.
 - **No Banned row**, since Milo has none. Spellbook's "B" tag is still handled in the bracket maths.
 - **A deck with no list keeps today's games list** (`DeckGames`) under the Power panel, so going to Power-only takes nothing away from that page.
-- **Gems in In the list** go on rows whose key is a bracket reason. When Spellbook's tag raised the bracket (reason `spellbook`), the gem goes on Combos if the deck has any.
+- **Gems in Construction** go on rows whose key is a bracket reason. When Spellbook's tag raised the bracket (reason `spellbook`), the gem goes on Combos if the deck has any.
 - UI copy is titles, labels and numbers only.
 
 ## What exists today (v2, branch `design-v2-app`)
@@ -246,13 +246,13 @@ Both endpoints use the viewer's `current_pod_id` (`get_optional_player`). The se
    - The numerals, with the current one large.
    - The existing Moxfield source chip(s).
    - Reuse today's gauge and `bracketSources`.
-6. **In the list** (with a list), "{card_count} cards" at the right.
+6. **Construction** (with a list; Milo's "In the list", renamed 2026-12-08 at Nathan's word), "{card_count} cards" at the right.
    - Rows in order: Game Changers, Combos, Fast mana, Tutors, Interaction, Free interaction, Card draw, Ramp, Avg mana value (one decimal, nothing to open), Mass land denial, Extra turns.
    - A gem before the count marks a row that sets the bracket (its key is in `bracket.reasons`; `two_card_combos` → Combos).
    - Zero rows are greyed.
    - When the viewer can see cards, a row with cards has a chevron and opens to a strip of card images, one per combo for Combos.
    - Hidden lists: counts only.
-7. **Salt** (when `salt`): the Salt Sum (48px) labelled "Salt Sum", its rank "{ordinal}" over "of {ranked_of} decks" at the right (no gem, not a link), and a strip like Power's running from 0 to the next ten past the pod's saltiest list, with labels at 0, the middle and the end; outside a pod, just this deck's dot. Then one row per item: "A + B" for a combo, or the card's name, with its salt. With card salt off: head "Salt" with "{top} of 4" at the right, then the rows.
+7. **Salt** (when `salt`): section head "Salt", then the Salt Sum (48px) labelled "Salt Sum", its rank "{ordinal}" over "of {ranked_of} decks" at the right (no gem, not a link), and a strip like Power's running from 0 to the next ten past the pod's saltiest list, with labels at 0, the middle and the end; outside a pod, just this deck's dot. Then one row per item: "A + B" for a combo, or the card's name, with its salt. With card salt off: head "Salt" with "{top} of 4" at the right, then the rows.
 8. **Against** (with games): one row per opponent with the commander art, deck name, owner, "{wins}–{their_wins}" and "{games} games".
 
 **States:**

@@ -121,7 +121,7 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
       {bracket ? <BracketGauge bracket={bracket} sourceUrl={sourceUrl} /> : null}
 
       {hasList ? (
-        <Section title="In the list" aside={`${power.card_count} cards`}>
+        <Section title="Construction" aside={`${power.card_count} cards`}>
           <Group>
             {powerListRows(power, bracket).map((row) => {
               const opens = !power.cards_hidden && row.groups.length > 0;
@@ -169,7 +169,7 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
       ) : null}
 
       {power.salt && saltLine ? (
-        <Section>
+        <Section title="Salt">
           <div className="stats-power-score stats-power-score--salt">
             <div className="stats-power-score__value">
               <b>{powerText(power.salt.total)}</b>

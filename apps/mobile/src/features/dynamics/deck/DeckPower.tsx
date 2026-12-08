@@ -144,7 +144,7 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
       {bracket ? <BracketGauge bracket={bracket} sourceUrl={sourceUrl} /> : null}
 
       {hasList ? (
-        <Section title="In the list" aside={`${power.card_count} cards`}>
+        <Section title="Construction" aside={`${power.card_count} cards`}>
           <Group>
             {powerListRows(power, bracket).map((row) => {
               const opens = !power.cards_hidden && row.groups.length > 0;
@@ -199,7 +199,7 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
       ) : null}
 
       {power.salt && saltLine ? (
-        <Section>
+        <Section title="Salt">
           <View style={[styles.score, styles.saltScore]}>
             <View accessible accessibilityLabel={`Salt Sum ${powerText(power.salt.total)}`}>
               <Text style={[styles.scoreValue, styles.saltValue]}>{powerText(power.salt.total)}</Text>
@@ -276,7 +276,7 @@ const useStyles = makeStyles(({ colors, radius, space, type }) => ({
   score: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 24 },
   scoreValue: { fontFamily: type.life.fontFamily, fontSize: 80, lineHeight: 72, letterSpacing: -1.6, color: colors.textPrimary },
   scoreWord: { marginTop: 10 },
-  // The Salt Sum: the score block a size down, under the section above
+  // The Salt Sum: the score block a size down, under its section head
   saltScore: { marginTop: 0 },
   saltValue: { fontSize: 48, lineHeight: 44, letterSpacing: -1 },
   saltRows: { marginTop: 22 },
