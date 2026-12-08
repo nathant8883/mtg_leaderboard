@@ -45,6 +45,7 @@ Collected from the ten screen-stage reports. Each item names the team and platfo
 - **me:** AvatarStack with faces that can be pressed. Workaround: .me-prov in components/PlayerLeaderboard.tsx.
 - **me:** A section head with a progress track (SeasonLine's name is label-sized; the Seasons mock uses the section title's size). Workaround: .me-season-track in pages/Seasons.tsx.
 - **me:** Date inputs do not follow the theme (dark picker icon on night). Workaround: .me-date sets color-scheme.
+- **stats (Power):** Built locally for the Power tab and the power rankings, in `styles/stats.css` and `components/power/`: the 1 to 10 dot strip (`PowerStrip`, `.stats-power-strip`), the label/bar/value meter (`PowerMeter`, `.stats-power-meter`), the chip row (`.stats-power-chips`), the "B4" tag chip in a row's sub line (`.stats-power-tag`), the "No list yet" card with its button (`.stats-power-cta`), the score with its rank, the expandable count rows of In the list with their card strip, and the tinted row of the deck the rankings were opened from (`.stats-power-row--from`).
 
 ## web: Requests for the lead
 

@@ -29,6 +29,7 @@ import { Settings } from './pages/Settings.tsx'
 import { PodPage } from './pages/PodPage.tsx'
 import { MePage } from './pages/MePage.tsx'
 import { DeckPage } from './pages/DeckPage.tsx'
+import { PowerRankings } from './pages/PowerRankings.tsx'
 import { SeasonRecap } from './pages/SeasonRecap.tsx'
 import { AuthProvider, useAuth } from './contexts/AuthContext.tsx'
 import { PodProvider } from './contexts/PodContext.tsx'
@@ -102,6 +103,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path={paths.match} element={<MatchDetail />} />
               <Route path={paths.seasons} element={<Seasons />} />
               <Route path={paths.stats} element={<PodDynamics />} />
+              <Route path={paths.power} element={<PowerRankings />} />
               <Route path={paths.events} element={<EventsList />} />
               <Route path={`${paths.me}/*`} element={<MePage />} />
               <Route path={paths.settings} element={<Settings />} />

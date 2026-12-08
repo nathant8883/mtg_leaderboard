@@ -1,7 +1,7 @@
 import axios from 'axios';
 import type { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { authService } from './auth';
-import type { CreateMatchRequest, GameSave, Match, MatchPlayer, SeasonAwardType, SeasonBadgeRef } from '@podpal/core';
+import type { CreateMatchRequest, DeckPower, GameSave, Match, MatchPlayer, PowerRankings, SeasonAwardType, SeasonBadgeRef } from '@podpal/core';
 
 export type { CreateMatchRequest, Match, MatchPlayer, SeasonAwardType, SeasonBadgeRef };
 
@@ -752,6 +752,19 @@ export const decklistApi = {
 
   versions: async (deckId: string): Promise<DecklistVersion[]> => {
     const response = await api.get(`/decks/${deckId}/decklist/versions`);
+    return response.data;
+  },
+};
+
+// Deck power: the Power tab and the pod's power rankings
+export const powerApi = {
+  deck: async (deckId: string): Promise<DeckPower> => {
+    const response = await api.get(`/power/decks/${deckId}`);
+    return response.data;
+  },
+
+  rankings: async (season: 'all' | 'current'): Promise<PowerRankings> => {
+    const response = await api.get('/power/rankings', { params: { season } });
     return response.data;
   },
 };

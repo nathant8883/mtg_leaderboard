@@ -2,6 +2,7 @@
  * Every address in the web app. Link through `routes`; main.tsx mounts `paths`.
  * docs/plans/2026-12-06-design-v2-app-notes/web-shell.md has the table.
  */
+import { DECK_TABS, type DeckTab } from '@podpal/core';
 import { matchPath } from 'react-router-dom';
 
 import type { TabKey } from './ui/TabBar';
@@ -17,6 +18,7 @@ export const paths = {
   seasons: '/seasons',
   seasonRecap: '/seasons/:season/recap',
   stats: '/stats',
+  power: '/stats/power',
   deck: '/decks/:deckId',
   events: '/events',
   eventCreate: '/event/create',
@@ -47,8 +49,7 @@ export type LeaderboardTab = (typeof LEADERBOARD_TABS)[number];
 export const STATS_TABS = ['trends', 'decks', 'combat', 'rivals', 'insights'] as const;
 export type StatsTab = (typeof STATS_TABS)[number];
 
-export const DECK_TABS = ['list', 'stats', 'bracket', 'history'] as const;
-export type DeckTab = (typeof DECK_TABS)[number];
+export { DECK_TABS, type DeckTab };
 
 export const ADMIN_TAB_VALUES = ['games', 'decks', 'players', 'pods'] as const;
 export type AdminTabValue = (typeof ADMIN_TAB_VALUES)[number];
@@ -76,6 +77,8 @@ export const routes = {
   seasonRecap: (season: number) => `/seasons/${id(season)}/recap`,
   /** Stats (Pod Dynamics). */
   stats: (tab?: StatsTab) => withTab(paths.stats, tab, STATS_TABS),
+  /** The pod's power rankings; `deckId` is the deck it was opened from. */
+  power: (deckId?: string) => (deckId ? `${paths.power}?deck=${id(deckId)}` : paths.power),
   deck: (deckId: string, tab?: DeckTab) => withTab(`/decks/${id(deckId)}`, tab, DECK_TABS),
   events: () => paths.events,
   eventCreate: () => paths.eventCreate,
@@ -132,6 +135,7 @@ const SHELL: readonly (ShellPlace & { path: string })[] = [
   { path: paths.seasons, tab: 'pod', bar: true },
   { path: paths.seasonRecap, tab: 'pod', bar: false },
   { path: paths.stats, tab: 'stats', bar: true },
+  { path: paths.power, tab: 'stats', bar: true },
   { path: paths.deck, tab: null, bar: false },
   { path: paths.events, tab: 'events', bar: true },
   { path: paths.eventCreate, tab: 'events', bar: true },

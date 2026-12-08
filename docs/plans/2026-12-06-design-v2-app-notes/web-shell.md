@@ -43,7 +43,8 @@ const tab = tabFrom(useLocation().search, STATS_TABS);   // 'trends' when the ad
 | `/seasons` | `seasons()` | `pages/Seasons` | Pod | yes | me |
 | `/seasons/:season/recap` | `seasonRecap(n)` | `pages/SeasonRecap` (placeholder) | Pod | no | me |
 | `/stats`, `?tab=decks\|combat\|rivals\|insights` | `stats(tab?)` | `pages/PodDynamics` | Stats | yes | stats |
-| `/decks/:deckId`, `?tab=stats\|bracket\|history` | `deck(id, tab?)` | `pages/DeckPage` (placeholder) | none | no | stats |
+| `/decks/:deckId`, `?tab=stats\|power\|history` | `deck(id, tab?)` | `pages/DeckPage` | none | no | stats |
+| `/stats/power`, `?deck=` | `power(deckId?)` | `pages/PowerRankings` | Stats | yes | stats |
 | `/events` | `events()` | `pages/EventsList` | Events | yes | games |
 | `/event/create` | `eventCreate()` | `pages/EventCreate` | Events | yes | games |
 | `/event/:eventId` | `event(id)` | `pages/EventDashboard` | Events | yes | games |
@@ -61,7 +62,7 @@ const tab = tabFrom(useLocation().search, STATS_TABS);   // 'trends' when the ad
 
 Guests are sent home from `/pod`, `/decks/:deckId`, `/seasons/:season/recap`, `/admin`, `/event/create` and `/event/:eventId`, and from `/me` to `/me/settings`.
 
-**Tabs in the address.** The first tab is the bare path; any other is `?tab=`. `LEADERBOARD_TABS`, `STATS_TABS` (`trends, decks, combat, rivals, insights`: Relationships is Rivals) and `DECK_TABS` (`list, stats, bracket, history`) are in `routes.ts`. Today's `Leaderboard`, `PodDynamics` and decklist modal still keep their tab in state: reading `?tab=` with `tabFrom` is each team's to wire.
+**Tabs in the address.** The first tab is the bare path; any other is `?tab=`. `LEADERBOARD_TABS`, `STATS_TABS` (`trends, decks, combat, rivals, insights`: Relationships is Rivals) and `DECK_TABS` (`list, stats, power, history`, from `@podpal/core`) are in `routes.ts`. Today's `Leaderboard`, `PodDynamics` and decklist modal still keep their tab in state: reading `?tab=` with `tabFrom` is each team's to wire.
 
 **A new route** needs a line in `paths`, `routes` and `SHELL` in `routes.ts` and a `<Route>` in `main.tsx`: ask the lead.
 

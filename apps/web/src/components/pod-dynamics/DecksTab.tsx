@@ -14,7 +14,7 @@ import { usePod } from '../../contexts/PodContext';
 import { useSeason } from '../../contexts/SeasonContext';
 import { routes } from '../../routes';
 import { leaderboardApi, podDynamicsApi, type DeckLeaderboardEntry } from '../../services/api';
-import { ArtThumb, Figures, Gem, LoadFailed, Loading, ManaPips } from '../../ui';
+import { ArtThumb, Figures, Gem, Group, LoadFailed, Loading, ManaPips, Row } from '../../ui';
 import { BarRow, NoGames } from './shared';
 import { useLoad } from './useLoad';
 
@@ -76,7 +76,11 @@ export function DecksTab() {
 
   return (
     <>
-      <h2 className="stats-title mt-5">Deck tiers</h2>
+      <Group className="mt-5">
+        <Row title="Power" plain chevron to={routes.power()} />
+      </Group>
+
+      <h2 className="stats-title mt-[26px]">Deck tiers</h2>
       <div className="stats-tiers">
         {rows.map((row) => (
           <div key={row.tier} className="stats-tier">

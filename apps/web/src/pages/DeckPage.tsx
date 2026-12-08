@@ -1,24 +1,25 @@
-import { deckFigures, type DeckBracket as Bracket, type Decklist, type DecklistVisibility } from '@podpal/core';
+import { deckFigures, deckTabs, type DeckBracket as Bracket, type Decklist, type DecklistVisibility } from '@podpal/core';
 import { isAxiosError } from 'axios';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
 import { announceDecklistChange, editDeckAddress } from '../components/deck/addresses';
-import { BracketTicks, DeckBracket } from '../components/deck/DeckBracket';
+import { BracketTicks } from '../components/deck/DeckBracket';
 import { DeckCards } from '../components/deck/DeckCards';
 import { DeckCurve } from '../components/deck/DeckCurve';
 import { DeckGames } from '../components/deck/DeckGames';
 import { DeckHistory } from '../components/deck/DeckHistory';
 import { DeckListSheet, type ListSheetFace } from '../components/deck/DeckListSheet';
+import { DeckPower } from '../components/deck/DeckPower';
 import { useLoad } from '../components/pod-dynamics/useLoad';
 import { useAuth } from '../contexts/AuthContext';
 import { useSeason } from '../contexts/SeasonContext';
 import { DECK_TABS, routes, tabFrom, type DeckTab } from '../routes';
-import { deckApi, decklistApi, playerApi } from '../services/api';
-import { ArtHero, Button, EmptyState, Figures, IconButton, LoadFailed, Loading, ManaPips, Segmented, showToast, TopBar } from '../ui';
+import { deckApi, decklistApi, playerApi, powerApi } from '../services/api';
+import { ArtHero, Figures, IconButton, LoadFailed, Loading, ManaPips, Segmented, showToast, TopBar } from '../ui';
 import { NotFound } from './NotFound';
 
-const TAB_LABELS: Record<DeckTab, string> = { list: 'List', stats: 'Stats', bracket: 'Bracket', history: 'History' };
+const TAB_LABELS: Record<DeckTab, string> = { list: 'List', stats: 'Stats', power: 'Power', history: 'History' };
 
 /** A request the server answered "no such thing" to, as against one that did not get through. */
 function isMissing(error: unknown): boolean {
@@ -34,9 +35,10 @@ function detailOf(error: unknown): string {
 type ListState = { status: 'loading' | 'failed' } | { status: 'ready'; decklist: Decklist | null };
 
 /**
- * A deck: its commander's art, figures, and its list in four tabs (List, Stats, Bracket,
+ * A deck: its commander's art, figures, and its list in four tabs (List, Stats, Power,
  * History), with the tab in the address (`?tab=`). A list hidden from this player leaves Stats
- * and Bracket; a deck with no list shows its games, and its owner the way to link one.
+ * and Power; a deck with no list has Power alone, its games under it, and its owner the way to
+ * link one.
  */
 export function DeckPage() {
   const { deckId = '' } = useParams<{ deckId: string }>();
@@ -82,6 +84,9 @@ export function DeckPage() {
     () => decklistApi.bracket(deckId).catch((error) => (isMissing(error) ? null : Promise.reject(error))),
     [deckId, stamp, attempt],
   );
+
+  // Power, rank and record against the pod's decks; asked for again when the list changes
+  const power = useLoad(() => powerApi.deck(deckId), [deckId, stamp, attempt], 'deck-power');
 
   // The owner's list controls
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -162,14 +167,15 @@ export function DeckPage() {
     }
   };
 
-  // Which tabs there are: all four for a list this player can open, Stats and Bracket for one
-  // that is hidden from them, none for a deck with no list
+  // Which tabs there are: all four for a list this player can open, Stats and Power for one
+  // that is hidden from them, Power alone for a deck with no list
   const listed = decklist != null;
   const hidden = !listed && list.status === 'ready' && bracket.data != null;
   const settled = listed || (list.status !== 'loading' && !bracket.loading);
-  const tabs: DeckTab[] = listed ? [...DECK_TABS] : hidden ? ['stats', 'bracket'] : [];
-  const wanted = tabFrom(location.search, DECK_TABS);
-  const tab: DeckTab | undefined = tabs.includes(wanted) ? wanted : tabs[0];
+  const tabs: DeckTab[] = deckTabs(listed, hidden);
+  // Addresses from before Power replaced Bracket still land on it
+  const wanted = tabFrom(location.search.replace('tab=bracket', 'tab=power'), DECK_TABS);
+  const tab: DeckTab = tabs.includes(wanted) ? wanted : tabs[0];
   const version = decklist?.version ?? stamp;
 
   const figures = deckFigures(record, bracket.data?.bracket).map((figure) => ({
@@ -224,49 +230,49 @@ export function DeckPage() {
           </>
         }
       />
-      <Figures className="mt-[18px]" items={figures} />
+      {tab !== 'power' ? <Figures className="mt-[18px]" items={figures} /> : null}
 
       {!settled ? (
         <Loading className="min-h-0 py-10" />
       ) : list.status === 'failed' || (!listed && bracket.failed) ? (
         <LoadFailed onRetry={() => setAttempt((count) => count + 1)} className="mt-5" />
-      ) : tab ? (
+      ) : (
         <>
-          <Segmented
-            className="mt-5"
-            kind="tabs"
-            options={tabs.map((value) => ({ value, label: TAB_LABELS[value] }))}
-            value={tab}
-            // Tabs are one page: moving between them leaves a single entry for back
-            onChange={(next) => navigate(routes.deck(deckId, next), { replace: true })}
-            label="Deck"
-            idBase="deck"
-          />
-          <div role="tabpanel" id={`deck-panel-${tab}`} aria-labelledby={`deck-tab-${tab}`}>
+          {tabs.length > 1 ? (
+            <Segmented
+              className="mt-5"
+              kind="tabs"
+              options={tabs.map((value) => ({ value, label: TAB_LABELS[value] }))}
+              value={tab}
+              // Tabs are one page: moving between them leaves a single entry for back
+              onChange={(next) => navigate(routes.deck(deckId, next), { replace: true })}
+              label="Deck"
+              idBase="deck"
+            />
+          ) : null}
+          <div role={tabs.length > 1 ? 'tabpanel' : undefined} id={`deck-panel-${tab}`} aria-labelledby={tabs.length > 1 ? `deck-tab-${tab}` : undefined}>
             {tab === 'list' && decklist ? <DeckCards decklist={decklist} isOwner={isOwner} onManage={() => openSheet('controls')} /> : null}
             {tab === 'stats' ? <DeckCurve deckId={deckId} version={version} /> : null}
-            {tab === 'bracket' ? (
-              bracket.loading ? (
+            {tab === 'power' ? (
+              power.loading ? (
                 <Loading className="min-h-0 py-10" />
-              ) : bracket.data ? (
-                <DeckBracket bracket={bracket.data} cards={decklist?.cards} sourceUrl={decklist?.url} />
+              ) : power.data ? (
+                <DeckPower
+                  power={power.data}
+                  bracket={bracket.data ?? null}
+                  cards={decklist?.cards}
+                  sourceUrl={decklist?.url}
+                  deckId={deckId}
+                  viewerId={currentPlayer?.id ?? null}
+                  onLink={isOwner ? () => openSheet('link') : undefined}
+                />
               ) : (
-                <LoadFailed onRetry={bracket.retry} className="mt-5" />
+                <LoadFailed onRetry={power.retry} className="mt-5" />
               )
             ) : null}
             {tab === 'history' ? <DeckHistory deckId={deckId} version={version} /> : null}
           </div>
-        </>
-      ) : (
-        <>
-          {isOwner ? (
-            <EmptyState icon="list" title="No list linked" className="mt-5">
-              <Button size="s" onClick={() => openSheet('link')}>
-                Link a list
-              </Button>
-            </EmptyState>
-          ) : null}
-          <DeckGames deckId={deckId} ownerId={found.player_id} showEmpty={!isOwner} />
+          {!listed && !hidden ? <DeckGames deckId={deckId} ownerId={found.player_id} showEmpty={false} /> : null}
         </>
       )}
 
