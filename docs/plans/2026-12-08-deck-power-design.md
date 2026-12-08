@@ -44,7 +44,7 @@ My earlier mockup was dropped.
   - The deck page's top figures are Record with its win rate after it ("6–11 (35%)"), Bracket and Power (Games and Win rate folded into Record on 2026-12-08, to make room for Power). On the Power tab they are hidden, because Against the Meta has its own Record, Expected wins and Edge. The Power mocks have no top figures.
   - With one tab (no list), the tab bar is hidden.
   - `power-new` stops after Bracket, but a new deck with a list still shows In the list and Salt. Its Against is empty, so it's left out.
-- **Salt rows:** the deck's five saltiest items (combos and cards together), highest first. The headline is the top item's salt "of 4", as in Milo's mock.
+- **Salt rows:** the deck's five saltiest items (combos and cards together), highest first. Above them (2026-12-08, Nathan asked) the deck's Salt Sum, its rank among the pod's lists and a strip like Power's, in place of Milo's "{top} of 4" headline.
 - **The rankings' chips:**
   - All decks, Mine, and one B chip per bracket present (B3, B4…) form one single-choice group.
   - The Season chip toggles on and off by itself and is labelled with the current season's name.
@@ -204,13 +204,16 @@ Both endpoints use the viewer's `current_pod_id` (`get_optional_player`). The se
   card_count,                                 // "100 cards"; null with no list
   average_mana_value,                         // null with no list
   components: [{key, count, cards[]}],        // fast_mana, tutors, interaction, free_interaction, draw_engines, ramp
-  salt: {top, items: [{kind: "combo"|"card", cards[], salt}]} | null,
+  salt: {top, items: [{kind: "combo"|"card", cards[], salt}],
+         total, rank, ranked_of,              // Salt Sum one decimal (null with card salt off); rank null outside the pod
+         pod: [{deck_id, player_id, salt}]} | null,  // every list in the pod, for the strip
   opponents: [{deck_id, deck_name, player_name, commander_image_url, games, wins, their_wins}],
   cards_hidden }
 ```
 - **Ranking:** decks are ranked among the pod's enabled decks that have a list or at least one game.
 - **No pod:** power = list, rank null, `pod []`, `opponents []`.
 - **Salt** lists the five saltiest items, highest first. It is `null` when nothing has salt, and also when `cards_hidden`.
+- **Salt Sum** is Archidekt's convention: every played card's EDHREC salt times its copies, added up, one decimal. Combos stay out, because Spellbook's combo salt comes from the same cards. The pod's sums are worked out with the rest of the pod's cache, for every enabled deck with a list (hidden lists too: the strip shows no names), saltiest first, ties by deck name. With card salt off there is no sum, rank or strip.
 - **Hidden lists:** every `cards` list is empty.
 - **Opponents** are sorted by games together, most first.
 - **Brackets:** Game Changers, Combos, Mass land denial and Extra turns come from the existing bracket endpoint, which the deck page already loads. It gains the combo fields from §1.
@@ -249,7 +252,7 @@ Both endpoints use the viewer's `current_pod_id` (`get_optional_player`). The se
    - Zero rows are greyed.
    - When the viewer can see cards, a row with cards has a chevron and opens to a strip of card images, one per combo for Combos.
    - Hidden lists: counts only.
-7. **Salt** (when `salt`): head "Salt" with "{top} of 4" at the right, then one row per item: "A + B" for a combo, or the card's name, with its salt.
+7. **Salt** (when `salt`): the Salt Sum (48px) labelled "Salt Sum", its rank "{ordinal}" over "of {ranked_of} decks" at the right (no gem, not a link), and a strip like Power's running from 0 to the next ten past the pod's saltiest list, with labels at 0, the middle and the end; outside a pod, just this deck's dot. Then one row per item: "A + B" for a combo, or the card's name, with its salt. With card salt off: head "Salt" with "{top} of 4" at the right, then the rows.
 8. **Against** (with games): one row per opponent with the commander art, deck name, owner, "{wins}–{their_wins}" and "{games} games".
 
 **States:**

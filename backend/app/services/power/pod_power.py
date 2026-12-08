@@ -10,7 +10,8 @@ from typing import Any, Optional
 import httpx
 from beanie import PydanticObjectId
 
-from app.models.decklist import DeckList
+from app.config import settings
+from app.models.decklist import DeckCard, DeckList
 from app.models.player import Deck, Player
 from app.services.decklists.access import can_view
 from app.services.decklists.bracket import bracket_for
@@ -47,6 +48,8 @@ class PodEntry:
     ratings: dict[str, DeckRating]
     ranking: list[tuple[str, float]]
     info: dict[str, DeckInfo] = field(default_factory=dict)
+    # Salt Sum of every list in the pod, saltiest first; empty with card salt off
+    salt_ranking: list[tuple[str, float]] = field(default_factory=list)
 
 
 _cache: dict[tuple[str, Any], PodEntry] = {}
@@ -129,8 +132,14 @@ async def _build(pod_id: str, scope: SeasonScope) -> Optional[PodEntry]:
         elif scope.is_all and deck_id in scores:
             ranked.append((deck_id, scores[deck_id]["score"]))
     ranked.sort(key=lambda r: (-r[1], info[r[0]].deck_name.lower()))
+
+    salt_ranking: list[tuple[str, float]] = []
+    if settings.edhrec_card_salt:
+        salts = await salt_for({c.name for dl in lists for c in played(dl.cards)})
+        salt_ranking = [(dl.deck_id, salt_sum(dl.cards, salts)) for dl in lists if dl.deck_id in enabled]
+        salt_ranking.sort(key=lambda r: (-r[1], info[r[0]].deck_name.lower()))
     return PodEntry(members=tuple(sorted(pod.member_ids)), pod_deck_ids=set(deck_ids), l_ref=l_ref, scores=scores,
-                    brackets=brackets, ratings=ratings, ranking=ranked, info=info)
+                    brackets=brackets, ratings=ratings, ranking=ranked, info=info, salt_ranking=salt_ranking)
 
 
 async def _entry(pod_id: Optional[str], scope: SeasonScope) -> Optional[PodEntry]:
@@ -161,17 +170,30 @@ def _average(score: Optional[dict[str, Any]]) -> Optional[float]:
     return round(curve["value"], 2) if curve and curve["value"] is not None else None
 
 
-async def _salt(deck_list: DeckList, bracket: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
+def salt_sum(cards: list[DeckCard], salts: dict[str, float]) -> float:
+    """The Salt Sum, as Archidekt gives it: every played card's salt times its copies, one decimal."""
+    return round(sum(salts.get(c.name, 0.0) * c.quantity for c in played(cards)), 1)
+
+
+async def _salt(deck_list: DeckList, bracket: Optional[dict[str, Any]],
+                pod_salt: Optional[list[tuple[str, float]]], entry: Optional[PodEntry]) -> Optional[dict[str, Any]]:
+    """The Salt section. `pod_salt` is the pod's Salt Sums when the deck is one of the pod's lists."""
     items = [{"kind": "combo", "cards": c["cards"], "salt": round(c["salt"], 2)}
              for c in (bracket or {}).get("combos") or [] if (c.get("salt") or 0) > 0]
     names = sorted({c.name for c in played(deck_list.cards)})
+    salts = await salt_for(names)
     items += [{"kind": "card", "cards": [name], "salt": round(salt, 2)}
-              for name, salt in (await salt_for(names)).items() if salt > 0]
+              for name, salt in salts.items() if salt > 0]
     if not items:
         return None
     items.sort(key=lambda i: -i["salt"])
     items = items[:SALT_ITEMS]
-    return {"top": items[0]["salt"], "items": items}
+    total = salt_sum(deck_list.cards, salts) if settings.edhrec_card_salt else None
+    ranked = pod_salt if total is not None and pod_salt else []
+    rank = next((i + 1 for i, (d, _) in enumerate(ranked) if d == deck_list.deck_id), None)
+    return {"top": items[0]["salt"], "items": items, "total": total, "rank": rank,
+            "ranked_of": len(ranked) if rank else 0,
+            "pod": [{"deck_id": d, "player_id": entry.info[d].player_id, "salt": v} for d, v in ranked] if rank else []}
 
 
 async def _deck(deck_id: str) -> Optional[Deck]:
@@ -236,7 +258,8 @@ async def deck_power(deck_id: str, viewer: Optional[Player]) -> Optional[dict[st
         "card_count": score["card_count"] if score else None,
         "average_mana_value": _average(score),
         "components": _components(score, hidden),
-        "salt": None if hidden or deck_list is None else await _salt(deck_list, bracket),
+        "salt": None if hidden or deck_list is None else await _salt(
+            deck_list, bracket, entry.salt_ranking if in_pod else None, entry),
         "opponents": opponents,
         "cards_hidden": hidden,
     }

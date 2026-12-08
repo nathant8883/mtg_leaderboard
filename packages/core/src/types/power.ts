@@ -22,9 +22,22 @@ export interface PowerSaltItem {
   salt: number;
 }
 
+export interface PowerSaltDot {
+  deck_id: string;
+  player_id: string;
+  salt: number;
+}
+
 export interface PowerSalt {
   top: number;
   items: PowerSaltItem[];
+  /** The Salt Sum: every played card's EDHREC salt times its copies; null with card salt off */
+  total: number | null;
+  /** Saltiest first among the pod's lists; null outside the pod */
+  rank: number | null;
+  ranked_of: number;
+  /** Every list in the pod, for the strip */
+  pod: PowerSaltDot[];
 }
 
 export interface PowerOpponent {

@@ -8,6 +8,7 @@ import {
   powerListRows,
   powerRank,
   powerText,
+  saltStrip,
   saltTitle,
   type DeckBracket,
   type DeckPower as Power,
@@ -55,6 +56,8 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
   const played = power.games > 0;
   const find = cardFinder(cards);
   const verdict = performanceText(power.performance);
+  const saltLine = power.salt ? saltStrip(power.salt, deckId) : null;
+  const saltRank = power.salt ? powerRank(power.salt.rank) : null;
 
   // A deck outside the viewer's pod (or a viewer with none) still gets its own dot
   const dots: PowerDot[] =
@@ -195,7 +198,32 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
         </Section>
       ) : null}
 
-      {power.salt ? (
+      {power.salt && saltLine ? (
+        <Section>
+          <View style={[styles.score, styles.saltScore]}>
+            <View accessible accessibilityLabel={`Salt Sum ${powerText(power.salt.total)}`}>
+              <Text style={[styles.scoreValue, styles.saltValue]}>{powerText(power.salt.total)}</Text>
+              <Text variant="label" color="textSecondary" style={styles.scoreWord}>
+                Salt Sum
+              </Text>
+            </View>
+            {saltRank ? (
+              <View style={styles.rank} accessible accessibilityLabel={`${saltRank.text} of ${power.salt.ranked_of} decks`}>
+                <Text style={styles.rankText}>{saltRank.text}</Text>
+                <Text variant="label" color="textSecondary" style={styles.rankWord}>
+                  of {power.salt.ranked_of} decks
+                </Text>
+              </View>
+            ) : null}
+          </View>
+          <PowerStrip dots={saltLine.dots} axis={saltLine.axis} deckId={deckId} viewerId={viewerId} />
+          <Group style={styles.saltRows}>
+            {power.salt.items.map((item) => (
+              <Row key={`${item.kind}-${saltTitle(item)}`} title={saltTitle(item)} value={powerText(item.salt)} minHeight={50} />
+            ))}
+          </Group>
+        </Section>
+      ) : power.salt ? (
         <Section
           title="Salt"
           aside={
@@ -248,6 +276,10 @@ const useStyles = makeStyles(({ colors, radius, space, type }) => ({
   score: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 24 },
   scoreValue: { fontFamily: type.life.fontFamily, fontSize: 80, lineHeight: 72, letterSpacing: -1.6, color: colors.textPrimary },
   scoreWord: { marginTop: 10 },
+  // The Salt Sum: the score block a size down, under the section above
+  saltScore: { marginTop: 0 },
+  saltValue: { fontSize: 48, lineHeight: 44, letterSpacing: -1 },
+  saltRows: { marginTop: 22 },
   rank: { alignItems: 'flex-end' },
   rankLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   rankText: { fontFamily: type.statL.fontFamily, fontSize: 30, lineHeight: 32, color: colors.textPrimary },

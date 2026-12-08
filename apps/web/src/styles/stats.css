@@ -877,6 +877,13 @@
   .stats-power-score__value span {
     margin-top: 10px;
   }
+  /* The Salt Sum: the score block a size down, under the section above */
+  .stats-power-score--salt {
+    margin-top: 0;
+  }
+  .stats-power-score--salt .stats-power-score__value b {
+    font-size: 48px;
+  }
   .stats-power-rank {
     text-align: right;
     color: inherit;

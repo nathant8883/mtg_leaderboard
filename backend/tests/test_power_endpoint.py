@@ -187,6 +187,7 @@ async def test_salt_off_lists_combos_only(client, monkeypatch):
     salt = (await power(client, s["A"], s["alice"]))["salt"]
     assert [i["kind"] for i in salt["items"]] == ["combo"]
     assert salt["top"] == 2.4
+    assert salt["total"] is None and salt["rank"] is None and salt["pod"] == []
     assert (await power(client, s["D"], s["alice"]))["salt"] is None
 
 
@@ -418,3 +419,35 @@ async def test_deck_power_gives_the_lists_average_mana_value(client):
     pod_power.clear()
     p = await power(client, s["A"], s["cara"])
     assert p["average_mana_value"] == pytest.approx(10 / 11, abs=0.01)  # eleven spells, the commander left out
+
+
+@pytest.mark.asyncio
+async def test_salt_sum_ranks_the_pods_lists(client):
+    s = await seed()
+    salt = (await power(client, s["A"], s["alice"]))["salt"]
+    # Every card's salt added up: Rhystic Study 2.82 + Smothering Tithe 1.9; combos stay out
+    assert salt["total"] == 4.7
+    assert salt["rank"] == 1 and salt["ranked_of"] == 4
+    # Every list in the pod, the hidden one and the one with no salt included
+    assert {d["deck_id"]: d["salt"] for d in salt["pod"]} == {s["A"]: 4.7, s["C"]: 3.0, s["D"]: 2.8, s["B"]: 0.0}
+    assert {d["deck_id"]: d["player_id"] for d in salt["pod"]}[s["C"]] == str(s["bob"].id)
+    other = (await power(client, s["D"], s["alice"]))["salt"]
+    assert other["total"] == 2.8 and other["rank"] == 3
+
+
+@pytest.mark.asyncio
+async def test_salt_sum_counts_copies_and_the_played_cards_only(client):
+    s = await seed()
+    listed = await DeckList.find_one(DeckList.deck_id == s["D"])
+    listed.cards[1].quantity = 2  # two Rhystic Study
+    listed.cards.append(card("Smothering Tithe", board="maybeboard"))
+    await listed.save()
+    pod_power.clear()
+    assert (await power(client, s["D"], s["bob"]))["salt"]["total"] == 5.6
+
+
+@pytest.mark.asyncio
+async def test_salt_outside_a_pod_has_a_total_and_no_rank(client):
+    s = await seed()
+    salt = (await power(client, s["A"]))["salt"]
+    assert salt["total"] == 4.7 and salt["rank"] is None and salt["ranked_of"] == 0 and salt["pod"] == []

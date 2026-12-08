@@ -8,6 +8,7 @@ import {
   powerListRows,
   powerRank,
   powerText,
+  saltStrip,
   saltTitle,
   type DeckBracket,
   type DeckPower as Power,
@@ -49,6 +50,8 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
   const played = power.games > 0;
   const find = cardFinder(cards);
   const verdict = performanceText(power.performance);
+  const saltLine = power.salt ? saltStrip(power.salt, deckId) : null;
+  const saltRank = power.salt ? powerRank(power.salt.rank) : null;
 
   // A deck outside the viewer's pod (or a viewer with none) still gets its own dot
   const dots: PowerDot[] =
@@ -165,7 +168,28 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
         </Section>
       ) : null}
 
-      {power.salt ? (
+      {power.salt && saltLine ? (
+        <Section>
+          <div className="stats-power-score stats-power-score--salt">
+            <div className="stats-power-score__value">
+              <b>{powerText(power.salt.total)}</b>
+              <span>Salt Sum</span>
+            </div>
+            {saltRank ? (
+              <div className="stats-power-rank">
+                <b>{saltRank.text}</b>
+                <span>of {power.salt.ranked_of} decks</span>
+              </div>
+            ) : null}
+          </div>
+          <PowerStrip dots={saltLine.dots} axis={saltLine.axis} deckId={deckId} viewerId={viewerId} />
+          <Group className="mt-[22px]">
+            {power.salt.items.map((item) => (
+              <Row key={`${item.kind}-${saltTitle(item)}`} title={saltTitle(item)} value={powerText(item.salt)} />
+            ))}
+          </Group>
+        </Section>
+      ) : power.salt ? (
         <Section
           title="Salt"
           aside={

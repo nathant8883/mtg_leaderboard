@@ -16,6 +16,9 @@ import {
   rarityForPlace,
   saltTitle,
   stripDots,
+  saltStrip,
+  POWER_AXIS,
+  type PowerSalt,
   type DeckBracket,
   type DeckPower,
   type PowerRankedDeck,
@@ -132,6 +135,37 @@ describe('stripDots', () => {
     const out = stripDots(dots, 'b', 'me');
     expect(out[out.length - 1]).toEqual({ left: 50, kind: 'deck' });
     expect(out.slice(0, 3).map((d) => d.kind)).toEqual(['mine', 'other', 'mine']);
+  });
+  it('places dots on another scale when given one', () => {
+    const out = stripDots([{ deck_id: 'a', player_id: 'p', power: 35 }], null, null, { min: 0, max: 70, labels: [] });
+    expect(out[0].left).toBe(50);
+    expect(POWER_AXIS).toEqual({ min: 1, max: 10, labels: ['1', '5', '10'] });
+  });
+});
+
+describe('saltStrip', () => {
+  function salt(over: Partial<PowerSalt> = {}): PowerSalt {
+    return {
+      top: 3.1, items: [], total: 41.3, rank: 2, ranked_of: 3,
+      pod: [
+        { deck_id: 'x', player_id: 'p1', salt: 62.4 },
+        { deck_id: 'me', player_id: 'p2', salt: 41.3 },
+        { deck_id: 'y', player_id: 'p1', salt: 12 },
+      ],
+      ...over,
+    };
+  }
+  it("runs from 0 to the pod's saltiest deck, up to the next ten", () => {
+    const strip = saltStrip(salt(), 'me')!;
+    expect(strip.axis).toEqual({ min: 0, max: 70, labels: ['0', '35', '70'] });
+    expect(strip.dots.map((d) => [d.deck_id, d.power])).toEqual([['x', 62.4], ['me', 41.3], ['y', 12]]);
+  });
+  it('is just this deck outside a pod, and nothing without a Salt Sum', () => {
+    const alone = saltStrip(salt({ rank: null, ranked_of: 0, pod: [] }), 'me')!;
+    expect(alone.dots).toEqual([{ deck_id: 'me', player_id: '', power: 41.3 }]);
+    expect(alone.axis.max).toBe(50);
+    expect(saltStrip(salt({ total: null, rank: null, pod: [] }), 'me')).toBeNull();
+    expect(saltStrip(salt({ total: 0, rank: 4, pod: [{ deck_id: 'me', player_id: 'p', salt: 0 }] }), 'me')!.axis.max).toBe(10);
   });
 });
 

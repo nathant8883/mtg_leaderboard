@@ -7973,16 +7973,77 @@
             "title": "Items",
             "type": "array"
           },
+          "pod": {
+            "items": {
+              "$ref": "#/components/schemas/PowerSaltDot"
+            },
+            "title": "Pod",
+            "type": "array"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank"
+          },
+          "ranked_of": {
+            "title": "Ranked Of",
+            "type": "integer"
+          },
           "top": {
             "title": "Top",
             "type": "number"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total"
           }
         },
         "required": [
           "top",
-          "items"
+          "items",
+          "total",
+          "rank",
+          "ranked_of",
+          "pod"
         ],
         "title": "PowerSalt",
+        "type": "object"
+      },
+      "PowerSaltDot": {
+        "additionalProperties": true,
+        "properties": {
+          "deck_id": {
+            "title": "Deck Id",
+            "type": "string"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "string"
+          },
+          "salt": {
+            "title": "Salt",
+            "type": "number"
+          }
+        },
+        "required": [
+          "deck_id",
+          "player_id",
+          "salt"
+        ],
+        "title": "PowerSaltDot",
         "type": "object"
       },
       "PowerSaltItem": {

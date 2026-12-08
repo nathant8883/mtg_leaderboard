@@ -1,4 +1,4 @@
-import { stripDots, type PowerDot } from '@podpal/core';
+import { POWER_AXIS, stripDots, type PowerDot, type StripAxis } from '@podpal/core';
 
 interface PowerStripProps {
   dots: readonly PowerDot[];
@@ -7,21 +7,23 @@ interface PowerStripProps {
   viewerId: string | null;
   /** The rankings' strip, where the viewer's decks are in the accent. */
   rank?: boolean;
+  /** Default: power, 1 to 10. */
+  axis?: StripAxis;
 }
 
-/** Every ranked deck as a dot on a 1 to 10 line. */
-export function PowerStrip({ dots, deckId = null, viewerId, rank = false }: PowerStripProps) {
+/** Every ranked deck as a dot on a line: power 1 to 10, or the given scale. */
+export function PowerStrip({ dots, deckId = null, viewerId, rank = false, axis = POWER_AXIS }: PowerStripProps) {
   return (
     <div aria-hidden="true">
       <div className={rank ? 'stats-power-strip stats-power-strip--rank' : 'stats-power-strip'}>
-        {stripDots(dots, deckId, viewerId).map((dot, index) => (
+        {stripDots(dots, deckId, viewerId, axis).map((dot, index) => (
           <i key={index} data-kind={dot.kind} style={{ left: `${dot.left}%` }} />
         ))}
       </div>
       <div className="stats-power-axis">
-        <span>1</span>
-        <span>5</span>
-        <span>10</span>
+        {axis.labels.map((label, index) => (
+          <span key={index}>{label}</span>
+        ))}
       </div>
     </div>
   );

@@ -22,9 +22,19 @@ class PowerSaltItem(ApiModel):
     salt: float
 
 
+class PowerSaltDot(ApiModel):
+    deck_id: str
+    player_id: str
+    salt: float
+
+
 class PowerSalt(ApiModel):
     top: float
     items: List[PowerSaltItem]
+    total: Optional[float]  # the Salt Sum: every played card's EDHREC salt × copies; null with card salt off
+    rank: Optional[int]  # saltiest first among the pod's lists; null outside the pod or with card salt off
+    ranked_of: int
+    pod: List[PowerSaltDot]  # every list in the pod, for the strip
 
 
 class PowerOpponent(ApiModel):

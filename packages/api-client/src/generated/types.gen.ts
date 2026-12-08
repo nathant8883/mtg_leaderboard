@@ -4412,9 +4412,44 @@ export type PowerSalt = {
      */
     items: Array<PowerSaltItem>;
     /**
+     * Pod
+     */
+    pod: Array<PowerSaltDot>;
+    /**
+     * Rank
+     */
+    rank: number | null;
+    /**
+     * Ranked Of
+     */
+    ranked_of: number;
+    /**
      * Top
      */
     top: number;
+    /**
+     * Total
+     */
+    total: number | null;
+    [key: string]: unknown;
+};
+
+/**
+ * PowerSaltDot
+ */
+export type PowerSaltDot = {
+    /**
+     * Deck Id
+     */
+    deck_id: string;
+    /**
+     * Player Id
+     */
+    player_id: string;
+    /**
+     * Salt
+     */
+    salt: number;
     [key: string]: unknown;
 };
 

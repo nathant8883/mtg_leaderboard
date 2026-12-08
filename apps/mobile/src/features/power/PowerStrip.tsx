@@ -1,4 +1,4 @@
-import { stripDots, type PowerDot, type StripDotKind } from '@podpal/core';
+import { POWER_AXIS, stripDots, type PowerDot, type StripAxis, type StripDotKind } from '@podpal/core';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme';
@@ -11,10 +11,12 @@ interface PowerStripProps {
   viewerId: string | null;
   /** The rankings' strip, where the viewer's decks are in the accent. */
   rank?: boolean;
+  /** Default: power, 1 to 10. */
+  axis?: StripAxis;
 }
 
-/** Every ranked deck as a dot on a 1 to 10 line. */
-export function PowerStrip({ dots, deckId = null, viewerId, rank = false }: PowerStripProps) {
+/** Every ranked deck as a dot on a line: power 1 to 10, or the given scale. */
+export function PowerStrip({ dots, deckId = null, viewerId, rank = false, axis = POWER_AXIS }: PowerStripProps) {
   const styles = useStyles();
   const { colors } = useTheme();
   const look: Record<StripDotKind, StyleProp<ViewStyle>> = {
@@ -26,13 +28,13 @@ export function PowerStrip({ dots, deckId = null, viewerId, rank = false }: Powe
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <View style={styles.strip}>
         <View style={styles.line} />
-        {stripDots(dots, deckId, viewerId).map((dot, index) => (
+        {stripDots(dots, deckId, viewerId, axis).map((dot, index) => (
           <View key={index} style={[look[dot.kind], { left: `${dot.left}%` }]} />
         ))}
       </View>
       <View style={styles.axis}>
-        {['1', '5', '10'].map((label) => (
-          <Text key={label} style={styles.axisLabel}>
+        {axis.labels.map((label, index) => (
+          <Text key={index} style={styles.axisLabel}>
             {label}
           </Text>
         ))}

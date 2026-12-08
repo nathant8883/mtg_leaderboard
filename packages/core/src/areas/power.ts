@@ -2,7 +2,7 @@
  * Deck power: the Power tab on a deck and the pod's Power rankings.
  */
 import type { DeckBracket } from '../types/decklist';
-import type { DeckPower, PowerDot, PowerOpponent, PowerPerformance, PowerRankedDeck, PowerSaltItem } from '../types/power';
+import type { DeckPower, PowerDot, PowerOpponent, PowerPerformance, PowerRankedDeck, PowerSalt, PowerSaltItem } from '../types/power';
 import { ordinal, rarityForPlace, type Rarity } from '../utils/rarity';
 
 // ---------------------------------------------------------------------------------------------
@@ -85,23 +85,46 @@ export function powerRank(rank: number | null | undefined): { text: string; rari
 }
 
 // ---------------------------------------------------------------------------------------------
-// The strip: every ranked deck on a 1 to 10 line
+// The strip: every ranked deck on a line, power 1 to 10 or salt 0 to the pod's saltiest
 // ---------------------------------------------------------------------------------------------
 
 export type StripDotKind = 'deck' | 'mine' | 'other';
+
+/** The line's ends and the labels under its start, middle and end. */
+export interface StripAxis {
+  min: number;
+  max: number;
+  labels: string[];
+}
+
+export const POWER_AXIS: StripAxis = { min: 1, max: 10, labels: ['1', '5', '10'] };
 
 /** Each dot's place along the line in percent; this deck's dot comes last so it draws on top. */
 export function stripDots(
   dots: readonly PowerDot[],
   deckId: string | null,
   viewerId: string | null,
+  axis: StripAxis = POWER_AXIS,
 ): { left: number; kind: StripDotKind }[] {
-  const place = (power: number) => Math.min(100, Math.max(0, ((power - 1) / 9) * 100));
+  const span = axis.max - axis.min || 1;
+  const place = (value: number) => Math.min(100, Math.max(0, ((value - axis.min) / span) * 100));
   const others = dots
     .filter((dot) => dot.deck_id !== deckId)
     .map((dot) => ({ left: place(dot.power), kind: (viewerId && dot.player_id === viewerId ? 'mine' : 'other') as StripDotKind }));
   const deck = dots.find((dot) => dot.deck_id === deckId);
   return deck ? [...others, { left: place(deck.power), kind: 'deck' }] : others;
+}
+
+/** The Salt strip: the pod's Salt Sums from 0 up to the next ten past the saltiest; just this deck
+ *  outside a pod; null without a Salt Sum. */
+export function saltStrip(salt: PowerSalt, deckId: string): { dots: PowerDot[]; axis: StripAxis } | null {
+  if (salt.total == null || !Number.isFinite(salt.total)) return null;
+  const dots: PowerDot[] = salt.pod.length > 0
+    ? salt.pod.map((dot) => ({ deck_id: dot.deck_id, player_id: dot.player_id, power: dot.salt }))
+    : [{ deck_id: deckId, player_id: '', power: salt.total }];
+  const top = Math.max(salt.total, ...dots.map((dot) => dot.power));
+  const max = Math.max(10, Math.ceil(top / 10) * 10);
+  return { dots, axis: { min: 0, max, labels: ['0', String(max / 2), String(max)] } };
 }
 
 // ---------------------------------------------------------------------------------------------
