@@ -14,6 +14,7 @@ import { HomeRecap } from '@/features/home/HomeRecap';
 import { HomeStandings } from '@/features/home/HomeStandings';
 import { LastGame } from '@/features/home/LastGame';
 import { useHomeData } from '@/features/home/useHomeData';
+import { HomeNight } from '@/features/nights/HomeNight';
 import { usePendingCounts } from '@/features/manage/queries';
 import { NewPodSheet } from '@/features/manage/pods/PodForm';
 import { PodsSheet } from '@/features/manage/pods/PodsList';
@@ -23,8 +24,8 @@ import { makeStyles, useTheme } from '@/theme';
 import { avatarSrc, Button, elevationStyle, EmptyState, PulseStrip, Screen } from '@/ui';
 
 /**
- * Home, the Pod tab: the header, the stats strip, the podium, the last game, the games, the
- * top decks and the live or next event. A player with no pod is sent to the welcome screen.
+ * Home, the Pod tab: the header, the stats strip, the live or next game night, the podium, the
+ * last game, the games, the top decks and the live or next event. A player with no pod is sent to the welcome screen.
  */
 export function HomeScreen() {
   const { player } = useAuth();
@@ -70,6 +71,7 @@ function Home() {
     <HomeGames style={styles.games} games={earlier} unsynced={queue.pending} onUnsynced={() => setUnsyncedOpen(true)} artByDeck={artByDeck} />
   );
   const event = <HomeEvent style={styles.block} events={seasonEvents} decks={data.decks} standings={data.players} meId={player?.id} />;
+  const night = <HomeNight style={styles.standings} podId={podId} myId={player?.id} />;
   // Nothing played: not this season, and nothing before it to show either
   const empty = status === 'ready' && data.games.length === 0 && !(data.stats && data.stats.total_games > 0);
 
@@ -101,6 +103,7 @@ function Home() {
       <>
         <HomeRecap style={styles.first} />
         <HomeEventResume style={styles.first} />
+        {night}
         {games}
         <EmptyState style={styles.empty} icon="dice" title={selected === 'current' ? 'No games this season' : 'No games'}>
           <Button size="s" href={{ pathname: '/tracker', params: { mode: 'new' } }}>
@@ -118,6 +121,7 @@ function Home() {
         {pulse.length > 0 ? <PulseStrip style={styles.pulse} label="Pod stats" cards={pulse} /> : null}
         <HomeRecap style={styles.standings} />
         <HomeEventResume style={styles.standings} />
+        {night}
         {live ? event : null}
         <HomeStandings style={styles.standings} standings={data.players} />
         {last ? <LastGame style={styles.block} game={last} /> : null}

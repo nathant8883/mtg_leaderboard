@@ -218,3 +218,30 @@ export function eloChangeLabel(change: number | null | undefined): string {
   if (rounded === 0) return '±0';
   return rounded > 0 ? `+${rounded}` : `−${Math.abs(rounded)}`;
 }
+
+// ─── The Events list ─────────────────────────────────────────────
+
+export type NightOrEvent<N, E> = { kind: 'night'; key: string; night: N } | { kind: 'event'; key: string; event: E };
+
+/** An event's day ("2026-12-04…") as a local midnight; null when it isn't a date. */
+function eventDay(value: string | null | undefined): number | null {
+  const found = /^(\d{4})-(\d{2})-(\d{2})/.exec(value ?? '');
+  return found ? new Date(Number(found[1]), Number(found[2]) - 1, Number(found[3])).getTime() : null;
+}
+
+/**
+ * The Events list: nights still to come or on now first (soonest first), then past nights and
+ * events together, latest first. An event with no readable date keeps its place at the end.
+ */
+export function nightsAndEvents<N extends NightLike, E extends { id: string; event_date: string }>(
+  nights: readonly N[],
+  events: readonly E[],
+): NightOrEvent<N, E>[] {
+  const night = (n: N): NightOrEvent<N, E> => ({ kind: 'night', key: `night-${n.id}`, night: n });
+  const ahead = nights.filter(isAhead).sort((a, b) => Date.parse(a.starts_at) - Date.parse(b.starts_at));
+  const rest = [
+    ...nights.filter(n => !isAhead(n)).map(n => ({ at: Date.parse(n.starts_at), item: night(n) })),
+    ...events.map(e => ({ at: eventDay(e.event_date) ?? -Infinity, item: { kind: 'event', key: `event-${e.id}`, event: e } as NightOrEvent<N, E> })),
+  ].sort((a, b) => (b.at === a.at ? 0 : b.at > a.at ? 1 : -1));
+  return [...ahead.map(night), ...rest.map(r => r.item)];
+}
