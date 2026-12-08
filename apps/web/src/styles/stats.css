@@ -104,10 +104,10 @@
   .stats-elo__peak {
     fill: var(--color-accent);
   }
-  .stats-elo__peak-label {
-    font: 700 12px/1 var(--font-ui);
-    font-variant-numeric: tabular-nums lining-nums;
-    fill: var(--color-accent);
+  .stats-elo__low {
+    fill: var(--color-bg-canvas);
+    stroke: var(--color-text-secondary);
+    stroke-width: 2;
   }
   .stats-elo__last {
     fill: var(--color-text-primary);
@@ -120,6 +120,53 @@
   }
   .stats-elo__days > :only-child {
     margin-left: auto;
+  }
+  /* Peak and low: the number, then its key and day, keyed to the marks on the line. */
+  .stats-elo__range {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-3);
+    margin-top: 14px;
+    padding-top: 12px;
+    box-shadow: inset 0 1px 0 var(--color-line-subtle);
+  }
+  .stats-elo__range > div {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    gap: 4px;
+  }
+  .stats-elo__range dd {
+    font: 700 20px/1 var(--font-ui);
+    font-stretch: 80%;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  .stats-elo__range dt {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font: var(--type-caption);
+    color: var(--color-text-tertiary);
+  }
+  .stats-elo__key {
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+  .stats-elo__key--peak {
+    background: var(--color-accent);
+  }
+  .stats-elo__key--low {
+    box-shadow: inset 0 0 0 2px var(--color-text-secondary);
+  }
+
+  /* Going first: the gap between the two win rates, signed. */
+  .stats-gap--up {
+    color: var(--color-signal-gain);
+  }
+  .stats-gap--down {
+    color: var(--color-signal-loss);
   }
 
   /* Win rate by table size: a labelled bar a row. */
@@ -158,6 +205,33 @@
   }
   .stats-hbar--best .stats-hbar__value {
     color: var(--color-text-primary);
+  }
+  /* A label with a symbol before a longer name: colours and identities. */
+  .stats-hbar--wide {
+    grid-template-columns: 112px 1fr 44px;
+  }
+  .stats-hbar--wide .stats-hbar__label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .stats-hbar--wide .stats-hbar__label .pp-pips {
+    flex: none;
+  }
+  /* A bar in its own colours: a segment a colour, side by side. */
+  .stats-hbar__fill {
+    display: flex;
+    gap: 1px;
+    height: 100%;
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .stats-hbar__fill > i {
+    flex: 1;
+    min-width: 1px;
   }
 
   /* Where you finish: one bar split by place, first in the accent and fading from there. */

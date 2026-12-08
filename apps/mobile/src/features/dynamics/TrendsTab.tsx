@@ -1,4 +1,4 @@
-import { statsEloChart, statsFinishSplit, statsPodFigures, statsTableSizes } from '@podpal/core';
+import { statsEloChart, statsFinishSplit, statsFirstSeat, statsPodFigures, statsTableSizes } from '@podpal/core';
 import {
   podDynamicsGetEloHistoryOptions,
   podDynamicsGetPlayerTrendsOptions,
@@ -11,7 +11,7 @@ import { makeStyles, useTheme } from '@/theme';
 import { Avatar, EloDelta, Figures, LoadFailed, Loading, Text } from '@/ui';
 
 import { EloChart } from './EloChart';
-import { loadState, NoGames, Panel, STATE_GAP } from './parts';
+import { BarRow, loadState, NoGames, Panel, STATE_GAP } from './parts';
 
 interface TrendsTabProps {
   playerId: string;
@@ -21,7 +21,13 @@ interface TrendsTabProps {
   season: string;
 }
 
-/** The pod's three figures, then the signed-in player's Elo, table sizes and finishes. */
+/** "+8 pts", "−3 pts", "Even" */
+function pointsGap(gap: number): string {
+  if (gap === 0) return 'Even';
+  return `${gap > 0 ? '+' : '\u2212'}${Math.abs(gap)} pts`;
+}
+
+/** The pod's three figures, then the signed-in player's Elo, going first, table sizes and finishes. */
 export function TrendsTab({ playerId, playerName, playerSrc, season }: TrendsTabProps) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -46,6 +52,7 @@ export function TrendsTab({ playerId, playerName, playerSrc, season }: TrendsTab
 
   const chart = statsEloChart(elo.data);
   const sizes = statsTableSizes(trends.data.pod_size_performance);
+  const firstSeat = statsFirstSeat(trends.data.first_player_stats);
   // Only games that recorded a finishing order have places to split
   const finish = (trends.data.games_with_placement_data ?? 0) > 0 ? statsFinishSplit(trends.data.placement_distribution) : [];
   const finishColors = [colors.accent, colors.textSecondary, colors.textTertiary, colors.lineStrong];
@@ -72,21 +79,47 @@ export function TrendsTab({ playerId, playerName, playerSrc, season }: TrendsTab
                 </Text>
               ))}
             </View>
+            {chart.range ? (
+              <View style={styles.range}>
+                <View style={styles.rangeEnd} accessible accessibilityLabel={`Peak ${chart.range.peak.elo}, ${chart.range.peak.day}`}>
+                  <Text style={styles.rangeValue}>{chart.range.peak.elo}</Text>
+                  <View style={styles.rangeKey}>
+                    <View style={[styles.dot, { backgroundColor: colors.accent }]} />
+                    <Text variant="caption" color="textTertiary">
+                      Peak · {chart.range.peak.day}
+                    </Text>
+                  </View>
+                </View>
+                <View style={styles.rangeEnd} accessible accessibilityLabel={`Low ${chart.range.low.elo}, ${chart.range.low.day}`}>
+                  <Text style={styles.rangeValue}>{chart.range.low.elo}</Text>
+                  <View style={styles.rangeKey}>
+                    <View style={[styles.dot, styles.dotRing, { borderColor: colors.textSecondary }]} />
+                    <Text variant="caption" color="textTertiary">
+                      Low · {chart.range.low.day}
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            ) : null}
+          </Panel>
+        ) : null}
+
+        {firstSeat ? (
+          <Panel
+            title="Going first"
+            aside={pointsGap(firstSeat.gap)}
+            asideColor={firstSeat.gap > 0 ? 'signalGain' : firstSeat.gap < 0 ? 'signalLoss' : 'textTertiary'}
+          >
+            {firstSeat.rows.map((row, index) => (
+              <BarRow key={row.key} first={index === 0} label={row.label} value={row.winRate} best={row.best} />
+            ))}
           </Panel>
         ) : null}
 
         {sizes.length > 0 ? (
           <Panel title="Win rate by table size">
             {sizes.map((size, index) => (
-              <View key={size.size} style={[styles.bar, index > 0 && styles.barNext]} accessible accessibilityLabel={`${size.label}: ${size.winRate}%`}>
-                <Text variant="label" color="textSecondary" numberOfLines={1} style={styles.barLabel}>
-                  {size.label}
-                </Text>
-                <View style={styles.barTrack}>
-                  <View style={[styles.barFill, { width: `${size.winRate}%`, backgroundColor: size.best ? colors.accent : colors.textSecondary }]} />
-                </View>
-                <Text style={[styles.barValue, { color: size.best ? colors.textPrimary : colors.textSecondary }]}>{size.winRate}%</Text>
-              </View>
+              <BarRow key={size.size} first={index === 0} label={size.label} value={size.winRate} best={size.best} />
             ))}
           </Panel>
         ) : null}
@@ -124,12 +157,12 @@ const useStyles = makeStyles(({ colors, space, type }) => ({
   eloNow: { fontFamily: type.displayL.fontFamily, fontSize: 32, lineHeight: 36, color: colors.textPrimary, fontVariant: ['tabular-nums', 'lining-nums'] },
   eloDays: { flexDirection: 'row', justifyContent: 'space-between' },
   eloDaysOne: { justifyContent: 'flex-end' },
-  bar: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  barNext: { marginTop: 10 },
-  barLabel: { width: 70 },
-  barTrack: { flex: 1, height: 10, borderRadius: 2, backgroundColor: colors.bgSunken, overflow: 'hidden' },
-  barFill: { height: '100%', borderRadius: 2 },
-  barValue: { width: 44, textAlign: 'right', fontFamily: type.title.fontFamily, fontSize: 14, lineHeight: 16, fontVariant: ['tabular-nums', 'lining-nums'] },
+  range: { flexDirection: 'row', gap: space[3], marginTop: 14, paddingTop: space[3], borderTopWidth: 1, borderTopColor: colors.lineSubtle },
+  rangeEnd: { flex: 1, gap: space[1] },
+  rangeValue: { fontFamily: type.statM.fontFamily, fontSize: 20, lineHeight: 22, color: colors.textPrimary, fontVariant: ['tabular-nums', 'lining-nums'] },
+  rangeKey: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  dotRing: { backgroundColor: 'transparent', borderWidth: 2 },
   finish: { flexDirection: 'row', height: 14, gap: 2 },
   finishPart: { minWidth: 2, height: '100%', borderRadius: 2 },
   finishLegend: { flexDirection: 'row', marginTop: space[2] },

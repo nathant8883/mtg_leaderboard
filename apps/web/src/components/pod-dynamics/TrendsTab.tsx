@@ -1,4 +1,4 @@
-import { statsEloChart, statsFinishSplit, statsPodFigures, statsTableSizes } from '@podpal/core';
+import { statsEloChart, statsFinishSplit, statsFirstSeat, statsPodFigures, statsTableSizes } from '@podpal/core';
 import type { CSSProperties } from 'react';
 
 import { usePod } from '../../contexts/PodContext';
@@ -6,7 +6,7 @@ import { useSeason } from '../../contexts/SeasonContext';
 import { podDynamicsApi } from '../../services/api';
 import { Avatar, EloDelta, Figures, LoadFailed, Loading } from '../../ui';
 import { EloChart } from './EloChart';
-import { NoGames } from './shared';
+import { BarRow, NoGames } from './shared';
 import { useLoad } from './useLoad';
 
 interface TrendsTabProps {
@@ -16,7 +16,13 @@ interface TrendsTabProps {
   playerSrc?: string | null;
 }
 
-/** The pod's three figures, then the signed-in player's Elo, table sizes and finishes. */
+/** "+8 pts", "−3 pts", "Even" */
+function pointsGap(gap: number): string {
+  if (gap === 0) return 'Even';
+  return `${gap > 0 ? '+' : '\u2212'}${Math.abs(gap)} pts`;
+}
+
+/** The pod's three figures, then the signed-in player's Elo, going first, table sizes and finishes. */
 export function TrendsTab({ playerId, playerName, playerSrc }: TrendsTabProps) {
   const { selected: season } = useSeason();
   const { currentPod } = usePod();
@@ -39,6 +45,7 @@ export function TrendsTab({ playerId, playerName, playerSrc }: TrendsTabProps) {
 
   const chart = statsEloChart(elo);
   const sizes = statsTableSizes(trends.pod_size_performance);
+  const firstSeat = statsFirstSeat(trends.first_player_stats);
   // Only games that recorded a finishing order have places to split
   const finish = trends.games_with_placement_data > 0 ? statsFinishSplit(trends.placement_distribution) : [];
 
@@ -62,6 +69,38 @@ export function TrendsTab({ playerId, playerName, playerSrc }: TrendsTabProps) {
                 <span key={index}>{day}</span>
               ))}
             </div>
+            {chart.range ? (
+              <dl className="stats-elo__range">
+                <div>
+                  <dt>
+                    <i className="stats-elo__key stats-elo__key--peak" aria-hidden="true" />
+                    Peak · {chart.range.peak.day}
+                  </dt>
+                  <dd>{chart.range.peak.elo}</dd>
+                </div>
+                <div>
+                  <dt>
+                    <i className="stats-elo__key stats-elo__key--low" aria-hidden="true" />
+                    Low · {chart.range.low.day}
+                  </dt>
+                  <dd>{chart.range.low.elo}</dd>
+                </div>
+              </dl>
+            ) : null}
+          </section>
+        ) : null}
+
+        {firstSeat ? (
+          <section className="stats-panel">
+            <h2 className="stats-title">
+              Going first
+              <span className={`stats-title__aside stats-gap${firstSeat.gap > 0 ? ' stats-gap--up' : firstSeat.gap < 0 ? ' stats-gap--down' : ''}`}>
+                {pointsGap(firstSeat.gap)}
+              </span>
+            </h2>
+            {firstSeat.rows.map((row) => (
+              <BarRow key={row.key} label={row.label} value={row.winRate} best={row.best} />
+            ))}
           </section>
         ) : null}
 
@@ -69,13 +108,7 @@ export function TrendsTab({ playerId, playerName, playerSrc }: TrendsTabProps) {
           <section className="stats-panel">
             <h2 className="stats-title">Win rate by table size</h2>
             {sizes.map((size) => (
-              <div key={size.size} className={size.best ? 'stats-hbar stats-hbar--best' : 'stats-hbar'}>
-                <span className="stats-hbar__label">{size.label}</span>
-                <span className="stats-hbar__track" aria-hidden="true">
-                  <i style={{ width: `${size.winRate}%` }} />
-                </span>
-                <span className="stats-hbar__value">{size.winRate}%</span>
-              </div>
+              <BarRow key={size.size} label={size.label} value={size.winRate} best={size.best} />
             ))}
           </section>
         ) : null}

@@ -17,7 +17,7 @@ const PLOT_RIGHT = 4;
 const PLOT_TOP = 20;
 const PLOT_BOTTOM = 100;
 
-/** A player's Elo after each game: the line, its peak in the accent, the latest game's point. */
+/** A player's Elo after each game: the line, its peak in the accent, its low as a ring, the latest game's point. */
 export function EloChart({ chart }: EloChartProps) {
   const styles = useStyles();
   const { colors, type } = useTheme();
@@ -28,9 +28,7 @@ export function EloChart({ chart }: EloChartProps) {
   const y = (at: number) => PLOT_TOP + at * (PLOT_BOTTOM - PLOT_TOP);
   const round = (value: number) => Math.round(value * 10) / 10;
 
-  const { points, ticks, peak, last } = chart;
-  // The peak's number sits beside its point, on whichever side has the room
-  const peakOnLeft = peak ? x(peak.x) > width - 60 : false;
+  const { points, ticks, peak, low, last } = chart;
 
   const lowest = Math.min(...points.map((point) => point.elo));
   const highest = Math.max(...points.map((point) => point.elo));
@@ -76,21 +74,8 @@ export function EloChart({ chart }: EloChartProps) {
               strokeLinecap="round"
             />
           ) : null}
-          {peak ? (
-            <>
-              <Circle cx={x(peak.x)} cy={y(peak.y)} r={3.5} fill={colors.accent} />
-              <SvgText
-                x={x(peak.x) + (peakOnLeft ? -10 : 10)}
-                y={y(peak.y) - 4}
-                textAnchor={peakOnLeft ? 'end' : 'start'}
-                fontFamily={type.title.fontFamily}
-                fontSize={12}
-                fill={colors.accent}
-              >
-                {peak.elo}
-              </SvgText>
-            </>
-          ) : null}
+          {peak ? <Circle cx={x(peak.x)} cy={y(peak.y)} r={4} fill={colors.accent} /> : null}
+          {low ? <Circle cx={x(low.x)} cy={y(low.y)} r={3.5} fill={colors.bgCanvas} stroke={colors.textSecondary} strokeWidth={2} /> : null}
           <Circle cx={x(last.x)} cy={y(last.y)} r={4} fill={colors.textPrimary} />
         </Svg>
       ) : null}

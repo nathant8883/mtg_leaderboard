@@ -1,4 +1,13 @@
-import { initial, statsColoursPlayed, statsTierRows, type StatsTierDeck } from '@podpal/core';
+import {
+  identityColors,
+  initial,
+  statsColourCountWinRates,
+  statsColoursPlayed,
+  statsColourWinRates,
+  statsTierRows,
+  statsTopIdentities,
+  type StatsTierDeck,
+} from '@podpal/core';
 import { Link } from 'react-router-dom';
 
 import { usePod } from '../../contexts/PodContext';
@@ -6,7 +15,7 @@ import { useSeason } from '../../contexts/SeasonContext';
 import { routes } from '../../routes';
 import { leaderboardApi, podDynamicsApi, type DeckLeaderboardEntry } from '../../services/api';
 import { ArtThumb, Figures, Gem, LoadFailed, Loading, ManaPips } from '../../ui';
-import { NoGames } from './shared';
+import { BarRow, NoGames } from './shared';
 import { useLoad } from './useLoad';
 
 const ART = 48;
@@ -37,7 +46,7 @@ function TierDeck({ deck }: { deck: StatsTierDeck }) {
   );
 }
 
-/** The pod's decks in tier rows, and the colours the pod played. */
+/** The pod's decks in tier rows, then its colours: how much each is played and how each wins. */
 export function DecksTab() {
   const { selected: season } = useSeason();
   const { currentPod } = usePod();
@@ -61,6 +70,9 @@ export function DecksTab() {
   if (deckStats.commanders.length === 0 && colours.length === 0) return <NoGames className="mt-5" />;
 
   const rows = statsTierRows(deckStats.commanders, board);
+  const byColour = statsColourWinRates(colorStats);
+  const byCount = statsColourCountWinRates(colorStats);
+  const identities = statsTopIdentities(colorStats);
 
   return (
     <>
@@ -105,6 +117,59 @@ export function DecksTab() {
           />
         </>
       ) : null}
+
+      <div className="mt-[22px]">
+        {byColour.length > 0 ? (
+          <section className="stats-panel">
+            <h2 className="stats-title">Win rate by colour</h2>
+            {byColour.map((row) => (
+              <BarRow
+                key={row.key}
+                wide
+                label={
+                  <>
+                    <ManaPips colors={row.color ?? ''} size={14} />
+                    {row.label}
+                  </>
+                }
+                value={row.winRate}
+                best={row.best}
+                fill={`stats-mana-${(row.color ?? 'c').toLowerCase()}`}
+              />
+            ))}
+          </section>
+        ) : null}
+
+        {byCount.length > 0 ? (
+          <section className="stats-panel">
+            <h2 className="stats-title">Win rate by colour count</h2>
+            {byCount.map((row) => (
+              <BarRow key={row.key} wide label={row.label} value={row.winRate} best={row.best} />
+            ))}
+          </section>
+        ) : null}
+
+        {identities.length > 0 ? (
+          <section className="stats-panel">
+            <h2 className="stats-title">Most played identities</h2>
+            {identities.map((share) => (
+              <BarRow
+                key={share.colors}
+                wide
+                label={
+                  <>
+                    <ManaPips colors={share.colors} size={14} />
+                    {share.name}
+                  </>
+                }
+                value={share.percent}
+                length={share.bar}
+                fill={identityColors(share.colors).map((color) => `stats-mana-${color.toLowerCase()}`)}
+              />
+            ))}
+          </section>
+        ) : null}
+      </div>
     </>
   );
 }

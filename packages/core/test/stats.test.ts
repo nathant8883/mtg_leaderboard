@@ -21,6 +21,10 @@ import {
   statsCalendar,
   statsCalendarLevel,
   statsColoursPlayed,
+  statsColourCountWinRates,
+  statsColourWinRates,
+  statsFirstSeat,
+  statsTopIdentities,
   statsDay,
   statsEloChart,
   statsFinishSplit,
@@ -420,6 +424,23 @@ describe('trends', () => {
     expect(high?.ticks.map((tick) => tick.value)).toEqual([1200, 1100, 1000]);
   });
 
+  it('gives the highest and lowest the rating has been, with their days', () => {
+    const chart = statsEloChart({
+      history: [
+        { elo: 1012, date: '2026-10-01' },
+        { elo: 1037, date: '2026-10-08' },
+        { elo: 981, date: '2026-11-12' },
+        { elo: 998, date: '2026-12-04' },
+      ],
+    });
+    expect(chart?.range).toEqual({ peak: { elo: 1037, day: 'Oct 8' }, low: { elo: 981, day: 'Nov 12' } });
+    expect(chart?.low).toMatchObject({ elo: 981 });
+    // The latest game is the low: it keeps its own point rather than a second mark
+    expect(statsEloChart({ history: [{ elo: 1010 }, { elo: 990 }] })?.low).toBeNull();
+    // A rating that has not moved has no range
+    expect(statsEloChart({ history: [{ elo: 1000 }, { elo: 1000 }] })?.range).toBeNull();
+  });
+
   it('does not mark a peak that is also the latest game', () => {
     const chart = statsEloChart({ history: [{ elo: 1000, date: '2026-10-01' }, { elo: 1020, date: '2026-10-08' }] });
     expect(chart?.peak).toBeNull();
@@ -792,5 +813,61 @@ describe('statsRivalHighlights', () => {
   it('has neither when the answer has none, and no nemesis who never beat you', () => {
     expect(statsRivalHighlights(null)).toEqual({ bestPartner: null, nemesis: null });
     expect(statsRivalHighlights({ best_partner: null, nemesis: partner('o', 'Owen', 5, 5, 0) }).nemesis).toBeNull();
+  });
+});
+
+describe('statsFirstSeat', () => {
+  it('sets going first against the rest and marks the better one', () => {
+    const first = statsFirstSeat({ as_first: { games: 12, wins: 4 }, not_first: { games: 40, wins: 10 } });
+    expect(first?.rows.map((row) => [row.label, row.winRate, row.best])).toEqual([
+      ['First', 33, true],
+      ['Not first', 25, false],
+    ]);
+    expect(first?.gap).toBe(8);
+  });
+
+  it('waits for games of each kind', () => {
+    expect(statsFirstSeat({ as_first: { games: 0, wins: 0 }, not_first: { games: 9, wins: 2 } })).toBeNull();
+    expect(statsFirstSeat(null)).toBeNull();
+  });
+});
+
+describe('colour win rates', () => {
+  const stats = {
+    by_color: {
+      W: { games: 10, wins: 2 },
+      U: { games: 8, wins: 4 },
+      B: { games: 0, wins: 0 },
+      R: { games: 2, wins: 2 },
+      G: { games: 10, wins: 3 },
+    },
+    by_color_count: { Mono: { games: 6, wins: 1 }, '2-Color': { games: 9, wins: 4 }, Colorless: { games: 1, wins: 0 } },
+    meta_composition: { UW: { count: 5 }, R: { count: 3 }, C: { count: 1 }, BGU: { count: 1 } },
+  };
+
+  it('ranks the colours played by win rate, with too few games never the best', () => {
+    const rows = statsColourWinRates(stats);
+    expect(rows.map((row) => [row.color, row.winRate, row.best])).toEqual([
+      ['R', 100, false],
+      ['U', 50, true],
+      ['G', 30, false],
+      ['W', 20, false],
+    ]);
+  });
+
+  it('gives colour counts fewest first', () => {
+    expect(statsColourCountWinRates(stats).map((row) => [row.label, row.winRate, row.best])).toEqual([
+      ['Colourless', 0, false],
+      ['Mono', 17, false],
+      ['2 colours', 44, true],
+    ]);
+  });
+
+  it('names the identities played most', () => {
+    expect(statsTopIdentities(stats, 3)).toEqual([
+      { colors: 'WU', name: 'Azorius', count: 5, percent: 50, bar: 100 },
+      { colors: 'R', name: 'Mono-Red', count: 3, percent: 30, bar: 60 },
+      { colors: 'C', name: 'Colourless', count: 1, percent: 10, bar: 20 },
+    ]);
   });
 });

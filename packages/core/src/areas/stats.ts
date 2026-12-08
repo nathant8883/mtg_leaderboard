@@ -8,7 +8,8 @@
  */
 import { isPlayedBoard } from '../decklist/playedCards';
 import type { BracketCardKey, DeckBracket, DeckStats, DecklistCard, DecklistVersion, ManaKey } from '../types/decklist';
-import type { IdentityColor } from '../utils/identity';
+import { identityColors, type IdentityColor } from '../utils/identity';
+import { getColorIdentityName as identityName } from '../utils/manaColors';
 import { ordinal, rarityForTier, type Rarity } from '../utils/rarity';
 import type { TierLetter } from '../utils/tiers';
 
@@ -421,12 +422,22 @@ export interface StatsEloChart {
   ticks: { value: number; y: number }[];
   /** The highest point, when it is not also the latest. */
   peak: StatsEloPoint | null;
+  /** The lowest point, when it is not also the latest. */
+  low: StatsEloPoint | null;
+  /** The highest and lowest the rating has been, with their days; null until it has moved. */
+  range: { peak: StatsEloRangeEnd; low: StatsEloRangeEnd } | null;
   last: StatsEloPoint;
   /** Days under the chart: the first game, the middle one, the latest. */
   days: string[];
   current: number;
   /** What the latest game did to the rating. */
   change: number | null;
+}
+
+export interface StatsEloRangeEnd {
+  elo: number;
+  /** "Dec 4" */
+  day: string;
 }
 
 const ELO_STEP = 50;
@@ -459,6 +470,7 @@ export function statsEloChart(data: StatsEloInput | null | undefined): StatsEloC
   }));
   const last = points[points.length - 1];
   const top = points.reduce((best, point) => (point.elo > best.elo ? point : best), points[0]);
+  const bottom = points.reduce((worst, point) => (point.elo < worst.elo ? point : worst), points[0]);
 
   const middle = points[Math.floor((points.length - 1) / 2)];
   const marks = points.length === 1 ? [last] : points.length === 2 ? [points[0], last] : [points[0], middle, last];
@@ -472,6 +484,11 @@ export function statsEloChart(data: StatsEloInput | null | undefined): StatsEloC
       { value: low, y: 1 },
     ],
     peak: top === last ? null : top,
+    low: bottom === last || bottom.elo === top.elo ? null : bottom,
+    range:
+      top.elo === bottom.elo
+        ? null
+        : { peak: { elo: top.elo, day: statsDay(top.date) }, low: { elo: bottom.elo, day: statsDay(bottom.date) } },
     last,
     days: marks.map((point) => statsDay(point.date)),
     current: Math.round(data?.current_elo ?? last.elo),
@@ -503,6 +520,50 @@ export function statsTableSizes(
   const top = Math.max(0, ...rows.map((row) => row.winRate));
   const best = top > 0 ? rows.findIndex((row) => row.winRate === top) : -1;
   return rows.map((row, index) => (index === best ? { ...row, best: true } : row));
+}
+
+export interface StatsFirstSeatRow {
+  key: 'first' | 'rest';
+  /** "First" */
+  label: string;
+  games: number;
+  /** 0 to 100. */
+  winRate: number;
+  /** The higher of the two. */
+  best: boolean;
+}
+
+export interface StatsFirstSeat {
+  rows: [StatsFirstSeatRow, StatsFirstSeatRow];
+  /** Going first's win rate less the rest, in points. */
+  gap: number;
+}
+
+/** How the player does going first against the games they did not: null until they have some of each. */
+export function statsFirstSeat(
+  stats:
+    | {
+        as_first?: { games?: number | null; wins?: number | null } | null;
+        not_first?: { games?: number | null; wins?: number | null } | null;
+      }
+    | null
+    | undefined,
+): StatsFirstSeat | null {
+  const row = (key: StatsFirstSeatRow['key'], label: string, record: { games?: number | null; wins?: number | null } | null | undefined) => {
+    const games = whole(record?.games);
+    return { key, label, games, winRate: percentOf(whole(record?.wins), games), best: false };
+  };
+  const first = row('first', 'First', stats?.as_first);
+  const rest = row('rest', 'Not first', stats?.not_first);
+  if (first.games === 0 || rest.games === 0) return null;
+  const gap = first.winRate - rest.winRate;
+  return {
+    rows: [
+      { ...first, best: gap > 0 },
+      { ...rest, best: gap < 0 },
+    ],
+    gap,
+  };
 }
 
 export interface StatsFinish {
@@ -606,9 +667,12 @@ export function statsTierRows(decks: readonly StatsTierInput[] | null | undefine
   return result;
 }
 
+type StatsColourRecord = { games?: number | null; wins?: number | null } | undefined;
+
 export interface StatsColourInput {
-  by_color?: Record<string, { games?: number | null } | undefined> | null;
-  by_color_count?: Record<string, { games?: number | null } | undefined> | null;
+  by_color?: Record<string, StatsColourRecord> | null;
+  by_color_count?: Record<string, StatsColourRecord> | null;
+  meta_composition?: Record<string, { count?: number | null } | undefined> | null;
 }
 
 export interface StatsColourShare {
@@ -640,6 +704,96 @@ export function statsColoursPlayed(stats: StatsColourInput | null | undefined): 
   }
   // A stable sort: colours level on games stay in W U B R G order
   return shares.sort((a, b) => b.games - a.games);
+}
+
+export interface StatsWinRateRow {
+  key: string;
+  /** "Blue", "Mono" */
+  label: string;
+  /** The colour's letter, for its pip; absent on a row that is not one colour. */
+  color?: IdentityColor;
+  games: number;
+  /** 0 to 100. */
+  winRate: number;
+  /** The highest win rate among rows with enough games to mean something. */
+  best: boolean;
+}
+
+/** Below this many seats a row's win rate is too thin to call it the best. */
+const BEST_MIN_GAMES = 3;
+
+function markBest(rows: StatsWinRateRow[]): StatsWinRateRow[] {
+  const counted = rows.filter((row) => row.games >= BEST_MIN_GAMES);
+  const top = Math.max(0, ...counted.map((row) => row.winRate));
+  const best = top > 0 ? rows.findIndex((row) => row.games >= BEST_MIN_GAMES && row.winRate === top) : -1;
+  return rows.map((row, index) => (index === best ? { ...row, best: true } : row));
+}
+
+/** Win rate of the decks with each colour, best first. A two-colour deck counts for both. */
+export function statsColourWinRates(stats: StatsColourInput | null | undefined): StatsWinRateRow[] {
+  const rows: StatsWinRateRow[] = [];
+  for (const [color, name] of COLOUR_NAMES) {
+    if (color === 'C') continue;
+    const record = stats?.by_color?.[color];
+    const games = whole(record?.games);
+    if (games > 0) rows.push({ key: color, label: name, color, games, winRate: percentOf(whole(record?.wins), games), best: false });
+  }
+  // A stable sort: colours level on win rate stay in W U B R G order
+  return markBest(rows.sort((a, b) => b.winRate - a.winRate));
+}
+
+const COLOUR_COUNTS: [string, string][] = [
+  ['Colorless', 'Colourless'],
+  ['Mono', 'Mono'],
+  ['2-Color', '2 colours'],
+  ['3-Color', '3 colours'],
+  ['4-Color', '4 colours'],
+  ['5-Color', '5 colours'],
+];
+
+/** Win rate by how many colours a deck has, fewest first. */
+export function statsColourCountWinRates(stats: StatsColourInput | null | undefined): StatsWinRateRow[] {
+  const rows: StatsWinRateRow[] = [];
+  for (const [key, label] of COLOUR_COUNTS) {
+    const record = stats?.by_color_count?.[key];
+    const games = whole(record?.games);
+    if (games > 0) rows.push({ key, label, games, winRate: percentOf(whole(record?.wins), games), best: false });
+  }
+  return markBest(rows);
+}
+
+export interface StatsIdentityShare {
+  /** The colours in W U B R G order, "C" for colourless: "WU" */
+  colors: string;
+  /** "Azorius" */
+  name: string;
+  count: number;
+  /** Share of the decks played, 0 to 100. */
+  percent: number;
+  /** Its bar's length, 0 to 100, against the most played identity's. */
+  bar: number;
+}
+
+/** The colour identities the pod plays most, as a share of every deck played. */
+export function statsTopIdentities(stats: StatsColourInput | null | undefined, limit = 5): StatsIdentityShare[] {
+  const entries = Object.entries(stats?.meta_composition ?? {}).map(([identity, entry]) => ({ identity, count: whole(entry?.count) }));
+  const total = entries.reduce((sum, entry) => sum + entry.count, 0);
+  if (total === 0) return [];
+  const top = entries
+    .filter((entry) => entry.count > 0)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, limit);
+  const most = top[0]?.count ?? 0;
+  return top.map(({ identity, count }) => {
+    const colors = identity === 'C' ? 'C' : identityColors(identity).join('');
+    return {
+      colors,
+      name: colors === 'C' ? 'Colourless' : identityName(colors),
+      count,
+      percent: percentOf(count, total),
+      bar: percentOf(count, most),
+    };
+  });
 }
 
 // ---------------------------------------------------------------------------------------------

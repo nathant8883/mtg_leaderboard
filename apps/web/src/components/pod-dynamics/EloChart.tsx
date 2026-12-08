@@ -13,7 +13,7 @@ const PLOT_RIGHT = 4;
 const PLOT_TOP = 20;
 const PLOT_BOTTOM = 100;
 
-/** A player's Elo after each game: the line, its peak in the accent, the latest game's point. */
+/** A player's Elo after each game: the line, its peak in the accent, its low as a ring, the latest game's point. */
 export function EloChart({ chart }: EloChartProps) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
@@ -33,9 +33,7 @@ export function EloChart({ chart }: EloChartProps) {
   const y = (at: number) => PLOT_TOP + at * (PLOT_BOTTOM - PLOT_TOP);
   const round = (value: number) => Math.round(value * 10) / 10;
 
-  const { points, ticks, peak, last } = chart;
-  // The peak's number sits beside its point, on whichever side has the room
-  const peakOnLeft = peak ? x(peak.x) > width - 60 : false;
+  const { points, ticks, peak, low, last } = chart;
 
   const lowest = Math.min(...points.map((point) => point.elo));
   const highest = Math.max(...points.map((point) => point.elo));
@@ -67,19 +65,8 @@ export function EloChart({ chart }: EloChartProps) {
           {points.length > 1 ? (
             <polyline className="stats-elo__line" points={points.map((point) => `${round(x(point.x))},${round(y(point.y))}`).join(' ')} />
           ) : null}
-          {peak ? (
-            <>
-              <circle className="stats-elo__peak" cx={x(peak.x)} cy={y(peak.y)} r={3.5} />
-              <text
-                className="stats-elo__peak-label"
-                x={x(peak.x) + (peakOnLeft ? -10 : 10)}
-                y={y(peak.y) - 4}
-                textAnchor={peakOnLeft ? 'end' : 'start'}
-              >
-                {peak.elo}
-              </text>
-            </>
-          ) : null}
+          {peak ? <circle className="stats-elo__peak" cx={x(peak.x)} cy={y(peak.y)} r={4} /> : null}
+          {low ? <circle className="stats-elo__low" cx={x(low.x)} cy={y(low.y)} r={3.5} /> : null}
           <circle className="stats-elo__last" cx={x(last.x)} cy={y(last.y)} r={4} />
         </svg>
       ) : null}

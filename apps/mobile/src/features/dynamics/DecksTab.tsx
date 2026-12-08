@@ -1,13 +1,22 @@
-import { initial, statsColoursPlayed, statsTierRows, type StatsTierDeck } from '@podpal/core';
+import {
+  identityColors,
+  initial,
+  statsColourCountWinRates,
+  statsColoursPlayed,
+  statsColourWinRates,
+  statsTierRows,
+  statsTopIdentities,
+  type StatsTierDeck,
+} from '@podpal/core';
 import { leaderboardGetDeckLeaderboardOptions, podDynamicsGetColorStatsOptions, podDynamicsGetDeckStatsOptions } from '@podpal/api-client/query';
 import { manaKey } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
 import { View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme';
-import { Art, Gem, LoadFailed, Loading, ManaSymbol, Text } from '@/ui';
+import { Art, Gem, LoadFailed, Loading, ManaPips, ManaSymbol, Text } from '@/ui';
 
-import { loadState, NoGames, StackedFigures, STATE_GAP, StatsTitle } from './parts';
+import { BarRow, loadState, NoGames, Panel, StackedFigures, STATE_GAP, StatsTitle } from './parts';
 
 const ART = 48;
 
@@ -57,6 +66,9 @@ export function DecksTab({ season }: { season: string }) {
   if (deckStats.data.commanders.length === 0 && shares.length === 0) return <NoGames />;
 
   const rows = statsTierRows(deckStats.data.commanders, board.data ?? []);
+  const byColour = statsColourWinRates(colorStats.data);
+  const byCount = statsColourCountWinRates(colorStats.data);
+  const identities = statsTopIdentities(colorStats.data);
 
   return (
     <>
@@ -96,6 +108,50 @@ export function DecksTab({ season }: { season: string }) {
           />
         </>
       ) : null}
+
+      <View style={styles.colourPanels}>
+        {byColour.length > 0 ? (
+          <Panel title="Win rate by colour">
+            {byColour.map((row, index) => (
+              <BarRow
+                key={row.key}
+                first={index === 0}
+                wide
+                symbol={<ManaSymbol color={row.color ?? 'C'} size={14} />}
+                label={row.label}
+                value={row.winRate}
+                best={row.best}
+                fill={[colors[manaKey[row.color ?? 'C']]]}
+              />
+            ))}
+          </Panel>
+        ) : null}
+
+        {byCount.length > 0 ? (
+          <Panel title="Win rate by colour count">
+            {byCount.map((row, index) => (
+              <BarRow key={row.key} first={index === 0} wide label={row.label} value={row.winRate} best={row.best} />
+            ))}
+          </Panel>
+        ) : null}
+
+        {identities.length > 0 ? (
+          <Panel title="Most played identities">
+            {identities.map((share, index) => (
+              <BarRow
+                key={share.colors}
+                first={index === 0}
+                wide
+                symbol={<ManaPips colors={share.colors} size={14} />}
+                label={share.name}
+                value={share.percent}
+                length={share.bar}
+                fill={identityColors(share.colors).map((color) => colors[manaKey[color]])}
+              />
+            ))}
+          </Panel>
+        ) : null}
+      </View>
     </>
   );
 }
@@ -114,4 +170,5 @@ const useStyles = makeStyles(({ colors, radius, space, type }) => ({
   mix: { flexDirection: 'row', height: 10, gap: 2, borderRadius: 3, overflow: 'hidden' },
   mixPart: { minWidth: 2, height: '100%' },
   figures: { marginTop: 14 },
+  colourPanels: { marginTop: 22 },
 }));
