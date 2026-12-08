@@ -1,0 +1,166 @@
+/**
+ * Deck power: the Power tab on a deck and the pod's Power rankings.
+ */
+import type { DeckBracket } from '../types/decklist';
+import type { DeckPower, PowerDot, PowerOpponent, PowerRankedDeck, PowerSaltItem } from '../types/power';
+import { ordinal, rarityForPlace, type Rarity } from '../utils/rarity';
+
+// ---------------------------------------------------------------------------------------------
+// Tabs
+// ---------------------------------------------------------------------------------------------
+
+export const DECK_TABS = ['list', 'stats', 'power', 'history'] as const;
+export type DeckTab = (typeof DECK_TABS)[number];
+
+/** A list the viewer can open: every tab. A hidden list: Stats and Power. No list: Power. */
+export function deckTabs(listed: boolean, hidden: boolean): DeckTab[] {
+  if (listed) return [...DECK_TABS];
+  if (hidden) return ['stats', 'power'];
+  return ['power'];
+}
+
+// ---------------------------------------------------------------------------------------------
+// Numbers
+// ---------------------------------------------------------------------------------------------
+
+/** One decimal, or "–" when there is none. */
+export function powerText(value: number | null | undefined): string {
+  return value == null || !Number.isFinite(value) ? '–' : value.toFixed(1);
+}
+
+/** How full a 1 to 10 meter is, in percent. */
+export function powerFill(value: number | null | undefined): number {
+  if (value == null || !Number.isFinite(value)) return 0;
+  return Math.min(100, Math.max(0, value * 10));
+}
+
+/** "3rd", with its rarity for the top three. */
+export function powerRank(rank: number | null | undefined): { text: string; rarity: Rarity | null } | null {
+  if (rank == null || rank < 1) return null;
+  return { text: ordinal(rank), rarity: rank <= 3 ? rarityForPlace(rank) : null };
+}
+
+// ---------------------------------------------------------------------------------------------
+// The strip: every ranked deck on a 1 to 10 line
+// ---------------------------------------------------------------------------------------------
+
+export type StripDotKind = 'deck' | 'mine' | 'other';
+
+/** Each dot's place along the line in percent; this deck's dot comes last so it draws on top. */
+export function stripDots(
+  dots: readonly PowerDot[],
+  deckId: string | null,
+  viewerId: string | null,
+): { left: number; kind: StripDotKind }[] {
+  const place = (power: number) => Math.min(100, Math.max(0, ((power - 1) / 9) * 100));
+  const others = dots
+    .filter((dot) => dot.deck_id !== deckId)
+    .map((dot) => ({ left: place(dot.power), kind: (viewerId && dot.player_id === viewerId ? 'mine' : 'other') as StripDotKind }));
+  const deck = dots.find((dot) => dot.deck_id === deckId);
+  return deck ? [...others, { left: place(deck.power), kind: 'deck' }] : others;
+}
+
+// ---------------------------------------------------------------------------------------------
+// In the list
+// ---------------------------------------------------------------------------------------------
+
+export const POWER_LIST_TITLES = {
+  game_changers: 'Game Changers',
+  combos: 'Combos',
+  fast_mana: 'Fast mana',
+  tutors: 'Tutors',
+  interaction: 'Interaction',
+  free_interaction: 'Free interaction',
+  draw_engines: 'Card draw',
+  ramp: 'Ramp',
+  mass_land_denial: 'Mass land denial',
+  extra_turns: 'Extra turns',
+} as const;
+
+export type PowerListKey = keyof typeof POWER_LIST_TITLES;
+
+export interface PowerListRow {
+  key: PowerListKey;
+  title: string;
+  count: number;
+  /** One of the things the deck's bracket rests on */
+  marked: boolean;
+  /** Card names, one group per strip of pictures (one per combo). Empty when hidden or none. */
+  groups: string[][];
+}
+
+const FROM_BRACKET = ['game_changers', 'combos', 'mass_land_denial', 'extra_turns'] as const;
+
+function count(value: number | null | undefined): number {
+  return value != null && Number.isFinite(value) && value > 0 ? Math.trunc(value) : 0;
+}
+
+/** The ten rows of In the list, zero rows included. */
+export function powerListRows(power: DeckPower, bracket: DeckBracket | null | undefined): PowerListRow[] {
+  const reasons = bracket?.reasons ?? [];
+  return (Object.keys(POWER_LIST_TITLES) as PowerListKey[]).map((key) => {
+    let groups: string[][];
+    let n: number;
+    if ((FROM_BRACKET as readonly string[]).includes(key)) {
+      const bracketKey = key as (typeof FROM_BRACKET)[number];
+      if (bracketKey === 'combos') {
+        groups = (bracket?.combos ?? []).map((combo) => [...combo.cards]).filter((cards) => cards.length > 0);
+        n = count(bracket?.counts?.combos) || groups.length;
+      } else {
+        const names = bracket?.[bracketKey] ?? [];
+        groups = names.length > 0 ? [[...names]] : [];
+        n = count(bracket?.counts?.[bracketKey]) || names.length;
+      }
+    } else {
+      const component = power.components.find((c) => c.key === key);
+      groups = component && component.cards.length > 0 ? [[...component.cards]] : [];
+      n = count(component?.count);
+    }
+    const marked = reasons.includes(key)
+      || (key === 'combos' && (reasons.includes('two_card_combos') || (reasons.includes('spellbook') && n > 0)));
+    return { key, title: POWER_LIST_TITLES[key], count: n, marked, groups };
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Salt and Against
+// ---------------------------------------------------------------------------------------------
+
+/** "A + B" for a combo, the card's name for a card. */
+export function saltTitle(item: PowerSaltItem): string {
+  return item.cards.join(' + ');
+}
+
+/** "4–3": this deck's wins, then theirs. */
+export function opponentRecord(opponent: PowerOpponent): string {
+  return `${opponent.wins}–${opponent.their_wins}`;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Rankings
+// ---------------------------------------------------------------------------------------------
+
+export type PowerFilter = 'all' | 'mine' | `b${number}`;
+
+/** All decks, Mine, then one chip per bracket the ranking holds. */
+export function powerFilters(decks: readonly PowerRankedDeck[]): { value: PowerFilter; label: string }[] {
+  const brackets = [...new Set(decks.map((d) => d.bracket).filter((b): b is number => b != null))].sort((a, b) => a - b);
+  return [
+    { value: 'all', label: 'All decks' },
+    { value: 'mine', label: 'Mine' },
+    ...brackets.map((b) => ({ value: `b${b}` as PowerFilter, label: `B${b}` })),
+  ];
+}
+
+/** The decks a chip keeps, each with its place in the whole pod. */
+export function filterRankings(
+  decks: readonly PowerRankedDeck[],
+  filter: PowerFilter,
+  viewerId: string | null,
+): { deck: PowerRankedDeck; rank: number }[] {
+  const ranked = decks.map((deck, i) => ({ deck, rank: i + 1 }));
+  if (filter === 'all') return ranked;
+  if (filter === 'mine') return viewerId ? ranked.filter(({ deck }) => deck.player_id === viewerId) : [];
+  const bracket = Number(filter.slice(1));
+  return ranked.filter(({ deck }) => deck.bracket === bracket);
+}
