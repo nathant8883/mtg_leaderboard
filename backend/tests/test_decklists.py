@@ -26,6 +26,7 @@ from app.models.season import SeasonAward, SeasonFinalization
 from app.routers import decklists as routes
 from app.routers.decks import delete_deck
 from app.routers.players import get_player_detail
+from app.services.decklists import bracket as bracket_service
 from app.services.decklists import sync
 from app.services.decklists.common import DecklistError, ParsedDeck, make_card
 from app.services.seasons import SeasonScope
@@ -326,7 +327,7 @@ def test_hidden_list_still_shows_stats_and_bracket_without_card_names(monkeypatc
     async def fake_spellbook(cards, client):
         return {"cards": [{"card": {"name": SECRET_CARD}, "gameChanger": True}], "combos": []}
 
-    monkeypatch.setattr(routes, "fetch_spellbook", fake_spellbook)
+    monkeypatch.setattr(bracket_service, "fetch_spellbook", fake_spellbook)
 
     async def check(source):
         owner, friend, _, deck = await setup_world()
@@ -350,11 +351,33 @@ def test_hidden_list_still_shows_stats_and_bracket_without_card_names(monkeypatc
         mine = await routes.get_bracket(deck.id, owner)
         assert mine["game_changers"] == [SECRET_CARD] and mine["cards_hidden"] is False
 
-        monkeypatch.setattr(routes, "HIDDEN_LIST_SHOWS_BRACKET_CARDS", True)
+        monkeypatch.setattr(bracket_service, "HIDDEN_LIST_SHOWS_BRACKET_CARDS", True)
         assert (await routes.get_bracket(deck.id, friend))["game_changers"] == [SECRET_CARD]
 
         await routes.delete_decklist(deck.id, owner)
         with pytest.raises(HTTPException):
             await routes.get_stats(deck.id)
+
+    run(check, monkeypatch)
+
+
+def test_refresh_stale_brackets_recomputes_old_rules(monkeypatch):
+    async def fake_spellbook(cards, client):
+        return {"cards": [], "combos": []}
+
+    monkeypatch.setattr(bracket_service, "fetch_spellbook", fake_spellbook)
+
+    async def check(source):
+        owner, _, _, deck = await setup_world()
+        await routes.put_decklist(deck.id, routes.LinkRequest(url=URL), owner)
+        deck_list = await DeckList.find_one(DeckList.deck_id == str(deck.id))
+        await deck_list.set({DeckList.bracket: {"bracket": 2, "rules": 2, "combos": []},
+                             DeckList.bracket_version: deck_list.version})
+
+        assert await bracket_service.refresh_stale_brackets() == 1
+
+        saved = await DeckList.find_one(DeckList.deck_id == str(deck.id))
+        assert saved.bracket["rules"] == 3
+        assert await bracket_service.refresh_stale_brackets() == 0
 
     run(check, monkeypatch)

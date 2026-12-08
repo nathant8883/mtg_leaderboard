@@ -1,7 +1,6 @@
 """Decklists linked from Moxfield / ManaBox: link, refresh, show or hide, history."""
 from typing import Any, Literal, Optional
 
-import httpx
 from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
@@ -10,7 +9,7 @@ from app.middleware.auth import get_current_player, get_optional_player
 from app.models.decklist import DeckList, DeckListVersion
 from app.models.player import Deck, Player
 from app.services.decklists.access import can_view, is_owner
-from app.services.decklists.bracket import RULES_VERSION, estimate, fetch_spellbook
+from app.services.decklists.bracket import bracket_for, bracket_view
 from app.services.decklists.common import DecklistError
 from app.services.decklists.stats import deck_stats
 from app.services.decklists.sync import delete_for_deck, link_deck, refresh_list
@@ -18,11 +17,6 @@ from app.services.decklists.sync import delete_for_deck, link_deck, refresh_list
 router = APIRouter()
 
 NO_DECKLIST = "No decklist"
-
-# Whether players who can't open a hidden list still see the cards behind its bracket
-# (Game Changers, combos, tutors...). Off: they see the counts only.
-HIDDEN_LIST_SHOWS_BRACKET_CARDS = False
-BRACKET_CARD_KEYS = ("game_changers", "extra_turns", "mass_land_denial", "tutors", "combos")
 
 
 class LinkRequest(BaseModel):
@@ -159,36 +153,7 @@ async def get_stats(deck_id: PydanticObjectId):
     return deck_stats(deck_list.cards)
 
 
-async def bracket_for(deck_list: DeckList, client: Optional[httpx.AsyncClient] = None) -> dict[str, Any]:
-    if (deck_list.bracket and deck_list.bracket_version == deck_list.version
-            and deck_list.bracket.get("rules") == RULES_VERSION):
-        return deck_list.bracket
-    own = client is None
-    client = client or httpx.AsyncClient(timeout=30.0)
-    try:
-        spellbook = await fetch_spellbook(deck_list.cards, client)
-    finally:
-        if own:
-            await client.aclose()
-    result = estimate(deck_list.cards, spellbook)
-    if spellbook is not None:
-        await deck_list.set({DeckList.bracket: result, DeckList.bracket_version: deck_list.version})
-    return result
-
-
 @router.get("/{deck_id}/decklist/bracket")
 async def get_bracket(deck_id: PydanticObjectId, viewer: Optional[Player] = Depends(get_optional_player)):
     deck_list = await _any_list(deck_id)
-    result = dict(await bracket_for(deck_list))
-    result["cards_hidden"] = False
-    if not can_view(deck_list, viewer) and not HIDDEN_LIST_SHOWS_BRACKET_CARDS:
-        result["counts"] = {key: len(result[key]) for key in BRACKET_CARD_KEYS}
-        for key in BRACKET_CARD_KEYS:
-            result[key] = []
-        result["cards_hidden"] = True
-    else:
-        result["counts"] = {key: len(result[key]) for key in BRACKET_CARD_KEYS}
-    result["source_bracket"] = deck_list.source_bracket
-    result["source_auto_bracket"] = deck_list.source_auto_bracket
-    result["source"] = deck_list.source
-    return result
+    return bracket_view(deck_list, await bracket_for(deck_list), viewer)
