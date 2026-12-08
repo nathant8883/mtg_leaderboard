@@ -1,4 +1,4 @@
-import { buildHomePulse, homeSeasonLine, pickHomeEvent } from '@podpal/core';
+import { buildHomePulse, homeSeasonEvents, homeSeasonLine, pickHomeEvent } from '@podpal/core';
 import { podsGetUserPodsOptions } from '@podpal/api-client/query';
 import { useQuery } from '@tanstack/react-query';
 import { router, useFocusEffect } from 'expo-router';
@@ -57,6 +57,8 @@ function Home() {
   const [unsyncedOpen, setUnsyncedOpen] = useState(false);
 
   const pod = pods.data?.find((one) => one.id === podId);
+  // Only the season being looked at: a finished event from last season does not lead home
+  const seasonEvents = useMemo(() => homeSeasonEvents(data.events, selected, currentSeason?.number), [data.events, selected, currentSeason?.number]);
   const artByDeck = useMemo(
     () => new Map(data.decks.flatMap((deck) => (deck.commander_image_url ? [[deck.deck_id, deck.commander_image_url] as const] : []))),
     [data.decks],
@@ -67,7 +69,7 @@ function Home() {
   const games = (
     <HomeGames style={styles.games} games={earlier} unsynced={queue.pending} onUnsynced={() => setUnsyncedOpen(true)} artByDeck={artByDeck} />
   );
-  const event = <HomeEvent style={styles.block} events={data.events} decks={data.decks} standings={data.players} meId={player?.id} />;
+  const event = <HomeEvent style={styles.block} events={seasonEvents} decks={data.decks} standings={data.players} meId={player?.id} />;
   // Nothing played: not this season, and nothing before it to show either
   const empty = status === 'ready' && data.games.length === 0 && !(data.stats && data.stats.total_games > 0);
 
@@ -110,7 +112,7 @@ function Home() {
     );
   } else {
     // An event being played now leads the page, where today's banner for it was
-    const live = pickHomeEvent(data.events)?.state === 'live';
+    const live = pickHomeEvent(seasonEvents)?.state === 'live';
     body = (
       <>
         {pulse.length > 0 ? <PulseStrip style={styles.pulse} label="Pod stats" cards={pulse} /> : null}

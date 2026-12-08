@@ -1,4 +1,4 @@
-import { homeSeasonLine, pickHomeEvent } from '@podpal/core';
+import { homeSeasonEvents, homeSeasonLine, pickHomeEvent } from '@podpal/core';
 import { useMemo, useState } from 'react';
 
 import { CreatePodModal } from '../components/CreatePodModal';
@@ -34,6 +34,8 @@ export function Dashboard() {
   const me = !isGuest && currentPlayer ? currentPlayer : null;
   const { data, status, reload } = useHomeData(me?.id ?? null, currentPod?.id ?? null, selected);
   const unsyncedGames = useUnsyncedGames(unsynced);
+  // Only the season being looked at: a finished event from last season does not lead home
+  const seasonEvents = useMemo(() => homeSeasonEvents(data.events, selected, currentSeason?.number), [data.events, selected, currentSeason?.number]);
   const artByDeck = useMemo(
     () => new Map(data.decks.flatMap((deck) => (deck.commander_image_url ? [[deck.deck_id, deck.commander_image_url] as const] : []))),
     [data.decks],
@@ -91,13 +93,13 @@ export function Dashboard() {
             Start a game
           </Button>
         </EmptyState>
-        <HomeEvent className="mt-[26px]" events={data.events} decks={data.decks} standings={data.players} meId={me.id} />
+        <HomeEvent className="mt-[26px]" events={seasonEvents} decks={data.decks} standings={data.players} meId={me.id} />
       </>
     );
   } else {
     // An event being played now leads the page, where today's banner for it was
-    const live = pickHomeEvent(data.events)?.state === 'live';
-    const event = <HomeEvent className="mt-[26px]" events={data.events} decks={data.decks} standings={data.players} meId={me.id} />;
+    const live = pickHomeEvent(seasonEvents)?.state === 'live';
+    const event = <HomeEvent className="mt-[26px]" events={seasonEvents} decks={data.decks} standings={data.players} meId={me.id} />;
     body = (
       <>
         <HomePulse className="mt-8" stats={data.stats} standings={data.players} />

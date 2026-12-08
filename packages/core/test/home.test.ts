@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildHomePulse,
+  homeSeasonEvents,
   canManagePodMember,
   formatInviteCode,
   homeAgo,
@@ -533,5 +534,31 @@ describe('pods', () => {
     expect(canManagePodMember(jess, 'nathan', false)).toBe(false);
     expect(canManagePodMember(jess, 'jess', true)).toBe(false);
     expect(canManagePodMember({ player_id: 'owen', is_creator: true }, 'nathan', true)).toBe(false);
+  });
+});
+
+describe('homeSeasonEvents', () => {
+  const event = (id: string, event_date: string | null) => ({ id, name: id, status: 'completed', event_date });
+  const events = [
+    event('founders', '2026-09-20'),
+    event('s1-start', '2026-10-01'),
+    event('s1-late', '2026-12-31T21:00:00'),
+    event('s2', '2027-01-01'),
+    event('undated', null),
+  ];
+
+  it('keeps the current season only', () => {
+    expect(homeSeasonEvents(events, 'current', 1).map((e) => e.id)).toEqual(['s1-start', 's1-late', 'undated']);
+  });
+
+  it('keeps a chosen past season, including the Founders Season before season 1', () => {
+    expect(homeSeasonEvents(events, 0, 1).map((e) => e.id)).toEqual(['founders', 'undated']);
+    expect(homeSeasonEvents(events, 2, 1).map((e) => e.id)).toEqual(['s2', 'undated']);
+  });
+
+  it('keeps everything for all seasons, or when the current season is not known yet', () => {
+    expect(homeSeasonEvents(events, 'all', 1)).toHaveLength(5);
+    expect(homeSeasonEvents(events, 'current', null)).toHaveLength(5);
+    expect(homeSeasonEvents(null, 'current', 1)).toEqual([]);
   });
 });

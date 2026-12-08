@@ -8,6 +8,7 @@
  * whose they are (home…, pod…).
  */
 import { seasonTag } from '../utils/seasonBadges';
+import { seasonEndExclusive, seasonStartDate } from '../utils/seasonCalendar';
 
 // ---------------------------------------------------------------------------
 // Days and lengths
@@ -440,6 +441,29 @@ export interface HomeEvent {
   players?: readonly { player_id: string; player_name: string }[] | null;
   rounds?: readonly { pods?: readonly { player_decks?: Record<string, { commander_image_url?: string | null } | null> | null }[] | null }[] | null;
   standings?: readonly { player_id: string; player_name: string }[] | null;
+}
+
+/**
+ * The events home shows for a season choice: only those dated inside the chosen season (the
+ * current one when `selected` is "current"), every event for "all". An event without a date
+ * cannot be placed, so it stays. Season edges follow the season calendar.
+ */
+export function homeSeasonEvents<E extends HomeEvent>(
+  events: readonly E[] | null | undefined,
+  selected: 'current' | 'all' | number,
+  currentSeason: number | null | undefined,
+): E[] {
+  const all = [...(events ?? [])];
+  if (selected === 'all') return all;
+  const season = selected === 'current' ? currentSeason : selected;
+  if (season == null || !Number.isFinite(season)) return all;
+  const start = seasonStartDate(season);
+  const end = seasonEndExclusive(season);
+  return all.filter((event) => {
+    const day = (event.event_date ?? '').slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return true;
+    return (start == null || day >= start) && day < end;
+  });
 }
 
 /** `live`: being played now. `next`: set up and not started. `last`: the most recent one finished. */
