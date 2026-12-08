@@ -13,7 +13,7 @@ from fastapi import HTTPException
 from app.models.match import Match
 from app.models.player import Deck, Player
 from app.models.pod import Pod
-from app.routers.decks import get_all_decks
+from app.routers.decks import CreateDeckRequest, get_all_decks, update_deck
 from app.routers.matches import CreateMatchRequest, create_match, get_all_matches
 from app.routers.players import update_player
 from tests.test_borrowed_decks import MONGO_URL, make_player, run_with_test_db
@@ -114,7 +114,36 @@ async def check_player_edit_keeps_what_was_not_sent():
     assert err.value.status_code == 403
 
 
-@pytest.mark.parametrize("check", [check_games_of_a_pod, check_retired_decks, check_player_edit_keeps_what_was_not_sent])
+async def check_deck_owner_and_retired():
+    ann, ann_decks = await make_player("Ann", 1)
+    ben, _ = await make_player("Ben", 0)
+    deck = ann_decks[0]
+    await deck.set({Deck.disabled: True})
+    await ann.set({Player.deck_ids: [str(deck.id)]})
+    admin = await Player(name="Admin", is_superuser=True).insert()
+
+    # A rename leaves it retired
+    await update_deck(deck.id, CreateDeckRequest(name="Renamed", commander="X"), current_player=ann)
+    saved = await Deck.get(deck.id)
+    assert (saved.name, saved.disabled, saved.player_id) == ("Renamed", True, str(ann.id))
+
+    # Ann can't give it away
+    with pytest.raises(HTTPException) as err:
+        await update_deck(deck.id, CreateDeckRequest(name="Renamed", commander="X", player_id=str(ben.id)), current_player=ann)
+    assert err.value.status_code == 403
+
+    # A superuser can, and brings it back
+    await update_deck(deck.id, CreateDeckRequest(name="Renamed", commander="X", player_id=str(ben.id), disabled=False), current_player=admin)
+    saved = await Deck.get(deck.id)
+    assert (saved.player_id, saved.disabled) == (str(ben.id), False)
+    assert (await Player.get(ann.id)).deck_ids == []
+
+    with pytest.raises(HTTPException) as err:
+        await update_deck(deck.id, CreateDeckRequest(name="Renamed", commander="X", player_id="nobody"), current_player=admin)
+    assert err.value.status_code == 404
+
+
+@pytest.mark.parametrize("check", [check_games_of_a_pod, check_retired_decks, check_player_edit_keeps_what_was_not_sent, check_deck_owner_and_retired])
 def test_admin_queries(check):
     if not asyncio.run(run_with_test_db(check)):
         pytest.skip(f"MongoDB not reachable at {MONGO_URL}")

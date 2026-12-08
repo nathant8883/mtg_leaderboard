@@ -359,13 +359,35 @@ async def update_deck(
         commander_image_url = deck_request.commander_image_url or deck.commander_image_url
         colors = deck_request.colors or deck.colors
 
-    await deck.set({
+    changes: dict = {
         Deck.name: deck_request.name,
         Deck.commander: deck_request.commander,
         Deck.commander_image_url: commander_image_url,
         Deck.colors: colors,
-        Deck.disabled: deck_request.disabled,
-    })
+    }
+    # Retired only changes when it is sent
+    if "disabled" in deck_request.model_fields_set:
+        changes[Deck.disabled] = deck_request.disabled
+
+    # A superuser can give the deck to another player; its games keep their names as played
+    if deck_request.player_id and deck_request.player_id != deck.player_id:
+        if not current_player.is_superuser:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Only superusers can give a deck to another player"
+            )
+        new_owner = await Player.get(PydanticObjectId(deck_request.player_id)) if PydanticObjectId.is_valid(deck_request.player_id) else None
+        if not new_owner:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND,
+                detail=f"Player with ID '{deck_request.player_id}' not found"
+            )
+        old_owner = await Player.get(PydanticObjectId(deck.player_id)) if PydanticObjectId.is_valid(deck.player_id) else None
+        if old_owner and str(deck_id) in (old_owner.deck_ids or []):
+            await old_owner.set({Player.deck_ids: [d for d in old_owner.deck_ids if d != str(deck_id)]})
+        changes[Deck.player_id] = deck_request.player_id
+
+    await deck.set(changes)
     return {
         "id": str(deck.id),
         "name": deck.name,

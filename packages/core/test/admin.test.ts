@@ -194,6 +194,7 @@ describe('admin words', () => {
     expect(adminGameDay('2026-12-04')).toBe('Fri Dec 4');
     expect(adminDateLabel('2026-12-04')).toBe('Fri, Dec 4');
     expect(lengthParts(5160)).toEqual({ hours: 1, minutes: 26 });
+    expect(lengthParts(5200)).toEqual({ hours: 1, minutes: 26 });
     expect(lengthSeconds(1, 26)).toBe(5160);
     expect(lengthSeconds(0, 0)).toBeNull();
   });

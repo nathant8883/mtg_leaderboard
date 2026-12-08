@@ -300,14 +300,14 @@ export function draftReady(draft: GameDraft): boolean {
   return draft.seats.length >= 2 && draft.seats.every((seat) => Boolean(seat.deck_id)) && draftWinnerId(draft) !== null && Boolean(draft.match_date);
 }
 
-export interface GameSaveSeat {
+export type GameSaveSeat = {
   player_id: string;
   deck_id: string;
   borrowed_from_player_id: string | null;
   is_alt_win: boolean;
-}
+};
 
-export interface GameSave {
+export type GameSave = {
   player_deck_pairs: GameSaveSeat[];
   winner_player_id: string;
   winner_deck_id: string;
@@ -318,7 +318,7 @@ export interface GameSave {
   elimination_orders: Record<string, number>;
   elimination_details: Record<string, { elimination_type: 'kill' | 'scoop'; eliminated_by_player_id?: string }>;
   pod_id?: string;
-}
+};
 
 /**
  * The whole story of a game, as the create and update endpoints take it. Every seat goes with
@@ -390,7 +390,8 @@ export function adminDateLabel(matchDate: string): string {
 
 /** A game's length as hours and minutes, for the length picker. */
 export function lengthParts(seconds: number | null): { hours: number; minutes: number } {
-  const whole = Math.max(0, Math.round((seconds ?? 0) / 60));
+  // Floored, as formatGameLength writes it: 1h 26m 40s is 1h 26m
+  const whole = Math.max(0, Math.floor((seconds ?? 0) / 60));
   return { hours: Math.floor(whole / 60), minutes: whole % 60 };
 }
 

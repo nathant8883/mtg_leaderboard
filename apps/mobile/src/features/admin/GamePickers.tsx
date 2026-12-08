@@ -1,6 +1,6 @@
 /** The sheets behind Edit game's Date, Pod and Length rows. */
 import type { PodSummary } from '@podpal/api-client';
-import { lengthSeconds, parseDay } from '@podpal/core';
+import { lengthParts, lengthSeconds, parseDay } from '@podpal/core';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -135,9 +135,7 @@ export function LengthSheet({ open, onClose, seconds, onChange }: LengthSheetPro
 
 function LengthFields({ seconds, onDone }: { seconds: number | null; onDone: (seconds: number | null) => void }) {
   const styles = useStyles();
-  // Whole minutes, as the Length row writes it (lengthParts rounds to the nearest)
-  const whole = Math.floor((seconds ?? 0) / 60);
-  const start = { hours: Math.floor(whole / 60), minutes: whole % 60 };
+  const start = lengthParts(seconds);
   const startHours = seconds ? String(start.hours) : '';
   const startMinutes = seconds ? String(start.minutes) : '';
   const [hours, setHours] = useState(startHours);

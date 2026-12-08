@@ -8,9 +8,7 @@ import {
   matchesDeleteMatch,
   matchesGetMatch,
   matchesUpdateMatch,
-  type CreateMatchRequest,
   type MatchResponse,
-  type UpdateMatchRequest,
 } from '@podpal/api-client';
 import { matchesGetMatchQueryKey } from '@podpal/api-client/query';
 import {
@@ -113,13 +111,13 @@ function GameEditor({ start }: { start: GameDraft }) {
     const body = buildGameSave(draft);
     try {
       if (draft.id) {
-        await matchesUpdateMatch({ path: { match_id: draft.id }, body: body as unknown as UpdateMatchRequest, throwOnError: true });
+        await matchesUpdateMatch({ path: { match_id: draft.id }, body, throwOnError: true });
       } else {
         // A new game goes in the current pod; one meant for another pod is moved there
         const { pod_id: podId, ...create } = body;
-        const { data } = await matchesCreateMatch({ body: create as unknown as CreateMatchRequest, throwOnError: true });
+        const { data } = await matchesCreateMatch({ body: create, throwOnError: true });
         if (podId && data.pod_id !== podId) {
-          await matchesUpdateMatch({ path: { match_id: data.id }, body: body as unknown as UpdateMatchRequest, throwOnError: true });
+          await matchesUpdateMatch({ path: { match_id: data.id }, body, throwOnError: true });
         }
       }
       showToast('Game saved');
