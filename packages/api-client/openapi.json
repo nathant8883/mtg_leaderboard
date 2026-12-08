@@ -1436,6 +1436,142 @@
         "title": "DeckLeaderboardEntry",
         "type": "object"
       },
+      "DeckPower": {
+        "additionalProperties": true,
+        "properties": {
+          "card_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Card Count"
+          },
+          "cards_hidden": {
+            "title": "Cards Hidden",
+            "type": "boolean"
+          },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/PowerComponent"
+            },
+            "title": "Components",
+            "type": "array"
+          },
+          "expected_wins": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Wins"
+          },
+          "games": {
+            "title": "Games",
+            "type": "integer"
+          },
+          "list": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "List"
+          },
+          "opponents": {
+            "items": {
+              "$ref": "#/components/schemas/PowerOpponent"
+            },
+            "title": "Opponents",
+            "type": "array"
+          },
+          "pod": {
+            "items": {
+              "$ref": "#/components/schemas/PowerDot"
+            },
+            "title": "Pod",
+            "type": "array"
+          },
+          "power": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Power"
+          },
+          "rank": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rank"
+          },
+          "ranked_of": {
+            "title": "Ranked Of",
+            "type": "integer"
+          },
+          "results": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Results"
+          },
+          "salt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PowerSalt"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "wins": {
+            "title": "Wins",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "power",
+          "list",
+          "results",
+          "games",
+          "wins",
+          "expected_wins",
+          "rank",
+          "ranked_of",
+          "pod",
+          "card_count",
+          "components",
+          "salt",
+          "opponents",
+          "cards_hidden"
+        ],
+        "title": "DeckPower",
+        "type": "object"
+      },
       "DeckResponse": {
         "additionalProperties": true,
         "properties": {
@@ -6620,6 +6756,271 @@
           "percentage"
         ],
         "title": "PopularIdentity",
+        "type": "object"
+      },
+      "PowerComponent": {
+        "additionalProperties": true,
+        "properties": {
+          "cards": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Cards",
+            "type": "array"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "count",
+          "cards"
+        ],
+        "title": "PowerComponent",
+        "type": "object"
+      },
+      "PowerDot": {
+        "additionalProperties": true,
+        "properties": {
+          "deck_id": {
+            "title": "Deck Id",
+            "type": "string"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "string"
+          },
+          "power": {
+            "title": "Power",
+            "type": "number"
+          }
+        },
+        "required": [
+          "deck_id",
+          "player_id",
+          "power"
+        ],
+        "title": "PowerDot",
+        "type": "object"
+      },
+      "PowerOpponent": {
+        "additionalProperties": true,
+        "properties": {
+          "commander_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commander Image Url"
+          },
+          "deck_id": {
+            "title": "Deck Id",
+            "type": "string"
+          },
+          "deck_name": {
+            "title": "Deck Name",
+            "type": "string"
+          },
+          "games": {
+            "title": "Games",
+            "type": "integer"
+          },
+          "player_name": {
+            "title": "Player Name",
+            "type": "string"
+          },
+          "their_wins": {
+            "title": "Their Wins",
+            "type": "integer"
+          },
+          "wins": {
+            "title": "Wins",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "deck_id",
+          "deck_name",
+          "player_name",
+          "commander_image_url",
+          "games",
+          "wins",
+          "their_wins"
+        ],
+        "title": "PowerOpponent",
+        "type": "object"
+      },
+      "PowerRankedDeck": {
+        "additionalProperties": true,
+        "properties": {
+          "bracket": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bracket"
+          },
+          "commander": {
+            "title": "Commander",
+            "type": "string"
+          },
+          "commander_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commander Image Url"
+          },
+          "deck_id": {
+            "title": "Deck Id",
+            "type": "string"
+          },
+          "deck_name": {
+            "title": "Deck Name",
+            "type": "string"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "string"
+          },
+          "player_name": {
+            "title": "Player Name",
+            "type": "string"
+          },
+          "power": {
+            "title": "Power",
+            "type": "number"
+          }
+        },
+        "required": [
+          "deck_id",
+          "deck_name",
+          "commander",
+          "commander_image_url",
+          "player_id",
+          "player_name",
+          "power",
+          "bracket"
+        ],
+        "title": "PowerRankedDeck",
+        "type": "object"
+      },
+      "PowerRankings": {
+        "additionalProperties": true,
+        "properties": {
+          "current_season": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PowerSeason"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "decks": {
+            "items": {
+              "$ref": "#/components/schemas/PowerRankedDeck"
+            },
+            "title": "Decks",
+            "type": "array"
+          }
+        },
+        "required": [
+          "current_season",
+          "decks"
+        ],
+        "title": "PowerRankings",
+        "type": "object"
+      },
+      "PowerSalt": {
+        "additionalProperties": true,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PowerSaltItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "top": {
+            "title": "Top",
+            "type": "number"
+          }
+        },
+        "required": [
+          "top",
+          "items"
+        ],
+        "title": "PowerSalt",
+        "type": "object"
+      },
+      "PowerSaltItem": {
+        "additionalProperties": true,
+        "properties": {
+          "cards": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Cards",
+            "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "combo",
+              "card"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "salt": {
+            "title": "Salt",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "cards",
+          "salt"
+        ],
+        "title": "PowerSaltItem",
+        "type": "object"
+      },
+      "PowerSeason": {
+        "additionalProperties": true,
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "number",
+          "label"
+        ],
+        "title": "PowerSeason",
         "type": "object"
       },
       "ProfileResponse": {
@@ -12944,6 +13345,110 @@
         "summary": "Promote To Admin",
         "tags": [
           "pods"
+        ]
+      }
+    },
+    "/api/v1/power/decks/{deck_id}": {
+      "get": {
+        "operationId": "power-get_deck_power",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deck_id",
+            "required": true,
+            "schema": {
+              "title": "Deck Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeckPower"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Deck Power",
+        "tags": [
+          "power"
+        ]
+      }
+    },
+    "/api/v1/power/rankings": {
+      "get": {
+        "operationId": "power-get_power_rankings",
+        "parameters": [
+          {
+            "description": "\"current\" (default), \"all\", or a season number",
+            "in": "query",
+            "name": "season",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": "current",
+              "description": "\"current\" (default), \"all\", or a season number",
+              "title": "Season"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PowerRankings"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Power Rankings",
+        "tags": [
+          "power"
         ]
       }
     },

@@ -1,0 +1,322 @@
+"""Deck power and the pod's power rankings: GET /api/v1/power/decks/{id} and /power/rankings."""
+from datetime import date
+
+import pytest
+
+from app.config import settings
+from app.models.decklist import DeckList
+from app.models.match import Match, MatchPlayer
+from app.models.player import Deck, Player
+from app.models.pod import Pod
+from app.models.power_data import CardRoles, CardSalt
+from app.services.decklists import bracket as bracket_service
+from app.services.decklists.common import make_card, normalize_card_name
+from app.services.power import pod_power
+from tests.conftest import auth, make_player
+
+TODAY = date(2026, 12, 8)  # Season 1
+IN_SEASON = date(2026, 11, 10)
+EARLIER = date(2026, 9, 10)  # Founder's Season
+SECRET = "Zzyzx, Hidden Sentinel"
+
+
+@pytest.fixture(autouse=True)
+def setup(monkeypatch):
+    monkeypatch.setattr(settings, "season_today_override", TODAY)
+    monkeypatch.setattr(settings, "edhrec_card_salt", True)
+    calls: list[list[str]] = []
+
+    async def fake_spellbook(cards, client):
+        names = {c.name for c in cards}
+        calls.append(sorted(names))
+        if "Thassa's Oracle" in names:
+            return {"bracketTag": "R", "cards": [], "combos": [{
+                "relevant": True, "definitelyTwoCard": True, "speed": 5,
+                "combo": {"uses": [{"card": {"name": "Thassa's Oracle"}}, {"card": {"name": "Demonic Consultation"}}],
+                          "produces": [{"feature": {"name": "Win the game"}}], "salt": 2.4, "saltVoteCount": 20,
+                          "bracketTag": "R"}}]}
+        return {"bracketTag": "C", "cards": [], "combos": []}
+
+    monkeypatch.setattr(bracket_service, "fetch_spellbook", fake_spellbook)
+    pod_power.clear()
+    yield calls
+    pod_power.clear()
+
+
+def card(name, oracle_id=None, board="mainboard", **kw):
+    c = make_card(name, 1, board)
+    c.oracle_id = oracle_id or f"oid-{name}"
+    for k, v in kw.items():
+        setattr(c, k, v)
+    return c
+
+
+STRONG = [card("Strong Commander", board="commander"), card("Thassa's Oracle"), card("Demonic Consultation"),
+          card("Rhystic Study"), card("Smothering Tithe"), card("Mana Vault"), card("Demonic Tutor"),
+          card("Counterspell")] + [card(f"GC {i}", game_changer=True) for i in range(4)]
+MODEST = [card("Modest Commander", board="commander"), card("Cultivate"), card("Counterspell")]
+HIDDEN = [card("Hidden Commander", board="commander"), card(SECRET, game_changer=True), card("Demonic Tutor")]
+OTHER = [card("Other Commander", board="commander"), card("Rhystic Study")]
+
+
+async def add_list(deck: Deck, cards, visibility="shown") -> DeckList:
+    return await DeckList(deck_id=str(deck.id), player_id=deck.player_id, source="moxfield",
+                          url=f"https://moxfield.com/decks/{deck.id}", source_deck_id=str(deck.id),
+                          visibility=visibility, cards=[c.model_copy() for c in cards]).insert()
+
+
+async def add_game(pod: Pod, seats: list[tuple[Player, str]], winner: str, d: date = IN_SEASON) -> None:
+    owner = {deck_id: p for p, deck_id in seats}
+    await Match(
+        players=[MatchPlayer(player_id=str(p.id), player_name=p.name, deck_id=deck_id, deck_name=deck_id,
+                             is_winner=deck_id == winner) for p, deck_id in seats],
+        winner_player_id=str(owner[winner].id), winner_deck_id=winner, pod_id=str(pod.id), match_date=d,
+    ).insert()
+
+
+async def seed() -> dict:
+    alice, bob, cara, dan = [await make_player(n) for n in ("Alice", "Bob", "Cara", "Dan")]
+    pod = await Pod(name="Pod", creator_id=str(alice.id), admin_ids=[str(alice.id)],
+                    member_ids=[str(p.id) for p in (alice, bob, cara, dan)]).insert()
+    for p in (alice, bob, cara, dan):
+        await p.set({Player.current_pod_id: str(pod.id), Player.pod_ids: [str(pod.id)]})
+
+    async def deck(name, owner):
+        return await Deck(name=name, player_id=str(owner.id), commander=f"{name} Commander",
+                          commander_image_url=f"https://img/{name}.jpg").insert()
+
+    a, b = await deck("Strong", alice), await deck("Modest", alice)
+    c, d = await deck("Hidden", bob), await deck("Other", bob)
+    e, f = await deck("Nolist", cara), await deck("Idle", dan)
+    await add_list(a, STRONG)
+    await add_list(b, MODEST)
+    await add_list(c, HIDDEN, "hidden")
+    await add_list(d, OTHER)
+
+    roles = {"oid-Demonic Tutor": ["tutor"], "oid-Counterspell": ["interaction"],
+             "oid-Rhystic Study": ["draw_engine"], "oid-Cultivate": ["ramp"], "oid-Smothering Tithe": ["ramp"]}
+    for oid, r in roles.items():
+        await CardRoles(oracle_id=oid, roles=r).insert()
+    for name, salt in (("Rhystic Study", 2.82), ("Smothering Tithe", 1.9), (SECRET, 3.0), ("Sol Ring", 1.5)):
+        await CardSalt(name_key=normalize_card_name(name), salt=salt).insert()
+
+    A, B, C, D, E = (str(x.id) for x in (a, b, c, d, e))
+    games = [
+        ([(alice, A), (bob, C), (cara, E)], A), ([(alice, A), (bob, D), (cara, E)], A),
+        ([(alice, A), (bob, C), (cara, E)], C), ([(alice, A), (bob, D), (cara, E)], A),
+        ([(alice, A), (bob, C), (cara, E)], E), ([(alice, A), (bob, D), (cara, E)], D),
+        ([(alice, A), (bob, C), (cara, E)], A), ([(alice, A), (bob, D), (cara, E)], A),
+        ([(alice, A), (bob, C), (cara, E)], C), ([(alice, A), (bob, D), (cara, E)], E),
+    ]
+    for seats, winner in games:
+        await add_game(pod, seats, winner)
+    await add_game(pod, [(alice, B), (bob, D), (cara, E)], B, EARLIER)
+    await add_game(pod, [(alice, A), (bob, D), (cara, "draft-xyz")], "draft-xyz")  # skipped
+    return {"alice": alice, "bob": bob, "cara": cara, "dan": dan, "pod": pod,
+            "A": A, "B": B, "C": C, "D": D, "E": E, "F": str(f.id)}
+
+
+async def power(client, deck_id, viewer=None):
+    headers = auth(viewer) if viewer else {}
+    r = await client.get(f"/api/v1/power/decks/{deck_id}", headers=headers)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+async def rankings(client, viewer, season="all"):
+    headers = auth(viewer) if viewer else {}
+    r = await client.get("/api/v1/power/rankings", params={"season": season}, headers=headers)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+@pytest.mark.asyncio
+async def test_power_for_deck_with_list_and_games(client):
+    s = await seed()
+    p = await power(client, s["A"], s["cara"])
+    assert p["power"] is not None and p["list"] is not None and p["results"] is not None
+    assert p["games"] == 10 and p["wins"] == 5
+    assert 0 < p["expected_wins"] < 10
+    assert p["rank"] == 1
+    assert p["card_count"] == 12
+    # Ranked: the four listed decks plus the no-list deck with games; the idle deck isn't.
+    assert p["ranked_of"] == 5 and len(p["pod"]) == 5
+    assert {d["deck_id"] for d in p["pod"]} == {s["A"], s["B"], s["C"], s["D"], s["E"]}
+    assert [c["key"] for c in p["components"]] == [
+        "fast_mana", "tutors", "interaction", "free_interaction", "draw_engines", "ramp"]
+    assert next(c for c in p["components"] if c["key"] == "fast_mana")["cards"] == ["Mana Vault"]
+    opponents = {o["deck_id"]: o for o in p["opponents"]}
+    assert opponents[s["E"]]["games"] == 10 and opponents[s["E"]]["wins"] == 5 and opponents[s["E"]]["their_wins"] == 2
+    assert opponents[s["C"]]["deck_name"] == "Hidden" and opponents[s["C"]]["player_name"] == "Bob"
+    assert opponents[s["C"]]["commander_image_url"] == "https://img/Hidden.jpg"
+    assert [o["games"] for o in p["opponents"]] == sorted((o["games"] for o in p["opponents"]), reverse=True)
+    assert p["cards_hidden"] is False
+
+
+@pytest.mark.asyncio
+async def test_hidden_list_blanks_names_keeps_counts(client):
+    s = await seed()
+    theirs = await power(client, s["C"], s["alice"])
+    mine = await power(client, s["C"], s["bob"])
+    assert theirs["cards_hidden"] is True and mine["cards_hidden"] is False
+    assert all(c["cards"] == [] for c in theirs["components"])
+    assert theirs["salt"] is None
+    assert [c["count"] for c in theirs["components"]] == [c["count"] for c in mine["components"]]
+    assert next(c for c in mine["components"] if c["key"] == "tutors")["cards"] == ["Demonic Tutor"]
+    assert SECRET not in str(theirs)
+    assert mine["salt"]["items"][0]["cards"] == [SECRET]
+
+
+@pytest.mark.asyncio
+async def test_salt_merges_combos_and_cards(client):
+    s = await seed()
+    salt = (await power(client, s["A"], s["alice"]))["salt"]
+    assert salt["top"] == 2.82
+    assert [(i["kind"], i["salt"]) for i in salt["items"]] == [("card", 2.82), ("combo", 2.4), ("card", 1.9)]
+    assert salt["items"][1]["cards"] == ["Thassa's Oracle", "Demonic Consultation"]
+    assert len(salt["items"]) <= 5
+
+
+@pytest.mark.asyncio
+async def test_salt_off_lists_combos_only(client, monkeypatch):
+    s = await seed()
+    monkeypatch.setattr(settings, "edhrec_card_salt", False)
+    salt = (await power(client, s["A"], s["alice"]))["salt"]
+    assert [i["kind"] for i in salt["items"]] == ["combo"]
+    assert salt["top"] == 2.4
+    assert (await power(client, s["D"], s["alice"]))["salt"] is None
+
+
+@pytest.mark.asyncio
+async def test_no_pod_viewer_gets_list_only(client):
+    s = await seed()
+    p = await power(client, s["A"])
+    assert p["rank"] is None and p["pod"] == [] and p["opponents"] == []
+    assert p["power"] == p["list"] and p["results"] is None and p["expected_wins"] is None
+    assert p["games"] == 0
+    assert (await rankings(client, None))["decks"] == []
+    loner = await make_player("Loner")
+    assert (await rankings(client, loner))["decks"] == []
+
+
+@pytest.mark.asyncio
+async def test_deck_outside_pod_is_not_ranked(client):
+    s = await seed()
+    olive = await make_player("Olive")
+    other_pod = await Pod(name="Elsewhere", creator_id=str(olive.id), admin_ids=[str(olive.id)],
+                          member_ids=[str(olive.id)]).insert()
+    await olive.set({Player.current_pod_id: str(other_pod.id)})
+    outside = await Deck(name="Outside", player_id=str(olive.id), commander="Outside Commander").insert()
+    await add_list(outside, MODEST)
+    p = await power(client, str(outside.id), s["alice"])
+    assert p["rank"] is None and p["opponents"] == []
+    assert p["power"] == p["list"] and p["list"] is not None
+    assert all(d["deck_id"] != str(outside.id) for d in (await rankings(client, s["alice"]))["decks"])
+
+
+@pytest.mark.asyncio
+async def test_no_list_no_games_power_null(client):
+    s = await seed()
+    p = await power(client, s["F"], s["dan"])
+    assert p["power"] is None and p["list"] is None and p["results"] is None
+    assert p["games"] == 0 and p["rank"] is None and p["card_count"] is None
+    assert p["components"] == [] and p["salt"] is None and p["opponents"] == []
+    nolist = await power(client, s["E"], s["dan"])
+    assert nolist["list"] is None and nolist["power"] is not None and nolist["rank"] is not None
+
+
+@pytest.mark.asyncio
+async def test_spellbook_down_still_scores(client, monkeypatch):
+    async def down(cards, client):
+        return None
+
+    monkeypatch.setattr(bracket_service, "fetch_spellbook", down)
+    s = await seed()
+    p = await power(client, s["A"], s["alice"])
+    assert p["list"] is not None and p["power"] is not None
+    assert [i["kind"] for i in p["salt"]["items"]] == ["card", "card"]
+
+
+@pytest.mark.asyncio
+async def test_rankings_season_scope(client):
+    s = await seed()
+    every = await rankings(client, s["alice"], "all")
+    current = await rankings(client, s["alice"], "current")
+    assert every["current_season"] == {"number": 1, "label": "Season 1"}
+    assert s["B"] in [d["deck_id"] for d in every["decks"]]
+    assert s["B"] not in [d["deck_id"] for d in current["decks"]]
+    assert [d["power"] for d in every["decks"]] == sorted((d["power"] for d in every["decks"]), reverse=True)
+    top = every["decks"][0]
+    assert top["deck_id"] == s["A"] and top["bracket"] == 4 and top["player_name"] == "Alice"
+    assert top["deck_name"] == "Strong" and top["commander"] == "Strong Commander"
+    assert next(d for d in every["decks"] if d["deck_id"] == s["E"])["bracket"] is None
+
+
+@pytest.mark.asyncio
+async def test_match_create_clears_cache(client):
+    s = await seed()
+    before = await power(client, s["D"], s["bob"])
+    for _ in range(3):
+        r = await client.post("/api/matches/", headers=auth(s["bob"]), json={
+            "player_deck_pairs": [{"player_id": str(s["bob"].id), "deck_id": s["D"]},
+                                  {"player_id": str(s["alice"].id), "deck_id": s["A"]},
+                                  {"player_id": str(s["cara"].id), "deck_id": s["E"]}],
+            "winner_player_id": str(s["bob"].id), "winner_deck_id": s["D"], "match_date": TODAY.isoformat()})
+        assert r.status_code == 201, r.text
+    after = await power(client, s["D"], s["bob"])
+    assert after["games"] == before["games"] + 3
+    assert after["power"] > before["power"]
+
+
+@pytest.mark.asyncio
+async def test_unknown_deck_is_404(client):
+    s = await seed()
+    for deck_id in ("0123456789abcdef01234567", "not-an-id"):
+        r = await client.get(f"/api/v1/power/decks/{deck_id}", headers=auth(s["alice"]))
+        assert r.status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_deck_and_list_changes_clear_cache(client):
+    from app.services.decklists import sync
+
+    s = await seed()
+    every = await rankings(client, s["alice"])
+    assert "Renamed" not in [d["deck_name"] for d in every["decks"]]
+    r = await client.put(f"/api/decks/{s['A']}", headers=auth(s["alice"]),
+                         json={"name": "Renamed", "commander": "Strong Commander"})
+    assert r.status_code == 200, r.text
+    assert "Renamed" in [d["deck_name"] for d in (await rankings(client, s["alice"]))["decks"]]
+
+    def bracket_of_b(r):
+        return next(d for d in r["decks"] if d["deck_id"] == s["B"])["bracket"]
+
+    assert bracket_of_b(await rankings(client, s["alice"])) == 2
+    await sync.delete_for_deck(s["B"])
+    assert bracket_of_b(await rankings(client, s["alice"])) is None
+
+
+@pytest.mark.asyncio
+async def test_scheduler_clears_cache_when_data_changes(monkeypatch):
+    from app.services.decklists import scheduler
+
+    async def nothing():
+        return 0
+
+    async def changed():
+        return True
+
+    async def unchanged():
+        return False
+
+    monkeypatch.setattr(scheduler, "refresh_due", nothing)
+    monkeypatch.setattr(scheduler, "refresh_stale_brackets", nothing)
+    monkeypatch.setattr(scheduler, "refresh_salt_if_due", unchanged)
+    monkeypatch.setattr(scheduler, "refresh_roles_if_due", unchanged)
+    pod_power._cache[("pod", "all")] = "entry"
+    await scheduler.wake()
+    assert ("pod", "all") in pod_power._cache
+
+    monkeypatch.setattr(scheduler, "refresh_roles_if_due", changed)
+    await scheduler.wake()
+    assert pod_power._cache == {}

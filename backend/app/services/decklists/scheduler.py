@@ -5,6 +5,7 @@ import logging
 
 from app.services.decklists.bracket import refresh_stale_brackets
 from app.services.decklists.sync import refresh_due
+from app.services.power import pod_power
 from app.services.power.card_roles import refresh_roles_if_due
 from app.services.power.card_salt import refresh_salt_if_due
 
@@ -15,6 +16,7 @@ WAKE_EVERY_SECONDS = 60 * 60
 
 async def wake() -> None:
     """One pass. Each step runs even when an earlier one failed."""
+    changed = False
     try:
         checked = await refresh_due()
         if checked:
@@ -24,13 +26,13 @@ async def wake() -> None:
     except Exception:
         logger.exception("Decklist refresh failed")
     try:
-        await refresh_roles_if_due()
+        changed |= bool(await refresh_roles_if_due())
     except asyncio.CancelledError:
         raise
     except Exception:
         logger.exception("Card roles refresh failed")
     try:
-        await refresh_salt_if_due()
+        changed |= bool(await refresh_salt_if_due())
     except asyncio.CancelledError:
         raise
     except Exception:
@@ -39,10 +41,13 @@ async def wake() -> None:
         saved = await refresh_stale_brackets()
         if saved:
             logger.info("Recomputed %d brackets", saved)
+            changed = True
     except asyncio.CancelledError:
         raise
     except Exception:
         logger.exception("Stale bracket sweep failed")
+    if changed:
+        pod_power.clear()
 
 
 async def run_forever() -> None:

@@ -12,7 +12,7 @@ from app.middleware.client_version import ClientVersionMiddleware
 from app.middleware.inline_images import InlineImageMiddleware
 from app.schemas.base import ApiModel
 from app.services.decklists import scheduler as decklist_scheduler
-from app.routers import players, decks, decklists, matches, leaderboard, scryfall, auth, pods, analytics, pod_dynamics, events, seasons, meta, images
+from app.routers import players, decks, decklists, matches, leaderboard, scryfall, auth, pods, analytics, pod_dynamics, events, seasons, meta, images, power
 
 if settings.logfire_token:
     logfire.configure(token=settings.logfire_token)
@@ -87,6 +87,7 @@ ROUTERS = [
     (seasons.router, "/seasons", "seasons"),
     (meta.router, "", "meta"),
     (images.router, "/images", "images"),
+    (power.router, "/power", "power"),
 ]
 
 api_v1 = APIRouter()
