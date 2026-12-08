@@ -22,7 +22,7 @@ import { useEffect, useState } from 'react';
  *
  * @returns Status: 'locked' | 'failed' | 'unsupported'
  */
-export function useOrientationLock() {
+export function useOrientationLock(playing = false) {
   const [status, setStatus] = useState<'locked' | 'failed' | 'unsupported'>('unsupported');
 
   useEffect(() => {
@@ -64,6 +64,20 @@ export function useOrientationLock() {
       unlockOrientation();
     };
   }, []);
+
+  // While the live game is on screen, hold the landscape side the phone is on, so tipping the
+  // phone over doesn't spin the table round; back to either landscape side afterwards
+  useEffect(() => {
+    if (!playing || !('orientation' in screen) || !screen.orientation.lock) return;
+    const side = screen.orientation.type;
+    if (side !== 'landscape-primary' && side !== 'landscape-secondary') return;
+    screen.orientation.lock(side).catch(() => {
+      // Not allowed here (a browser tab rather than the installed app): nothing to hold
+    });
+    return () => {
+      screen.orientation.lock('landscape').catch(() => {});
+    };
+  }, [playing]);
 
   return status;
 }

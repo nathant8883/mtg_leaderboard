@@ -17,7 +17,7 @@ import { Edge, Tap, useReducedMotion } from '@/features/tracker/parts';
 import { FacingGlyph } from '@/features/tracker/setup/FacingGlyph';
 import { TablePreview } from '@/features/tracker/setup/TablePreview';
 import { makeStyles, useTheme } from '@/theme';
-import { AvatarStack, Button, Icon, IconButton, Text, type AvatarStackPerson } from '@/ui';
+import { Button, IconButton, Text } from '@/ui';
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
@@ -29,8 +29,6 @@ export function SetupStep({
   initialStartingLife,
   initialFacing = 'across',
   isQuickPlay,
-  sameTable,
-  onSameTable,
   onNext,
   onQuickPlay,
   onExit,
@@ -41,8 +39,6 @@ export function SetupStep({
   /** Opened as Quick Play: nobody to seat, so one button starts the game */
   isQuickPlay: boolean;
   /** The faces of the last game's players. No chip without them. */
-  sameTable?: readonly AvatarStackPerson[] | null;
-  onSameTable?: () => void;
   /** Choose seats */
   onNext: (playerCount: number, startingLife: number, facing: Facing) => void;
   /** Skip seats, or Start in Quick Play: straight into a game of numbered players */
@@ -192,16 +188,6 @@ export function SetupStep({
         </View>
 
         <View style={styles.right}>
-          {sameTable && sameTable.length > 0 && onSameTable ? (
-            <Tap onPress={onSameTable} accessibilityLabel="Same table" style={styles.again}>
-              <Edge radius={radius.md} />
-              <AvatarStack people={sameTable} max={6} />
-              <Text style={styles.againWords} numberOfLines={1}>
-                Same table
-              </Text>
-              <Icon name="next" size={16} color={colors.textTertiary} />
-            </Tap>
-          ) : null}
 
           <View style={styles.stage}>
             <TablePreview playerCount={playerCount} life={startingLife} facing={facing} />
@@ -298,17 +284,6 @@ const useStyles = makeStyles(({ colors, radius, space, type }) => ({
   fieldName: { fontFamily: type.title.fontFamily, fontSize: 14 },
   fieldFigure: { fontFamily: type.displayM.fontFamily, fontSize: 23, fontVariant: ['lining-nums'] },
   facing: { gap: 6 },
-  again: {
-    alignSelf: 'flex-end',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingVertical: space[2],
-    paddingHorizontal: space[3],
-    borderRadius: radius.md,
-    backgroundColor: colors.bgSurface,
-  },
-  againWords: { fontFamily: type.title.fontFamily, fontSize: 14, lineHeight: 16, color: colors.textPrimary, includeFontPadding: false },
   stage: { flex: 1, minHeight: 0, paddingVertical: space[2] },
   foot: { flexDirection: 'row', gap: 10 },
   go: { flex: 1 },

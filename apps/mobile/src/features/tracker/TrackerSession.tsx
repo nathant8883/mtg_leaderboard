@@ -6,8 +6,6 @@ import {
   buildMatchRequest,
   getFacing,
   isRegisteredWithDeck,
-  lastTableSlots,
-  tableSlots,
   type ActiveGameState,
   type MatchState,
   type PlayerSlot,
@@ -20,7 +18,6 @@ import { BackHandler, View } from 'react-native';
 
 import { AssignmentStep } from '@/features/tracker/assign/AssignmentStep';
 import { ActiveGame } from '@/features/tracker/game/ActiveGame';
-import { useSameTable } from '@/features/tracker/lastTable';
 import { colors as liveGameColors } from '@/features/tracker/liveGameTheme';
 import {
   finishGame,
@@ -33,15 +30,40 @@ import {
 import { clearSavedMatch, loadSavedMatch, saveMatch } from '@/features/tracker/savedMatch';
 import { SetupStep } from '@/features/tracker/setup/SetupStep';
 import { WinnerStep } from '@/features/tracker/winner/WinnerStep';
-import { useAuth } from '@/lib/auth/AuthProvider';
 import { saveMatch as queueMatch } from '@/lib/offlineQueue';
 import { makeStyles } from '@/theme';
 import { showToast } from '@/ui';
 
 export type TrackerMode = 'new' | 'quick' | 'resume';
 
-/** Landscape while mounted, portrait again on the way out (event matches use it too) */
-export function useLandscape() {
+/**
+ * Landscape while mounted, portrait again on the way out (event matches use it too). While
+ * `playing` (the live game is on screen) it holds the landscape side the phone is on, so tipping
+ * the phone over doesn't spin the table round.
+ */
+export function useLandscape(playing = false) {
+  // Declared first so that on the way out its cleanup runs before the portrait lock below
+  useEffect(() => {
+    if (!playing) return;
+    let cancelled = false;
+    ScreenOrientation.getOrientationAsync()
+      .then((now) => {
+        if (cancelled) return;
+        const side =
+          now === ScreenOrientation.Orientation.LANDSCAPE_LEFT
+            ? ScreenOrientation.OrientationLock.LANDSCAPE_LEFT
+            : now === ScreenOrientation.Orientation.LANDSCAPE_RIGHT
+              ? ScreenOrientation.OrientationLock.LANDSCAPE_RIGHT
+              : null;
+        if (side !== null) return ScreenOrientation.lockAsync(side);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
+    };
+  }, [playing]);
+
   useEffect(() => {
     ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
     return () => {
@@ -52,16 +74,11 @@ export function useLandscape() {
 
 export function TrackerSession({ mode, onClose }: { mode: TrackerMode; onClose: () => void }) {
   useKeepAwake();
-  useLandscape();
   const styles = useStyles();
 
   const [match, setMatch] = useState<MatchState | null>(() => (mode === 'resume' ? null : newMatchState(mode === 'quick')));
+  useLandscape(match?.currentStep === 'game');
   const [saving, setSaving] = useState(false);
-
-  // Same table: for a signed-in player setting up a game in their pod
-  const { status, player } = useAuth();
-  const podId = player?.current_pod_id ?? null;
-  const sameTable = useSameTable(podId, status === 'signedIn' && !!podId && mode !== 'quick');
 
   // Resume loads the saved game; a new game replaces it
   useEffect(() => {
@@ -132,7 +149,6 @@ export function TrackerSession({ mode, onClose }: { mode: TrackerMode; onClose: 
         showToast('This game is already saved');
         return false;
       }
-      void sameTable.keep(m);
       showToast(result === 'synced' ? 'Game saved' : 'Game saved offline');
       return true;
     } catch {
@@ -141,21 +157,6 @@ export function TrackerSession({ mode, onClose }: { mode: TrackerMode; onClose: 
     } finally {
       setSaving(false);
     }
-  };
-
-  /** The last table again: straight to the seats with everyone in them */
-  const dealSameTable = () => {
-    const table = sameTable.table;
-    if (!table) return;
-    setMatch({
-      playerCount: table.playerCount,
-      players: tableSlots(table.playerCount, table.facing, lastTableSlots(table)),
-      layout: 'table',
-      facing: table.facing,
-      startingLife: table.startingLife,
-      currentStep: 'assignment',
-      isQuickPlay: false,
-    });
   };
 
   if (!match) return <View style={styles.screen} />;
@@ -172,8 +173,6 @@ export function TrackerSession({ mode, onClose }: { mode: TrackerMode; onClose: 
           initialStartingLife={match.startingLife}
           initialFacing={getFacing(match)}
           isQuickPlay={!!match.isQuickPlay}
-          sameTable={match.isQuickPlay ? null : sameTable.faces}
-          onSameTable={dealSameTable}
           onNext={(count, life, facing) => update((m) => startAssignment(m, count, life, facing))}
           onQuickPlay={(count, life, facing) => update((m) => startQuickPlay(m, count, life, new Date(), facing))}
           onExit={() => {

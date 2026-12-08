@@ -472,47 +472,6 @@
     flex: none;
   }
 
-  /* Same table: the last game's players, one tap from their seats */
-  .play-again {
-    align-self: flex-end;
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    margin: 0;
-    padding: var(--space-2) var(--space-3);
-    border: 0;
-    border-radius: var(--radius-md);
-    background: var(--color-bg-surface);
-    box-shadow: inset 0 0 0 1px var(--color-line-subtle);
-    color: var(--color-text-primary);
-    font: 600 14px/1 var(--font-ui);
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-    transition: transform var(--motion-tap) var(--ease-standard);
-  }
-  .play-again:active {
-    transform: scale(0.98);
-  }
-  .play-again:focus-visible {
-    outline: 2px solid var(--color-focus);
-    outline-offset: 2px;
-  }
-  /* The faces as the mock has them: bare discs, a little closer, and the words a full gap away */
-  .play-again .pp-stack > .pp-avatar {
-    --pp-ring: transparent;
-    margin-right: calc(var(--space-2) * -1);
-    font-size: 12px;
-  }
-  .play-again .pp-stack > .pp-avatar:last-child {
-    margin-right: 0;
-  }
-  .play-again__words {
-    white-space: nowrap;
-  }
-  .play-again__next {
-    color: var(--color-text-tertiary);
-  }
-
   /* The table preview: as much of the space between the chip and the buttons as its shape allows */
   .play-setup__stage {
     flex: 1;

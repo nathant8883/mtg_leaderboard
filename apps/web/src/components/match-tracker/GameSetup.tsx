@@ -12,7 +12,7 @@ import {
 } from '@podpal/core';
 import { useAuth } from '../../contexts/AuthContext';
 import { routes } from '../../routes';
-import { AvatarStack, Button, Icon, IconButton, type AvatarStackPerson } from '../../ui';
+import { Button, IconButton } from '../../ui';
 import TablePreview from './TablePreview';
 
 interface GameSetupProps {
@@ -23,8 +23,6 @@ interface GameSetupProps {
   onExit: () => void;
   isQuickPlay?: boolean;
   /** The faces of the last game's players. No chip without them. */
-  sameTable?: readonly AvatarStackPerson[] | null;
-  onSameTable?: () => void;
 }
 
 /** The three ways of facing as the mock draws them: the phone, and an arrowhead toward each side that reads it. */
@@ -59,8 +57,6 @@ function GameSetup({
   onComplete,
   onExit,
   isQuickPlay,
-  sameTable,
-  onSameTable,
 }: GameSetupProps) {
   const navigate = useNavigate();
   const { logout } = useAuth();
@@ -168,14 +164,6 @@ function GameSetup({
         </div>
 
         <div className="play-setup__right">
-          {sameTable && sameTable.length > 0 && onSameTable ? (
-            <button type="button" className="play-again" onClick={onSameTable}>
-              <AvatarStack people={sameTable} />
-              <span className="play-again__words">Same table</span>
-              <Icon name="next" size={16} className="play-again__next" />
-            </button>
-          ) : null}
-
           <div className="play-setup__stage">
             <TablePreview playerCount={playerCount} life={startingLife} facing={facing} />
           </div>

@@ -49,14 +49,14 @@ export function EventMatchTracker() {
   // Prevent screen timeout during match play
   useWakeLock();
 
-  // Lock screen orientation to landscape
-  const orientationLockStatus = useOrientationLock();
 
   const [event, setEvent] = useState<TournamentEvent | null>(null);
   const [podPlayerIds, setPodPlayerIds] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [matchState, setMatchState] = useState<MatchState | null>(null);
+  // Landscape throughout; during the live game, held on the side the phone is on
+  const orientationLockStatus = useOrientationLock(matchState?.currentStep === 'game');
   const [showExitModal, setShowExitModal] = useState(false);
   const [isAltWin, setIsAltWin] = useState(false);
   const [saving, setSaving] = useState(false);

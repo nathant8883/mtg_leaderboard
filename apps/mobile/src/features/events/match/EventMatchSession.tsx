@@ -76,13 +76,13 @@ function cancelMatch(eventId: string, round: number, podIndex: number) {
 
 export function EventMatchSession({ eventId, podIndex, onClose }: { eventId: string; podIndex: number; onClose: () => void }) {
   useKeepAwake();
-  useLandscape();
 
   const query = useQuery(eventsGetEventOptions({ path: { event_id: eventId } }));
   const event = query.data;
   const completions = usePendingCompletions();
   const [setup, setSetup] = useState<Setup>({ type: 'loading' });
   const [match, setMatch] = useState<MatchState | null>(null);
+  useLandscape(match?.currentStep === 'game');
   const [isAltWin, setAltWin] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);

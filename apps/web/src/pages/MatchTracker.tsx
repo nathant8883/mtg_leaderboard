@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import GameSetup from '../components/match-tracker/GameSetup';
 import PlayerAssignment from '../components/match-tracker/PlayerAssignment';
@@ -8,7 +8,7 @@ import LandscapePrompt from '../components/LandscapePrompt';
 import ExitConfirmModal from '../components/match-tracker/ExitConfirmModal';
 import { useAuth } from '../contexts/AuthContext';
 import { usePod, getCachedPodMemberIds } from '../contexts/PodContext';
-import { playerApi, deckApi, matchApi, Player, Deck } from '../services/api';
+import { playerApi, deckApi, Player, Deck } from '../services/api';
 import offlineQueue from '../services/offlineQueue';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { useWakeLock } from '../hooks/useWakeLock';
@@ -20,18 +20,9 @@ import {
   createInitialGameState,
   getFacing,
   isRegisteredWithDeck,
-  lastTableFromMatch,
-  lastTableFromState,
-  lastTableKey,
-  lastTableSlots,
-  parseLastTable,
-  restoreLastTable,
-  serializeLastTable,
-  tableFaces,
   tableSlots,
   type ActiveGameState,
   type Facing,
-  type LastTable,
   type MatchState,
   type PlayerSlot,
 } from '@podpal/core';
@@ -39,15 +30,6 @@ import {
 export type { LayoutType, StepType, PlayerSlot, PlayerGameState, ActiveGameState, MatchState } from '@podpal/core';
 
 const STORAGE_KEY = 'mtg_active_match';
-
-/** The table kept on this device for a pod, or the one kept before the pod was known */
-function readLastTable(podId: string | null | undefined): LastTable | null {
-  try {
-    return parseLastTable(localStorage.getItem(lastTableKey(podId))) ?? parseLastTable(localStorage.getItem(lastTableKey()));
-  } catch {
-    return null;
-  }
-}
 
 function MatchTracker() {
   const navigate = useNavigate();
@@ -59,8 +41,6 @@ function MatchTracker() {
   // Prevent screen timeout during match play
   useWakeLock();
 
-  // Lock screen orientation to landscape
-  const orientationLockStatus = useOrientationLock();
 
   // Detect quick play mode from URL
   const isQuickPlayMode = searchParams.get('mode') === 'quick';
@@ -106,6 +86,8 @@ function MatchTracker() {
       isQuickPlay: isQuickPlayMode,
     };
   });
+  // Landscape throughout; during the live game, held on the side the phone is on
+  const orientationLockStatus = useOrientationLock(matchState.currentStep === 'game');
 
   const [showResumeModal, setShowResumeModal] = useState(false);
   const [showExitModal, setShowExitModal] = useState(false);
@@ -154,75 +136,6 @@ function MatchTracker() {
     window.addEventListener('podSwitched', handlePodSwitch);
     return () => window.removeEventListener('podSwitched', handlePodSwitch);
   }, [isGuest]);
-
-  // Same table: the last table kept on this device, otherwise the pod's most recent game
-  const podId = currentPod?.id ?? null;
-  const [keptTable, setKeptTable] = useState<LastTable | null>(() => readLastTable(podId));
-  const [recentTable, setRecentTable] = useState<LastTable | null>(null);
-
-  useEffect(() => {
-    setKeptTable(readLastTable(podId));
-  }, [podId]);
-
-  const signedInId = currentPlayer?.id ?? null;
-  useEffect(() => {
-    if (isGuest || !signedInId || !podId) {
-      setRecentTable(null);
-      return;
-    }
-    let stale = false;
-    matchApi
-      .getRecent(1)
-      .then((matches) => {
-        if (!stale) setRecentTable(lastTableFromMatch(matches[0]));
-      })
-      .catch(() => {
-        if (!stale) setRecentTable(null);
-      });
-    return () => {
-      stale = true;
-    };
-  }, [isGuest, signedInId, podId]);
-
-  const sameTable = useMemo(
-    () => restoreLastTable(keptTable, { players, decks }) ?? restoreLastTable(recentTable, { players, decks }),
-    [keptTable, recentTable, players, decks],
-  );
-  const sameTableFaces = useMemo(
-    () =>
-      sameTable
-        ? tableFaces(sameTable, players).map((face) => ({
-            key: face.key,
-            name: face.name,
-            src: face.photo,
-          }))
-        : null,
-    [sameTable, players],
-  );
-
-  /** Keep the table of the game being saved, for Same table next time */
-  const keepTable = () => {
-    try {
-      const table = lastTableFromState(matchState);
-      localStorage.setItem(lastTableKey(podId), serializeLastTable(table));
-      setKeptTable(table);
-    } catch (error) {
-      console.error('[MatchTracker] Failed to keep the table:', error);
-    }
-  };
-
-  const handleSameTable = () => {
-    if (!sameTable) return;
-    setMatchState({
-      playerCount: sameTable.playerCount,
-      players: tableSlots(sameTable.playerCount, sameTable.facing, lastTableSlots(sameTable)),
-      layout: 'table',
-      facing: sameTable.facing,
-      startingLife: sameTable.startingLife,
-      currentStep: 'assignment',
-      isQuickPlay: false,
-    });
-  };
 
   const handleGameConfig = (playerCount: number, startingLife: number, facing: Facing, quickPlay?: boolean) => {
     // In quick play mode, skip assignment and auto-generate players
@@ -325,7 +238,6 @@ function MatchTracker() {
       return null;
     }
 
-    keepTable();
     return queuedMatch;
   };
 
@@ -474,8 +386,6 @@ function MatchTracker() {
           onComplete={handleGameConfig}
           onExit={onExitToHome}
           isQuickPlay={matchState.isQuickPlay}
-          sameTable={matchState.isQuickPlay ? null : sameTableFaces}
-          onSameTable={handleSameTable}
         />
       )}
 
