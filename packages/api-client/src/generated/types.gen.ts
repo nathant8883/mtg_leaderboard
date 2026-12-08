@@ -2397,6 +2397,10 @@ export type MatchPlayerResponse = {
      */
     elo_change: number | null;
     /**
+     * Is Alt Win
+     */
+    is_alt_win?: boolean;
+    /**
      * Is Winner
      */
     is_winner: boolean;
@@ -4466,7 +4470,11 @@ export type UpdateGameStateRequest = {
 /**
  * UpdateMatchRequest
  *
- * Request body for updating a match
+ * Request body for updating a match.
+ *
+ * A seat may carry "borrowed_from_player_id" (a player id, or null for the player's own deck)
+ * and "is_alt_win" (bool). What a request leaves out is kept from the match as it was: the
+ * knockout order and details, each seat's borrow and the alt win mark.
  */
 export type UpdateMatchRequest = {
     /**
@@ -4499,7 +4507,7 @@ export type UpdateMatchRequest = {
      * Player Deck Pairs
      */
     player_deck_pairs?: Array<{
-        [key: string]: string;
+        [key: string]: unknown;
     }> | null;
     /**
      * Winner Deck Id

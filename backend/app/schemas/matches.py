@@ -14,6 +14,7 @@ class MatchPlayerResponse(ApiModel):
     is_winner: bool
     eliminated_by_player_id: str | None
     elimination_type: str | None  # "kill" | "scoop" by convention; not validated on write
+    is_alt_win: bool = False  # The winner won by an alternative win condition
     borrowed_from_player_id: str | None
     borrowed_from_player_name: str | None
     commander_image_url: str | None  # Current art of the deck played (None for draft/deleted decks)

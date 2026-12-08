@@ -1,3 +1,4 @@
+from typing import Any
 from fastapi import APIRouter, HTTPException, status, Depends
 from beanie import PydanticObjectId
 from pydantic import BaseModel
@@ -29,8 +30,13 @@ class CreateMatchRequest(BaseModel):
 
 
 class UpdateMatchRequest(BaseModel):
-    """Request body for updating a match"""
-    player_deck_pairs: list[dict[str, str]] | None = None
+    """Request body for updating a match.
+
+    A seat may carry "borrowed_from_player_id" (a player id, or null for the player's own deck)
+    and "is_alt_win" (bool). What a request leaves out is kept from the match as it was: the
+    knockout order and details, each seat's borrow and the alt win mark.
+    """
+    player_deck_pairs: list[dict[str, Any]] | None = None
     winner_player_id: str | None = None
     winner_deck_id: str | None = None
     match_date: date | None = None
@@ -66,6 +72,7 @@ async def serialize_matches(matches: list[Match]) -> list[dict]:
             "is_winner": p.is_winner,
             "eliminated_by_player_id": p.eliminated_by_player_id,
             "elimination_type": p.elimination_type,
+            "is_alt_win": p.is_alt_win,
             "borrowed_from_player_id": p.borrowed_from_player_id,
             "borrowed_from_player_name": p.borrowed_from_player_name,
             "commander_image_url": images.get(p.deck_id),
@@ -339,18 +346,15 @@ async def update_match(
         winner_player_id = request.winner_player_id if request.winner_player_id is not None else match.winner_player_id
         winner_deck_id = request.winner_deck_id if request.winner_deck_id is not None else match.winner_deck_id
 
-        # Edit clients don't send borrow info, so keep it for unchanged pairings
-        existing_borrows = {
-            (p.player_id, p.deck_id): (p.borrowed_from_player_id, p.borrowed_from_player_name)
-            for p in match.players
-            if p.borrowed_from_player_id
-        }
+        # The match as it was, seat by player, for whatever the request leaves out
+        before = {p.player_id: p for p in match.players}
+        seated = {str(pair["player_id"]) for pair in request.player_deck_pairs}
 
         for pair in request.player_deck_pairs:
-            player_id = pair["player_id"]
-            deck_id = pair["deck_id"]
+            player_id = str(pair["player_id"])
+            deck_id = str(pair["deck_id"])
             player_ids.append(player_id)
-            borrowed_from_player_id, borrowed_from_player_name = existing_borrows.get((player_id, deck_id), (None, None))
+            prev = before.get(player_id)
 
             # Fetch player and deck data
             player = await Player.get(PydanticObjectId(player_id))
@@ -360,30 +364,70 @@ async def update_match(
                     detail=f"Player {player_id} not found"
                 )
 
-            deck = await Deck.get(PydanticObjectId(deck_id))
-            if not deck:
-                raise HTTPException(
-                    status_code=status.HTTP_404_NOT_FOUND,
-                    detail=f"Deck {deck_id} not found"
-                )
+            # Draft decks use a "draft-<playerId>" format and don't exist in the DB
+            if deck_id.startswith("draft-"):
+                deck_name = prev.deck_name if prev and prev.deck_id == deck_id else "Draft Deck"
+                deck_colors = (prev.deck_colors if prev and prev.deck_id == deck_id else []) or []
+            else:
+                deck = await Deck.get(PydanticObjectId(deck_id))
+                if not deck:
+                    raise HTTPException(
+                        status_code=status.HTTP_404_NOT_FOUND,
+                        detail=f"Deck {deck_id} not found"
+                    )
+                deck_name = deck.name
+                deck_colors = deck.colors or []
 
-            # Create MatchPlayer with snapshot data
+            # Borrow: as sent, otherwise kept while the seat plays the same deck
+            if "borrowed_from_player_id" in pair:
+                borrowed_from_player_id = pair.get("borrowed_from_player_id") or None
+                if borrowed_from_player_id and prev and prev.borrowed_from_player_id == borrowed_from_player_id:
+                    borrowed_from_player_name = prev.borrowed_from_player_name
+                elif borrowed_from_player_id:
+                    lender = await Player.get(PydanticObjectId(borrowed_from_player_id))
+                    borrowed_from_player_name = lender.name if lender else "Unknown"
+                else:
+                    borrowed_from_player_name = None
+            elif prev and prev.deck_id == deck_id:
+                borrowed_from_player_id, borrowed_from_player_name = prev.borrowed_from_player_id, prev.borrowed_from_player_name
+            else:
+                borrowed_from_player_id, borrowed_from_player_name = None, None
+
             is_winner = (player_id == winner_player_id and deck_id == winner_deck_id)
-            elimination_order = request.elimination_orders.get(player_id) if request.elimination_orders else None
 
-            # Get elimination details for this player (who killed them / did they scoop)
-            elim_detail = request.elimination_details.get(player_id, {}) if request.elimination_details else {}
+            # Knockout order and details: as sent, otherwise as they were
+            if request.elimination_orders is not None:
+                elimination_order = request.elimination_orders.get(player_id)
+            else:
+                elimination_order = prev.elimination_order if prev else None
+            if request.elimination_details is not None:
+                elim_detail = request.elimination_details.get(player_id, {})
+                eliminated_by_player_id = elim_detail.get('eliminated_by_player_id')
+                elimination_type = elim_detail.get('elimination_type')
+            elif prev:
+                # A knockout by someone no longer in the game goes with them
+                eliminated_by_player_id = prev.eliminated_by_player_id if prev.eliminated_by_player_id in seated else None
+                elimination_type = prev.elimination_type if prev.elimination_type != 'kill' or eliminated_by_player_id else None
+            else:
+                eliminated_by_player_id, elimination_type = None, None
+
+            # Alt win: as sent, otherwise kept on a winner who was already the winner
+            if "is_alt_win" in pair:
+                is_alt_win = bool(pair.get("is_alt_win")) and is_winner
+            else:
+                is_alt_win = bool(prev and prev.is_alt_win and prev.is_winner and is_winner)
 
             match_players.append(MatchPlayer(
                 player_id=player_id,
                 player_name=player.name,
                 deck_id=deck_id,
-                deck_name=deck.name,
-                deck_colors=deck.colors,
+                deck_name=deck_name,
+                deck_colors=deck_colors,
                 elimination_order=elimination_order,
                 is_winner=is_winner,
-                eliminated_by_player_id=elim_detail.get('eliminated_by_player_id'),
-                elimination_type=elim_detail.get('elimination_type'),
+                eliminated_by_player_id=eliminated_by_player_id,
+                elimination_type=elimination_type,
+                is_alt_win=is_alt_win,
                 borrowed_from_player_id=borrowed_from_player_id,
                 borrowed_from_player_name=borrowed_from_player_name,
             ))

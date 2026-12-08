@@ -4222,6 +4222,11 @@
             ],
             "title": "Elo Change"
           },
+          "is_alt_win": {
+            "default": false,
+            "title": "Is Alt Win",
+            "type": "boolean"
+          },
           "is_winner": {
             "title": "Is Winner",
             "type": "boolean"
@@ -7881,7 +7886,7 @@
         "type": "object"
       },
       "UpdateMatchRequest": {
-        "description": "Request body for updating a match",
+        "description": "Request body for updating a match.\n\nA seat may carry \"borrowed_from_player_id\" (a player id, or null for the player's own deck)\nand \"is_alt_win\" (bool). What a request leaves out is kept from the match as it was: the\nknockout order and details, each seat's borrow and the alt win mark.",
         "properties": {
           "duration_seconds": {
             "anyOf": [
@@ -7950,9 +7955,7 @@
             "anyOf": [
               {
                 "items": {
-                  "additionalProperties": {
-                    "type": "string"
-                  },
+                  "additionalProperties": true,
                   "type": "object"
                 },
                 "type": "array"
