@@ -4,6 +4,7 @@ import {
   cardPageUrl,
   opponentRecord,
   performanceText,
+  powerExplainer,
   powerFigures,
   powerListRows,
   powerRank,
@@ -14,6 +15,7 @@ import {
   type DeckPower as Power,
   type DecklistCard,
   type PowerDot,
+  type PowerExplainerKey,
 } from '@podpal/core';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -22,7 +24,7 @@ import { Linking, View } from 'react-native';
 import { PowerMeter } from '@/features/power/PowerMeter';
 import { PowerStrip } from '@/features/power/PowerStrip';
 import { makeStyles, useTheme } from '@/theme';
-import { ArtThumb, Button, CardFace, elevationStyle, EmptyState, Figures, Gem, Group, Icon, Press, Row, Section, Text } from '@/ui';
+import { ArtThumb, Button, CardFace, elevationStyle, EmptyState, Figures, Gem, Group, Icon, Press, Row, Section, Sheet, Text } from '@/ui';
 
 import { BracketGauge } from './DeckBracket';
 
@@ -56,6 +58,9 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
   const played = power.games > 0;
   const find = cardFinder(cards);
   const verdict = performanceText(power.performance);
+  const [explain, setExplain] = useState<PowerExplainerKey | null>(null);
+  const explainer = explain ? powerExplainer(explain, power) : null;
+  const figureMeaning: Record<string, PowerExplainerKey> = { expected: 'expected', meta: 'edge' };
   const saltLine = power.salt ? saltStrip(power.salt, deckId) : null;
   const saltRank = power.salt ? powerRank(power.salt.rank) : null;
 
@@ -95,12 +100,12 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
   return (
     <>
       <View style={styles.score}>
-        <View accessible accessibilityLabel={`Composite Power ${powerText(power.power)}`}>
+        <Press onPress={() => setExplain('composite')} label={`Composite Power ${powerText(power.power)}`} scale={0.98}>
           <Text style={styles.scoreValue}>{powerText(power.power)}</Text>
           <Text variant="label" color="textSecondary" style={styles.scoreWord}>
             Composite Power
           </Text>
-        </View>
+        </Press>
         {rank ? (
           <Press
             role="link"
@@ -126,17 +131,25 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
         title="Against the Meta"
         aside={
           verdict ? (
-            <Text variant="label" color={power.performance === 'over' ? 'signalGain' : power.performance === 'under' ? 'signalLoss' : 'textSecondary'}>
-              {verdict}
-            </Text>
+            <Press onPress={() => setExplain('verdict')} label={verdict} hitSlop={10}>
+              <Text variant="label" color={power.performance === 'over' ? 'signalGain' : power.performance === 'under' ? 'signalLoss' : 'textSecondary'}>
+                {verdict}
+              </Text>
+            </Press>
           ) : undefined
         }
       >
         <View style={styles.meters}>
-          <PowerMeter label="Deck list" value={power.list} />
-          <PowerMeter label="Track record" value={power.results} />
+          <PowerMeter label="Deck list" value={power.list} onPress={() => setExplain('list')} />
+          <PowerMeter label="Track record" value={power.results} onPress={() => setExplain('track')} />
         </View>
-        <Figures style={styles.figures} items={powerFigures(power)} />
+        <Figures
+          style={styles.figures}
+          items={powerFigures(power).map((figure) => {
+            const meaning = figureMeaning[figure.key];
+            return meaning ? { ...figure, onPress: () => setExplain(meaning) } : figure;
+          })}
+        />
       </Section>
 
       {linkCard}
@@ -201,12 +214,12 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
       {power.salt && saltLine ? (
         <Section title="Salt">
           <View style={[styles.score, styles.saltScore]}>
-            <View accessible accessibilityLabel={`Salt Sum ${powerText(power.salt.total)}`}>
+            <Press onPress={() => setExplain('salt')} label={`Salt Sum ${powerText(power.salt.total)}`} scale={0.98}>
               <Text style={[styles.scoreValue, styles.saltValue]}>{powerText(power.salt.total)}</Text>
               <Text variant="label" color="textSecondary" style={styles.scoreWord}>
                 Salt Sum
               </Text>
-            </View>
+            </Press>
             {saltRank ? (
               <View style={styles.rank} accessible accessibilityLabel={`${saltRank.text} of ${power.salt.ranked_of} decks`}>
                 <Text style={styles.rankText}>{saltRank.text}</Text>
@@ -267,6 +280,15 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
           </Group>
         </Section>
       ) : null}
+
+      {explainer ? (
+        <Sheet open onClose={() => setExplain(null)} title={explainer.title} contentStyle={styles.explainer}>
+          {explainer.paragraphs.map((paragraph) => (
+            <Text key={paragraph}>{paragraph}</Text>
+          ))}
+          {explainer.deck ? <Text color="textSecondary">{explainer.deck}</Text> : null}
+        </Sheet>
+      ) : null}
     </>
   );
 }
@@ -280,6 +302,7 @@ const useStyles = makeStyles(({ colors, radius, space, type }) => ({
   saltScore: { marginTop: 0 },
   saltValue: { fontSize: 48, lineHeight: 44, letterSpacing: -1 },
   saltRows: { marginTop: 22 },
+  explainer: { gap: 12, paddingBottom: 8 },
   rank: { alignItems: 'flex-end' },
   rankLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   rankText: { fontFamily: type.statL.fontFamily, fontSize: 30, lineHeight: 32, color: colors.textPrimary },

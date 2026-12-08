@@ -128,6 +128,100 @@ export function saltStrip(salt: PowerSalt, deckId: string): { dots: PowerDot[]; 
 }
 
 // ---------------------------------------------------------------------------------------------
+// What a metric means: the drawer a tap on it opens
+// ---------------------------------------------------------------------------------------------
+
+export const POWER_EXPLAINER_KEYS = ['composite', 'list', 'track', 'expected', 'edge', 'verdict', 'salt'] as const;
+export type PowerExplainerKey = (typeof POWER_EXPLAINER_KEYS)[number];
+
+export interface PowerExplainer {
+  title: string;
+  paragraphs: string[];
+  /** This deck's own numbers, last; null when it has none yet */
+  deck: string | null;
+}
+
+function percent(part: number, whole: number): number {
+  return Math.round((part / whole) * 100);
+}
+
+/** The title, the plain words and this deck's numbers for one metric of the Power tab. */
+export function powerExplainer(key: PowerExplainerKey, power: DeckPower): PowerExplainer {
+  const played = power.games > 0 && power.expected_wins != null;
+  switch (key) {
+    case 'composite':
+      return {
+        title: 'Composite Power',
+        paragraphs: [
+          'How strong the deck plays, from 1 to 10. It starts where the deck list puts it, then moves with every game, counting who was at the table.',
+          'The list counts for about 8 games, so early on it carries a lot of the weight. The more the deck plays, the more its results decide.',
+        ],
+        deck: power.list == null
+          ? 'This deck: no list, so this is its track record.'
+          : power.games === 0
+            ? 'This deck: no games yet, so this is its list.'
+            : `This deck: a ${powerText(power.list)} list and ${power.games} games with a ${powerText(power.results)} track record.`,
+      };
+    case 'list':
+      return {
+        title: 'Deck list',
+        paragraphs: [
+          'How strong the list reads before a game is played, from 1 to 10.',
+          'It counts what is in Construction: Game Changers, combos and how fast they win, fast mana, tutors, interaction, card draw, ramp that costs 2 or less, and a low average mana value.',
+        ],
+        deck: null,
+      };
+    case 'track':
+      return {
+        title: 'Track record',
+        paragraphs: [
+          'How strong the deck plays from its games alone, from 1 to 10. It works like Elo for Commander.',
+          'Beating strong decks counts for more than beating weak ones, and a win at a bigger table counts for more than one at a smaller table. The first games move it the most.',
+        ],
+        deck: null,
+      };
+    case 'expected':
+      return {
+        title: 'Expected wins',
+        paragraphs: ['How many of this deck\'s games an average deck would have won, in the same seats against the same opponents.'],
+        deck: played ? `This deck won ${power.wins} of ${power.games}. An average deck would have won ${powerText(power.expected_wins)}.` : null,
+      };
+    case 'edge':
+      return {
+        title: 'Edge',
+        paragraphs: ['How much more often this deck wins than an average deck would at the same tables: wins minus expected wins, over games played.'],
+        deck: played
+          ? `This deck wins ${percent(power.wins, power.games)}% of its games. An average deck would win ${percent(power.expected_wins!, power.games)}%.`
+          : null,
+      };
+    case 'verdict':
+      return {
+        title: performanceText(power.performance) ?? 'Against the Meta',
+        paragraphs: [
+          'Overperforming or Underperforming means the deck\'s wins are further from its expected wins than luck alone usually takes a deck. On par means they are not.',
+        ],
+        deck: played ? `This deck: ${power.wins} wins, where an average deck would have ${powerText(power.expected_wins)}.` : null,
+      };
+    case 'salt': {
+      const salt = power.salt;
+      const place = salt?.rank == null ? null : salt.rank === 1 ? 'the saltiest' : `${ordinal(salt.rank)} saltiest`;
+      return {
+        title: 'Salt Sum',
+        paragraphs: [
+          'Every card\'s EDHREC salt score added up, the way Archidekt counts it. EDHREC players rate how much a card sours a game, from 0 to 4.',
+          'The rank and the line compare it with every deck in the pod that has a list.',
+        ],
+        deck: salt?.total == null
+          ? null
+          : place
+            ? `This deck: ${powerText(salt.total)}, ${place} of ${salt.ranked_of} lists in the pod.`
+            : `This deck: ${powerText(salt.total)}.`,
+      };
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
 // Construction
 // ---------------------------------------------------------------------------------------------
 

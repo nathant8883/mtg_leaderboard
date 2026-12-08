@@ -2,14 +2,31 @@ import { powerFill, powerText } from '@podpal/core';
 import { View } from 'react-native';
 
 import { makeStyles } from '@/theme';
-import { Text } from '@/ui';
+import { Press, Text } from '@/ui';
 
-/** A word, a bar filled to the value on 1 to 10, and the value; "–" and an empty bar with none. */
-export function PowerMeter({ label, value }: { label: string; value: number | null }) {
+/** A word, a bar filled to the value on 1 to 10, and the value; "–" and an empty bar with none.
+ *  With `onPress` the whole meter is a button. */
+export function PowerMeter({ label, value, onPress }: { label: string; value: number | null; onPress?: () => void }) {
+  const styles = useStyles();
+  if (onPress) {
+    return (
+      <Press onPress={onPress} label={`${label} ${powerText(value)}`} style={styles.meter} scale={0.98}>
+        <Parts label={label} value={value} />
+      </Press>
+    );
+  }
+  return (
+    <View style={styles.meter} accessible accessibilityLabel={`${label} ${powerText(value)}`}>
+      <Parts label={label} value={value} />
+    </View>
+  );
+}
+
+function Parts({ label, value }: { label: string; value: number | null }) {
   const styles = useStyles();
   const none = value == null;
   return (
-    <View style={styles.meter} accessible accessibilityLabel={`${label} ${powerText(value)}`}>
+    <>
       <Text variant="label" color="textSecondary" style={styles.word}>
         {label}
       </Text>
@@ -17,7 +34,7 @@ export function PowerMeter({ label, value }: { label: string; value: number | nu
         <View style={[styles.fill, { width: `${powerFill(value)}%` }]} />
       </View>
       <Text style={[styles.value, none && styles.none]}>{powerText(value)}</Text>
-    </View>
+    </>
   );
 }
 

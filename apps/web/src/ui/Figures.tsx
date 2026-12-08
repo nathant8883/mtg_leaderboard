@@ -1,4 +1,4 @@
-import type { CSSProperties, HTMLAttributes, ReactNode } from 'react';
+import type { CSSProperties, HTMLAttributes, KeyboardEvent, ReactNode } from 'react';
 
 import { Icon, type IconName } from './Icon';
 import { cx } from './internal/cx';
@@ -14,6 +14,8 @@ export interface Figure {
   after?: ReactNode;
   /** List key. Default: the position. */
   key?: string;
+  /** Makes the figure a button. */
+  onClick?: () => void;
 }
 
 export interface FiguresProps extends Omit<HTMLAttributes<HTMLDListElement>, 'children'> {
@@ -29,7 +31,23 @@ export function Figures({ items, columns, className, style, ...rest }: FiguresPr
   return (
     <dl className={cx('pp-figures', className)} style={{ ...style, ['--pp-figures-cols' as string]: cols } as CSSProperties} {...rest}>
       {items.map((item, index) => (
-        <div key={item.key ?? index} className="pp-figures__item">
+        <div
+          key={item.key ?? index}
+          className={cx('pp-figures__item', item.onClick && 'pp-figures__item--tap')}
+          {...(item.onClick
+            ? {
+                role: 'button',
+                tabIndex: 0,
+                onClick: item.onClick,
+                onKeyDown: (event: KeyboardEvent) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    item.onClick?.();
+                  }
+                },
+              }
+            : {})}
+        >
           <dt className="pp-figures__label">{item.label}</dt>
           {item.extra != null ? <dd className="pp-figures__extra">{item.extra}</dd> : null}
           <dd className="pp-figures__value">

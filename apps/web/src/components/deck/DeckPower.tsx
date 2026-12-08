@@ -4,6 +4,7 @@ import {
   cardPageUrl,
   opponentRecord,
   performanceText,
+  powerExplainer,
   powerFigures,
   powerListRows,
   powerRank,
@@ -14,12 +15,13 @@ import {
   type DeckPower as Power,
   type DecklistCard,
   type PowerDot,
+  type PowerExplainerKey,
 } from '@podpal/core';
 import { Fragment, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { routes } from '../../routes';
-import { ArtThumb, Button, CardFace, EmptyState, Figures, Gem, Group, Icon, Row, Section } from '../../ui';
+import { ArtThumb, Button, CardFace, EmptyState, Figures, Gem, Group, Icon, Row, Section, Sheet } from '../../ui';
 import { PowerMeter } from '../power/PowerMeter';
 import { PowerStrip } from '../power/PowerStrip';
 import { BracketGauge } from './DeckBracket';
@@ -50,6 +52,9 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
   const played = power.games > 0;
   const find = cardFinder(cards);
   const verdict = performanceText(power.performance);
+  const [explain, setExplain] = useState<PowerExplainerKey | null>(null);
+  const explainer = explain ? powerExplainer(explain, power) : null;
+  const figureMeaning: Record<string, PowerExplainerKey> = { expected: 'expected', meta: 'edge' };
   const saltLine = power.salt ? saltStrip(power.salt, deckId) : null;
   const saltRank = power.salt ? powerRank(power.salt.rank) : null;
 
@@ -88,10 +93,10 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
   return (
     <>
       <div className="stats-power-score">
-        <div className="stats-power-score__value">
+        <button type="button" className="stats-power-score__value stats-power-tap" onClick={() => setExplain('composite')}>
           <b>{powerText(power.power)}</b>
           <span>Composite Power</span>
-        </div>
+        </button>
         {rank ? (
           <Link className="stats-power-rank" to={routes.power(deckId)}>
             <b>
@@ -107,13 +112,29 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
 
       <Section
         title="Against the Meta"
-        aside={verdict ? <span className={`stats-power-verdict stats-power-verdict--${power.performance}`}>{verdict}</span> : undefined}
+        aside={
+          verdict ? (
+            <button
+              type="button"
+              className={`stats-power-tap stats-power-verdict stats-power-verdict--${power.performance}`}
+              onClick={() => setExplain('verdict')}
+            >
+              {verdict}
+            </button>
+          ) : undefined
+        }
       >
         <div className="stats-power-meters">
-          <PowerMeter label="Deck list" value={power.list} />
-          <PowerMeter label="Track record" value={power.results} />
+          <PowerMeter label="Deck list" value={power.list} onClick={() => setExplain('list')} />
+          <PowerMeter label="Track record" value={power.results} onClick={() => setExplain('track')} />
         </div>
-        <Figures className="mt-[22px]" items={powerFigures(power)} />
+        <Figures
+          className="mt-[22px]"
+          items={powerFigures(power).map((figure) => {
+            const meaning = figureMeaning[figure.key];
+            return meaning ? { ...figure, onClick: () => setExplain(meaning) } : figure;
+          })}
+        />
       </Section>
 
       {linkCard}
@@ -171,10 +192,10 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
       {power.salt && saltLine ? (
         <Section title="Salt">
           <div className="stats-power-score stats-power-score--salt">
-            <div className="stats-power-score__value">
+            <button type="button" className="stats-power-score__value stats-power-tap" onClick={() => setExplain('salt')}>
               <b>{powerText(power.salt.total)}</b>
               <span>Salt Sum</span>
-            </div>
+            </button>
             {saltRank ? (
               <div className="stats-power-rank">
                 <b>{saltRank.text}</b>
@@ -228,6 +249,19 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
           </Group>
         </Section>
       ) : null}
+
+      <Sheet open={explainer != null} onClose={() => setExplain(null)} title={explainer?.title ?? ''}>
+        {explainer ? (
+          <div className="grid gap-3 pb-2">
+            {explainer.paragraphs.map((paragraph) => (
+              <p key={paragraph} className="type-body text-text-primary">
+                {paragraph}
+              </p>
+            ))}
+            {explainer.deck ? <p className="type-body text-text-secondary">{explainer.deck}</p> : null}
+          </div>
+        ) : null}
+      </Sheet>
     </>
   );
 }

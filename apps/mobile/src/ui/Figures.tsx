@@ -3,6 +3,7 @@ import { View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme';
 import { Icon, type IconName } from '@/ui/Icon';
+import { Press } from '@/ui/internal/Press';
 import { Text } from '@/ui/Text';
 
 /** One figure of a row: the number and the word that says what it is. */
@@ -18,6 +19,8 @@ export interface Figure {
   after?: string;
   /** List key. Default: the label. */
   key?: string;
+  /** Makes the figure a button. */
+  onPress?: () => void;
 }
 
 export interface FiguresProps {
@@ -34,30 +37,38 @@ export function Figures({ items, columns, style }: FiguresProps) {
   const width = `${100 / (columns ?? items.length)}%` as const;
   return (
     <View style={[styles.figures, style]}>
-      {items.map((item, index) => (
-        <View
-          key={item.key ?? item.label}
-          style={[styles.figure, { width }, index > 0 && styles.figureRule]}
-          accessible
-          accessibilityLabel={`${item.label}: ${item.value}${item.after ? ` ${item.after}` : ''}`}
-        >
-          <View style={styles.figureLine}>
-            {item.lead}
-            <Text variant="statL" style={styles.figureValue} numberOfLines={1}>
-              {item.value}
-              {item.after ? (
-                <Text variant="statS" color="textSecondary">
-                  {` ${item.after}`}
-                </Text>
-              ) : null}
+      {items.map((item, index) => {
+        const label = `${item.label}: ${item.value}${item.after ? ` ${item.after}` : ''}`;
+        const body = (
+          <>
+            <View style={styles.figureLine}>
+              {item.lead}
+              <Text variant="statL" style={styles.figureValue} numberOfLines={1}>
+                {item.value}
+                {item.after ? (
+                  <Text variant="statS" color="textSecondary">
+                    {` ${item.after}`}
+                  </Text>
+                ) : null}
+              </Text>
+            </View>
+            {item.extra}
+            <Text variant="caption" color="textSecondary" style={styles.figureLabel} numberOfLines={1}>
+              {item.label}
             </Text>
+          </>
+        );
+        const look = [styles.figure, { width }, index > 0 && styles.figureRule];
+        return item.onPress ? (
+          <Press key={item.key ?? item.label} onPress={item.onPress} label={label} style={look} scale={0.98}>
+            {body}
+          </Press>
+        ) : (
+          <View key={item.key ?? item.label} style={look} accessible accessibilityLabel={label}>
+            {body}
           </View>
-          {item.extra}
-          <Text variant="caption" color="textSecondary" style={styles.figureLabel} numberOfLines={1}>
-            {item.label}
-          </Text>
-        </View>
-      ))}
+        );
+      })}
     </View>
   );
 }

@@ -877,6 +877,27 @@
   .stats-power-score__value span {
     margin-top: 10px;
   }
+  /* A metric that opens what it means: a bare button. :where() keeps the reset below every
+     other class, so the verdict keeps its colour and the meter its grid. */
+  :where(.stats-power-tap) {
+    appearance: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+  .stats-power-tap:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 4px;
+    border-radius: var(--radius-xs);
+  }
+  .stats-power-meter.stats-power-tap {
+    width: 100%;
+  }
   /* The Salt Sum: the score block a size down, under its section head */
   .stats-power-score--salt {
     margin-top: 0;

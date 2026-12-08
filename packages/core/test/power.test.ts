@@ -17,6 +17,8 @@ import {
   saltTitle,
   stripDots,
   saltStrip,
+  powerExplainer,
+  POWER_EXPLAINER_KEYS,
   POWER_AXIS,
   type PowerSalt,
   type DeckBracket,
@@ -240,5 +242,41 @@ describe('rankings filters', () => {
     expect(filterRankings(decks, 'b3', 'me').map(({ rank }) => rank)).toEqual([2, 4]);
     expect(filterRankings(decks, 'all', null).map(({ rank }) => rank)).toEqual([1, 2, 3, 4]);
     expect(filterRankings(decks, 'mine', null)).toEqual([]);
+  });
+});
+
+describe('powerExplainer', () => {
+  const deck = power({
+    power: 5.6, list: 4.0, results: 6.3, games: 8, wins: 5, expected_wins: 2.2, vs_meta: 0.35, performance: 'over',
+    salt: { top: 2.8, items: [], total: 51.8, rank: 1, ranked_of: 3, pod: [] },
+  });
+  it('has a title and plain words for every metric', () => {
+    expect(POWER_EXPLAINER_KEYS).toEqual(['composite', 'list', 'track', 'expected', 'edge', 'verdict', 'salt']);
+    for (const key of POWER_EXPLAINER_KEYS) {
+      const explainer = powerExplainer(key, deck);
+      expect(explainer.title.length).toBeGreaterThan(0);
+      expect(explainer.paragraphs.length).toBeGreaterThan(0);
+    }
+    expect(powerExplainer('composite', deck).title).toBe('Composite Power');
+    expect(powerExplainer('track', deck).title).toBe('Track record');
+    expect(powerExplainer('verdict', deck).title).toBe('Overperforming');
+  });
+  it("ends with this deck's own numbers", () => {
+    expect(powerExplainer('composite', deck).deck).toBe('This deck: a 4.0 list and 8 games with a 6.3 track record.');
+    expect(powerExplainer('expected', deck).deck).toBe('This deck won 5 of 8. An average deck would have won 2.2.');
+    expect(powerExplainer('edge', deck).deck).toBe('This deck wins 63% of its games. An average deck would win 28%.');
+    expect(powerExplainer('verdict', deck).deck).toBe('This deck: 5 wins, where an average deck would have 2.2.');
+    expect(powerExplainer('salt', deck).deck).toBe('This deck: 51.8, the saltiest of 3 lists in the pod.');
+    expect(powerExplainer('salt', power({ salt: { top: 1, items: [], total: 20, rank: 2, ranked_of: 3, pod: [] } })).deck)
+      .toBe('This deck: 20.0, 2nd saltiest of 3 lists in the pod.');
+  });
+  it('leaves out what a deck does not have yet', () => {
+    const fresh = power({ results: null, games: 0, wins: 0, expected_wins: null, vs_meta: null, performance: null, salt: null });
+    expect(powerExplainer('expected', fresh).deck).toBeNull();
+    expect(powerExplainer('edge', fresh).deck).toBeNull();
+    expect(powerExplainer('salt', fresh).deck).toBeNull();
+    expect(powerExplainer('composite', fresh).deck).toBe('This deck: no games yet, so this is its list.');
+    expect(powerExplainer('composite', power({ list: null })).deck).toBe('This deck: no list, so this is its track record.');
+    expect(powerExplainer('verdict', fresh).title).toBe('Against the Meta');
   });
 });

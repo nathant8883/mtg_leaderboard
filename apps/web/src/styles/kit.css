@@ -1326,6 +1326,14 @@
     display: block;
     margin-top: 8px;
   }
+  .pp-figures__item--tap {
+    cursor: pointer;
+  }
+  .pp-figures__item--tap:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 4px;
+    border-radius: var(--radius-xs);
+  }
   .pp-figures__after {
     margin-left: 4px;
     font-size: 15px;
