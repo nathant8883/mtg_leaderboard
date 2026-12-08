@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { LoginCards } from '@/features/launch/LoginCards';
 import { useAuth } from '@/lib/auth/AuthProvider';
-import { API_URL, DEV_LOGIN_ENABLED } from '@/lib/config';
+import { API_URL, DEV_LOGIN_ENABLED, GOOGLE_SIGN_IN_ENABLED } from '@/lib/config';
 import { makeStyles, useTheme } from '@/theme';
 import { Button, Press, showToast, Text } from '@/ui';
 
@@ -19,7 +19,7 @@ export default function LoginScreen() {
   const styles = useStyles();
   const { name, radius, colors } = useTheme();
   const insets = useSafeAreaInsets();
-  const { signInWithApple, signInDev } = useAuth();
+  const { signInWithApple, signInWithGoogle, signInDev } = useAuth();
   const [appleAvailable, setAppleAvailable] = useState(false);
   const [busy, setBusy] = useState(false);
   // The screen's size and the height of the words and buttons, for laying out the cards
@@ -109,6 +109,11 @@ export default function LoginScreen() {
         </View>
 
         <View style={styles.actions}>
+          {GOOGLE_SIGN_IN_ENABLED ? (
+            <Button icon="google" iconSize={20} loading={busy} onPress={() => void run(signInWithGoogle)}>
+              Continue with Google
+            </Button>
+          ) : null}
           {appleAvailable ? (
             // Apple's own button, in the shape and the ink of the app's primary button
             <AppleAuthentication.AppleAuthenticationButton

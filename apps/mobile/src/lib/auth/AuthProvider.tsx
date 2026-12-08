@@ -3,10 +3,12 @@ import {
   authDeleteMe,
   authDevLogin,
   authGetMe,
+  authGoogleNativeLogin,
   authLogout,
   type LoginResponse,
   type MeResponse,
 } from '@podpal/api-client';
+import { GoogleSignin, isSuccessResponse } from '@react-native-google-signin/google-signin';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import Storage from 'expo-sqlite/kv-store';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -14,7 +16,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { forgetPushTarget } from '@/features/nights/push';
 import { queryClient } from '@/lib/api';
 import { clearTokens, getRefreshToken, loadSession, onSignedOut, saveTokens } from '@/lib/auth/session';
-import { PLATFORM } from '@/lib/config';
+import { GOOGLE_IOS_CLIENT_ID, GOOGLE_SIGN_IN_ENABLED, GOOGLE_WEB_CLIENT_ID, PLATFORM } from '@/lib/config';
 
 // Last known profile, so the app opens signed in while offline
 const PLAYER_CACHE_KEY = 'auth.player';
@@ -25,6 +27,7 @@ interface AuthContextValue {
   status: AuthStatus;
   player: MeResponse | null;
   signInWithApple: () => Promise<void>;
+  signInWithGoogle: () => Promise<void>;
   signInDev: () => Promise<void>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<void>;
@@ -112,6 +115,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await completeLogin(data);
   }, [completeLogin]);
 
+  const signInWithGoogle = useCallback(async () => {
+    GoogleSignin.configure({ webClientId: GOOGLE_WEB_CLIENT_ID, iosClientId: GOOGLE_IOS_CLIENT_ID || undefined });
+    await GoogleSignin.hasPlayServices();
+    const response = await GoogleSignin.signIn();
+    if (!isSuccessResponse(response)) return;
+    if (!response.data.idToken) throw new Error('Google did not return an ID token');
+    const { data, error } = await authGoogleNativeLogin({
+      body: { id_token: response.data.idToken, client: PLATFORM === 'android' ? 'android' : 'ios' },
+    });
+    if (!data) throw new Error(error ? JSON.stringify(error) : 'Sign in failed');
+    await completeLogin(data);
+  }, [completeLogin]);
+
   const signInDev = useCallback(async () => {
     const { data } = await authDevLogin();
     if (!data) throw new Error('Dev login failed');
@@ -121,6 +137,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signOut = useCallback(async () => {
     const refreshToken = await getRefreshToken();
     await forgetPushTarget();
+    // So the next sign-in offers the account picker again
+    if (GOOGLE_SIGN_IN_ENABLED) await GoogleSignin.signOut().catch(() => undefined);
     try {
       await authLogout({ body: { refresh_token: refreshToken } });
     } catch {
@@ -140,8 +158,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [loadPlayer]);
 
   const value = useMemo(
-    () => ({ status, player, signInWithApple, signInDev, signOut, deleteAccount, refreshPlayer }),
-    [status, player, signInWithApple, signInDev, signOut, deleteAccount, refreshPlayer],
+    () => ({ status, player, signInWithApple, signInWithGoogle, signInDev, signOut, deleteAccount, refreshPlayer }),
+    [status, player, signInWithApple, signInWithGoogle, signInDev, signOut, deleteAccount, refreshPlayer],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
