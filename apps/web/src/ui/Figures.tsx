@@ -10,6 +10,8 @@ export interface Figure {
   label: ReactNode;
   /** Between the value and its word: a small gauge. */
   extra?: ReactNode;
+  /** Smaller, after the value on its line: a record's win rate, "(35%)". */
+  after?: ReactNode;
   /** List key. Default: the position. */
   key?: string;
 }
@@ -30,7 +32,10 @@ export function Figures({ items, columns, className, style, ...rest }: FiguresPr
         <div key={item.key ?? index} className="pp-figures__item">
           <dt className="pp-figures__label">{item.label}</dt>
           {item.extra != null ? <dd className="pp-figures__extra">{item.extra}</dd> : null}
-          <dd className="pp-figures__value">{item.value}</dd>
+          <dd className="pp-figures__value">
+            {item.value}
+            {item.after != null ? <span className="pp-figures__after">{item.after}</span> : null}
+          </dd>
         </div>
       ))}
     </dl>

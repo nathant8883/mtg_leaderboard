@@ -17,7 +17,7 @@ My earlier mockup was dropped.
 
 ### Decisions made with Nathan
 - **Ships in the v2 app only** (web and mobile). Today's app on main gets nothing.
-- Headline: **Power on a 1–10 scale**, with List and Results shown under it.
+- Headline: **Power on a 1–10 scale**, labelled "Composite Power", with Deck list and Track record shown under an "Against the Meta" head (renamed from List and Results on 2026-12-08).
 - **Approach A: one rating, with the list as the head start.** The list score sets where a deck's rating starts, and every game moves it with the opponents taken into account. Power is that rating mapped to 1–10.
 - **All past games count equally** on the deck page, even after list changes: no decay, and no reset on upgrades.
 - **Salt has two sources.**
@@ -41,7 +41,7 @@ My earlier mockup was dropped.
 - Decks without a list still get a power score from results (List shows "–").
 - **Hidden lists:** someone else sees power, the figures, the bracket, the "In the list" counts and Against. They don't see card names: rows don't open and there's no Salt section. This follows Milo's `power-other` mock, where "someone else's deck shows counts only".
 - **Departures from the mocks:**
-  - On the Power tab, the deck page's top figures (Games, Win rate, Record, Bracket) are hidden, because the tab has its own Games, Wins and Expected wins. The Power mocks have no top figures.
+  - The deck page's top figures are Record with its win rate after it ("6–11 (35%)"), Bracket and Power (Games and Win rate folded into Record on 2026-12-08, to make room for Power). On the Power tab they are hidden, because Against the Meta has its own Record, Expected wins and Edge. The Power mocks have no top figures.
   - With one tab (no list), the tab bar is hidden.
   - `power-new` stops after Bracket, but a new deck with a list still shows In the list and Salt. Its Against is empty, so it's left out.
 - **Salt rows:** the deck's five saltiest items (combos and cards together), highest first. The headline is the top item's salt "of 4", as in Milo's mock.
@@ -172,7 +172,9 @@ Score = 2.75 + Σ component points, at most 10. Each component grows in a straig
   - `PRIOR_SIGMA`: the list head start is worth about 8 games.
 - **Per deck:**
   - `games` and `wins`.
-  - `expected_wins`: the sum of first-place probabilities from the ratings *before* each game.
+  - `expected_wins`: what an average deck would have won at the same tables. Per game, an average deck (μ = `MU_BASE`, this deck's σ) takes this deck's seat against the same opponents, with the ratings *before* the game; its first-place probabilities are summed. (Changed 2026-12-08: it used to be this deck's own probabilities, which a strong deck matches by definition.)
+  - `vs_meta`: `(wins − expected_wins) / games`, the win rate above or below that average deck.
+  - `performance`: `over` or `under` when wins are more than one standard deviation of luck (√Σ p(1 − p) over the same games) from `expected_wins`, `even` otherwise; null with no games.
   - `opponents`: games together, this deck's wins and their wins.
 - **No games:** power = list and results = null.
 - **Season scope:** the same replay over only that season's games, with the same list priors and `L_ref`.
@@ -194,6 +196,7 @@ Both endpoints use the viewer's `current_pod_id` (`get_optional_player`). The se
 ```
 { power, list, results,                       // floats 1 decimal or null
   games, wins, expected_wins,                 // expected_wins null with 0 games
+  vs_meta, performance,                       // fraction to 3 places; 'over' | 'under' | 'even'; both null with 0 games
   rank, ranked_of,                            // rank null when not ranked or no pod
   pod: [{deck_id, player_id, power}],         // the strip's dots
   card_count,                                 // "100 cards"; null with no list
@@ -222,16 +225,15 @@ Both endpoints use the viewer's `current_pod_id` (`get_optional_player`). The se
 **Tab:** "Bracket" becomes "Power" (`DECK_TABS` → `['list','stats','power','history']`). The Power tab follows Milo's `power.html`, top to bottom:
 
 1. **Score:**
-   - The big power number labelled "Power".
+   - The big power number labelled "Composite Power".
    - At the right, the rank: a `Gem` coloured by `rarityForPlace` for places 1–3, `ordinal(rank)`, and "of {ranked_of} decks" under it. Tapping it opens the rankings with this deck highlighted.
 2. **Strip:**
    - A 1–10 line with axis labels 1, 5 and 10.
    - One dot per `pod` entry; the viewer's own decks are lighter.
    - This deck is a large orange dot.
-3. **Meters:**
-   - "List" and "Results": a bar filled to value × 10% and the value at the right.
-   - "–" with an empty bar when null.
-4. **Figures:** Games, Wins, Expected wins. With 0 games, Wins and Expected wins show "–".
+3. **Against the Meta:** section head, with the verdict at the right: "Overperforming" in the gain colour, "Underperforming" in the loss colour, "On par" in grey, nothing with no games.
+   - Meters "Deck list" and "Track record": a bar filled to value × 10% and the value at the right; "–" with an empty bar when null.
+4. **Figures** (inside Against the Meta): Record with its win rate after it, Expected wins, Edge (`vs_meta` as "+9%" / "−3%"). With 0 games, Record is "0–0" and the others show "–".
 5. **Bracket:**
    - Section head "Bracket" with the bracket name at the right.
    - The five-segment gauge: past segments grey, current orange, later ones dark.
@@ -248,8 +250,8 @@ Both endpoints use the viewer's `current_pod_id` (`get_optional_player`). The se
 8. **Against** (with games): one row per opponent with the commander art, deck name, owner, "{wins}–{their_wins}" and "{games} games".
 
 **States:**
-- **No list** (`power-nolist`): score, strip and meters (List "–"), figures, then for the owner a card titled "No list yet" with an "Add a Moxfield link" button that opens `DeckListSheet` on its link face, then Against, then today's games list (`DeckGames`).
-- **No games** (`power-new`): Results, Wins and Expected wins show "–", and Against is left out.
+- **No list** (`power-nolist`): score, strip and Against the Meta (Deck list "–"), then for the owner a card titled "No list yet" with an "Add a Moxfield link" button that opens `DeckListSheet` on its link face, then Against, then today's games list (`DeckGames`).
+- **No games** (`power-new`): Track record, Expected wins and Edge show "–", Record is "0–0", there is no verdict, and Against is left out.
 - **No list and no games:** "No games yet", plus the owner's "No list yet" card.
 
 **Tab sets:**

@@ -951,11 +951,21 @@
   .stats-power-meters {
     display: grid;
     gap: 12px;
-    margin-top: 26px;
+  }
+  /* Against the Meta: over in the gain colour, under in the loss colour */
+  .stats-power-verdict {
+    font: var(--type-label);
+    color: var(--color-text-secondary);
+  }
+  .stats-power-verdict--over {
+    color: var(--color-signal-gain);
+  }
+  .stats-power-verdict--under {
+    color: var(--color-signal-loss);
   }
   .stats-power-meter {
     display: grid;
-    grid-template-columns: 70px minmax(0, 1fr) 40px;
+    grid-template-columns: 92px minmax(0, 1fr) 40px;
     align-items: center;
     gap: 12px;
     font: var(--type-label);

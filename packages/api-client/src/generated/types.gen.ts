@@ -955,6 +955,10 @@ export type DeckPower = {
      */
     opponents: Array<PowerOpponent>;
     /**
+     * Performance
+     */
+    performance: 'over' | 'under' | 'even' | null;
+    /**
      * Pod
      */
     pod: Array<PowerDot>;
@@ -975,6 +979,10 @@ export type DeckPower = {
      */
     results: number | null;
     salt: PowerSalt | null;
+    /**
+     * Vs Meta
+     */
+    vs_meta: number | null;
     /**
      * Wins
      */

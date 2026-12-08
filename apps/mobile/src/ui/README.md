@@ -189,7 +189,7 @@ The names and props follow the web kit (`apps/web/src/ui`) wherever the platform
 
 ## Figures
 
-**`Figures`**: a row of two, three or four figures in condensed numerals, each with its word under it. `items` (`{ value, label, lead?, extra?, key? }`), `columns?` (default: one per figure). `lead` sits before the value (a mana symbol); `extra` sits between the value and its word (a bracket gauge).
+**`Figures`**: a row of two, three or four figures in condensed numerals, each with its word under it. `items` (`{ value, label, lead?, extra?, after?, key? }`), `columns?` (default: one per figure). `lead` sits before the value (a mana symbol); `extra` sits between the value and its word (a bracket gauge); `after` sits smaller after the value on its line (a record's win rate).
 
 ```tsx
 <Figures items={[{ value: 998, label: 'Elo' }, { value: 9, label: 'Wins' }, { value: 34, label: 'Games' }, { value: '26%', label: 'Win rate' }]} />

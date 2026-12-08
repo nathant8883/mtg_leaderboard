@@ -38,6 +38,8 @@ export interface PowerOpponent {
 }
 
 /** `GET /power/decks/{id}`: always all-time */
+export type PowerPerformance = 'over' | 'under' | 'even';
+
 export interface DeckPower {
   /** 1 to 10, one decimal; null with no list and no games */
   power: number | null;
@@ -47,7 +49,12 @@ export interface DeckPower {
   results: number | null;
   games: number;
   wins: number;
+  /** What an average deck would have won at the same tables; null with no games */
   expected_wins: number | null;
+  /** Win rate above an average deck at the same tables, as a fraction (0.08); null with no games */
+  vs_meta: number | null;
+  /** Over or under the meta by more than a standard deviation of luck, or even; null with no games */
+  performance: PowerPerformance | null;
   /** Place among the pod's decks; null when not ranked */
   rank: number | null;
   ranked_of: number;

@@ -43,7 +43,9 @@ class DeckPower(ApiModel):
     results: Optional[float]
     games: int
     wins: int
-    expected_wins: Optional[float]
+    expected_wins: Optional[float]  # an average deck's wins at the same tables
+    vs_meta: Optional[float]  # (wins - expected_wins) / games: win rate above an average deck
+    performance: Optional[Literal["over", "under", "even"]]  # beyond one standard deviation of luck, or not
     rank: Optional[int]
     ranked_of: int
     pod: List[PowerDot]

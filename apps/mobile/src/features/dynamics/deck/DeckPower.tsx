@@ -3,6 +3,8 @@ import {
   cardImageUrl,
   cardPageUrl,
   opponentRecord,
+  performanceText,
+  powerFigures,
   powerListRows,
   powerRank,
   powerText,
@@ -52,6 +54,7 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
   const hasList = power.card_count != null;
   const played = power.games > 0;
   const find = cardFinder(cards);
+  const verdict = performanceText(power.performance);
 
   // A deck outside the viewer's pod (or a viewer with none) still gets its own dot
   const dots: PowerDot[] =
@@ -89,10 +92,10 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
   return (
     <>
       <View style={styles.score}>
-        <View accessible accessibilityLabel={`Power ${powerText(power.power)}`}>
+        <View accessible accessibilityLabel={`Composite Power ${powerText(power.power)}`}>
           <Text style={styles.scoreValue}>{powerText(power.power)}</Text>
           <Text variant="label" color="textSecondary" style={styles.scoreWord}>
-            Power
+            Composite Power
           </Text>
         </View>
         {rank ? (
@@ -116,19 +119,22 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
 
       <PowerStrip dots={dots} deckId={deckId} viewerId={viewerId} />
 
-      <View style={styles.meters}>
-        <PowerMeter label="List" value={power.list} />
-        <PowerMeter label="Results" value={power.results} />
-      </View>
-
-      <Figures
-        style={styles.figures}
-        items={[
-          { key: 'games', value: power.games, label: 'Games' },
-          { key: 'wins', value: played ? power.wins : '–', label: 'Wins' },
-          { key: 'expected', value: powerText(power.expected_wins), label: 'Expected wins' },
-        ]}
-      />
+      <Section
+        title="Against the Meta"
+        aside={
+          verdict ? (
+            <Text variant="label" color={power.performance === 'over' ? 'signalGain' : power.performance === 'under' ? 'signalLoss' : 'textSecondary'}>
+              {verdict}
+            </Text>
+          ) : undefined
+        }
+      >
+        <View style={styles.meters}>
+          <PowerMeter label="Deck list" value={power.list} />
+          <PowerMeter label="Track record" value={power.results} />
+        </View>
+        <Figures style={styles.figures} items={powerFigures(power)} />
+      </Section>
 
       {linkCard}
 
@@ -247,8 +253,8 @@ const useStyles = makeStyles(({ colors, radius, space, type }) => ({
   rankText: { fontFamily: type.statL.fontFamily, fontSize: 30, lineHeight: 32, color: colors.textPrimary },
   rankWord: { marginTop: 8 },
   pressed: { opacity: 0.7 },
-  meters: { gap: 12, marginTop: 26 },
-  figures: { marginTop: 26 },
+  meters: { gap: 12 },
+  figures: { marginTop: 22 },
   cta: { gap: 12, alignItems: 'flex-start', marginTop: 26, padding: 20, borderRadius: radius.sm, backgroundColor: colors.bgSurface },
   item: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50, paddingHorizontal: space[4] },
   itemPressed: { backgroundColor: colors.bgRaised },

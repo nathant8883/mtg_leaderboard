@@ -6,7 +6,7 @@ import pytest
 
 from app.models.match import Match, MatchPlayer
 from app.services.power.ratings import (
-    BETA, MU_BASE, POINTS_PER_POWER, PRIOR_SIGMA, first_place_probs, replay, to_power)
+    BETA, MU_BASE, POINTS_PER_POWER, PRIOR_SIGMA, first_place_probs, performance, replay, to_power)
 
 _seq = count()
 
@@ -92,11 +92,21 @@ def test_draft_seat_leaving_two_decks_skips_game():
     assert replay([game(["a", "b", "draft-1"], "a")], {}, 5.0) == {}
 
 
-def test_expected_wins_sum_to_rated_games():
+def test_expected_wins_are_an_average_decks_at_the_same_tables():
+    # The deck's own strength doesn't raise what it is expected to win: an average deck takes its seat
+    strong_list = replay([game(["a", "b", "c", "d"], "b")], {"a": 9.0}, 5.0)
+    assert strong_list["a"].expected_wins == pytest.approx(0.25)
+    # Stronger opponents lower it
+    strong_table = replay([game(["a", "b", "c", "d"], "a")], {"b": 9.0, "c": 9.0, "d": 9.0}, 5.0)
+    assert strong_table["a"].expected_wins < 0.25
+    # A five-deck table of equals: a fifth
+    assert replay([game(["a", "b", "c", "d", "e"], "e")], {}, 5.0)["a"].expected_wins == pytest.approx(0.2)
+
+
+def test_games_and_wins_add_up():
     matches = [game(["a", "b", "c", "d"], "a"), game(["a", "b", "c"], "c"), game(["b", "c", "d"], "d"),
                game(["a", "b"], "a"), game(["a", "c", "d", "e", "f"], "f")]
     ratings = replay(matches, {"a": 7.0, "c": 4.0}, 5.5)
-    assert sum(r.expected_wins for r in ratings.values()) == pytest.approx(4, abs=1e-6)
     assert sum(r.games for r in ratings.values()) == 4 + 3 + 3 + 5
     assert sum(r.wins for r in ratings.values()) == 4
 
@@ -129,3 +139,17 @@ def test_same_deck_twice_in_a_game_counts_once():
 def test_winner_seat_without_deck_skips_game():
     m = game(["a", "b", "c", ""], "")
     assert replay([m], {}, 5.0) == {}
+
+
+def test_performance_needs_more_than_a_standard_deviation_of_luck():
+    # Ten even four-deck games: an average deck wins 2.5, give or take √(10 × 0.25 × 0.75) ≈ 1.37
+    assert performance(4, 2.5, 1.875) == "over"
+    assert performance(3, 2.5, 1.875) == "even"
+    assert performance(1, 2.5, 1.875) == "under"
+    assert performance(0, 0.0, 0.0) is None
+
+
+def test_expected_variance_adds_up_per_game():
+    # Fresh opponents each time, so an average deck's chance is a quarter in both games
+    ratings = replay([game(["a", "b", "c", "d"], "a"), game(["a", "e", "f", "g"], "e")], {}, 5.0)
+    assert ratings["a"].expected_variance == pytest.approx(2 * 0.25 * 0.75)

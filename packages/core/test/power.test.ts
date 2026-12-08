@@ -10,6 +10,9 @@ import {
   powerListRows,
   powerRank,
   powerText,
+  metaText,
+  performanceText,
+  powerFigures,
   rarityForPlace,
   saltTitle,
   stripDots,
@@ -20,7 +23,7 @@ import {
 
 function power(over: Partial<DeckPower> = {}): DeckPower {
   return {
-    power: 6.4, list: 6.1, results: 6.8, games: 12, wins: 4, expected_wins: 3.1,
+    power: 6.4, list: 6.1, results: 6.8, games: 12, wins: 4, expected_wins: 3.1, vs_meta: 0.075, performance: 'even',
     rank: 3, ranked_of: 24, pod: [], card_count: 100,
     components: [
       { key: 'fast_mana', count: 2, cards: ['Mana Vault', 'Chrome Mox'] },
@@ -144,6 +147,31 @@ describe('rank, salt, record and numbers', () => {
     expect(powerText(6)).toBe('6.0');
     expect(powerText(6.44)).toBe('6.4');
     expect(powerText(null)).toBe('–');
+  });
+  it('gives Against the Meta the record with its rate, expected wins and edge', () => {
+    expect(powerFigures(power({ games: 17, wins: 6, expected_wins: 4.5, vs_meta: 0.088 }))).toEqual([
+      { key: 'record', label: 'Record', value: '6–11', after: '(35%)' },
+      { key: 'expected', label: 'Expected wins', value: '4.5' },
+      { key: 'meta', label: 'Edge', value: '+9%' },
+    ]);
+    expect(powerFigures(power({ games: 0, wins: 0, expected_wins: null, vs_meta: null })).map((f) => [f.value, f.after])).toEqual([
+      ['0–0', undefined],
+      ['–', undefined],
+      ['–', undefined],
+    ]);
+  });
+  it('says how the deck does against the meta', () => {
+    expect(performanceText('over')).toBe('Overperforming');
+    expect(performanceText('under')).toBe('Underperforming');
+    expect(performanceText('even')).toBe('On par');
+    expect(performanceText(null)).toBeNull();
+  });
+  it('writes vs meta as signed whole percentage points', () => {
+    expect(metaText(0.083)).toBe('+8%');
+    expect(metaText(-0.031)).toBe('−3%');
+    expect(metaText(0.004)).toBe('0%');
+    expect(metaText(-0.004)).toBe('0%');
+    expect(metaText(null)).toBe('–');
   });
   it('fills a meter to value × 10%', () => {
     expect(powerFill(6.4)).toBeCloseTo(64);

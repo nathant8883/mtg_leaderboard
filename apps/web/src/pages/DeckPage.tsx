@@ -178,11 +178,12 @@ export function DeckPage() {
   const tab: DeckTab = tabs.includes(wanted) ? wanted : tabs[0];
   const version = decklist?.version ?? stamp;
 
-  const figures = deckFigures(record, bracket.data?.bracket).map((figure) => ({
+  const figures = deckFigures(record, bracket.data?.bracket, power.data?.power).map((figure) => ({
     key: figure.key,
     label: figure.label,
-    // Until the record is in, a dash holds each figure's place
-    value: figure.key !== 'bracket' && !record ? '—' : figure.value,
+    // Until the record is in, a dash holds its place
+    value: figure.key === 'record' && !record ? '—' : figure.value,
+    after: figure.key === 'record' && !record ? undefined : figure.after,
     extra: figure.key === 'bracket' && bracket.data ? <BracketTicks bracket={bracket.data.bracket} /> : undefined,
   }));
 

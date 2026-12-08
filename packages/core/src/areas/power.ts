@@ -2,7 +2,7 @@
  * Deck power: the Power tab on a deck and the pod's Power rankings.
  */
 import type { DeckBracket } from '../types/decklist';
-import type { DeckPower, PowerDot, PowerOpponent, PowerRankedDeck, PowerSaltItem } from '../types/power';
+import type { DeckPower, PowerDot, PowerOpponent, PowerPerformance, PowerRankedDeck, PowerSaltItem } from '../types/power';
 import { ordinal, rarityForPlace, type Rarity } from '../utils/rarity';
 
 // ---------------------------------------------------------------------------------------------
@@ -26,6 +26,50 @@ export function deckTabs(listed: boolean, hidden: boolean): DeckTab[] {
 /** One decimal, or "–" when there is none. */
 export function powerText(value: number | null | undefined): string {
   return value == null || !Number.isFinite(value) ? '–' : value.toFixed(1);
+}
+
+/** vs meta as signed whole percentage points: "+8%", "−3%", "0%"; "–" with no games. */
+export function metaText(value: number | null | undefined): string {
+  if (value == null || !Number.isFinite(value)) return '–';
+  const points = Math.round(value * 100);
+  return points > 0 ? `+${points}%` : points < 0 ? `−${Math.abs(points)}%` : '0%';
+}
+
+const PERFORMANCE_WORDS: Record<PowerPerformance, string> = {
+  over: 'Overperforming',
+  under: 'Underperforming',
+  even: 'On par',
+};
+
+/** How the deck does against the meta, in a word; null with no games. */
+export function performanceText(performance: PowerPerformance | null | undefined): string | null {
+  return performance ? PERFORMANCE_WORDS[performance] : null;
+}
+
+/** One figure of a row: its value, a smaller part after it, and its word. */
+export interface PowerFigure {
+  key: string;
+  label: string;
+  value: string;
+  /** Smaller, after the value on its line: the record's win rate, "(35%)". */
+  after?: string;
+}
+
+/** "6–11" with its win rate "(35%)"; no rate before a game. */
+export function recordFigure(wins: number, losses: number): PowerFigure & { key: 'record' } {
+  const games = wins + losses;
+  return games > 0
+    ? { key: 'record', label: 'Record', value: `${wins}–${losses}`, after: `(${Math.round((wins / games) * 100)}%)` }
+    : { key: 'record', label: 'Record', value: `${wins}–${losses}` };
+}
+
+/** The figures under Against the Meta: Record with its rate, Expected wins, Edge. */
+export function powerFigures(power: DeckPower): PowerFigure[] {
+  return [
+    recordFigure(power.wins, Math.max(0, power.games - power.wins)),
+    { key: 'expected', label: 'Expected wins', value: powerText(power.expected_wins) },
+    { key: 'meta', label: 'Edge', value: metaText(power.vs_meta) },
+  ];
 }
 
 /** How full a 1 to 10 meter is, in percent. */

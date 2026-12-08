@@ -11,6 +11,7 @@ import type { BracketCardKey, DeckBracket, DeckStats, DecklistCard, DecklistVers
 import { identityColors, type IdentityColor } from '../utils/identity';
 import { getColorIdentityName as identityName } from '../utils/manaColors';
 import { ordinal, rarityForTier, type Rarity } from '../utils/rarity';
+import { powerText, recordFigure } from './power';
 import type { TierLetter } from '../utils/tiers';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -301,23 +302,22 @@ export interface DeckFigureInput {
 }
 
 export interface DeckFigure {
-  key: 'games' | 'winRate' | 'record' | 'bracket';
+  key: 'record' | 'bracket' | 'power';
   label: string;
   value: string;
+  /** Smaller, after the value on its line: the record's win rate, "(35%)". */
+  after?: string;
 }
 
-/** Games, Win rate, Record and, for a deck with a list, Bracket. */
-export function deckFigures(record: DeckFigureInput | null | undefined, bracket?: number | null): DeckFigure[] {
+/** Record with its win rate (it says the games too), then Bracket for a deck with a list and Power when it has one. */
+export function deckFigures(record: DeckFigureInput | null | undefined, bracket?: number | null, power?: number | null): DeckFigure[] {
   const games = whole(record?.games_played);
   const wins = whole(record?.wins);
   const losses = record?.losses != null ? whole(record.losses) : Math.max(0, games - wins);
-  const figures: DeckFigure[] = [
-    { key: 'games', label: 'Games', value: String(games) },
-    { key: 'winRate', label: 'Win rate', value: games > 0 ? `${percentOf(wins, games)}%` : '—' },
-    { key: 'record', label: 'Record', value: `${wins}–${losses}` },
-  ];
+  const figures: DeckFigure[] = [recordFigure(wins, losses)];
   const known = knownBracket(bracket);
   if (known) figures.push({ key: 'bracket', label: 'Bracket', value: String(known) });
+  if (power != null && Number.isFinite(power)) figures.push({ key: 'power', label: 'Power', value: powerText(power) });
   return figures;
 }
 

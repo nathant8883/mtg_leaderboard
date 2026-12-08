@@ -14,6 +14,8 @@ export interface Figure {
   lead?: ReactNode;
   /** Between the figure and its word: a bracket gauge, a small bar. */
   extra?: ReactNode;
+  /** Smaller, after the figure on its line: a record's win rate, "(35%)". */
+  after?: string;
   /** List key. Default: the label. */
   key?: string;
 }
@@ -37,12 +39,17 @@ export function Figures({ items, columns, style }: FiguresProps) {
           key={item.key ?? item.label}
           style={[styles.figure, { width }, index > 0 && styles.figureRule]}
           accessible
-          accessibilityLabel={`${item.label}: ${item.value}`}
+          accessibilityLabel={`${item.label}: ${item.value}${item.after ? ` ${item.after}` : ''}`}
         >
           <View style={styles.figureLine}>
             {item.lead}
             <Text variant="statL" style={styles.figureValue} numberOfLines={1}>
               {item.value}
+              {item.after ? (
+                <Text variant="statS" color="textSecondary">
+                  {` ${item.after}`}
+                </Text>
+              ) : null}
             </Text>
           </View>
           {item.extra}

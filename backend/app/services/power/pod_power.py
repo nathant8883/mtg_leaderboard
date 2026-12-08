@@ -19,7 +19,7 @@ from app.services.pod_data import fetch_pod_matches, get_pod, get_pod_decks
 from app.services.power.card_roles import roles_for
 from app.services.power.card_salt import salt_for
 from app.services.power.list_score import list_score
-from app.services.power.ratings import DeckRating, replay, to_power
+from app.services.power.ratings import DeckRating, performance, replay, to_power
 from app.services.seasons import SeasonScope, current_season, season_today
 
 DEFAULT_L_REF = 5.0
@@ -223,6 +223,8 @@ async def deck_power(deck_id: str, viewer: Optional[Player]) -> Optional[dict[st
         "games": games,
         "wins": rating.wins if rating else 0,
         "expected_wins": round(rating.expected_wins, 1) if games else None,
+        "vs_meta": round((rating.wins - rating.expected_wins) / games, 3) if games else None,
+        "performance": performance(rating.wins, rating.expected_wins, rating.expected_variance) if games else None,
         "rank": rank,
         "ranked_of": len(entry.ranking) if played_here else 0,
         "pod": [{"deck_id": d, "player_id": entry.info[d].player_id, "power": p} for d, p in entry.ranking] if played_here else [],

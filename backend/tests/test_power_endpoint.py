@@ -137,6 +137,9 @@ async def test_power_for_deck_with_list_and_games(client):
     assert p["power"] is not None and p["list"] is not None and p["results"] is not None
     assert p["games"] == 10 and p["wins"] == 5
     assert 0 < p["expected_wins"] < 10
+    assert p["vs_meta"] == pytest.approx((p["wins"] - p["expected_wins"]) / p["games"], abs=0.01)
+    assert p["vs_meta"] > 0  # five wins in ten, where an average deck wins about a third
+    assert p["performance"] in ("over", "even")
     assert p["rank"] == 1
     assert p["card_count"] == 12
     # Ranked: the four listed decks plus the no-list deck with games; the idle deck isn't.
@@ -193,6 +196,7 @@ async def test_no_pod_viewer_gets_list_only(client):
     p = await power(client, s["A"])
     assert p["rank"] is None and p["pod"] == [] and p["opponents"] == []
     assert p["power"] == p["list"] and p["results"] is None and p["expected_wins"] is None
+    assert p["vs_meta"] is None and p["performance"] is None
     assert p["games"] == 0
     assert (await rankings(client, None))["decks"] == []
     loner = await make_player("Loner")

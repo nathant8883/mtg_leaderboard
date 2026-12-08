@@ -1722,6 +1722,22 @@
             "title": "Opponents",
             "type": "array"
           },
+          "performance": {
+            "anyOf": [
+              {
+                "enum": [
+                  "over",
+                  "under",
+                  "even"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Performance"
+          },
           "pod": {
             "items": {
               "$ref": "#/components/schemas/PowerDot"
@@ -1776,6 +1792,17 @@
               }
             ]
           },
+          "vs_meta": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vs Meta"
+          },
           "wins": {
             "title": "Wins",
             "type": "integer"
@@ -1788,6 +1815,8 @@
           "games",
           "wins",
           "expected_wins",
+          "vs_meta",
+          "performance",
           "rank",
           "ranked_of",
           "pod",

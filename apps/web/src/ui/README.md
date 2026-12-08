@@ -173,7 +173,7 @@ import { Button, Row, Group, Avatar, Elo } from '../ui';
 
 ## Figures
 
-**`Figures`**: a row of two, three or four figures in condensed numerals, each with its word under it. `items` (`{ value, label, extra?, key? }`), `columns?` (default: one per figure). `extra` sits between the value and its word (a bracket gauge).
+**`Figures`**: a row of two, three or four figures in condensed numerals, each with its word under it. `items` (`{ value, label, extra?, after?, key? }`), `columns?` (default: one per figure). `extra` sits between the value and its word (a bracket gauge); `after` sits smaller after the value on its line (a record's win rate).
 
 ```tsx
 <Figures items={[{ value: 998, label: 'Elo' }, { value: 9, label: 'Wins' }, { value: 34, label: 'Games' }, { value: '26%', label: 'Win rate' }]} />

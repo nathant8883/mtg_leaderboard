@@ -3,9 +3,12 @@
 Winner-only ranks: the winner is 1st and everyone else ties for 2nd. Two ratings run side by
 side: the composite one starts from the list score, the flat one ("Results") from nothing.
 Win chance is the Plackett-Luce first-place probability, never openskill's predict_win.
+Expected wins are what an average deck (rated MU_BASE, the pod's average list) would have won
+in the deck's seat at each table, so wins against them measure the deck against the meta.
 """
 import math
 from dataclasses import dataclass, field
+from typing import Literal, Optional
 
 from openskill.models import PlackettLuce
 
@@ -29,7 +32,8 @@ class DeckRating:
     flat_sigma: float = SIGMA_BASE
     games: int = 0
     wins: int = 0
-    expected_wins: float = 0.0
+    expected_wins: float = 0.0  # an average deck's wins at the same tables
+    expected_variance: float = 0.0  # how far luck alone moves those wins: Σ p(1 − p)
     opponents: dict[str, list[int]] = field(default_factory=dict)  # deck_id → [games, wins, their_wins]
 
 
@@ -40,6 +44,15 @@ def first_place_probs(ratings: list[tuple[float, float]]) -> list[float]:
     weights = [math.exp((m - top) / c) for m, _ in ratings]
     total = sum(weights)
     return [w / total for w in weights]
+
+
+def performance(wins: int, expected: float, variance: float) -> Optional[Literal["over", "under", "even"]]:
+    """Over or under the meta when wins are more than one standard deviation of luck from an average
+    deck's at the same tables; even otherwise. None before a game."""
+    if variance <= 0:
+        return None
+    z = (wins - expected) / math.sqrt(variance)
+    return "over" if z > 1 else "under" if z < -1 else "even"
 
 
 def to_power(mu: float, l_ref: float) -> float:
@@ -74,8 +87,13 @@ def replay(matches: list[Match], list_scores: dict[str, float], l_ref: float) ->
             continue
         winner = match.winner_deck_id
         rows = [rating(d) for d in decks]
-        for row, p in zip(rows, first_place_probs([(r.mu, r.sigma) for r in rows])):
+        table = [(r.mu, r.sigma) for r in rows]
+        for i, row in enumerate(rows):
+            # An average deck in this seat, with this deck's uncertainty, against these opponents
+            seat = [(MU_BASE, s) if j == i else (m, s) for j, (m, s) in enumerate(table)]
+            p = first_place_probs(seat)[i]
             row.expected_wins += p
+            row.expected_variance += p * (1 - p)
         ranks = [1 if d == winner else 2 for d in decks]
 
         composite = _MODEL.rate([[_MODEL.rating(mu=r.mu, sigma=r.sigma)] for r in rows], ranks=ranks)

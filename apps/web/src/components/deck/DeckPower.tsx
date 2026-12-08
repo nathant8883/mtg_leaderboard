@@ -3,6 +3,8 @@ import {
   cardImageUrl,
   cardPageUrl,
   opponentRecord,
+  performanceText,
+  powerFigures,
   powerListRows,
   powerRank,
   powerText,
@@ -46,6 +48,7 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
   const hasList = power.card_count != null;
   const played = power.games > 0;
   const find = cardFinder(cards);
+  const verdict = performanceText(power.performance);
 
   // A deck outside the viewer's pod (or a viewer with none) still gets its own dot
   const dots: PowerDot[] =
@@ -84,7 +87,7 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
       <div className="stats-power-score">
         <div className="stats-power-score__value">
           <b>{powerText(power.power)}</b>
-          <span>Power</span>
+          <span>Composite Power</span>
         </div>
         {rank ? (
           <Link className="stats-power-rank" to={routes.power(deckId)}>
@@ -99,19 +102,16 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
 
       <PowerStrip dots={dots} deckId={deckId} viewerId={viewerId} />
 
-      <div className="stats-power-meters">
-        <PowerMeter label="List" value={power.list} />
-        <PowerMeter label="Results" value={power.results} />
-      </div>
-
-      <Figures
-        className="mt-[26px]"
-        items={[
-          { key: 'games', value: power.games, label: 'Games' },
-          { key: 'wins', value: played ? power.wins : '–', label: 'Wins' },
-          { key: 'expected', value: powerText(power.expected_wins), label: 'Expected wins' },
-        ]}
-      />
+      <Section
+        title="Against the Meta"
+        aside={verdict ? <span className={`stats-power-verdict stats-power-verdict--${power.performance}`}>{verdict}</span> : undefined}
+      >
+        <div className="stats-power-meters">
+          <PowerMeter label="Deck list" value={power.list} />
+          <PowerMeter label="Track record" value={power.results} />
+        </div>
+        <Figures className="mt-[22px]" items={powerFigures(power)} />
+      </Section>
 
       {linkCard}
 

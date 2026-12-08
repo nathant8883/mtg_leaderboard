@@ -23,7 +23,7 @@ export function PowerMeter({ label, value }: { label: string; value: number | nu
 
 const useStyles = makeStyles(({ colors, type }) => ({
   meter: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  word: { width: 70 },
+  word: { width: 92 },
   bar: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: colors.bgRaised },
   fill: { height: '100%', borderRadius: 3, backgroundColor: colors.textPrimary },
   value: { width: 40, textAlign: 'right', fontFamily: type.statM.fontFamily, fontSize: 20, lineHeight: 22, fontVariant: ['tabular-nums'], color: colors.textPrimary },
