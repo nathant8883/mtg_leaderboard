@@ -151,7 +151,7 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
                 <View key={row.key}>
                   <Press
                     onPress={opens ? () => toggle(row.key) : undefined}
-                    label={`${row.title}: ${row.count}`}
+                    label={`${row.title}: ${row.value}`}
                     state={opens ? { expanded: isOpen } : undefined}
                     focusRing="inside"
                     scale={1}
@@ -162,7 +162,7 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
                       {row.title}
                     </Text>
                     {row.marked ? <Gem rarity="mythic" /> : null}
-                    <Text style={[styles.count, zero && styles.zero]}>{row.count}</Text>
+                    <Text style={[styles.count, zero && styles.zero]}>{row.value}</Text>
                     {opens ? (
                       <View style={isOpen ? styles.chevOpen : undefined}>
                         <Icon name="chevron" size={18} color={colors.textTertiary} />

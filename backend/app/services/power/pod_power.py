@@ -156,6 +156,11 @@ def _components(score: Optional[dict[str, Any]], hidden: bool) -> list[dict[str,
             for c in score["components"] if c["key"] in ROLE_ROWS]
 
 
+def _average(score: Optional[dict[str, Any]]) -> Optional[float]:
+    curve = next((c for c in score["components"] if c["key"] == "curve"), None) if score else None
+    return round(curve["value"], 2) if curve and curve["value"] is not None else None
+
+
 async def _salt(deck_list: DeckList, bracket: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
     items = [{"kind": "combo", "cards": c["cards"], "salt": round(c["salt"], 2)}
              for c in (bracket or {}).get("combos") or [] if (c.get("salt") or 0) > 0]
@@ -229,6 +234,7 @@ async def deck_power(deck_id: str, viewer: Optional[Player]) -> Optional[dict[st
         "ranked_of": len(entry.ranking) if played_here else 0,
         "pod": [{"deck_id": d, "player_id": entry.info[d].player_id, "power": p} for d, p in entry.ranking] if played_here else [],
         "card_count": score["card_count"] if score else None,
+        "average_mana_value": _average(score),
         "components": _components(score, hidden),
         "salt": None if hidden or deck_list is None else await _salt(deck_list, bracket),
         "opponents": opponents,

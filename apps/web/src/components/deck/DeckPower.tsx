@@ -126,7 +126,7 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
               const count = (
                 <span className="stats-power-count">
                   {row.marked ? <Gem rarity="mythic" /> : null}
-                  {row.count}
+                  {row.value}
                   {opens ? <Icon name="chevron" size={18} className="stats-power-chev" /> : null}
                 </span>
               );

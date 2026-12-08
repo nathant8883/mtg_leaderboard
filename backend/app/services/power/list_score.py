@@ -1,17 +1,21 @@
 """The list score: how strong a decklist reads on paper, 1–10, before any game is played.
 
 Score = LIST_BASE + each component's points, at most 10. A capped component grows in a
-straight line to its cap; combos score the fastest combo. Only the commander(s) and the
-main deck count.
+straight line to its cap; combos score the fastest combo; the curve scores a low average mana
+value. Only the commander(s) and the main deck count.
+
+Fitted to public data (December 2026): ScrollVault's 6,532 Archidekt decks put the median
+average mana value at 3.17 / 3.16 / 3.11 / 3.04 / 2.20 for brackets 1–5, and Playgroup's
+66,865 four-player games found ramp at 2 mana or less wins more while ramp at 3 or more doesn't.
 """
 from typing import Any, Optional
 
 from app.models.decklist import DeckCard
 from app.services.decklists.bracket import is_tutor
-from app.services.decklists.stats import played
+from app.services.decklists.stats import average_mana_value, played
 
 # --- Tuning: every weight and cap in one place ---
-LIST_BASE = 2.75
+LIST_BASE = 2.5
 CAPPED = {  # key: (cap, weight)
     "game_changers": (8, 1.75),
     "fast_mana": (6, 1.25),
@@ -22,6 +26,10 @@ CAPPED = {  # key: (cap, weight)
     "ramp": (12, 0.5),
 }
 COMBO_WEIGHT = 1.25
+CURVE_WEIGHT = 0.5
+CURVE_FULL = 2.2  # cEDH's median average mana value: full points at or below
+CURVE_NONE = 3.5  # a slow casual deck: no points at or above
+CHEAP_RAMP_MAX_MV = 2  # ramp that costs more doesn't move win rate
 DEFAULT_COMBO_SPEED = 3  # combos cached before Spellbook's speed was kept
 NON_TWO_CARD_FACTOR = 0.8
 MAX_SCORE = 10.0
@@ -65,7 +73,8 @@ def list_score(cards: list[DeckCard], roles: dict[str, set[str]], bracket: Optio
         if key == "tutors":
             return "tutor" in mine if mine is not None else is_tutor(card)
         if key == "ramp":
-            return card.name in FAST_MANA or "ramp" in (mine or ())
+            cheap = (card.mana_value or 0) <= CHEAP_RAMP_MAX_MV
+            return card.name in FAST_MANA or (cheap and "ramp" in (mine or ()))
         return _ROLE[key] in (mine or ())
 
     components = []
@@ -79,6 +88,10 @@ def list_score(cards: list[DeckCard], roles: dict[str, set[str]], bracket: Optio
         cap, weight = CAPPED[key]
         components.append({"key": key, "count": count, "points": weight * min(count / cap, 1.0),
                            "cards": sorted({c.name for c in members})})
+
+    average, spells = average_mana_value(deck)
+    low = 0.0 if average is None else min(max((CURVE_NONE - average) / (CURVE_NONE - CURVE_FULL), 0.0), 1.0)
+    components.append({"key": "curve", "count": spells, "value": average, "points": CURVE_WEIGHT * low, "cards": []})
 
     score = min(MAX_SCORE, LIST_BASE + sum(c["points"] for c in components))
     return {"score": round(score, 1), "card_count": sum(c.quantity for c in deck), "components": components}

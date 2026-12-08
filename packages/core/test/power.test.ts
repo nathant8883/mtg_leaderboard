@@ -24,7 +24,7 @@ import {
 function power(over: Partial<DeckPower> = {}): DeckPower {
   return {
     power: 6.4, list: 6.1, results: 6.8, games: 12, wins: 4, expected_wins: 3.1, vs_meta: 0.075, performance: 'even',
-    rank: 3, ranked_of: 24, pod: [], card_count: 100,
+    rank: 3, ranked_of: 24, pod: [], card_count: 100, average_mana_value: 2.64,
     components: [
       { key: 'fast_mana', count: 2, cards: ['Mana Vault', 'Chrome Mox'] },
       { key: 'tutors', count: 0, cards: [] },
@@ -62,16 +62,24 @@ describe('deckTabs', () => {
 });
 
 describe('powerListRows', () => {
-  it('gives ten rows in order with their titles, zero rows kept', () => {
+  it('gives eleven rows in order with their titles, zero rows kept', () => {
     const rows = powerListRows(power(), bracket());
     expect(rows.map((r) => r.title)).toEqual([
       'Game Changers', 'Combos', 'Fast mana', 'Tutors', 'Interaction', 'Free interaction',
-      'Card draw', 'Ramp', 'Mass land denial', 'Extra turns',
+      'Card draw', 'Ramp', 'Avg mana value', 'Mass land denial', 'Extra turns',
     ]);
     expect(rows.map((r) => r.key)).toEqual(Object.keys(POWER_LIST_TITLES));
     const tutors = rows.find((r) => r.key === 'tutors')!;
     expect(tutors.count).toBe(0);
+    expect(tutors.value).toBe('0');
     expect(tutors.groups).toEqual([]);
+  });
+  it('writes the average mana value as the Stats tab does, with nothing to open', () => {
+    const row = powerListRows(power(), bracket()).find((r) => r.key === 'curve')!;
+    expect(row).toMatchObject({ value: '2.6', marked: false, groups: [] });
+    expect(row.count).toBeGreaterThan(0);
+    const none = powerListRows(power({ average_mana_value: null }), bracket()).find((r) => r.key === 'curve')!;
+    expect(none).toMatchObject({ value: '–', count: 0 });
   });
   it('takes bracket rows from the bracket and role rows from power', () => {
     const rows = powerListRows(power(), bracket());
@@ -80,7 +88,7 @@ describe('powerListRows', () => {
     const combos = rows.find((r) => r.key === 'combos')!;
     expect(combos).toMatchObject({ count: 1, marked: false, groups: [['A', 'B']] });
     const fast = rows.find((r) => r.key === 'fast_mana')!;
-    expect(fast).toMatchObject({ count: 2, marked: false, groups: [['Mana Vault', 'Chrome Mox']] });
+    expect(fast).toMatchObject({ count: 2, value: '2', marked: false, groups: [['Mana Vault', 'Chrome Mox']] });
   });
   it('marks Combos for two-card combos', () => {
     const rows = powerListRows(power(), bracket({ reasons: ['two_card_combos'] }));

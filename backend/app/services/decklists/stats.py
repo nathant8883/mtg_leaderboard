@@ -4,7 +4,7 @@ Counts only the commander(s) and the main deck: maybe- and sideboards stay out.
 """
 import re
 from collections import Counter
-from typing import Any, Iterable
+from typing import Any, Iterable, Optional
 
 from app.models.decklist import DeckCard
 
@@ -24,6 +24,14 @@ def front_type(card: DeckCard) -> str:
 
 def is_land(card: DeckCard) -> bool:
     return "Land" in front_type(card)
+
+
+def average_mana_value(deck: Iterable[DeckCard]) -> tuple[Optional[float], int]:
+    """The average mana value of the spells (not lands, not the commander) and how many there are."""
+    spells = [c for c in deck if not (is_land(c) or c.board == "commander")]
+    count = sum(c.quantity for c in spells)
+    total = sum((c.mana_value or 0) * c.quantity for c in spells)
+    return (total / count if count else None), count
 
 
 def curve_colour(card: DeckCard) -> str:
@@ -93,7 +101,7 @@ def deck_stats(cards: Iterable[DeckCard]) -> dict[str, Any]:
             {"mana_value": mv, **{k: curve.get(mv, Counter()).get(k, 0) for k in order}}
             for mv in range(0, 8)
         ],
-        "average_mana_value": round(total_mv / nonland, 2) if nonland else 0,
+        "average_mana_value": round(average_mana_value(deck)[0] or 0, 2),
         "total_mana_value": round(total_mv, 2),
         "nonland_count": nonland,
         "pips": {k: round(cost_pips.get(k, 0), 1) for k in COLORS + ["C", "generic"]},

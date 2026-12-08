@@ -50,6 +50,7 @@ class DeckPower(ApiModel):
     ranked_of: int
     pod: List[PowerDot]
     card_count: Optional[int]
+    average_mana_value: Optional[float]  # of the spells, lands and commander left out; null with no list
     components: List[PowerComponent]
     salt: Optional[PowerSalt]
     opponents: List[PowerOpponent]

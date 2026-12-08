@@ -225,6 +225,7 @@ async def test_no_list_no_games_power_null(client):
     assert p["power"] is None and p["list"] is None and p["results"] is None
     assert p["games"] == 0 and p["rank"] is None and p["card_count"] is None
     assert p["components"] == [] and p["salt"] is None and p["opponents"] == []
+    assert p["average_mana_value"] is None
     nolist = await power(client, s["E"], s["dan"])
     assert nolist["list"] is None and nolist["power"] is not None and nolist["rank"] is not None
 
@@ -404,3 +405,16 @@ async def test_signed_in_viewer_without_a_pod_gets_list_only(client):
     p = await power(client, s["A"], loner)
     assert p["rank"] is None and p["pod"] == [] and p["opponents"] == []
     assert p["power"] == p["list"] and p["list"] is not None and p["games"] == 0
+
+
+@pytest.mark.asyncio
+async def test_deck_power_gives_the_lists_average_mana_value(client):
+    s = await seed()
+    listed = await DeckList.find_one(DeckList.deck_id == s["A"])
+    costs = {"Thassa's Oracle": 2, "Demonic Consultation": 1, "Rhystic Study": 3, "Smothering Tithe": 4}
+    for c in listed.cards:
+        c.mana_value = costs.get(c.name, 0) if c.board != "commander" else 6
+    await listed.save()
+    pod_power.clear()
+    p = await power(client, s["A"], s["cara"])
+    assert p["average_mana_value"] == pytest.approx(10 / 11, abs=0.01)  # eleven spells, the commander left out

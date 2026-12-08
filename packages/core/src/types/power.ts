@@ -60,6 +60,8 @@ export interface DeckPower {
   ranked_of: number;
   pod: PowerDot[];
   card_count: number | null;
+  /** Of the spells, lands and the commander left out; null with no list */
+  average_mana_value: number | null;
   components: PowerComponent[];
   salt: PowerSalt | null;
   opponents: PowerOpponent[];

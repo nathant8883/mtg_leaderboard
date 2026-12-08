@@ -1667,6 +1667,17 @@
       "DeckPower": {
         "additionalProperties": true,
         "properties": {
+          "average_mana_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Mana Value"
+          },
           "card_count": {
             "anyOf": [
               {
@@ -1821,6 +1832,7 @@
           "ranked_of",
           "pod",
           "card_count",
+          "average_mana_value",
           "components",
           "salt",
           "opponents",

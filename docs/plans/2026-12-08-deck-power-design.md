@@ -53,7 +53,7 @@ My earlier mockup was dropped.
   - The row of the deck you came from is tinted.
   - Your own decks' dots on the strip are orange.
   - Tapping a row opens that deck's Power tab.
-- **The list score no longer has a curve component.** Milo's rows have no "Avg mana value", and a hidden component would make the score harder to read. The base goes from 2.5 to 2.75 so the maximum stays at 10.
+- **The curve is back as its own row** (2026-12-08, Nathan asked): "Avg mana value" sits in In the list after Ramp, so the score shows what it counts. Milo's rows have none.
 - **No Banned row**, since Milo has none. Spellbook's "B" tag is still handled in the bracket maths.
 - **A deck with no list keeps today's games list** (`DeckGames`) under the Power panel, so going to Power-only takes nothing away from that page.
 - **Gems in In the list** go on rows whose key is a bracket reason. When Spellbook's tag raised the bracket (reason `spellbook`), the gem goes on Combos if the deck has any.
@@ -140,7 +140,7 @@ My earlier mockup was dropped.
 ### 4. List score (pure function)
 `services/power/list_score.py: list_score(cards, roles, bracket) -> {score, components}` works over `played()` cards.
 
-Score = 2.75 + Σ component points, at most 10. Each component grows in a straight line up to its cap:
+Score = 2.5 + Σ component points, at most 10. Each component grows in a straight line up to its cap:
 
 | Component (row label) | Count | Cap | Weight |
 |---|---|---|---|
@@ -151,9 +151,11 @@ Score = 2.75 + Σ component points, at most 10. Each component grows in a straig
 | Interaction | interaction role | 15 | 0.75 |
 | Free interaction | free_interaction role | 4 | 0.5 |
 | Card draw | draw_engine role | 8 | 0.5 |
-| Ramp | ramp role, plus fast mana | 12 | 0.5 |
+| Ramp | ramp role at mana value 2 or less, plus fast mana | 12 | 0.5 |
+| Avg mana value | average mana value of the spells (lands and commander left out, as on the Stats tab): full points at 2.2 or less, none at 3.5 or more | — | 0.5 |
 
 - **Target bands** (tests assert them with synthetic decks): precon 3.5–4.5, upgraded Bracket 3 5.5–6.5, optimized Bracket 4 7.5–8.5, cEDH 9.5+.
+- **Curve and cheap ramp (added 2026-12-08, Nathan asked):** fitted to public data. ScrollVault's 6,532 Archidekt decks (September 2026, self-declared brackets) put the median average mana value at 3.17, 3.16, 3.11, 3.04 and 2.20 for brackets 1–5, and lands at 37, 36, 36, 35 and 28. The curve barely moves between casual and optimized, so it gets 0.5 rather than more, and full points sit at the cEDH median. Playgroup's 66,865 four-player games found ramp at 2 mana or less adds about a point of win rate per card drawn, and ramp at 3 or more adds nothing, so Ramp counts only cheap ramp. Land count is not scored: within one player's decks, one more land goes with slightly less win rate, and low land counts only work because of the fast mana and ramp already counted.
 - All weights and caps sit in one constants block for tuning against the pod's real lists.
 - **Brackets used:** the cached `DeckList.bracket`, whatever its rules version. Old combos without `speed` count as speed 3.
 
@@ -200,6 +202,7 @@ Both endpoints use the viewer's `current_pod_id` (`get_optional_player`). The se
   rank, ranked_of,                            // rank null when not ranked or no pod
   pod: [{deck_id, player_id, power}],         // the strip's dots
   card_count,                                 // "100 cards"; null with no list
+  average_mana_value,                         // null with no list
   components: [{key, count, cards[]}],        // fast_mana, tutors, interaction, free_interaction, draw_engines, ramp
   salt: {top, items: [{kind: "combo"|"card", cards[], salt}]} | null,
   opponents: [{deck_id, deck_name, player_name, commander_image_url, games, wins, their_wins}],
@@ -241,7 +244,7 @@ Both endpoints use the viewer's `current_pod_id` (`get_optional_player`). The se
    - The existing Moxfield source chip(s).
    - Reuse today's gauge and `bracketSources`.
 6. **In the list** (with a list), "{card_count} cards" at the right.
-   - Rows in order: Game Changers, Combos, Fast mana, Tutors, Interaction, Free interaction, Card draw, Ramp, Mass land denial, Extra turns.
+   - Rows in order: Game Changers, Combos, Fast mana, Tutors, Interaction, Free interaction, Card draw, Ramp, Avg mana value (one decimal, nothing to open), Mass land denial, Extra turns.
    - A gem before the count marks a row that sets the bracket (its key is in `bracket.reasons`; `two_card_combos` → Combos).
    - Zero rows are greyed.
    - When the viewer can see cards, a row with cards has a chevron and opens to a strip of card images, one per combo for Combos.

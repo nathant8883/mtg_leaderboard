@@ -927,6 +927,10 @@ export type DeckLeaderboardEntry = {
  */
 export type DeckPower = {
     /**
+     * Average Mana Value
+     */
+    average_mana_value: number | null;
+    /**
      * Card Count
      */
     card_count: number | null;

@@ -16,12 +16,15 @@ def _card(name: str, oracle_id: str | None = None, board: str = "mainboard", qty
     return c
 
 
-def deck(gc=0, fast=0, tutors=0, interaction=0, free=0, draw=0, ramp=0, combos=()):
-    """A 100-card list (commander + 99) with the given counts, its roles and its bracket."""
-    cards = [_card("Commander", "oid-commander", "commander")]
+def deck(gc=0, fast=0, tutors=0, interaction=0, free=0, draw=0, ramp=0, combos=(), mv=3.1, lands=36):
+    """A 100-card list (commander + 99) with the given counts, its roles and its bracket.
+
+    Spells cost `mv` and ramp costs 2; the rest of the 99 is spells at `mv`, then `lands` Forests."""
+    cards = [_card("Commander", "oid-commander", "commander", mana_value=7)]
     roles: dict[str, set[str]] = {}
 
     def add(prefix, n, role=None, **kw):
+        kw.setdefault("mana_value", mv)
         for i in range(n):
             oid = f"oid-{prefix}-{i}"
             cards.append(_card(f"{prefix} {i}", oid, **kw))
@@ -30,15 +33,15 @@ def deck(gc=0, fast=0, tutors=0, interaction=0, free=0, draw=0, ramp=0, combos=(
 
     add("gc", gc, game_changer=True)
     for name in FAST_NAMES[:fast]:
-        cards.append(_card(name, f"oid-{name}"))
+        cards.append(_card(name, f"oid-{name}", mana_value=0))
     add("tutor", tutors, "tutor")
     add("interaction", interaction, "interaction")
     add("free", free, "free_interaction")
     add("draw", draw, "draw_engine")
-    add("ramp", ramp, "ramp")
-    filler = 100 - len(cards)
-    if filler > 0:
-        cards.append(_card("Forest", "oid-forest", qty=filler, type_line="Basic Land — Forest"))
+    add("ramp", ramp, "ramp", mana_value=2)
+    add("spell", 100 - len(cards) - lands)
+    if lands > 0:
+        cards.append(_card("Forest", "oid-forest", qty=lands, type_line="Basic Land — Forest"))
     bracket = {"bracket": 2, "combos": [dict(c) for c in combos], "game_changers": []}
     return cards, roles, bracket
 
@@ -52,22 +55,24 @@ def component(result, key):
 
 
 def test_precon_band():
-    result = list_score(*deck(tutors=1, interaction=8, draw=3, ramp=10))
+    result = list_score(*deck(tutors=1, interaction=8, draw=3, ramp=10, mv=3.17, lands=37))
     assert 3.5 <= result["score"] <= 4.5
 
 
 def test_upgraded_b3_band():
-    result = list_score(*deck(gc=2, fast=1, tutors=3, interaction=12, draw=5, ramp=12, combos=[combo(3)]))
+    result = list_score(*deck(gc=2, fast=1, tutors=3, interaction=12, draw=5, ramp=12, combos=[combo(3)], mv=3.11))
     assert 5.5 <= result["score"] <= 6.5
 
 
 def test_optimized_b4_band():
-    result = list_score(*deck(gc=6, fast=3, tutors=6, free=3, interaction=15, draw=6, ramp=14, combos=[combo(4)]))
+    result = list_score(*deck(gc=6, fast=3, tutors=6, free=3, interaction=15, draw=6, ramp=14, combos=[combo(4)],
+                              mv=3.04, lands=35))
     assert 7.5 <= result["score"] <= 8.5
 
 
 def test_cedh_band():
-    result = list_score(*deck(gc=12, fast=8, tutors=10, free=6, interaction=18, draw=6, ramp=18, combos=[combo(5)]))
+    result = list_score(*deck(gc=12, fast=8, tutors=10, free=6, interaction=18, draw=6, ramp=18, combos=[combo(5)],
+                              mv=2.2, lands=28))
     assert result["score"] >= 9.5
 
 
@@ -79,7 +84,8 @@ def test_score_never_passes_ten():
 def test_components_in_order_with_counts_points_and_cards():
     result = list_score(*deck(gc=2, tutors=1, combos=[combo(3), combo(5, two_card=False)]))
     assert [c["key"] for c in result["components"]] == [
-        "game_changers", "combos", "fast_mana", "tutors", "interaction", "free_interaction", "draw_engines", "ramp"]
+        "game_changers", "combos", "fast_mana", "tutors", "interaction", "free_interaction", "draw_engines", "ramp",
+        "curve"]
     assert component(result, "game_changers")["cards"] == ["gc 0", "gc 1"]
     assert component(result, "combos")["count"] == 2 and component(result, "combos")["cards"] == []
     assert component(result, "combos")["points"] == pytest.approx(1.25 * 5 / 5 * 0.8)
@@ -121,7 +127,7 @@ def test_no_bracket_means_no_combo_points():
     result = list_score(cards, roles, None)
     assert component(result, "combos")["count"] == 0
     assert component(result, "combos")["points"] == 0
-    assert result["score"] == round(2.75 + 0.75 * 2 / 8, 1)
+    assert result["score"] == round(2.5 + 0.75 * 2 / 8 + component(result, "curve")["points"], 1)
 
 
 def test_sideboard_and_maybeboard_ignored():
@@ -132,7 +138,7 @@ def test_sideboard_and_maybeboard_ignored():
     cards[2].name = "Mana Vault"
     result = list_score(cards, {"oid-t": {"tutor"}}, None)
     assert result["card_count"] == 1
-    assert result["score"] == 2.8  # 2.75, nothing counted
+    assert result["score"] == 2.5  # the base, nothing counted
     assert all(c["count"] == 0 for c in result["components"])
 
 
@@ -141,3 +147,36 @@ def test_quantity_counts():
     result = list_score(cards, {"oid-r": {"draw_engine"}}, None)
     assert component(result, "draw_engines")["count"] == 4
     assert result["card_count"] == 5
+
+
+def test_curve_points_run_from_the_cedh_median_to_a_slow_deck():
+    # Full at 2.2 average mana value or less, none at 3.5 or more, a straight line between
+    assert component(list_score(*deck(mv=2.2)), "curve")["points"] == pytest.approx(0.5)
+    assert component(list_score(*deck(mv=1.8)), "curve")["points"] == pytest.approx(0.5)
+    assert component(list_score(*deck(mv=2.85)), "curve")["points"] == pytest.approx(0.25)
+    assert component(list_score(*deck(mv=3.5)), "curve")["points"] == 0
+    assert component(list_score(*deck(mv=4.2)), "curve")["points"] == 0
+
+
+def test_curve_is_the_stats_tabs_average_without_lands_or_the_commander():
+    cards = [_card("Commander", "oid-c", "commander", mana_value=8),
+             _card("Two", "oid-2", mana_value=2), _card("Four", "oid-4", qty=3, mana_value=4),
+             _card("Tundra", "oid-l", qty=10, type_line="Land — Plains Island")]
+    curve = component(list_score(cards, {}, None), "curve")
+    assert curve["value"] == pytest.approx(3.5)  # (2 + 3 × 4) / 4
+    assert curve["count"] == 4
+
+
+def test_no_spells_means_no_curve_points():
+    cards = [_card("Commander", "oid-c", "commander", mana_value=3),
+             _card("Forest", "oid-f", qty=99, type_line="Basic Land — Forest")]
+    curve = component(list_score(cards, {}, None), "curve")
+    assert curve["value"] is None and curve["points"] == 0
+
+
+def test_ramp_costing_three_or_more_does_not_count():
+    cards = [_card("Commander", "oid-c", "commander"),
+             _card("Arcane Signet", "oid-a", mana_value=2), _card("Cultivate", "oid-k", mana_value=3),
+             _card("Mana Vault", "oid-v", mana_value=1), _card("Gilded Lotus", "oid-g", mana_value=5)]
+    roles = {"oid-a": {"ramp"}, "oid-k": {"ramp"}, "oid-g": {"ramp"}}
+    assert component(list_score(cards, roles, None), "ramp")["cards"] == ["Arcane Signet", "Mana Vault"]
