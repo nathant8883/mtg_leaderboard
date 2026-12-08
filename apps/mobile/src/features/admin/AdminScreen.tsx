@@ -9,6 +9,7 @@ import {
   adminDeckGroups,
   adminGameChips,
   adminGameDay,
+  adminGamesIn,
   adminPlayerRows,
   countLabel,
   filterAdminGames,
@@ -25,12 +26,14 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
-import { useAdminDecks, useAdminGames, useAdminPlayers, useDeckGameCounts, useMyPods, usePodMembers } from '@/features/admin/adminData';
+import { useAdminDecks, useAdminGames, useAdminPlayers, useAdminTotals, useDeckGameCounts, useMyPods, usePodMembers } from '@/features/admin/adminData';
 import { ChipRail, CountTrail, ListHead, PodAvatar } from '@/features/admin/parts';
 import { sendHeldDeletes, useHiddenByDelete } from '@/features/admin/pendingDeletes';
 import { PlayerSheet } from '@/features/admin/PlayerSheet';
 import { NewPodSheet } from '@/features/manage/pods/PodForm';
 import { GameThumb } from '@/features/stats/MatchCard';
+import { useSeason } from '@/features/stats/season';
+import { SeasonSelector } from '@/features/stats/SeasonSelector';
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
 import { makeStyles } from '@/theme';
 import { ArtThumb, Avatar, avatarSrc, Chip, EmptyState, Group, IconButton, Input, LoadFailed, Loading, Row, Screen, Segmented, Sheet, Text } from '@/ui';
@@ -62,8 +65,15 @@ export function AdminScreen() {
   // Leaving Admin sends the deletes still held
   useEffect(() => () => sendHeldDeletes(), []);
 
+  // Games are loaded a season at a time: the one chosen, or all of them for All time
+  const season = useSeason();
+  const start = season.selected === 'all' ? null : (season.selectedSeason?.start ?? null);
+  const end = season.selected === 'all' ? null : (season.selectedSeason?.end ?? null);
+  const seasonKnown = !season.isLoading && (season.selected === 'all' || season.selectedSeason != null || season.seasons.length === 0);
+
   const pods = useMyPods();
-  const games = useAdminGames();
+  const games = useAdminGames(start, tab === 'games' && seasonKnown);
+  const totals = useAdminTotals();
   const decks = useAdminDecks();
   const counts = useDeckGameCounts();
   const players = useAdminPlayers();
@@ -82,12 +92,12 @@ export function AdminScreen() {
     setQuery('');
   };
 
-  const allGames = games.games.filter((game) => !hidden('game', game.id));
+  const allGames = adminGamesIn(games.games, start, end).filter((game) => !hidden('game', game.id));
   const allDecks = (decks.data ?? []).filter((deck) => !hidden('deck', deck.id));
   const allPlayers = (players.data ?? []).filter((player) => !hidden('player', player.id));
   const allPods = (pods.data ?? []).filter((pod) => !hidden('pod', pod.id));
 
-  const { refreshing, onRefresh } = usePullToRefresh([games, decks, counts, players]);
+  const { refreshing, onRefresh } = usePullToRefresh([games, decks, counts, players, totals]);
 
   return (
     <Screen refreshing={refreshing} onRefresh={onRefresh} scrollProps={{ keyboardShouldPersistTaps: 'handled' }}>
@@ -110,7 +120,7 @@ export function AdminScreen() {
           filter={gameFilter}
           onFilter={setGameFilter}
           query={query}
-          loading={games.pending}
+          loading={games.pending || !seasonKnown}
           failed={games.failed && allGames.length === 0}
           onRetry={() => void games.refetch()}
         />
@@ -136,7 +146,7 @@ export function AdminScreen() {
         ) : players.isError && !players.data ? (
           <LoadFailed onRetry={() => void players.refetch()} />
         ) : (
-          <PlayersList players={allPlayers} decks={allDecks} games={allGames} query={query} onOpen={setEditing} />
+          <PlayersList players={allPlayers} decks={allDecks} gameCounts={totals.data?.players ?? {}} query={query} onOpen={setEditing} />
         )
       ) : null}
 
@@ -146,7 +156,7 @@ export function AdminScreen() {
         ) : pods.isError && !pods.data ? (
           <LoadFailed onRetry={() => void pods.refetch()} />
         ) : (
-          <PodsList pods={filterAdminPods(allPods, query)} gamesOf={(podId) => games.byPod[podId]?.length ?? 0} />
+          <PodsList pods={filterAdminPods(allPods, query)} gamesOf={(podId) => totals.data?.pods[podId]?.games ?? 0} />
         )
       ) : null}
 
@@ -194,18 +204,18 @@ export function AdminScreen() {
 function PlayersList({
   players,
   decks,
-  games,
+  gameCounts,
   query,
   onOpen,
 }: {
   players: PodPlayerResponse[];
   decks: NonNullable<ReturnType<typeof useAdminDecks>['data']>;
-  games: MatchResponse[];
+  gameCounts: Record<string, number>;
   query: string;
   onOpen: (player: PodPlayerResponse) => void;
 }) {
   const styles = useStyles();
-  const rows = adminPlayerRows(players, decks, games, query);
+  const rows = adminPlayerRows(players, decks, gameCounts, query);
   if (rows.length === 0) return <EmptyState icon="profile" title="No players" style={styles.empty} />;
   return (
     <Group style={styles.list}>
@@ -263,15 +273,16 @@ function GamesTab({ games, pods, filter, onFilter, query, loading, failed, onRet
 
   return (
     <>
-      {chips.length > 1 ? (
-        <ChipRail label="Show" style={styles.chips}>
-          {chips.map((chip) => (
-            <Chip key={chip.label} on={sameGameFilter(chip.filter, chosen)} onPress={() => onFilter(chip.filter)}>
-              {chip.label}
-            </Chip>
-          ))}
-        </ChipRail>
-      ) : null}
+      <ChipRail label="Show" style={styles.chips}>
+        <SeasonSelector />
+        {chips.length > 1
+          ? chips.map((chip) => (
+              <Chip key={chip.label} on={sameGameFilter(chip.filter, chosen)} onPress={() => onFilter(chip.filter)}>
+                {chip.label}
+              </Chip>
+            ))
+          : null}
+      </ChipRail>
       {loading && games.length === 0 ? <Loading /> : null}
       {failed ? <LoadFailed onRetry={onRetry} /> : null}
       {!loading && !failed && weeks.length === 0 ? <EmptyState icon="dice" title="No games" style={styles.empty} /> : null}

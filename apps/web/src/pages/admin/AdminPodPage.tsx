@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
 import { useBack } from '../../components/events/useBack';
@@ -6,21 +6,16 @@ import { apiDetail } from '../../components/home/apiDetail';
 import { PodInviteSheet } from '../../components/pod/PodInviteSheet';
 import { usePod } from '../../contexts/PodContext';
 import { routes } from '../../routes';
-import { podApi, seasonApi, type Pod, type PodMember, type Season } from '../../services/api';
+import { podApi, type Pod, type PodMember } from '../../services/api';
 import { Avatar, avatarSrc, Button, EmptyState, Figures, Group, Icon, IconButton, Knot, LoadFailed, Loading, Row, Section, showToast, TextField } from '../../ui';
 import { isHidden, useAdmin } from './adminStore';
 import { AdminNavbar, PhotoField } from './parts';
-
-/** The seasons a pod has played in: those with one of its games. */
-function seasonsPlayed(seasons: readonly Season[], days: readonly string[]): number {
-  return seasons.filter((season) => days.some((day) => day >= season.start && day <= season.end)).length;
-}
 
 /** A pod: picture and name, players, games and seasons, who is an admin, Invite, Delete pod. */
 export function AdminPodPage() {
   const { podId } = useParams<{ podId: string }>();
   const back = useBack(routes.admin('pods'));
-  const { data, failed, hidden, reload } = useAdmin(['pods', 'members', 'games']);
+  const { data, failed, hidden, reload } = useAdmin(['pods', 'members', 'totals']);
   const pod = (data.pods ?? []).find((one) => one.id === podId) ?? null;
 
   if (!pod || isHidden(hidden, 'pod', pod.id)) {
@@ -51,26 +46,11 @@ function PodEditor({ pod, back }: { pod: Pod; back: () => void }) {
   const [inviting, setInviting] = useState(false);
   // Admin tags changed here, by player, until Save
   const [admins, setAdmins] = useState<Record<string, boolean>>({});
-  const [seasons, setSeasons] = useState<Season[] | null>(null);
   const id = pod.id!;
 
-  useEffect(() => {
-    let stale = false;
-    seasonApi
-      .list()
-      .then((answer) => {
-        if (!stale) setSeasons(answer.seasons);
-      })
-      .catch(() => {
-        if (!stale) setSeasons([]);
-      });
-    return () => {
-      stale = true;
-    };
-  }, []);
 
   const members: PodMember[] | undefined = data.members?.[id];
-  const days = (data.games ?? []).filter((game) => game.pod_id === id).map((game) => game.match_date.slice(0, 10));
+  const totals = data.totals?.pods[id];
   const shownPicture = picture ?? pod.custom_image ?? '';
   const isAdmin = (member: PodMember) => admins[member.player_id] ?? member.is_admin;
 
@@ -134,8 +114,8 @@ function PodEditor({ pod, back }: { pod: Pod; back: () => void }) {
         columns={3}
         items={[
           { key: 'players', value: members?.length ?? pod.member_count ?? 0, label: 'Players' },
-          { key: 'games', value: days.length, label: 'Games' },
-          { key: 'seasons', value: seasons ? seasonsPlayed(seasons, days) : '–', label: 'Seasons' },
+          { key: 'games', value: data.totals ? (totals?.games ?? 0) : '–', label: 'Games' },
+          { key: 'seasons', value: data.totals ? (totals?.seasons ?? 0) : '–', label: 'Seasons' },
         ]}
       />
 

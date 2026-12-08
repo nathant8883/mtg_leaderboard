@@ -102,7 +102,7 @@ export function AdminGamePage() {
         const madePod = (made as { pod_id?: string | null }).pod_id ?? null;
         if (made.id && draft.pod_id && madePod !== draft.pod_id) await matchApi.update(made.id, body);
       }
-      reload(['games', 'counts']);
+      reload(['games', 'counts', 'totals']);
       window.dispatchEvent(new CustomEvent('refreshMatches'));
       showToast('Game saved');
       close();

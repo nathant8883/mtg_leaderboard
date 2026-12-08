@@ -4,10 +4,12 @@ import {
   adminDateLabel,
   adminDeckChips,
   adminDeckFigures,
+  adminGamesIn,
   adminDeckGroups,
   adminGameChips,
   adminGameDay,
   adminPlayerRows,
+  reachesBefore,
   buildGameSave,
   draftReady,
   draftStory,
@@ -244,17 +246,35 @@ describe('the admin tabs', () => {
   });
 
   it('counts a deck’s games and wins', () => {
-    expect(adminDeckFigures('jess-deck', [game, officeGame])).toEqual({ games: 2, wins: 1, winRate: '50%' });
-    expect(adminDeckFigures('none', [game])).toEqual({ games: 0, wins: 0, winRate: '–' });
+    expect(adminDeckFigures({ games: 2, wins: 1 })).toEqual({ games: 2, wins: 1, winRate: '50%' });
+    expect(adminDeckFigures(undefined)).toEqual({ games: 0, wins: 0, winRate: '–' });
   });
 
   it('lists players with their decks and games, the most games first', () => {
-    const rows = adminPlayerRows(players, decks, [game, officeGame], '');
+    const rows = adminPlayerRows(players, decks, { jess: 2, nathan: 1, owen: 1 }, '');
     expect(rows.map((row) => [row.player.name, row.sub])).toEqual([
       ['Jess', '2 decks · 2 games'],
       ['Nathan', '1 deck · 1 game'],
       ['Owen', '0 decks · 1 game'],
     ]);
-    expect(adminPlayerRows(players, decks, [], 'ow').map((row) => row.player.name)).toEqual(['Owen']);
+    expect(adminPlayerRows(players, decks, {}, 'ow').map((row) => row.player.name)).toEqual(['Owen']);
+  });
+});
+
+describe('a season of games', () => {
+  const day = (match_date: string) => ({ match_date, players: [] });
+  const games = [day('2026-12-04T00:00:00'), day('2026-10-01'), day('2026-09-30'), day('2025-05-01')];
+
+  it('keeps the games from its first day to its last, both in', () => {
+    expect(adminGamesIn(games, '2026-10-01', '2026-12-31').map((g) => g.match_date)).toEqual(['2026-12-04T00:00:00', '2026-10-01']);
+    expect(adminGamesIn(games, null, '2026-09-30').length).toBe(2);
+    expect(adminGamesIn(games, null, null).length).toBe(4);
+  });
+
+  it('stops loading once a page reaches back before the first day', () => {
+    expect(reachesBefore(games.slice(0, 2), '2026-10-01')).toBe(false);
+    expect(reachesBefore(games.slice(0, 3), '2026-10-01')).toBe(true);
+    expect(reachesBefore(games, null)).toBe(false);
+    expect(reachesBefore([], '2026-10-01')).toBe(false);
   });
 });

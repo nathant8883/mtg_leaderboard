@@ -457,6 +457,20 @@ export function mergeGames<G extends AdminGame>(lists: readonly (readonly G[])[]
   return all.sort((a, b) => (b.match_date ?? '').localeCompare(a.match_date ?? '') || (b.created_at ?? '').localeCompare(a.created_at ?? ''));
 }
 
+/** The games played from `start` to `end` (`YYYY-MM-DD` days, both in), or every game without them. */
+export function adminGamesIn<G extends AdminGame>(games: readonly G[], start?: string | null, end?: string | null): G[] {
+  return games.filter((game) => {
+    const day = (game.match_date ?? '').slice(0, 10);
+    return (!start || day >= start.slice(0, 10)) && (!end || day <= end.slice(0, 10));
+  });
+}
+
+/** Whether a page of games (newest first) reaches back before `start`, so no later page is wanted. */
+export function reachesBefore(page: readonly { match_date?: string | null }[], start?: string | null): boolean {
+  const last = page[page.length - 1]?.match_date;
+  return Boolean(start && last && last.slice(0, 10) < start.slice(0, 10));
+}
+
 /** The games a chip and the search leave: a search finds players, decks and commanders. */
 export function filterAdminGames<G extends AdminGame>(games: readonly G[], filter: AdminGameFilter, query: string): G[] {
   return games.filter((game) => {
@@ -535,15 +549,10 @@ export interface DeckFigures {
   winRate: string;
 }
 
-/** A deck's games, wins and win rate across the games given. */
-export function adminDeckFigures(deckId: string, games: readonly AdminGame[]): DeckFigures {
-  let played = 0;
-  let wins = 0;
-  for (const game of games) {
-    if (!game.players.some((seat) => seat.deck_id === deckId)) continue;
-    played += 1;
-    if (game.winner_deck_id === deckId || game.players.some((seat) => seat.deck_id === deckId && seat.is_winner)) wins += 1;
-  }
+/** A deck's games, wins and win rate from its all-time totals. */
+export function adminDeckFigures(totals: { games: number; wins: number } | null | undefined): DeckFigures {
+  const played = totals?.games ?? 0;
+  const wins = totals?.wins ?? 0;
   return { games: played, wins, winRate: played > 0 ? `${Math.round((wins / played) * 100)}%` : '–' };
 }
 
@@ -561,18 +570,17 @@ export interface AdminPlayerRow<P> {
 export function adminPlayerRows<P extends { id?: string | null; name: string }>(
   players: readonly P[],
   decks: readonly AdminDeck[],
-  games: readonly AdminGame[],
+  /** All-time games of each player, by id */
+  gameCounts: Readonly<Record<string, number>>,
   query: string,
 ): AdminPlayerRow<P>[] {
   const deckCount = new Map<string, number>();
   for (const deck of decks) deckCount.set(deck.player_id, (deckCount.get(deck.player_id) ?? 0) + 1);
-  const gameCount = new Map<string, number>();
-  for (const game of games) for (const seat of game.players) gameCount.set(seat.player_id, (gameCount.get(seat.player_id) ?? 0) + 1);
   return players
     .filter((player) => matches(query, player.name))
     .map((player) => {
       const d = deckCount.get(player.id ?? '') ?? 0;
-      const g = gameCount.get(player.id ?? '') ?? 0;
+      const g = gameCounts[player.id ?? ''] ?? 0;
       return { player, decks: d, games: g, sub: `${countLabel(d, 'deck')} · ${countLabel(g, 'game')}` };
     })
     .sort((a, b) => b.games - a.games || a.player.name.localeCompare(b.player.name));

@@ -100,6 +100,38 @@
         "title": "AccountExportResponse",
         "type": "object"
       },
+      "AdminTotals": {
+        "properties": {
+          "decks": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/DeckTotals"
+            },
+            "title": "Decks",
+            "type": "object"
+          },
+          "players": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Players",
+            "type": "object"
+          },
+          "pods": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/PodTotals"
+            },
+            "title": "Pods",
+            "type": "object"
+          }
+        },
+        "required": [
+          "decks",
+          "players",
+          "pods"
+        ],
+        "title": "AdminTotals",
+        "type": "object"
+      },
       "AppConfig": {
         "properties": {
           "feature_flags": {
@@ -1538,6 +1570,24 @@
           "total_games"
         ],
         "title": "DeckStatsResponse",
+        "type": "object"
+      },
+      "DeckTotals": {
+        "properties": {
+          "games": {
+            "title": "Games",
+            "type": "integer"
+          },
+          "wins": {
+            "title": "Wins",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "games",
+          "wins"
+        ],
+        "title": "DeckTotals",
         "type": "object"
       },
       "DominantPlayer": {
@@ -6503,6 +6553,24 @@
         "title": "PodSummary",
         "type": "object"
       },
+      "PodTotals": {
+        "properties": {
+          "games": {
+            "title": "Games",
+            "type": "integer"
+          },
+          "seasons": {
+            "title": "Seasons",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "games",
+          "seasons"
+        ],
+        "title": "PodTotals",
+        "type": "object"
+      },
       "PopularColor": {
         "additionalProperties": true,
         "properties": {
@@ -10817,6 +10885,33 @@
           }
         ],
         "summary": "Create Match",
+        "tags": [
+          "matches"
+        ]
+      }
+    },
+    "/api/v1/matches/admin-totals": {
+      "get": {
+        "description": "All-time games (and wins) of each deck, games of each player, and games and seasons played of\neach pod, over every game of the caller's pods (every pod for a superuser): the admin screens'\ncounts, without loading every game.",
+        "operationId": "matches-get_admin_totals",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTotals"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Admin Totals",
         "tags": [
           "matches"
         ]

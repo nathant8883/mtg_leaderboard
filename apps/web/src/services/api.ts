@@ -550,6 +550,12 @@ export interface KingmakerData {
 }
 
 // Deck Match Counts - maps deck_id to number of matches played
+export interface AdminTotals {
+  decks: Record<string, { games: number; wins: number }>;
+  players: Record<string, number>;
+  pods: Record<string, { games: number; seasons: number }>;
+}
+
 export type DeckMatchCounts = Record<string, number>;
 
 // Deck API Functions
@@ -798,6 +804,12 @@ export const matchApi = {
   /** A pod's games, newest first: for one of its members, or a superuser. */
   getByPod: async (podId: string, limit: number = 50, skip: number = 0): Promise<Match[]> => {
     const response = await api.get('/matches/', { params: { pod_id: podId, limit, skip } });
+    return response.data;
+  },
+
+  /** All-time games of each deck and player and games and seasons of each pod, over my pods */
+  getAdminTotals: async (): Promise<AdminTotals> => {
+    const response = await api.get('/matches/admin-totals');
     return response.data;
   },
 
