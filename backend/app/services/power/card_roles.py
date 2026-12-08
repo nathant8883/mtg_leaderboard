@@ -10,7 +10,8 @@ from typing import Iterable, Optional
 
 import httpx
 
-from app.models.power_data import CardRoles, DataRefresh
+from app.models.power_data import CardRoles
+from app.services.power.data_refresh import is_due, mark_refreshed, replace_all
 
 logger = logging.getLogger(__name__)
 
@@ -18,7 +19,6 @@ BULK_DATA_URL = "https://api.scryfall.com/bulk-data"
 HEADERS = {"User-Agent": "PodPal/1.0", "Accept": "application/json"}
 REFRESH_KEY = "card_roles"
 REFRESH_EVERY = timedelta(days=7)
-BATCH = 1000
 
 _LAND_ONLY_UNLESS = ("removal-creature", "removal-artifact", "removal-enchantment", "removal-planeswalker",
                      "removal-nonland", "sweeper", "counterspell")
@@ -72,24 +72,6 @@ async def roles_for(oracle_ids: Iterable[str]) -> dict[str, set[str]]:
     return {c.oracle_id: set(c.roles) for c in found}
 
 
-async def _is_due(key: str, every: timedelta, collection, now: datetime) -> bool:
-    last = await DataRefresh.find_one(DataRefresh.key == key)
-    if last is None or now - last.refreshed_at > every:
-        return True
-    return await collection.find_all().count() == 0
-
-
-async def _mark_refreshed(key: str, now: datetime) -> None:
-    await DataRefresh.get_pymongo_collection().update_one(
-        {"key": key}, {"$set": {"refreshed_at": now}}, upsert=True)
-
-
-async def _replace(model, docs: list) -> None:
-    await model.get_pymongo_collection().delete_many({})
-    for start in range(0, len(docs), BATCH):
-        await model.insert_many(docs[start:start + BATCH])
-
-
 async def _download_tags(client: httpx.AsyncClient) -> list[dict]:
     response = await client.get(BULK_DATA_URL, headers=HEADERS)
     response.raise_for_status()
@@ -105,7 +87,7 @@ async def _download_tags(client: httpx.AsyncClient) -> list[dict]:
 async def refresh_roles_if_due(now: Optional[datetime] = None, client: Optional[httpx.AsyncClient] = None) -> bool:
     """Download the tag file and rebuild `card_roles` when a week has passed (or none are stored)."""
     now = now or datetime.utcnow()
-    if not await _is_due(REFRESH_KEY, REFRESH_EVERY, CardRoles, now):
+    if not await is_due(REFRESH_KEY, REFRESH_EVERY, CardRoles, now):
         return False
     own = client is None
     client = client or httpx.AsyncClient(timeout=30.0, follow_redirects=True)
@@ -114,7 +96,7 @@ async def refresh_roles_if_due(now: Optional[datetime] = None, client: Optional[
     finally:
         if own:
             await client.aclose()
-    await _replace(CardRoles, [CardRoles(oracle_id=o, roles=sorted(r)) for o, r in roles.items()])
-    await _mark_refreshed(REFRESH_KEY, now)
+    await replace_all(CardRoles, [CardRoles(oracle_id=o, roles=sorted(r)) for o, r in roles.items()])
+    await mark_refreshed(REFRESH_KEY, now)
     logger.info("Card roles refreshed: %d cards", len(roles))
     return True

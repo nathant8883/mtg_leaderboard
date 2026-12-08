@@ -1,5 +1,6 @@
 """Outside card data behind deck power: card roles (Scryfall oracle tags) and card salt (EDHREC)."""
 from datetime import datetime
+from typing import Optional
 
 from beanie import Document
 from pymongo import IndexModel
@@ -17,10 +18,11 @@ class CardRoles(Document):
 class CardSalt(Document):
     name_key: str  # normalize_card_name of EDHREC's name
     salt: float
+    front_key: Optional[str] = None  # a double-faced card's front face, so "Delver of Secrets" finds it
 
     class Settings:
         name = "card_salt"
-        indexes = [IndexModel([("name_key", 1)], unique=True)]
+        indexes = [IndexModel([("name_key", 1)], unique=True), [("front_key", 1)]]
 
 
 class DataRefresh(Document):

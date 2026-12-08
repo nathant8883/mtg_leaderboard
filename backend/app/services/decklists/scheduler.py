@@ -6,6 +6,7 @@ import logging
 from app.services.decklists.bracket import refresh_stale_brackets
 from app.services.decklists.sync import refresh_due
 from app.services.power.card_roles import refresh_roles_if_due
+from app.services.power.card_salt import refresh_salt_if_due
 
 logger = logging.getLogger(__name__)
 
@@ -28,6 +29,12 @@ async def wake() -> None:
         raise
     except Exception:
         logger.exception("Card roles refresh failed")
+    try:
+        await refresh_salt_if_due()
+    except asyncio.CancelledError:
+        raise
+    except Exception:
+        logger.exception("Card salt refresh failed")
     try:
         saved = await refresh_stale_brackets()
         if saved:

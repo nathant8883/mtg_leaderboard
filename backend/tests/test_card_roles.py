@@ -110,12 +110,17 @@ async def test_scheduler_wake_runs_every_step_when_one_fails(monkeypatch):
         ran.append("roles")
         return True
 
+    async def salt():
+        ran.append("salt")
+        return False
+
     async def sweep():
         ran.append("sweep")
         return 0
 
     monkeypatch.setattr(scheduler, "refresh_due", broken)
     monkeypatch.setattr(scheduler, "refresh_roles_if_due", roles)
+    monkeypatch.setattr(scheduler, "refresh_salt_if_due", salt)
     monkeypatch.setattr(scheduler, "refresh_stale_brackets", sweep)
     await scheduler.wake()
-    assert ran == ["roles", "sweep"]
+    assert ran == ["roles", "salt", "sweep"]

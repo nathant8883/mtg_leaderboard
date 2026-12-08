@@ -1,0 +1,5 @@
+{"header": "Top Salt", "description": "", "container": {"json_dict": {"cardlists": [{"header": "Salt", "tag": "salt", "total_pages": 2, "more": "top/salt--1.json", "cardviews": [
+  {"id": "5902c2aa-c77c-4c6a-9a1e-77cb9bb53aa1", "name": "Stasis", "sanitized": "stasis", "num_decks": 18940, "salt": 3.0530035335689045},
+  {"id": "00000000-0000-0000-0000-000000000002", "name": "Rhystic Study", "sanitized": "rhystic-study", "num_decks": 400000, "salt": 2.82},
+  {"id": "00000000-0000-0000-0000-000000000003", "name": "Thassa's Oracle", "sanitized": "thassas-oracle", "num_decks": 90000, "salt": 2.5}
+]}]}}}
