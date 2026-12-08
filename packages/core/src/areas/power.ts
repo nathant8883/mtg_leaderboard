@@ -153,21 +153,21 @@ export function powerExplainer(key: PowerExplainerKey, power: DeckPower): PowerE
       return {
         title: 'Composite Power',
         paragraphs: [
-          'How strong the deck plays, from 1 to 10. It starts where the deck list puts it, then moves with every game, counting who was at the table.',
-          'The list counts for about 8 games, so early on it carries a lot of the weight. The more the deck plays, the more its results decide.',
+          'The deck\'s overall rating, 1 to 10. It begins at the deck list score and gets adjusted after every game, depending on who won and who else was playing.',
+          'The list counts as about 8 games\' worth of results, so it matters most while a deck is new.',
         ],
         deck: power.list == null
-          ? 'This deck: no list, so this is its track record.'
+          ? 'No list is linked, so this is the same as the track record.'
           : power.games === 0
-            ? 'This deck: no games yet, so this is its list.'
-            : `This deck: a ${powerText(power.list)} list and ${power.games} games with a ${powerText(power.results)} track record.`,
+            ? 'No games yet, so this is just the list score.'
+            : `This one has a ${powerText(power.list)} list, ${power.games} games played and a ${powerText(power.results)} track record.`,
       };
     case 'list':
       return {
         title: 'Deck list',
         paragraphs: [
-          'How strong the list reads before a game is played, from 1 to 10.',
-          'It counts what is in Construction: Game Changers, combos and how fast they win, fast mana, tutors, interaction, card draw, ramp that costs 2 or less, and a low average mana value.',
+          'A 1 to 10 score for the list on its own, before any games.',
+          'Game Changers, fast combos, fast mana, tutors, interaction, card draw and cheap ramp push it up, and so does a low average mana value. Everything it counts is under Construction.',
         ],
         deck: null,
       };
@@ -175,32 +175,32 @@ export function powerExplainer(key: PowerExplainerKey, power: DeckPower): PowerE
       return {
         title: 'Track record',
         paragraphs: [
-          'How strong the deck plays from its games alone, from 1 to 10. It works like Elo for Commander.',
-          'Beating strong decks counts for more than beating weak ones, and a win at a bigger table counts for more than one at a smaller table. The first games move it the most.',
+          'A 1 to 10 rating from games only, ignoring the list. It works much like Elo, adjusted for multiplayer games.',
+          'Wins over strong decks raise it more than wins over weak ones, and a five-player win is worth more than a three-player one. It moves a lot over the first few games and settles down after that.',
         ],
         deck: null,
       };
     case 'expected':
       return {
         title: 'Expected wins',
-        paragraphs: ['How many of this deck\'s games an average deck would have won, in the same seats against the same opponents.'],
-        deck: played ? `This deck won ${power.wins} of ${power.games}. An average deck would have won ${powerText(power.expected_wins)}.` : null,
+        paragraphs: ['The number of wins an average deck would have gotten if it had played this deck\'s games, against the same opponents.'],
+        deck: played ? `This deck won ${power.wins} of ${power.games}. An average deck would have won about ${powerText(power.expected_wins)}.` : null,
       };
     case 'edge':
       return {
         title: 'Edge',
-        paragraphs: ['How much more often this deck wins than an average deck would at the same tables: wins minus expected wins, over games played.'],
+        paragraphs: ['How far this deck\'s win rate is above or below what an average deck would have managed in the same games.'],
         deck: played
-          ? `This deck wins ${percent(power.wins, power.games)}% of its games. An average deck would win ${percent(power.expected_wins!, power.games)}%.`
+          ? `It has won ${percent(power.wins, power.games)}% of its games, where an average deck would have won ${percent(power.expected_wins!, power.games)}%.`
           : null,
       };
     case 'verdict':
       return {
         title: performanceText(power.performance) ?? 'Against the Meta',
         paragraphs: [
-          'Overperforming or Underperforming means the deck\'s wins are further from its expected wins than luck alone usually takes a deck. On par means they are not.',
+          'Overperforming means the deck is winning more than an average deck would, by more than luck usually explains. Underperforming is the same in the other direction, and On par means the gap is small enough to be luck.',
         ],
-        deck: played ? `This deck: ${power.wins} wins, where an average deck would have ${powerText(power.expected_wins)}.` : null,
+        deck: played ? `${power.wins} wins so far, against about ${powerText(power.expected_wins)} for an average deck.` : null,
       };
     case 'salt': {
       const salt = power.salt;
@@ -208,14 +208,14 @@ export function powerExplainer(key: PowerExplainerKey, power: DeckPower): PowerE
       return {
         title: 'Salt Sum',
         paragraphs: [
-          'Every card\'s EDHREC salt score added up, the way Archidekt counts it. EDHREC players rate how much a card sours a game, from 0 to 4.',
-          'The rank and the line compare it with every deck in the pod that has a list.',
+          'Every card\'s EDHREC salt score, added up. EDHREC players vote on how annoying each card is to play against, from 0 to 4, and Archidekt totals a deck the same way.',
+          'The rank and the dots compare it with the other decks in the pod that have a list.',
         ],
         deck: salt?.total == null
           ? null
           : place
-            ? `This deck: ${powerText(salt.total)}, ${place} of ${salt.ranked_of} lists in the pod.`
-            : `This deck: ${powerText(salt.total)}.`,
+            ? `At ${powerText(salt.total)}, it's ${place} of the ${salt.ranked_of} lists in the pod.`
+            : `Its total is ${powerText(salt.total)}.`,
       };
     }
   }

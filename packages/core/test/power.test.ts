@@ -262,21 +262,23 @@ describe('powerExplainer', () => {
     expect(powerExplainer('verdict', deck).title).toBe('Overperforming');
   });
   it("ends with this deck's own numbers", () => {
-    expect(powerExplainer('composite', deck).deck).toBe('This deck: a 4.0 list and 8 games with a 6.3 track record.');
-    expect(powerExplainer('expected', deck).deck).toBe('This deck won 5 of 8. An average deck would have won 2.2.');
-    expect(powerExplainer('edge', deck).deck).toBe('This deck wins 63% of its games. An average deck would win 28%.');
-    expect(powerExplainer('verdict', deck).deck).toBe('This deck: 5 wins, where an average deck would have 2.2.');
-    expect(powerExplainer('salt', deck).deck).toBe('This deck: 51.8, the saltiest of 3 lists in the pod.');
+    expect(powerExplainer('composite', deck).deck).toBe('This one has a 4.0 list, 8 games played and a 6.3 track record.');
+    expect(powerExplainer('expected', deck).deck).toBe('This deck won 5 of 8. An average deck would have won about 2.2.');
+    expect(powerExplainer('edge', deck).deck).toBe('It has won 63% of its games, where an average deck would have won 28%.');
+    expect(powerExplainer('verdict', deck).deck).toBe('5 wins so far, against about 2.2 for an average deck.');
+    expect(powerExplainer('salt', deck).deck).toBe("At 51.8, it's the saltiest of the 3 lists in the pod.");
     expect(powerExplainer('salt', power({ salt: { top: 1, items: [], total: 20, rank: 2, ranked_of: 3, pod: [] } })).deck)
-      .toBe('This deck: 20.0, 2nd saltiest of 3 lists in the pod.');
+      .toBe("At 20.0, it's 2nd saltiest of the 3 lists in the pod.");
+    expect(powerExplainer('salt', power({ salt: { top: 1, items: [], total: 20, rank: null, ranked_of: 0, pod: [] } })).deck)
+      .toBe('Its total is 20.0.');
   });
   it('leaves out what a deck does not have yet', () => {
     const fresh = power({ results: null, games: 0, wins: 0, expected_wins: null, vs_meta: null, performance: null, salt: null });
     expect(powerExplainer('expected', fresh).deck).toBeNull();
     expect(powerExplainer('edge', fresh).deck).toBeNull();
     expect(powerExplainer('salt', fresh).deck).toBeNull();
-    expect(powerExplainer('composite', fresh).deck).toBe('This deck: no games yet, so this is its list.');
-    expect(powerExplainer('composite', power({ list: null })).deck).toBe('This deck: no list, so this is its track record.');
+    expect(powerExplainer('composite', fresh).deck).toBe('No games yet, so this is just the list score.');
+    expect(powerExplainer('composite', power({ list: null })).deck).toBe('No list is linked, so this is the same as the track record.');
     expect(powerExplainer('verdict', fresh).title).toBe('Against the Meta');
   });
 });
