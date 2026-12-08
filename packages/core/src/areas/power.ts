@@ -128,10 +128,42 @@ export function saltStrip(salt: PowerSalt, deckId: string): { dots: PowerDot[]; 
 }
 
 // ---------------------------------------------------------------------------------------------
+// Salt against the pod
+// ---------------------------------------------------------------------------------------------
+
+export type SaltVerdict = 'above' | 'below' | 'even';
+
+const SALT_VERDICT_WORDS: Record<SaltVerdict, string> = { above: 'Above the pod', below: 'Below the pod', even: 'On par' };
+
+function saltSpread(salt: PowerSalt): { mean: number; spread: number } | null {
+  const sums = salt.pod.map((dot) => dot.salt);
+  if (sums.length < 2) return null;
+  const mean = sums.reduce((a, b) => a + b, 0) / sums.length;
+  const spread = Math.sqrt(sums.reduce((a, b) => a + (b - mean) ** 2, 0) / sums.length);
+  return { mean, spread };
+}
+
+/** Above or below the pod when the Salt Sum is more than one standard deviation of the pod's lists
+ *  from their average, on par inside it; null with no other list to compare with. */
+export function saltVerdict(salt: PowerSalt | null | undefined): SaltVerdict | null {
+  if (!salt || salt.total == null || !Number.isFinite(salt.total)) return null;
+  const pod = saltSpread(salt);
+  if (!pod) return null;
+  if (pod.spread === 0) return 'even';
+  const z = (salt.total - pod.mean) / pod.spread;
+  // Two lists sit exactly one spread from their average; rounding must not tip them over
+  return z > 1 + 1e-9 ? 'above' : z < -1 - 1e-9 ? 'below' : 'even';
+}
+
+export function saltVerdictText(verdict: SaltVerdict | null | undefined): string | null {
+  return verdict ? SALT_VERDICT_WORDS[verdict] : null;
+}
+
+// ---------------------------------------------------------------------------------------------
 // What a metric means: the drawer a tap on it opens
 // ---------------------------------------------------------------------------------------------
 
-export const POWER_EXPLAINER_KEYS = ['composite', 'list', 'track', 'expected', 'edge', 'verdict', 'salt'] as const;
+export const POWER_EXPLAINER_KEYS = ['composite', 'list', 'track', 'expected', 'edge', 'verdict', 'salt', 'salt_verdict'] as const;
 export type PowerExplainerKey = (typeof POWER_EXPLAINER_KEYS)[number];
 
 export interface PowerExplainer {
@@ -216,6 +248,18 @@ export function powerExplainer(key: PowerExplainerKey, power: DeckPower): PowerE
           : place
             ? `At ${powerText(salt.total)}, it's ${place} of the ${salt.ranked_of} lists in the pod.`
             : `Its total is ${powerText(salt.total)}.`,
+      };
+    }
+    case 'salt_verdict': {
+      const pod = power.salt ? saltSpread(power.salt) : null;
+      return {
+        title: saltVerdictText(saltVerdict(power.salt)) ?? 'Salt',
+        paragraphs: [
+          'Above the pod means this deck\'s Salt Sum is well over what the pod\'s lists usually come to, by more than the normal spread between them. Below the pod is the same the other way, and On par covers everything in between.',
+        ],
+        deck: pod && power.salt?.total != null
+          ? `The pod's lists average ${powerText(pod.mean)}, and this one is at ${powerText(power.salt.total)}.`
+          : null,
       };
     }
   }

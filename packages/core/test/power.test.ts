@@ -18,6 +18,8 @@ import {
   stripDots,
   saltStrip,
   powerExplainer,
+  saltVerdict,
+  saltVerdictText,
   POWER_EXPLAINER_KEYS,
   POWER_AXIS,
   type PowerSalt,
@@ -251,7 +253,7 @@ describe('powerExplainer', () => {
     salt: { top: 2.8, items: [], total: 51.8, rank: 1, ranked_of: 3, pod: [] },
   });
   it('has a title and plain words for every metric', () => {
-    expect(POWER_EXPLAINER_KEYS).toEqual(['composite', 'list', 'track', 'expected', 'edge', 'verdict', 'salt']);
+    expect(POWER_EXPLAINER_KEYS).toEqual(['composite', 'list', 'track', 'expected', 'edge', 'verdict', 'salt', 'salt_verdict']);
     for (const key of POWER_EXPLAINER_KEYS) {
       const explainer = powerExplainer(key, deck);
       expect(explainer.title.length).toBeGreaterThan(0);
@@ -280,5 +282,32 @@ describe('powerExplainer', () => {
     expect(powerExplainer('composite', fresh).deck).toBe('No games yet, so this is just the list score.');
     expect(powerExplainer('composite', power({ list: null })).deck).toBe('No list is linked, so this is the same as the track record.');
     expect(powerExplainer('verdict', fresh).title).toBe('Against the Meta');
+  });
+});
+
+describe('saltVerdict', () => {
+  const pod = (...sums: number[]) => sums.map((salt, i) => ({ deck_id: `d${i}`, player_id: 'p', salt }));
+  const salt = (total: number | null, sums: number[]): PowerSalt => ({ top: 1, items: [], total, rank: 1, ranked_of: sums.length, pod: pod(...sums) });
+  it('is above or below the pod past one standard deviation of its lists, on par inside it', () => {
+    // 51.8, 20 and 30 average 33.9 with a spread of about 13.3
+    expect(saltVerdict(salt(51.8, [51.8, 30, 20]))).toBe('above');
+    expect(saltVerdict(salt(20, [51.8, 30, 20]))).toBe('below');
+    expect(saltVerdict(salt(30, [51.8, 30, 20]))).toBe('even');
+    expect(saltVerdictText('above')).toBe('Above the pod');
+    expect(saltVerdictText('below')).toBe('Below the pod');
+    expect(saltVerdictText('even')).toBe('On par');
+  });
+  it('needs another list to compare with', () => {
+    expect(saltVerdict(salt(40, [40]))).toBeNull();
+    expect(saltVerdict(salt(40, []))).toBeNull();
+    expect(saltVerdict(salt(null, [40, 10]))).toBeNull();
+    expect(saltVerdict(null)).toBeNull();
+    expect(saltVerdict(salt(40, [40, 10]))).toBe('even'); // two lists are each one spread from their average
+    expect(saltVerdict(salt(25, [25, 25, 25]))).toBe('even');
+  });
+  it('explains itself with the pod average', () => {
+    const deck = power({ salt: salt(51.8, [51.8, 30, 20]) });
+    expect(powerExplainer('salt_verdict', deck).title).toBe('Above the pod');
+    expect(powerExplainer('salt_verdict', deck).deck).toBe("The pod's lists average 33.9, and this one is at 51.8.");
   });
 });

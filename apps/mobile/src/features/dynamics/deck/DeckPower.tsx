@@ -10,6 +10,8 @@ import {
   powerRank,
   powerText,
   saltStrip,
+  saltVerdict,
+  saltVerdictText,
   saltTitle,
   type DeckBracket,
   type DeckPower as Power,
@@ -63,6 +65,7 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
   const figureMeaning: Record<string, PowerExplainerKey> = { expected: 'expected', meta: 'edge' };
   const saltLine = power.salt ? saltStrip(power.salt, deckId) : null;
   const saltRank = power.salt ? powerRank(power.salt.rank) : null;
+  const saltWord = saltVerdictText(saltVerdict(power.salt));
 
   // A deck outside the viewer's pod (or a viewer with none) still gets its own dot
   const dots: PowerDot[] =
@@ -212,7 +215,18 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
       ) : null}
 
       {power.salt && saltLine ? (
-        <Section title="Salt">
+        <Section
+          title="Salt"
+          aside={
+            saltWord ? (
+              <Press onPress={() => setExplain('salt_verdict')} label={saltWord} hitSlop={10}>
+                <Text variant="label" color="textSecondary">
+                  {saltWord}
+                </Text>
+              </Press>
+            ) : undefined
+          }
+        >
           <View style={[styles.score, styles.saltScore]}>
             <Press onPress={() => setExplain('salt')} label={`Salt Sum ${powerText(power.salt.total)}`} scale={0.98}>
               <Text style={[styles.scoreValue, styles.saltValue]}>{powerText(power.salt.total)}</Text>
