@@ -1,0 +1,126 @@
+"""Deck ratings: one Plackett-Luce rating per deck with the list score as its head start."""
+from datetime import date, datetime, timedelta
+from itertools import count
+
+import pytest
+
+from app.models.match import Match, MatchPlayer
+from app.services.power.ratings import (
+    BETA, MU_BASE, POINTS_PER_POWER, PRIOR_SIGMA, first_place_probs, replay, to_power)
+
+_seq = count()
+
+
+def game(decks: list[str], winner: str, day: int | None = None) -> Match:
+    """A game between `decks` (one seat each), won by `winner`, on its own day."""
+    n = next(_seq)
+    day = n if day is None else day
+    players = [MatchPlayer(player_id=f"p-{d}", player_name=d, deck_id=d, deck_name=d, is_winner=d == winner)
+               for d in decks]
+    return Match.model_construct(
+        players=players, winner_player_id=f"p-{winner}", winner_deck_id=winner,
+        match_date=date(2026, 1, 1) + timedelta(days=day), created_at=datetime(2026, 1, 1) + timedelta(seconds=n))
+
+
+def test_points_per_power_calibration():
+    probs = first_place_probs([(MU_BASE + POINTS_PER_POWER, 3.0), (MU_BASE, 3.0), (MU_BASE, 3.0), (MU_BASE, 3.0)])
+    assert probs[0] == pytest.approx(0.315, abs=0.01)
+    assert sum(probs) == pytest.approx(1.0)
+
+
+def test_no_50_percent_ceiling():
+    probs = first_place_probs([(MU_BASE + 30, 1.0), (MU_BASE, 1.0), (MU_BASE, 1.0), (MU_BASE, 1.0)])
+    assert probs[0] > 0.9
+
+
+def test_first_place_formula():
+    import math
+    ratings = [(30.0, 2.0), (25.0, 4.0), (20.0, 6.0)]
+    c = math.sqrt(sum(s * s + BETA * BETA for _, s in ratings))
+    expected = [math.exp(m / c) for m, _ in ratings]
+    assert first_place_probs(ratings) == pytest.approx([e / sum(expected) for e in expected])
+
+
+def test_zero_games_power_equals_list():
+    mu0 = MU_BASE + POINTS_PER_POWER * (8.0 - 5.0)
+    assert to_power(mu0, 5.0) == 8.0
+    assert to_power(MU_BASE + 100, 5.0) == 10.0
+    assert to_power(MU_BASE - 100, 5.0) == 1.0
+
+
+def _season_of(n_games: int, wins_on: set[int]) -> list[Match]:
+    matches = []
+    for i in range(1, n_games + 1):
+        others = [f"fresh-{i}-{k}" for k in range(3)]
+        winner = "star" if i in wins_on else others[0]
+        matches.append(game(["star", *others], winner))
+    return matches
+
+
+def test_list_head_start_worth_about_8_games():
+    eight = replay(_season_of(8, {4, 8}), {"star": 8.0}, 5.0)
+    assert to_power(eight["star"].mu, 5.0) == pytest.approx(6.5, abs=0.75)
+
+    forty = replay(_season_of(40, {i for i in range(1, 41) if i % 4 == 0}), {"star": 8.0}, 5.0)
+    assert to_power(forty["star"].mu, 5.0) == pytest.approx(5.0, abs=0.75)
+
+
+def test_list_prior_starts_composite_but_not_flat():
+    ratings = replay([game(["a", "b", "c"], "b")], {"a": 8.0}, 5.0)
+    assert ratings["a"].games == 1
+    # Composite started high (list 8.0) and stays above the flat rating that started at MU_BASE.
+    assert ratings["a"].mu > ratings["a"].flat_mu
+    assert ratings["a"].sigma < ratings["a"].flat_sigma
+
+
+def test_draft_winner_game_skipped():
+    m = game(["a", "b", "draft-xyz"], "draft-xyz")
+    assert replay([m], {}, 5.0) == {}
+
+
+def test_seat_without_deck_does_not_count():
+    m = game(["a", "b", "c", ""], "a")
+    ratings = replay([m], {}, 5.0)
+    assert set(ratings) == {"a", "b", "c"}
+
+
+def test_two_deck_game_skipped():
+    assert replay([game(["a", "b"], "a")], {}, 5.0) == {}
+
+
+def test_draft_seat_leaving_two_decks_skips_game():
+    assert replay([game(["a", "b", "draft-1"], "a")], {}, 5.0) == {}
+
+
+def test_expected_wins_sum_to_rated_games():
+    matches = [game(["a", "b", "c", "d"], "a"), game(["a", "b", "c"], "c"), game(["b", "c", "d"], "d"),
+               game(["a", "b"], "a"), game(["a", "c", "d", "e", "f"], "f")]
+    ratings = replay(matches, {"a": 7.0, "c": 4.0}, 5.5)
+    assert sum(r.expected_wins for r in ratings.values()) == pytest.approx(4, abs=1e-6)
+    assert sum(r.games for r in ratings.values()) == 4 + 3 + 3 + 5
+    assert sum(r.wins for r in ratings.values()) == 4
+
+
+def test_games_are_taken_in_date_order():
+    late = game(["a", "b", "c"], "a", day=10)
+    early = game(["a", "b", "c"], "b", day=1)
+    forward = replay([early, late], {}, 5.0)
+    backward = replay([late, early], {}, 5.0)
+    assert forward["a"].mu == pytest.approx(backward["a"].mu)
+    assert forward["a"].expected_wins == pytest.approx(backward["a"].expected_wins)
+
+
+def test_opponent_records():
+    matches = [game(["a", "b", "c"], "a"), game(["a", "b", "d"], "b"), game(["a", "c", "d"], "d")]
+    ratings = replay(matches, {}, 5.0)
+    a = ratings["a"].opponents
+    assert a["b"] == [2, 1, 1]
+    assert a["c"] == [2, 1, 0]
+    assert a["d"] == [2, 0, 1]
+    assert ratings["b"].opponents["a"] == [2, 1, 1]
+
+
+def test_same_deck_twice_in_a_game_counts_once():
+    m = game(["a", "a", "b", "c"], "a")
+    ratings = replay([m], {}, 5.0)
+    assert ratings["a"].games == 1 and ratings["a"].wins == 1

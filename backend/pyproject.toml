@@ -15,6 +15,7 @@ dependencies = [
     "itsdangerous>=2.1.0",
     "logfire[fastapi]>=4.24.0",
     "tzdata>=2026.5",
+    "openskill>=6.2.0",
 ]
 
 [project.optional-dependencies]
