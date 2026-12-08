@@ -20,8 +20,10 @@ export interface AwardCoinProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'c
   icon?: IconName;
   /** `card` is the card-shaped coin of a deck placing. */
   shape?: 'coin' | 'card';
-  /** The tag under the coin: "S1", "F". */
+  /** The season on the ribbon under the coin: "S1". */
   tag?: ReactNode;
+  /** From the Founder's Season: a star on the ribbon in place of a season. */
+  founder?: boolean;
   /** The medal at the corner: an event placing. */
   medal?: ReactNode;
   /** `m` is the shelf's 60; `l` is the 104 at the head of the badge sheet. */
@@ -33,7 +35,7 @@ export interface AwardCoinProps extends Omit<HTMLAttributes<HTMLSpanElement>, 'c
 const PLACE_TONE: Record<number, CoinTone> = { 1: 'mythic', 2: 'rare', 3: 'uncommon' };
 
 /** The coin of a badge: a ringed disc (or card) with a numeral, glyph or art, a tag or a medal. */
-export function AwardCoin({ tone, place, art, icon, shape = 'coin', tag, medal, size = 'm', className, children, ...rest }: AwardCoinProps) {
+export function AwardCoin({ tone, place, art, icon, shape = 'coin', tag, founder = false, medal, size = 'm', className, children, ...rest }: AwardCoinProps) {
   const image = useImage(art);
   const resolved = tone ?? (place != null ? PLACE_TONE[place] : undefined) ?? 'plain';
   const large = size === 'l';
@@ -47,7 +49,13 @@ export function AwardCoin({ tone, place, art, icon, shape = 'coin', tag, medal, 
       ) : (
         <span className="pp-coin__face">{icon ? <Icon name={icon} size={large ? 44 : 26} /> : children}</span>
       )}
-      {tag != null ? <span className="pp-coin__tag">{tag}</span> : null}
+      {founder ? (
+        <span className="pp-coin__tag" role="img" aria-label="Founder's Season">
+          <Icon name="star" size={large ? 13 : 10} />
+        </span>
+      ) : tag != null ? (
+        <span className="pp-coin__tag">{tag}</span>
+      ) : null}
       {medal != null ? (
         <span className="pp-coin__medal" data-theme="night">
           {medal}

@@ -99,8 +99,15 @@ describe('buildBadges', () => {
       ['peak', null, 'Peak Elo', '1042', 'S1'],
       ['deck', 1, 'Top deck', 'Extra Turns', 'S1'],
       ['event', 1, '1st', 'Eldrazi Night', null],
-      ['season', 3, '3rd place', "Founder's", 'F'],
+      ['season', 3, '3rd place', "Founder's", null],
     ]);
+  });
+
+  it('marks the Founder\'s Season with a star instead of a tag, and names it in full on the sheet', () => {
+    const founder = buildBadges(AWARDS, EVENTS).find((b) => b.season === 0);
+    expect(founder).toMatchObject({ tag: null, founder: true });
+    expect(founder?.context.startsWith("Founder's Season")).toBe(true);
+    expect(buildBadges(AWARDS, EVENTS).filter((b) => b.founder)).toHaveLength(1);
   });
 
   it('colours a placing by rarity and leaves peak Elo without one', () => {
@@ -143,7 +150,7 @@ describe('buildBadges', () => {
     expect(event.context).toBe('Eldrazi Night');
     expect(event.figures).toEqual([{ key: 'points', label: 'Points', value: '11' }]);
 
-    expect(founder.context).toBe("Founder's · Thursday Night Magic");
+    expect(founder.context).toBe("Founder's Season · Thursday Night Magic");
     expect(founder.figures.map((f) => f.value)).toEqual(['6–15', '29%', '992']);
   });
 
@@ -186,13 +193,13 @@ describe('buildBadges', () => {
       { ...POD, season: 2, award_type: 'player_placement', placement: 3 },
       { ...POD, season: 1, award_type: 'player_placement', placement: 2 },
     ];
-    expect(buildBadges(awards, []).map((b) => `${b.tag} ${b.title}`)).toEqual([
+    expect(buildBadges(awards, []).map((b) => `${b.founder ? 'Founder' : b.tag} ${b.title}`)).toEqual([
       'S2 3rd place',
       'S2 Peak Elo',
       'S1 2nd place',
       'S1 Top deck',
       'S1 3rd deck',
-      'F Champion',
+      'Founder Champion',
     ]);
   });
 
@@ -215,7 +222,7 @@ describe('buildBadges', () => {
         event('no-date', null),
       ],
     );
-    expect(shelf.map((b) => (b.kind === 'event' ? b.subtitle : b.tag))).toEqual([
+    expect(shelf.map((b) => (b.kind === 'event' ? b.subtitle : b.founder ? 'founder' : b.tag))).toEqual([
       'during-s3',
       'S2',
       'during-s2',
@@ -223,7 +230,7 @@ describe('buildBadges', () => {
       'first-day-of-s2',
       'S1',
       'during-s1',
-      'F',
+      'founder',
       'before-s1',
       'no-date',
     ]);

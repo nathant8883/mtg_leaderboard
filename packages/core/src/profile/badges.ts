@@ -8,7 +8,7 @@
  */
 import type { SeasonAwardType } from '../types/season';
 import { ordinal, rarityForPlace, type Rarity } from '../utils/rarity';
-import { seasonBadgeRarity, seasonBadgeTitle, seasonShelfName, seasonTag } from '../utils/seasonBadges';
+import { seasonBadgeRarity, seasonBadgeTitle, seasonName, seasonShelfName, seasonTag } from '../utils/seasonBadges';
 import { seasonEndExclusive } from '../utils/seasonCalendar';
 
 /** The parts of a season award (`GET /seasons/awards/`) the shelf reads */
@@ -70,8 +70,10 @@ export interface ProfileBadge {
   title: string;
   /** "Season 1", "1042", the deck's name, the event's name */
   subtitle: string;
-  /** Short tag on the coin: "S1", "F". Null for events, whose coin carries the place. */
+  /** The season on the coin's ribbon: "S1". Null for the Founder's Season (its ribbon carries a star) and for events, whose coin carries the place. */
   tag: string | null;
+  /** From the Founder's Season: its ribbon carries a star. */
+  founder: boolean;
   /** Picture that fills the coin: the commander's art for a deck, the event's own picture */
   art: string | null;
   /** Set symbol for a draft with no picture of its own */
@@ -152,10 +154,11 @@ function seasonBadge(award: BadgeSeasonAward, index: number): ProfileBadge {
     rarity: seasonBadgeRarity(award),
     title: seasonBadgeTitle(award),
     subtitle,
-    tag: seasonTag(award.season),
+    tag: award.season === 0 ? null : seasonTag(award.season),
+    founder: award.season === 0,
     art: kind === 'deck' ? award.commander_image_url || null : null,
     icon: null,
-    context: [season, award.pod_name].filter(Boolean).join(' · '),
+    context: [seasonName(award.season), award.pod_name].filter(Boolean).join(' · '),
     figures: seasonFigures(award),
     season: award.season,
     podId: award.pod_id ?? null,
@@ -179,6 +182,7 @@ function eventBadge(placement: BadgeEventPlacement): ProfileBadge {
     title: ordinal(placement.placement),
     subtitle: placement.event_name,
     tag: null,
+    founder: false,
     art,
     icon: !art && placement.event_type === 'draft' ? placement.set_icon_svg_uri || null : null,
     context: placement.event_name,

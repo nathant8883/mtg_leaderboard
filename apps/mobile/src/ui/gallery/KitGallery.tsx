@@ -294,7 +294,7 @@ export function KitGallery({ pulseAt }: KitGalleryProps) {
         <BadgeShelf>
           <Award coin={{ place: 1, icon: 'crown', tag: 'S1' }} title="Champion" sub="Season 1" onPress={nothing} />
           <Award coin={{ place: 2, tag: 'S1', children: 2 }} title="2nd place" sub="Season 1" onPress={nothing} />
-          <Award coin={{ place: 3, tag: 'F', children: 3 }} title="3rd place" sub="Founder's" onPress={nothing} />
+          <Award coin={{ place: 3, founder: true, children: 3 }} title="3rd place" sub="Founder's" onPress={nothing} />
           <Award coin={{ tone: 'peak', icon: 'bolt', tag: 'S1' }} title="Peak Elo" sub="1042" onPress={nothing} />
           <Award coin={{ place: 1, art: ART.narset, shape: 'card', tag: 'S1' }} title="Top deck" sub="Extra Turns" onPress={nothing} />
           <Award coin={{ place: 2, art: ART.kozilek, medal: 2 }} title="2nd" sub="Eldrazi Night" onPress={nothing} />

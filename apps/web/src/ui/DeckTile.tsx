@@ -132,13 +132,15 @@ export function DeckTile({ name, sub, art, colors, commander, winRate, wins, los
 export interface AddDeckTileProps extends PressTarget, Omit<HTMLAttributes<HTMLElement>, 'onClick'> {
   /** The tile's words. Default "Add deck". */
   children?: ReactNode;
+  /** A slim full-width bar above the decks, in place of a tile among them. */
+  bar?: boolean;
 }
 
-/** The last tile of your own decks: an outlined card that adds one. */
-export function AddDeckTile({ className, children = 'Add deck', ...rest }: AddDeckTileProps) {
+/** An outlined card that adds a deck, or with `bar` a slim outlined row above the decks. */
+export function AddDeckTile({ className, children = 'Add deck', bar = false, ...rest }: AddDeckTileProps) {
   return (
-    <Pressable as="button" className={cx('pp-tile', 'pp-tile--add', className)} {...rest}>
-      <Icon name="plus" size={28} />
+    <Pressable as="button" className={cx('pp-tile', 'pp-tile--add', bar && 'pp-tile--add-bar', className)} {...rest}>
+      <Icon name="plus" size={bar ? 20 : 28} />
       {children}
     </Pressable>
   );

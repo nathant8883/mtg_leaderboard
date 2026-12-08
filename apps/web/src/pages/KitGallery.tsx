@@ -252,13 +252,13 @@ export function KitGallery() {
       <BadgeShelf bleed={false} className="gap-[18px] py-0">
         <Award coin={{ place: 1, icon: 'crown', tag: 'S1' }} title="Champion" sub="Season 1" />
         <Award coin={{ place: 2, tag: 'S1', children: 2 }} title="2nd place" sub="Season 1" />
-        <Award coin={{ place: 3, tag: 'F', children: 3 }} title="3rd place" sub="Founder's" />
+        <Award coin={{ place: 3, founder: true, children: 3 }} title="3rd place" sub="Founder's" />
         <Award coin={{ tone: 'peak', icon: 'bolt', tag: 'S1' }} title="Peak Elo" sub="1042" />
         <Award coin={{ place: 1, art: ART.narset, shape: 'card', tag: 'S1' }} title="Top deck" sub="Extra Turns" />
         <Award coin={{ place: 2, art: ART.kozilek, medal: 2 }} title="2nd" sub="Eldrazi Night" />
       </BadgeShelf>
       <p className="type-caption text-text-tertiary mt-2.5">
-        Season placings, peak Elo, deck placings, event placings. Ring: 1st mythic, 2nd rare, 3rd uncommon.
+        Season placings, peak Elo, deck placings, event placings. Struck in gold for 1st, silver 2nd, bronze 3rd, violet for peak Elo; the Founder's Season ribbon carries a star.
       </p>
 
       <H2>How it went</H2>
@@ -417,7 +417,7 @@ export function KitGallery() {
             <Award coin={{ tone: 'peak', icon: 'bolt', tag: 'S1' }} title="Peak Elo" sub="1042" onClick={() => {}} />
             <Award coin={{ place: 1, art: ART.narset, shape: 'card', tag: 'S1' }} title="Top deck" sub="Extra Turns" onClick={() => {}} />
             <Award coin={{ place: 1, art: ART.kozilek, medal: 1 }} title="1st" sub="Eldrazi Night" onClick={() => {}} />
-            <Award coin={{ place: 3, tag: 'F', children: 3 }} title="3rd place" sub="Founder's" onClick={() => {}} />
+            <Award coin={{ place: 3, founder: true, children: 3 }} title="3rd place" sub="Founder's" onClick={() => {}} />
           </BadgeShelf>
         </Section>
         <Segmented options={['Decks', 'Games', 'Rivals']} value={view} onChange={setView} kind="tabs" label="Show" className="mt-[26px]" />

@@ -182,6 +182,7 @@ function Profile() {
       <div className="mt-3.5" role="tabpanel" id={`me-panel-${tab}`} aria-labelledby={`me-tab-${tab}`}>
         {tab === 'decks' && (
           <>
+            <AddDeckTile bar className="mb-4" onClick={() => navigate(here({ deck: NEW_DECK }))} />
             <PendingDeckReview
               className="mt-0 mb-6"
               pendingDecks={pending.pendingDecks}
@@ -208,7 +209,6 @@ function Profile() {
                   corner={<IconButton icon="edit" label={`Edit ${deck.deck_name}`} variant="scrim" size="s" iconSize={16} to={here({ deck: deck.deck_id })} />}
                 />
               ))}
-              <AddDeckTile onClick={() => navigate(here({ deck: NEW_DECK }))} />
             </DeckGrid>
           </>
         )}

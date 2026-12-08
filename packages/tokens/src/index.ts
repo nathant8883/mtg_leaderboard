@@ -39,6 +39,19 @@ export const nightColors = {
   rarityRare: '#D8AA4F',
   rarityUncommon: '#A9B9C6',
   rarityCommon: '#7d8188',
+  // Badge coins: a metal per placing, lit from the top left. Highlight, body, shade.
+  metalGoldHi: '#FBE7A1',
+  metalGold: '#D9AA45',
+  metalGoldLo: '#8E6519',
+  metalSilverHi: '#F4F6F8',
+  metalSilver: '#B9C1CA',
+  metalSilverLo: '#6B7480',
+  metalBronzeHi: '#F2C29A',
+  metalBronze: '#BE7845',
+  metalBronzeLo: '#6E3D1C',
+  metalVioletHi: '#E2D6FF',
+  metalViolet: '#9D80EC',
+  metalVioletLo: '#553A9E',
 } as const;
 
 export type ThemeColors = { [K in keyof typeof nightColors]: string };
@@ -77,6 +90,18 @@ export const dayColors: ThemeColors = {
   rarityRare: '#A9811F',
   rarityUncommon: '#6F8496',
   rarityCommon: '#3a3b3f',
+  metalGoldHi: '#F6DC86',
+  metalGold: '#C8962F',
+  metalGoldLo: '#7A5310',
+  metalSilverHi: '#FFFFFF',
+  metalSilver: '#AEB7C1',
+  metalSilverLo: '#5D6672',
+  metalBronzeHi: '#EDB78C',
+  metalBronze: '#B06A37',
+  metalBronzeLo: '#633416',
+  metalVioletHi: '#D9CBFF',
+  metalViolet: '#8C6CE3',
+  metalVioletLo: '#4A3190',
 };
 
 /** The live game always runs on night colours, whatever the app theme. */

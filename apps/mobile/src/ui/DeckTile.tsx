@@ -184,16 +184,29 @@ export function DeckTile({
 export interface AddDeckTileProps extends PressTarget {
   /** Other words. Default "Add deck". */
   children?: string;
+  /** A slim full-width bar above the decks, in place of a tile among them. */
+  bar?: boolean;
   width?: number;
   testID?: string;
   style?: StyleProp<ViewStyle>;
 }
 
-/** The outlined tile that adds a deck, in the same card shape. */
-export function AddDeckTile({ children = 'Add deck', width, testID, style, ...target }: AddDeckTileProps) {
+/** The outlined tile that adds a deck, in the same card shape; with `bar` a slim outlined row above the decks. */
+export function AddDeckTile({ children = 'Add deck', bar = false, width, testID, style, ...target }: AddDeckTileProps) {
   const styles = useStyles();
-  const { colors } = useTheme();
+  const { colors, radius } = useTheme();
   const card = useCardRadius(width);
+  if (bar) {
+    return (
+      <Press {...target} scale={0.98} testID={testID} style={[styles.addBar, style]}>
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Ring color={colors.lineStrong} width={1.5} radius={radius.sm} />
+        </View>
+        <Icon name="plus" size={20} color={colors.textSecondary} />
+        <Text style={styles.addText}>{children}</Text>
+      </Press>
+    );
+  }
   return (
     <Press {...target} scale={0.98} testID={testID} style={[styles.add, { borderRadius: card.radius }, width != null && { width }, style]}>
       <View style={StyleSheet.absoluteFill} onLayout={card.onLayout} pointerEvents="none">
@@ -336,6 +349,7 @@ const useStyles = makeStyles(({ colors, radius, space, type }) => ({
   recordText: { fontFamily: type.title.fontFamily, fontSize: 13, lineHeight: 16, color: onArt, fontVariant: ['tabular-nums'] },
   identity: { position: 'absolute', left: 0, right: 0, bottom: 0 },
   add: { aspectRatio: CARD_RATIO, alignItems: 'center', justifyContent: 'center', gap: space[2] },
+  addBar: { height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[2] },
   addText: { fontFamily: type.title.fontFamily, fontSize: 14, lineHeight: 18, color: colors.textSecondary },
   face: { aspectRatio: CARD_RATIO, backgroundColor: colors.bgRaised },
   faceCheck: {

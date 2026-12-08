@@ -37,6 +37,18 @@
   --color-rarity-rare: #d8aa4f;
   --color-rarity-uncommon: #a9b9c6;
   --color-rarity-common: #7d8188;
+  --color-metal-gold-hi: #fbe7a1;
+  --color-metal-gold: #d9aa45;
+  --color-metal-gold-lo: #8e6519;
+  --color-metal-silver-hi: #f4f6f8;
+  --color-metal-silver: #b9c1ca;
+  --color-metal-silver-lo: #6b7480;
+  --color-metal-bronze-hi: #f2c29a;
+  --color-metal-bronze: #be7845;
+  --color-metal-bronze-lo: #6e3d1c;
+  --color-metal-violet-hi: #e2d6ff;
+  --color-metal-violet: #9d80ec;
+  --color-metal-violet-lo: #553a9e;
 
   --elevation-0: none;
   --elevation-1: inset 0 1px 0 rgba(255, 255, 255, 0.04);
@@ -80,6 +92,18 @@
   --color-rarity-rare: #a9811f;
   --color-rarity-uncommon: #6f8496;
   --color-rarity-common: #3a3b3f;
+  --color-metal-gold-hi: #f6dc86;
+  --color-metal-gold: #c8962f;
+  --color-metal-gold-lo: #7a5310;
+  --color-metal-silver-hi: #ffffff;
+  --color-metal-silver: #aeb7c1;
+  --color-metal-silver-lo: #5d6672;
+  --color-metal-bronze-hi: #edb78c;
+  --color-metal-bronze: #b06a37;
+  --color-metal-bronze-lo: #633416;
+  --color-metal-violet-hi: #d9cbff;
+  --color-metal-violet: #8c6ce3;
+  --color-metal-violet-lo: #4a3190;
 
   --elevation-0: none;
   --elevation-1: inset 0 1px 0 rgba(255, 255, 255, 0.6);

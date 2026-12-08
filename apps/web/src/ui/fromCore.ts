@@ -12,9 +12,9 @@ import type { StoryItemProps } from './Story';
 export function badgeCoinProps(badge: ProfileBadge): AwardCoinProps {
   switch (badge.kind) {
     case 'peak':
-      return { tone: 'peak', icon: 'bolt', tag: badge.tag ?? undefined };
+      return { tone: 'peak', icon: 'bolt', tag: badge.tag ?? undefined, founder: badge.founder };
     case 'deck':
-      return { place: badge.place, tone: badge.rarity ?? undefined, art: badge.art, shape: 'card', tag: badge.tag ?? undefined, children: badge.place };
+      return { place: badge.place, tone: badge.rarity ?? undefined, art: badge.art, shape: 'card', tag: badge.tag ?? undefined, founder: badge.founder, children: badge.place };
     case 'event':
       return { place: badge.place, tone: badge.rarity ?? undefined, art: badge.art, icon: badge.art ? undefined : 'events', medal: badge.place ?? undefined };
     default:
@@ -23,6 +23,7 @@ export function badgeCoinProps(badge: ProfileBadge): AwardCoinProps {
         tone: badge.rarity ?? undefined,
         icon: badge.place === 1 ? 'crown' : undefined,
         tag: badge.tag ?? undefined,
+        founder: badge.founder,
         children: badge.place,
       };
   }

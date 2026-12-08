@@ -37,6 +37,18 @@
   --color-rarity-rare: var(--color-rarity-rare);
   --color-rarity-uncommon: var(--color-rarity-uncommon);
   --color-rarity-common: var(--color-rarity-common);
+  --color-metal-gold-hi: var(--color-metal-gold-hi);
+  --color-metal-gold: var(--color-metal-gold);
+  --color-metal-gold-lo: var(--color-metal-gold-lo);
+  --color-metal-silver-hi: var(--color-metal-silver-hi);
+  --color-metal-silver: var(--color-metal-silver);
+  --color-metal-silver-lo: var(--color-metal-silver-lo);
+  --color-metal-bronze-hi: var(--color-metal-bronze-hi);
+  --color-metal-bronze: var(--color-metal-bronze);
+  --color-metal-bronze-lo: var(--color-metal-bronze-lo);
+  --color-metal-violet-hi: var(--color-metal-violet-hi);
+  --color-metal-violet: var(--color-metal-violet);
+  --color-metal-violet-lo: var(--color-metal-violet-lo);
 
   --font-display: var(--font-display);
   --font-ui: var(--font-ui);

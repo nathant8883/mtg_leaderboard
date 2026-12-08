@@ -139,6 +139,7 @@ export default function MeScreen() {
       <View style={styles.panel}>
         {tab === 'decks' && (
           <>
+            <AddDeckTile bar onPress={() => openDeck(NEW_DECK)} style={styles.addDeck} />
             <PendingDecks decks={pending.data ?? []} style={styles.pending} />
             <DeckGrid>
               {decks.map((deck) => (
@@ -159,7 +160,6 @@ export default function MeScreen() {
                   corner={<IconButton icon="edit" label={`Edit ${deck.deck_name}`} variant="scrim" size={32} iconSize={16} onPress={() => openDeck(deck.deck_id)} />}
                 />
               ))}
-              <AddDeckTile onPress={() => openDeck(NEW_DECK)} />
             </DeckGrid>
           </>
         )}
@@ -189,5 +189,6 @@ const useStyles = makeStyles(({ radius, space }) => ({
   badges: { marginTop: space[6] },
   tabs: { marginTop: 26 },
   panel: { marginTop: 14 },
+  addDeck: { marginBottom: space[4] },
   pending: { marginTop: 0, marginBottom: space[6] },
 }));
