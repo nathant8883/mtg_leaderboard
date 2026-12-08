@@ -111,7 +111,7 @@ export function DeckListSheet({ open, onClose, start, decklist, busy, problem, o
         {shown === 'link' ? (
           <form onSubmit={submit} className="grid gap-4">
             <TextField
-              label="Moxfield or ManaBox link"
+              label="Moxfield, ManaBox or Archidekt link"
               icon="link"
               // Not type="url": the server reads an address with or without its https://
               inputMode="url"

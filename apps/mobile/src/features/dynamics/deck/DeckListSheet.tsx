@@ -101,7 +101,7 @@ export function DeckListSheet({ open, onClose, start, decklist, busy, problem, o
       {shown === 'link' ? (
         <>
           <TextField
-            label="Moxfield or ManaBox link"
+            label="Moxfield, ManaBox or Archidekt link"
             icon="link"
             keyboardType="url"
             autoCapitalize="none"

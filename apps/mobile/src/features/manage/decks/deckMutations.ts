@@ -55,7 +55,7 @@ export function useAcceptDeck() {
   return useMutation({ ...decksAcceptQuickDeckMutation(), onSuccess: invalidate });
 }
 
-/** Link a Moxfield or ManaBox list to a deck */
+/** Link a Moxfield, ManaBox or Archidekt list to a deck */
 export function useLinkList() {
   const invalidate = useInvalidateLists();
   return useMutation({ ...decklistsPutDecklistMutation(), onSuccess: invalidate });

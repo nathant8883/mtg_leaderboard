@@ -69,7 +69,7 @@ import { Button, Row, Group, Avatar, Elo } from '../ui';
 
 ```tsx
 <TextField label="Pod name" value={name} onChange={(e) => setName(e.target.value)} error={taken ? 'Another pod already has this name' : undefined} />
-<TextField label="Moxfield or ManaBox link" icon="link" placeholder="moxfield.com/decks/…" />
+<TextField label="Moxfield, ManaBox or Archidekt link" icon="link" placeholder="moxfield.com/decks/…" />
 ```
 
 **`Input`**: the input in its box, without a label (search bars, the invite code). Props as `TextField` minus `label`, `error`, `fieldClassName`. Give it an `aria-label`.

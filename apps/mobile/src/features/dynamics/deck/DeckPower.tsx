@@ -86,7 +86,7 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
       <View style={[styles.cta, elevationStyle(name, 1)]}>
         <Text variant="displayS">No list yet</Text>
         <Button variant="secondary" size="s" icon="link" onPress={onLink}>
-          Add a Moxfield link
+          Add a list link
         </Button>
       </View>
     ) : null;

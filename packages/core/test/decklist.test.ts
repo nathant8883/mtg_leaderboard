@@ -272,7 +272,7 @@ describe('group and sort choices', () => {
       { value: 'mana', label: 'Mana value' },
     ]);
     expect([DEFAULT_DECKLIST_GROUP, DEFAULT_DECKLIST_SORT]).toEqual(['type', 'name']);
-    expect(DECKLIST_SOURCE_NAMES).toEqual({ moxfield: 'Moxfield', manabox: 'ManaBox' });
+    expect(DECKLIST_SOURCE_NAMES).toEqual({ moxfield: 'Moxfield', manabox: 'ManaBox', archidekt: 'Archidekt' });
   });
 
   it('reads a saved choice back, falling back to the defaults', () => {

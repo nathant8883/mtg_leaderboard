@@ -97,7 +97,7 @@ The names and props follow the web kit (`apps/web/src/ui`) wherever the platform
 
 ```tsx
 <TextField label="Pod name" value={name} onChangeText={setName} error={taken ? 'Another pod already has this name' : null} />
-<TextField label="Moxfield or ManaBox link" icon="link" placeholder="moxfield.com/decks/…" autoCapitalize="none" />
+<TextField label="Moxfield, ManaBox or Archidekt link" icon="link" placeholder="moxfield.com/decks/…" autoCapitalize="none" />
 ```
 
 **`Input`**: the input in its box, without a label (search bars, the invite code). Props as `TextField` minus `label`, `error`, `fieldStyle`. Give it an `accessibilityLabel`.

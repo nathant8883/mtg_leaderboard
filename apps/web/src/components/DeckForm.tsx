@@ -29,7 +29,7 @@ interface DeckFormProps {
   onDeleted?: () => void;
 }
 
-const SOURCE_NAMES: Record<string, string> = { moxfield: 'Moxfield', manabox: 'ManaBox' };
+const SOURCE_NAMES: Record<string, string> = { moxfield: 'Moxfield', manabox: 'ManaBox', archidekt: 'Archidekt' };
 
 function detailOf(err: unknown, fallback: string): string {
   const detail = isAxiosError(err) ? err.response?.data?.detail : null;
@@ -265,7 +265,7 @@ function DeckFields({ onClose, deck, gamesPlayed, hasList, players = [], showPla
             type="url"
             inputMode="url"
             placeholder="moxfield.com/decks/…"
-            aria-label="Moxfield or ManaBox link"
+            aria-label="Moxfield, ManaBox or Archidekt link"
             aria-describedby={listError ? 'deck-form-link-error' : undefined}
             value={link}
             onChange={(event) => setLink(event.target.value)}
@@ -343,8 +343,8 @@ function DeckFields({ onClose, deck, gamesPlayed, hasList, players = [], showPla
 }
 
 /**
- * Adds a deck or edits one, in a sheet: the commander search, the deck's name, its Moxfield or
- * ManaBox link, and for a deck that exists its art, its list's controls, its status and delete.
+ * Adds a deck or edits one, in a sheet: the commander search, the deck's name, its Moxfield,
+ * ManaBox or Archidekt link, and for a deck that exists its art, its list's controls, its status and delete.
  */
 function DeckForm({ open, closeOnBack, ...form }: DeckFormProps) {
   // Each opening starts the fields afresh

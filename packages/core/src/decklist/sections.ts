@@ -45,7 +45,7 @@ export function normalizeDecklistView(value: unknown): DecklistView {
   };
 }
 
-export const DECKLIST_SOURCE_NAMES: Record<string, string> = { moxfield: 'Moxfield', manabox: 'ManaBox' };
+export const DECKLIST_SOURCE_NAMES: Record<string, string> = { moxfield: 'Moxfield', manabox: 'ManaBox', archidekt: 'Archidekt' };
 
 const BOARD_TITLES: Record<string, string> = {
   commander: 'Commander',

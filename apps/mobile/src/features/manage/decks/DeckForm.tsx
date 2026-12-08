@@ -1,6 +1,6 @@
 /**
- * Adds a deck or edits one, in a sheet: the commander search, the deck's name, its Moxfield or
- * ManaBox link, and for a deck that exists its art, its list's controls, its status and delete.
+ * Adds a deck or edits one, in a sheet: the commander search, the deck's name, its Moxfield,
+ * ManaBox or Archidekt link, and for a deck that exists its art, its list's controls, its status and delete.
  */
 import type { CommanderCard } from '@podpal/api-client';
 import { decklistsGetDecklistOptions } from '@podpal/api-client/query';
@@ -47,7 +47,7 @@ export interface DeckSheetProps {
   onDeleted?: () => void;
 }
 
-const SOURCE_NAMES: Record<string, string> = { moxfield: 'Moxfield', manabox: 'ManaBox' };
+const SOURCE_NAMES: Record<string, string> = { moxfield: 'Moxfield', manabox: 'ManaBox', archidekt: 'Archidekt' };
 
 const VISIBILITY = [
   { value: 'shown', label: 'Shown' },
@@ -249,7 +249,7 @@ function DeckFields({ onClose, deck, gamesPlayed, onDeleted }: FieldsProps) {
         <Input
           icon="link"
           placeholder="moxfield.com/decks/…"
-          accessibilityLabel="Moxfield or ManaBox link"
+          accessibilityLabel="Moxfield, ManaBox or Archidekt link"
           value={link}
           onChangeText={setTypedLink}
           invalid={Boolean(linkError)}

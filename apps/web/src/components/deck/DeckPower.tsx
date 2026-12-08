@@ -79,7 +79,7 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
     <div className="stats-power-cta">
       <b>No list yet</b>
       <Button variant="secondary" size="s" icon="link" onClick={onLink}>
-        Add a Moxfield link
+        Add a list link
       </Button>
     </div>
   ) : null;

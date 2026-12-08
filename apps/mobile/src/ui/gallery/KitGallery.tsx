@@ -227,7 +227,7 @@ export function KitGallery({ pulseAt }: KitGalleryProps) {
           <TextField label="Deck name" placeholder="Ninja Tax" />
           <TextField label="Commander" defaultValue="Yuriko, the Tig" held="focus" />
           <TextField label="Pod name" defaultValue="Table Two" error="Another pod already has this name" />
-          <TextField label="Moxfield or ManaBox link" icon="link" placeholder="moxfield.com/decks/…" />
+          <TextField label="Moxfield, ManaBox or Archidekt link" icon="link" placeholder="moxfield.com/decks/…" />
           <Input icon="search" placeholder="Commander" accessibilityLabel="Commander" />
         </View>
 

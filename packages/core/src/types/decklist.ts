@@ -1,10 +1,10 @@
 /**
- * Linked decklists (Moxfield / ManaBox): the responses of the
+ * Linked decklists (Moxfield / ManaBox / Archidekt): the responses of the
  * `/decks/{id}/decklist` routes. The backend declares no response models for
  * them, so these are written by hand and shared by web and native.
  */
 
-export type DecklistSource = 'moxfield' | 'manabox';
+export type DecklistSource = 'moxfield' | 'manabox' | 'archidekt';
 export type DecklistVisibility = 'shown' | 'hidden';
 
 /** One card line. `board` is commander, mainboard, sideboard, maybeboard, companion, signature_spell, ... */
