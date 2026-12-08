@@ -9,9 +9,10 @@ import logfire
 from app.config import settings
 from app.database import init_db, close_db
 from app.middleware.client_version import ClientVersionMiddleware
+from app.middleware.inline_images import InlineImageMiddleware
 from app.schemas.base import ApiModel
 from app.services.decklists import scheduler as decklist_scheduler
-from app.routers import players, decks, decklists, matches, leaderboard, scryfall, auth, pods, analytics, pod_dynamics, events, seasons, meta
+from app.routers import players, decks, decklists, matches, leaderboard, scryfall, auth, pods, analytics, pod_dynamics, events, seasons, meta, images
 
 if settings.logfire_token:
     logfire.configure(token=settings.logfire_token)
@@ -56,6 +57,8 @@ app.add_middleware(
 )
 
 app.add_middleware(ClientVersionMiddleware)
+# Pictures leave responses as addresses (inside the CORS layer, so its headers still apply)
+app.add_middleware(InlineImageMiddleware)
 
 # Configure CORS
 app.add_middleware(
@@ -83,6 +86,7 @@ ROUTERS = [
     (events.router, "/events", "events"),
     (seasons.router, "/seasons", "seasons"),
     (meta.router, "", "meta"),
+    (images.router, "/images", "images"),
 ]
 
 api_v1 = APIRouter()

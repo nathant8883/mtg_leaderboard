@@ -6,6 +6,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { routes } from '../routes';
 import { accountApi, playerApi } from '../services/api';
 import { Avatar, Button, Group, IconButton, Input, Row, Section, Sheet, TextField, useConfirm } from '../ui';
+import { shrinkImage } from '../utils/shrinkImage';
 
 const MAX_KILL_MESSAGES = 5;
 const MAX_MESSAGE_LENGTH = 50;
@@ -62,19 +63,27 @@ function ProfileEditModal({ currentName, currentPicture, currentCustomAvatar, cu
       setError('JPG, PNG, GIF or WebP only');
       return;
     }
-    if (file.size > MAX_IMAGE_BYTES) {
-      setError('Under 2MB only');
-      return;
-    }
     setError(null);
-    const reader = new FileReader();
-    reader.onload = (loaded) => {
-      const data = loaded.target?.result as string;
-      setCustomAvatar(data);
-      setPreview(data);
-    };
-    reader.onerror = () => setError('Could not read the photo');
-    reader.readAsDataURL(file);
+    void shrinkImage(file).then((data) => {
+      if (data) {
+        setCustomAvatar(data);
+        setPreview(data);
+        return;
+      }
+      // A file the browser can't draw is sent as it is, as before
+      if (file.size > MAX_IMAGE_BYTES) {
+        setError('Under 2MB only');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (loaded) => {
+        const original = loaded.target?.result as string;
+        setCustomAvatar(original);
+        setPreview(original);
+      };
+      reader.onerror = () => setError('Could not read the photo');
+      reader.readAsDataURL(file);
+    });
   };
 
   const removePhoto = () => {

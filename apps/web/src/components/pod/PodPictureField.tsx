@@ -1,6 +1,7 @@
 import { useRef, type ChangeEvent } from 'react';
 
 import { Avatar, Button, showToast } from '../../ui';
+import { shrinkImage } from '../../utils/shrinkImage';
 
 const TYPES = ['image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp'];
 /** The largest picture a pod takes, as before. */
@@ -27,14 +28,21 @@ export function PodPictureField({ name, value, onChange, disabled }: PodPictureF
       showToast('Choose a JPG, PNG, GIF or WebP picture');
       return;
     }
-    if (chosen.size > MAX_BYTES) {
-      showToast('Pictures can be up to 2MB');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = () => onChange(String(reader.result ?? ''));
-    reader.onerror = () => showToast("Couldn't read the picture");
-    reader.readAsDataURL(chosen);
+    void shrinkImage(chosen).then((data) => {
+      if (data) {
+        onChange(data);
+        return;
+      }
+      // A file the browser can't draw is sent as it is, as before
+      if (chosen.size > MAX_BYTES) {
+        showToast('Pictures can be up to 2MB');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = () => onChange(String(reader.result ?? ''));
+      reader.onerror = () => showToast("Couldn't read the picture");
+      reader.readAsDataURL(chosen);
+    });
   };
 
   return (

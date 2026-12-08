@@ -26,7 +26,7 @@ const TALLEST = 72;
 
 /** The deck's mana curve stacked by colour, and how many cards of each type it plays. */
 export function DeckCurve({ deckId, version }: DeckCurveProps) {
-  const { data: stats, loading, failed, retry } = useLoad(() => decklistApi.stats(deckId), [deckId, version]);
+  const { data: stats, loading, failed, retry } = useLoad(() => decklistApi.stats(deckId), [deckId, version], 'deck-curve');
 
   if (loading) return <Loading className="min-h-0 py-10" />;
   if (failed) return <LoadFailed onRetry={retry} className="mt-5" />;

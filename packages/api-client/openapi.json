@@ -10443,6 +10443,45 @@
         ]
       }
     },
+    "/api/v1/images/{key}": {
+      "get": {
+        "description": "A picture. Its address names its content, so it never changes and caches for a year.",
+        "operationId": "images-get_image",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "required": true,
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "image/*": {}
+            },
+            "description": "The picture"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Image",
+        "tags": [
+          "images"
+        ]
+      }
+    },
     "/api/v1/leaderboard/decks": {
       "get": {
         "description": "Get leaderboard by deck from current pod. Returns empty list if no pod context.",

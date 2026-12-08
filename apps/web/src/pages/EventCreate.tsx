@@ -8,6 +8,7 @@ import { routes } from '../routes';
 import { eventApi, podApi } from '../services/api';
 import type { CreateEventRequest, DraftSet, PodMember } from '../services/api';
 import { ArtThumb, Avatar, avatarSrc, Button, EmptyState, Field, Icon, Loading, Segmented, showToast, TextField, TopBar } from '../ui';
+import { shrinkImage } from '../utils/shrinkImage';
 
 type EventType = 'tournament' | 'draft';
 type GameMode = 'commander' | 'limited';
@@ -102,14 +103,22 @@ export function EventCreate() {
   const handleImageUpload = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file) return;
-    if (file.size > MAX_IMAGE_BYTES) {
-      showToast('Image must be under 2MB');
-      return;
-    }
-    const reader = new FileReader();
-    reader.onload = (loaded) => setCustomImage(loaded.target?.result as string);
-    reader.onerror = () => showToast('Could not read the image');
-    reader.readAsDataURL(file);
+    // Event pictures fill the live view on a TV, so they keep more pixels than a face
+    void shrinkImage(file, 1280).then((data) => {
+      if (data) {
+        setCustomImage(data);
+        return;
+      }
+      // A file the browser can't draw is sent as it is, as before
+      if (file.size > MAX_IMAGE_BYTES) {
+        showToast('Image must be under 2MB');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = (loaded) => setCustomImage(loaded.target?.result as string);
+      reader.onerror = () => showToast('Could not read the image');
+      reader.readAsDataURL(file);
+    });
   };
 
   const removeImage = () => {

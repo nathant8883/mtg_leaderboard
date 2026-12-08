@@ -31,5 +31,6 @@ async def test_leaving_custom_avatar_out_keeps_the_photo(client):
     response = await client.put("/api/auth/profile", json={"name": "Alicia"}, headers=auth(player))
 
     assert response.status_code == 200
-    assert response.json()["custom_avatar"] == PHOTO
+    # Responses carry the photo's address (see test_inline_images.py); the photo itself is kept
+    assert "/api/v1/images/" in response.json()["custom_avatar"]
     assert (await Player.get(player.id)).custom_avatar == PHOTO

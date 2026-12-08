@@ -23,6 +23,7 @@ from app.schemas.auth import (
     TokenPairResponse,
 )
 from app.services.account import delete_account, export_account
+from app.services.images import is_image_address
 from app.services.identity import (
     VerifiedIdentity,
     find_or_create_player,
@@ -101,6 +102,9 @@ class PlayerProfileUpdate(BaseModel):
         """Validate custom_avatar is valid base64, None (leave as is) or "" (remove it)"""
         if v is None or v == "":
             return v
+        # The address this API sent the photo as: the client is handing back what it was given
+        if is_image_address(v):
+            return None
 
         # Check if it's a data URI (data:image/png;base64,...)
         data_uri_pattern = r'^data:image/(jpeg|jpg|png|gif|webp);base64,(.+)$'

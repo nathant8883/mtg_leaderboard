@@ -21,7 +21,7 @@ export function DeckGames({ deckId, ownerId, showEmpty = true }: DeckGamesProps)
   const { selected: season, selectedSeason } = useSeason();
   const start = season === 'all' ? null : (selectedSeason?.start ?? null);
   const end = season === 'all' ? null : (selectedSeason?.end ?? null);
-  const { data, loading, failed, retry } = useLoad(() => podGamesSince(start), [deckId, start]);
+  const { data, loading, failed, retry } = useLoad(() => podGamesSince(start), [deckId, start], 'deck-games');
 
   if (loading) return <Loading className="min-h-0 py-10" />;
   if (failed || !data) return <LoadFailed onRetry={retry} className="mt-5" />;

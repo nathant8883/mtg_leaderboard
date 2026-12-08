@@ -50,6 +50,7 @@ export function DecksTab() {
         leaderboardApi.getDeckLeaderboard(season).catch((): DeckLeaderboardEntry[] => []),
       ]),
     [season, currentPod?.id],
+    'stats-decks',
   );
 
   if (loading) return <Loading className="min-h-0 py-10" />;

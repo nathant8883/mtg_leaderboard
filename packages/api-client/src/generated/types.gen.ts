@@ -5907,6 +5907,34 @@ export type EventsStartTournamentResponses = {
 
 export type EventsStartTournamentResponse = EventsStartTournamentResponses[keyof EventsStartTournamentResponses];
 
+export type ImagesGetImageData = {
+    body?: never;
+    path: {
+        /**
+         * Key
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/api/v1/images/{key}';
+};
+
+export type ImagesGetImageErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type ImagesGetImageError = ImagesGetImageErrors[keyof ImagesGetImageErrors];
+
+export type ImagesGetImageResponses = {
+    /**
+     * The picture
+     */
+    200: unknown;
+};
+
 export type LeaderboardGetDeckLeaderboardData = {
     body?: never;
     path?: never;

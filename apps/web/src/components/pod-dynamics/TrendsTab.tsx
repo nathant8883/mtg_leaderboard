@@ -28,6 +28,7 @@ export function TrendsTab({ playerId, playerName, playerSrc }: TrendsTabProps) {
         podDynamicsApi.getPlayerTrends(playerId, season),
       ]),
     [playerId, season, currentPod?.id],
+    'stats-trends',
   );
 
   if (loading) return <Loading className="min-h-0 py-10" />;

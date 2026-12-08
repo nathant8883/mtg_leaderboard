@@ -47,12 +47,12 @@ export function DeckPage() {
   // Opened by its address, with no page of the app behind it to go back to
   const cold = useRef(location.key === 'default');
 
-  const deck = useLoad(() => deckApi.getById(deckId).catch((error) => (isMissing(error) ? null : Promise.reject(error))), [deckId]);
+  const deck = useLoad(() => deckApi.getById(deckId).catch((error) => (isMissing(error) ? null : Promise.reject(error))), [deckId], 'deck');
   const ownerId = deck.data?.player_id;
   const isOwner = Boolean(ownerId) && ownerId === currentPlayer?.id;
 
   // Games, wins and losses come with the owner's decks, counted over the chosen season
-  const owner = useLoad(() => (ownerId ? playerApi.getDetail(ownerId, season) : Promise.resolve(null)), [ownerId, season]);
+  const owner = useLoad(() => (ownerId ? playerApi.getDetail(ownerId, season) : Promise.resolve(null)), [ownerId, season], 'deck-owner');
   const record = owner.data?.decks.find((entry) => entry.deck_id === deckId);
 
   // The list; `stamp` moves when the owner changes it, so what is read from it is asked for again

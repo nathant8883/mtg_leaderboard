@@ -8,6 +8,7 @@ import secrets
 import string
 
 from app.models.pod import Pod, PodInvite
+from app.services.images import is_image_address
 from app.models.player import Player
 from app.middleware.auth import get_current_player
 from app.schemas.pods import (
@@ -155,6 +156,9 @@ class UpdatePodRequest(BaseModel):
     def validate_custom_image(cls, v: str | None) -> str | None:
         if v == "":
             return v
+        # The address this API sent the picture as: the client is handing back what it was given
+        if is_image_address(v):
+            return None
         return Pod.validate_custom_image(v)
 
 
@@ -195,6 +199,8 @@ async def update_pod(
         update_data[Pod.name] = name
     if description is not None:
         update_data[Pod.description] = description
+    if is_image_address(custom_image):
+        custom_image = None
     if custom_image is not None:
         # Empty string means remove image
         update_data[Pod.custom_image] = custom_image if custom_image != "" else None

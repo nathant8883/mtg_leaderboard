@@ -18,7 +18,7 @@ export function CombatTab({ playerId }: CombatTabProps) {
   const { selected: season, selectedSeason } = useSeason();
   const { currentPod } = usePod();
   const podId = currentPod?.id;
-  const { data, loading, failed, retry } = useLoad(() => podDynamicsApi.getEliminationStats(season), [season, podId]);
+  const { data, loading, failed, retry } = useLoad(() => podDynamicsApi.getEliminationStats(season), [season, podId], 'stats-combat');
 
   // "Mostly" is counted from the games themselves and fills in when they arrive
   const start = season === 'all' ? null : (selectedSeason?.start ?? null);

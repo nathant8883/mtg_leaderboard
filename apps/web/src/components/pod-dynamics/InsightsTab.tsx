@@ -16,6 +16,7 @@ export function InsightsTab() {
     // The calendar is always the last year, whatever the season
     () => Promise.all([podDynamicsApi.getInsights(season), podDynamicsApi.getCalendar()]),
     [season, currentPod?.id],
+    'stats-insights',
   );
 
   if (loading) return <Loading className="min-h-0 py-10" />;

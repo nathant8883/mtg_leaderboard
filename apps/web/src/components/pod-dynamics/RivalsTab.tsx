@@ -30,6 +30,7 @@ export function RivalsTab({ playerId, playerSrc }: RivalsTabProps) {
   const { data, loading, failed, retry } = useLoad(
     () => Promise.all([podDynamicsApi.getMatchups(season), podDynamicsApi.getGamesTogether(playerId, season)]),
     [playerId, season, currentPod?.id],
+    'stats-rivals',
   );
 
   if (loading) return <Loading className="min-h-0 py-10" />;
