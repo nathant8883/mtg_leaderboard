@@ -63,9 +63,9 @@ export function sortBadges<T extends SeasonBadgeRef>(badges: T[]): T[] {
 // v2: badges without emoji. Ring colour comes from the placing's rarity.
 // ---------------------------------------------------------------------------
 
-/** The short tag on a badge coin: "S3", or "F" for the Founder's Season */
+/** A season's short name, for the season picker and a badge's ribbon: "S3", or "Founder's" for the Founder's Season */
 export function seasonTag(season: number): string {
-  return season === 0 ? 'F' : `S${season}`;
+  return season === 0 ? "Founder's" : `S${season}`;
 }
 
 /** The season as the line under a badge: "Season 3", or "Founder's" */

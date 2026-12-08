@@ -476,7 +476,7 @@ describe('the season line', () => {
   });
 
   it('shows a past season as finished', () => {
-    expect(homeSeasonLine(0, S1, [S1, FOUNDER])).toEqual({ name: 'F', progress: 1, left: null, daysLeft: null });
+    expect(homeSeasonLine(0, S1, [S1, FOUNDER])).toEqual({ name: "Founder's", progress: 1, left: null, daysLeft: null });
   });
 
   it('shows all time as all time', () => {

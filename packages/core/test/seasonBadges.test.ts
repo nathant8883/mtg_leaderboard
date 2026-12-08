@@ -51,7 +51,7 @@ describe('v2 badge wording, without emoji', () => {
   it('seasonTag is the short tag on the coin', () => {
     expect(seasonTag(1)).toBe('S1');
     expect(seasonTag(12)).toBe('S12');
-    expect(seasonTag(0)).toBe('F');
+    expect(seasonTag(0)).toBe("Founder's");
   });
 
   it('seasonShelfName is the line under a badge', () => {
