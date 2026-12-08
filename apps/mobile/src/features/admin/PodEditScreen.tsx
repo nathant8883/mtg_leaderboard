@@ -9,7 +9,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { seasonsPlayed, useAdminGames, useMyPods, useSeasonList } from '@/features/admin/adminData';
+import { useAdminTotals, useMyPods } from '@/features/admin/adminData';
 import { AddRow, DangerRow, NavBar, PhotoChoices, PhotoPencil, TagChip } from '@/features/admin/parts';
 import { holdDelete } from '@/features/admin/pendingDeletes';
 import { apiErrorMessage } from '@/features/manage/apiError';
@@ -45,8 +45,7 @@ export function PodEditScreen({ podId }: { podId: string }) {
 function PodEditor({ pod }: { pod: PodSummary }) {
   const styles = useStyles();
   const members = useQuery(podsGetPodMembersOptions({ path: { pod_id: pod.id } }));
-  const games = useAdminGames();
-  const seasons = useSeasonList();
+  const totals = useAdminTotals();
   const update = useUpdatePod();
   const { promote, demote } = useMemberMutations();
 
@@ -57,7 +56,7 @@ function PodEditor({ pod }: { pod: PodSummary }) {
   const [admins, setAdmins] = useState<Record<string, boolean>>({});
   const [saving, setSaving] = useState(false);
 
-  const podGames = games.byPod[pod.id] ?? [];
+  const podTotals = totals.data?.pods[pod.id];
   const isAdmin = (member: PodMember) => admins[member.player_id] ?? member.is_admin;
 
   const choosePicture = async () => {
@@ -132,8 +131,8 @@ function PodEditor({ pod }: { pod: PodSummary }) {
         columns={3}
         items={[
           { key: 'players', value: members.data?.length ?? pod.member_count, label: 'Players' },
-          { key: 'games', value: podGames.length, label: 'Games' },
-          { key: 'seasons', value: seasonsPlayed(podGames, seasons.data?.seasons ?? []), label: 'Seasons' },
+          { key: 'games', value: totals.data ? (podTotals?.games ?? 0) : '–', label: 'Games' },
+          { key: 'seasons', value: totals.data ? (podTotals?.seasons ?? 0) : '–', label: 'Seasons' },
         ]}
       />
 

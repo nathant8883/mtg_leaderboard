@@ -1,10 +1,11 @@
 import { playersGetPlayerDetailOptions, podDynamicsGetHeadToHeadMatchupsOptions } from '@podpal/api-client/query';
-import { bestDeck, headToHead, rarityForPlace, winRateOf, type MatchupTable } from '@podpal/core';
+import { bestDeck, headToHead, profileFavorites, rarityForPlace, winRateOf, type MatchupTable } from '@podpal/core';
 import { useQuery } from '@tanstack/react-query';
 import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
 import { ProfileBadges } from '@/features/stats/Badges';
+import { FavoriteFigures } from '@/features/stats/FavoriteFigures';
 import { useAllTimeElo, useBadges } from '@/features/stats/meData';
 import { useSeason } from '@/features/stats/season';
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
@@ -72,6 +73,7 @@ export default function PlayerScreen() {
     { key: 'wins', value: loaded.wins, word: loaded.wins === 1 ? 'win' : 'wins' },
     { key: 'games', value: loaded.total_games, word: loaded.total_games === 1 ? 'game' : 'games' },
   ];
+  const favorites = profileFavorites({ color: loaded.favorite_single_color, identity: loaded.favorite_color_combo });
 
   return (
     <Screen edges={['left', 'right']} refreshing={refreshing} onRefresh={onRefresh}>
@@ -92,6 +94,7 @@ export default function PlayerScreen() {
           {name}
         </Text>
         <IconFigures style={styles.figures} items={figures} />
+        {favorites.length > 0 && <FavoriteFigures style={styles.favorites} favorites={favorites} />}
       </View>
 
       {me && versus && (
@@ -137,6 +140,7 @@ const useStyles = makeStyles(({ space }) => ({
   head: { marginTop: -44, alignItems: 'flex-start' },
   name: { marginTop: 10 },
   figures: { marginTop: space[3] },
+  favorites: { marginTop: space[4], alignSelf: 'stretch' },
   versus: { marginTop: 22 },
   versusBar: { marginTop: 34 },
   rail: { marginTop: 22 },

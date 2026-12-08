@@ -14,7 +14,7 @@ from app.models.match import Match
 from app.models.player import Deck, Player
 from app.models.pod import Pod
 from app.routers.decks import CreateDeckRequest, get_all_decks, update_deck
-from app.routers.matches import CreateMatchRequest, create_match, get_all_matches
+from app.routers.matches import CreateMatchRequest, create_match, get_admin_totals, get_all_matches
 from app.routers.players import update_player
 from tests.test_borrowed_decks import MONGO_URL, make_player, run_with_test_db
 
@@ -143,7 +143,35 @@ async def check_deck_owner_and_retired():
     assert err.value.status_code == 404
 
 
-@pytest.mark.parametrize("check", [check_games_of_a_pod, check_retired_decks, check_player_edit_keeps_what_was_not_sent, check_deck_owner_and_retired])
+async def check_admin_totals():
+    (ann, ben, cal), (home, away), (ann_decks, ben_decks, cal_decks) = await two_pods()
+    # A Founder's Season game in Home, before Season 1
+    old = await create_match(
+        CreateMatchRequest(
+            player_deck_pairs=[{"player_id": str(p.id), "deck_id": str(d[0].id)} for p, d in ((ann, ann_decks), (ben, ben_decks), (cal, cal_decks))],
+            winner_player_id=str(cal.id), winner_deck_id=str(cal_decks[0].id), match_date=date(2026, 11, 6),
+        ),
+        current_player=ben,
+    )
+    await (await Match.get(old["id"])).set({Match.match_date: date(2025, 5, 1)})
+    admin = await Player(name="Admin", is_superuser=True).insert()
+
+    every = await get_admin_totals(current_player=admin)
+    assert every["players"] == {str(ann.id): 3, str(ben.id): 4, str(cal.id): 4}
+    assert every["decks"] == {
+        str(ann_decks[0].id): {"games": 3, "wins": 1},
+        str(ben_decks[0].id): {"games": 4, "wins": 1},
+        str(cal_decks[0].id): {"games": 4, "wins": 2},
+    }
+    assert every["pods"] == {str(home.id): {"games": 3, "seasons": 2}, str(away.id): {"games": 1, "seasons": 1}}
+
+    # Ann is only in Home: Away's game is not counted
+    mine = await get_admin_totals(current_player=ann)
+    assert mine["players"] == {str(ann.id): 3, str(ben.id): 3, str(cal.id): 3}
+    assert set(mine["pods"]) == {str(home.id)}
+
+
+@pytest.mark.parametrize("check", [check_games_of_a_pod, check_retired_decks, check_player_edit_keeps_what_was_not_sent, check_deck_owner_and_retired, check_admin_totals])
 def test_admin_queries(check):
     if not asyncio.run(run_with_test_db(check)):
         pytest.skip(f"MongoDB not reachable at {MONGO_URL}")

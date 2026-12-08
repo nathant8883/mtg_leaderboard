@@ -64,6 +64,30 @@ export type AccountExportResponse = {
 };
 
 /**
+ * AdminTotals
+ */
+export type AdminTotals = {
+    /**
+     * Decks
+     */
+    decks: {
+        [key: string]: DeckTotals;
+    };
+    /**
+     * Players
+     */
+    players: {
+        [key: string]: number;
+    };
+    /**
+     * Pods
+     */
+    pods: {
+        [key: string]: PodTotals;
+    };
+};
+
+/**
  * AppConfig
  */
 export type AppConfig = {
@@ -874,6 +898,20 @@ export type DeckStatsResponse = {
      */
     total_games: number;
     [key: string]: unknown;
+};
+
+/**
+ * DeckTotals
+ */
+export type DeckTotals = {
+    /**
+     * Games
+     */
+    games: number;
+    /**
+     * Wins
+     */
+    wins: number;
 };
 
 /**
@@ -4006,6 +4044,20 @@ export type PodSummary = {
      */
     name: string;
     [key: string]: unknown;
+};
+
+/**
+ * PodTotals
+ */
+export type PodTotals = {
+    /**
+     * Games
+     */
+    games: number;
+    /**
+     * Seasons
+     */
+    seasons: number;
 };
 
 /**
@@ -7242,6 +7294,22 @@ export type MatchesCreateMatchResponses = {
 };
 
 export type MatchesCreateMatchResponse = MatchesCreateMatchResponses[keyof MatchesCreateMatchResponses];
+
+export type MatchesGetAdminTotalsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/matches/admin-totals';
+};
+
+export type MatchesGetAdminTotalsResponses = {
+    /**
+     * Successful Response
+     */
+    200: AdminTotals;
+};
+
+export type MatchesGetAdminTotalsResponse = MatchesGetAdminTotalsResponses[keyof MatchesGetAdminTotalsResponses];
 
 export type MatchesGetRecentMatchesData = {
     body?: never;

@@ -116,44 +116,38 @@
   .play-login__knot {
     position: absolute;
   }
+  /* The words and buttons, from the top of the wordmark down (top from @podpal/core launchLayout) */
   .play-login__foot {
     position: absolute;
     left: 0;
     right: 0;
-    bottom: 0;
-    padding: 0 max(var(--space-6), env(safe-area-inset-right, 0px)) max(var(--pp-login-lift, 0px), env(safe-area-inset-bottom, 0px))
+    padding: 0 max(var(--space-6), env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px)
       max(var(--space-6), env(safe-area-inset-left, 0px));
-  }
-  .play-login__brand {
-    margin-bottom: 38px;
   }
   /* PodPal, with the wizard for its "o" (sizes from @podpal/core LAUNCH_WORDMARK) */
   .play-login__wordmark {
     display: flex;
-    align-items: baseline;
+    align-items: flex-end;
     justify-content: center;
     margin: 0;
     font-family: var(--font-display);
     font-weight: 800;
-    line-height: 1.05;
-    letter-spacing: -0.01em;
   }
-  .play-login__mascot {
+  .play-login__wizard {
     flex: none;
+    position: relative;
+    z-index: 1;
   }
   .play-login__tagline {
     display: flex;
     align-items: center;
     justify-content: center;
-    margin: 6px 0 0;
     font: var(--type-label);
     color: var(--color-text-secondary);
   }
+  /* Its letter spacing is taken back after the last letter so the line sits centred */
   .play-login__tagline-words {
     text-transform: uppercase;
-    letter-spacing: 0.32em;
-    /* The spacing after the last letter, taken back so the line sits centred */
-    margin-right: -0.32em;
     white-space: nowrap;
   }
   .play-login__rule {

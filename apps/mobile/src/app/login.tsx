@@ -1,7 +1,8 @@
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { LAUNCH_INKS, LAUNCH_WORDMARK, launchFootLift, launchScene, launchWordmarkSize } from '@podpal/core';
+import { Image } from 'expo-image';
+import { LAUNCH_INKS, LAUNCH_WORDMARK, launchLayout, launchWordmarkSize } from '@podpal/core';
 import { useEffect, useState } from 'react';
 import { useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -10,7 +11,9 @@ import { LoginCards } from '@/features/launch/LoginCards';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { API_URL, DEV_LOGIN_ENABLED } from '@/lib/config';
 import { makeStyles, useTheme } from '@/theme';
-import { Button, Mascot, Press, showToast, Text } from '@/ui';
+import { Button, Press, showToast, Text } from '@/ui';
+
+const WIZARD = require('@/assets/images/wizard.png');
 
 export default function LoginScreen() {
   const styles = useStyles();
@@ -19,12 +22,16 @@ export default function LoginScreen() {
   const { signInWithApple, signInDev } = useAuth();
   const [appleAvailable, setAppleAvailable] = useState(false);
   const [busy, setBusy] = useState(false);
-  // The screen's size and where the words start, for laying out the cards
+  // The screen's size and the height of the words and buttons, for laying out the cards
   const screen = useWindowDimensions();
-  const [wordsTop, setWordsTop] = useState(screen.height);
+  const [footHeight, setFootHeight] = useState(0);
+  const layout = launchLayout(screen.width, screen.height, footHeight);
   const em = launchWordmarkSize(screen.width);
-  const { rule } = LAUNCH_WORDMARK;
+  const { rule, wizard: pal, taglineType } = LAUNCH_WORDMARK;
   const ruleStyle = { width: rule.width, height: rule.height, backgroundColor: colors.accent };
+  // Cream on the night canvas, the page's own ink by day
+  const ink = name === 'night' ? LAUNCH_INKS.cream : undefined;
+  const word = [styles.word, { fontSize: em, lineHeight: em * LAUNCH_WORDMARK.lineHeight, letterSpacing: em * LAUNCH_WORDMARK.letterSpacing, color: ink ?? colors.textPrimary }];
 
   useEffect(() => {
     void AppleAuthentication.isAvailableAsync().then(setAppleAvailable);
@@ -44,44 +51,61 @@ export default function LoginScreen() {
 
   return (
     <View style={styles.screen}>
-      <LoginCards scene={launchScene(screen.width, screen.height, wordsTop)} width={screen.width} height={screen.height} />
+      <LoginCards scene={layout.scene} width={screen.width} height={screen.height} />
 
       <View
-        onLayout={(e: LayoutChangeEvent) => setWordsTop(e.nativeEvent.layout.y)}
+        onLayout={(e: LayoutChangeEvent) => setFootHeight(e.nativeEvent.layout.height)}
         style={[
           styles.foot,
           {
-            paddingBottom: Math.max(insets.bottom, launchFootLift(screen.width, screen.height)),
+            top: layout.footTop,
+            opacity: footHeight ? 1 : 0,
+            paddingBottom: insets.bottom,
             paddingLeft: Math.max(24, insets.left),
             paddingRight: Math.max(24, insets.right),
           },
         ]}
       >
-        <View style={styles.brand}>
-          <View style={styles.wordmark} accessible accessibilityRole="header" accessibilityLabel="PodPal">
-            {/* Cream on the night canvas, the page's own ink by day */}
-            <Text style={[styles.word, { fontSize: em, lineHeight: em * 1.05, letterSpacing: em * -0.01, color: name === 'night' ? LAUNCH_INKS.cream : colors.textPrimary }]}>
-              P
-            </Text>
-            <Mascot
-              size={em * LAUNCH_WORDMARK.mascot}
-              style={{
-                marginLeft: em * LAUNCH_WORDMARK.before,
-                marginRight: em * LAUNCH_WORDMARK.after,
-                transform: [{ translateY: em * LAUNCH_WORDMARK.drop }],
-              }}
-            />
-            <Text style={[styles.word, { fontSize: em, lineHeight: em * 1.05, letterSpacing: em * -0.01, color: name === 'night' ? LAUNCH_INKS.cream : colors.textPrimary }]}>
-              dPal
-            </Text>
-          </View>
-          <View style={[styles.tagline, { gap: rule.gap }]}>
-            <View style={ruleStyle} />
-            <Text style={styles.taglineWords} numberOfLines={1}>
-              {LAUNCH_WORDMARK.tagline}
-            </Text>
-            <View style={ruleStyle} />
-          </View>
+        <View style={styles.wordmark} accessible accessibilityRole="header" accessibilityLabel="PodPal">
+          <Text style={word}>P</Text>
+          <Image
+            source={WIZARD}
+            style={{
+              width: em * pal.width,
+              height: em * pal.height,
+              marginLeft: em * pal.before,
+              marginRight: em * pal.after,
+              zIndex: 1,
+              // Its foot sits `drop` below the baseline; the words' line reaches `descent` below it
+              marginBottom: em * (LAUNCH_WORDMARK.descent - pal.drop),
+            }}
+          />
+          <Text style={word}>dPal</Text>
+        </View>
+        <View
+          style={[
+            styles.tagline,
+            { gap: rule.gap, marginTop: (LAUNCH_WORDMARK.taglineTop * em) / LAUNCH_WORDMARK.fontSize, marginBottom: LAUNCH_WORDMARK.taglineBottom },
+          ]}
+        >
+          <View style={ruleStyle} />
+          <Text
+            style={[
+              styles.taglineWords,
+              {
+                fontSize: taglineType.fontSize,
+                lineHeight: taglineType.lineHeight,
+                letterSpacing: taglineType.fontSize * taglineType.tracking,
+                // The spacing after the last letter, taken back so the line sits centred
+                marginRight: -taglineType.fontSize * taglineType.tracking,
+                color: ink ?? colors.textSecondary,
+              },
+            ]}
+            numberOfLines={1}
+          >
+            {LAUNCH_WORDMARK.tagline}
+          </Text>
+          <View style={ruleStyle} />
         </View>
 
         <View style={styles.actions}>
@@ -128,21 +152,13 @@ export default function LoginScreen() {
 
 const useStyles = makeStyles(({ colors, space, type }) => ({
   screen: { flex: 1, overflow: 'hidden', backgroundColor: colors.bgCanvas },
-  foot: { position: 'absolute', left: 0, right: 0, bottom: 0 },
-  brand: { marginBottom: 38 },
+  // The words and buttons, from the top of the wordmark down (top from @podpal/core launchLayout)
+  foot: { position: 'absolute', left: 0, right: 0 },
   // PodPal, with the wizard for its "o" (sizes from @podpal/core LAUNCH_WORDMARK)
-  wordmark: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center' },
+  wordmark: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center' },
   word: { fontFamily: type.life.fontFamily },
-  tagline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 6 },
-  taglineWords: {
-    ...type.label,
-    flexShrink: 0,
-    textTransform: 'uppercase',
-    letterSpacing: type.label.fontSize * 0.32,
-    // The spacing after the last letter, taken back so the line sits centred
-    marginRight: type.label.fontSize * -0.32,
-    color: colors.textSecondary,
-  },
+  tagline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  taglineWords: { fontFamily: type.label.fontFamily, flexShrink: 0, textTransform: 'uppercase' },
   actions: { gap: space[3] },
   apple: { height: 52 },
   legal: { height: 56, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space[5] },

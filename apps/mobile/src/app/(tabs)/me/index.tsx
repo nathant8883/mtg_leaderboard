@@ -1,6 +1,6 @@
 import type { PlayerDeckStats } from '@podpal/api-client';
 import { decksGetDeckMatchCountsOptions, decksGetPendingDecksOptions, playersGetPlayerDetailOptions } from '@podpal/api-client/query';
-import { profileFigures, winRateOf } from '@podpal/core';
+import { profileFavorites, profileFigures, winRateOf } from '@podpal/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo } from 'react';
@@ -11,6 +11,7 @@ import { DeckSheet, type EditableDeck } from '@/features/manage/decks/DeckForm';
 import { PendingDecks } from '@/features/manage/decks/PendingDecks';
 import { invalidateEndpoints } from '@/features/manage/queries';
 import { ProfileBadges } from '@/features/stats/Badges';
+import { FavoriteFigures } from '@/features/stats/FavoriteFigures';
 import { useAllTimeElo, useBadges, useBrackets, useCurrentPod } from '@/features/stats/meData';
 import { ProfileGames } from '@/features/stats/ProfileGames';
 import { ProfileRivals } from '@/features/stats/ProfileRivals';
@@ -101,6 +102,7 @@ export default function MeScreen() {
   const figures = profileFigures(
     detail.data ? { elo: seasonal ? detail.data.season_elo : allTimeElo, wins: detail.data.wins, games: detail.data.total_games } : {},
   );
+  const favorites = profileFavorites({ color: detail.data?.favorite_single_color, identity: detail.data?.favorite_color_combo });
 
   return (
     <Screen refreshing={refreshing} onRefresh={onRefresh}>
@@ -124,6 +126,7 @@ export default function MeScreen() {
       </View>
 
       <Figures style={styles.figures} items={figures.map((figure) => ({ key: figure.key, value: figure.value, label: figure.label }))} />
+      {favorites.length > 0 && <FavoriteFigures style={styles.favorites} favorites={favorites} />}
 
       <ProfileBadges playerId={playerId} style={styles.badges} />
 
@@ -186,6 +189,7 @@ const useStyles = makeStyles(({ radius, space }) => ({
   words: { flex: 1, minWidth: 0 },
   pod: { marginTop: 2 },
   figures: { marginTop: space[5] },
+  favorites: { marginTop: space[4] },
   badges: { marginTop: space[6] },
   tabs: { marginTop: 26 },
   panel: { marginTop: 14 },

@@ -1,4 +1,4 @@
-import { profileFigures, winRateOf } from '@podpal/core';
+import { profileFavorites, profileFigures, winRateOf } from '@podpal/core';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 
@@ -19,6 +19,7 @@ import { routes, tabFrom } from '../routes';
 import { deckApi, playerApi, podDynamicsApi, type Deck, type DeckMatchCounts, type PlayerDeckStats, type PlayerDetail } from '../services/api';
 import { AddDeckTile, Avatar, DeckGrid, DeckTile, Figures, IconButton, Segmented, TopBar, avatarSrc, showToast } from '../ui';
 import { NotFound } from './NotFound';
+import { FavoriteFigures } from '../components/FavoriteFigures';
 
 const TAB_LABELS: Record<MeTab, string> = { decks: 'Decks', games: 'Games', rivals: 'Rivals' };
 
@@ -150,6 +151,7 @@ function Profile() {
       ? { elo: seasonal ? detail.season_elo : allTimeElo, wins: detail.wins, games: detail.total_games }
       : {},
   );
+  const favorites = profileFavorites({ color: detail?.favorite_single_color, identity: detail?.favorite_color_combo });
 
   return (
     <>
@@ -166,6 +168,7 @@ function Profile() {
       </div>
 
       <Figures className="mt-5" items={figures.map((figure) => ({ key: figure.key, value: figure.value, label: figure.label }))} />
+      {favorites.length > 0 && <FavoriteFigures className="mt-4" favorites={favorites} />}
 
       <ProfileBadges playerId={playerId} className="mt-6" />
 

@@ -74,7 +74,7 @@ export function AdminDeckPage() {
   const navigate = useNavigate();
   const back = useBack(routes.admin('decks'));
   const { currentPlayer } = useAuth();
-  const { data, failed, hidden, reload, patch, remove } = useAdmin(['decks', 'counts', 'players', 'pods', 'games']);
+  const { data, failed, hidden, reload, patch, remove } = useAdmin(['decks', 'counts', 'players', 'pods', 'totals']);
   const deck = deckId ? ((data.decks ?? []).find((one) => one.id === deckId) ?? null) : null;
 
   if (!deckId) {
@@ -147,7 +147,7 @@ function DeckEditor({ deck, defaultOwner, back, onSaved, onDelete }: DeckEditorP
 
   const players = [...(data.players ?? [])].sort((a, b) => a.name.localeCompare(b.name));
   const ownerPlayer = players.find((player) => player.id === owner) ?? null;
-  const figures = deck ? adminDeckFigures(deck.id ?? '', data.games ?? []) : null;
+  const figures = deck ? adminDeckFigures(data.totals?.decks[deck.id ?? '']) : null;
   const played = deck ? (data.counts?.[deck.id ?? ''] ?? figures?.games ?? 0) : null;
   const ready = name.trim().length > 0 && commander.trim().length > 0;
 

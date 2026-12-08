@@ -9,7 +9,7 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { useAdminDecks, useAdminGames, useAdminPlayers, useDeckGameCounts } from '@/features/admin/adminData';
+import { useAdminDecks, useAdminPlayers, useAdminTotals, useDeckGameCounts } from '@/features/admin/adminData';
 import { DangerRow, LeadIcon, NavBar, SettingValue } from '@/features/admin/parts';
 import { holdDelete } from '@/features/admin/pendingDeletes';
 import { deckPageKeys, fetchBracket, fetchList } from '@/features/dynamics/deck/requests';
@@ -74,7 +74,7 @@ export function DeckEditScreen({ deckId }: { deckId: string }) {
 function DeckEditor({ deck, defaultOwner }: { deck: DeckResponse | null; defaultOwner: string }) {
   const styles = useStyles();
   const { colors } = useTheme();
-  const games = useAdminGames();
+  const totals = useAdminTotals();
   const counts = useDeckGameCounts();
   const players = useAdminPlayers();
   const create = useCreateDeck();
@@ -95,7 +95,7 @@ function DeckEditor({ deck, defaultOwner }: { deck: DeckResponse | null; default
   const bracket = useQuery({ queryKey: deckPageKeys.bracket(deck?.id ?? ''), queryFn: () => fetchBracket(deck!.id), enabled: !!deck });
 
   const ownerPlayer = (players.data ?? []).find((one) => one.id === owner);
-  const figures = deck ? adminDeckFigures(deck.id, games.games) : null;
+  const figures = deck ? adminDeckFigures(totals.data?.decks[deck.id]) : null;
   const played = deck && counts.data ? (counts.data[deck.id] ?? 0) : null;
   const listValue = [bracketTag(bracket.data?.bracket), list.data ? countLabel(list.data.card_count, 'card') : ''].filter(Boolean).join(' · ');
 

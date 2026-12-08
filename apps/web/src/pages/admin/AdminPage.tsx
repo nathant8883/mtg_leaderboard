@@ -4,6 +4,7 @@ import {
   adminDeckGroups,
   adminGameChips,
   adminGameDay,
+  adminGamesIn,
   adminPlayerRows,
   countLabel,
   filterAdminGames,
@@ -15,13 +16,15 @@ import {
   sameGameFilter,
   type AdminGameFilter,
 } from '@podpal/core';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
 import { CreatePodModal } from '../../components/CreatePodModal';
 import { useBack } from '../../components/events/useBack';
 import { GameThumb } from '../../components/GameRows';
+import SeasonSelector from '../../components/SeasonSelector';
 import { usePod } from '../../contexts/PodContext';
+import { useSeason } from '../../contexts/SeasonContext';
 import { ADMIN_TAB_VALUES, routes, TAB_PARAM, tabFrom, type AdminTabValue } from '../../routes';
 import { podApi, type Player } from '../../services/api';
 import { ArtThumb, Avatar, avatarSrc, Chip, EmptyState, Group, IconButton, Input, LoadFailed, Loading, Row, Segmented } from '../../ui';
@@ -29,7 +32,7 @@ import { AdminPlayerSheet } from './AdminPlayerSheet';
 import { isHidden, useAdmin, type AdminKey } from './adminStore';
 import { AdminListHead, AdminNavbar, PodAvatar } from './parts';
 
-const EVERYTHING: readonly AdminKey[] = ['pods', 'games', 'decks', 'counts', 'players', 'members'];
+const EVERYTHING: readonly AdminKey[] = ['pods', 'decks', 'counts', 'players', 'members', 'totals'];
 
 const ADD_LABEL: Record<AdminTabValue, string> = { games: 'New game', decks: 'New deck', players: 'New player', pods: 'New pod' };
 
@@ -37,8 +40,8 @@ const ADD_LABEL: Record<AdminTabValue, string> = { games: 'New game', decks: 'Ne
 const TAB_NEEDS: Record<AdminTabValue, readonly AdminKey[]> = {
   games: ['pods', 'games'],
   decks: ['decks', 'counts', 'players'],
-  players: ['players', 'decks', 'games'],
-  pods: ['pods', 'games'],
+  players: ['players', 'decks', 'totals'],
+  pods: ['pods', 'totals'],
 };
 
 const chipKey = (filter: AdminGameFilter) => (typeof filter === 'string' ? filter : `pod:${filter.pod}`);
@@ -53,7 +56,15 @@ export function AdminPage() {
   const { refreshPods } = usePod();
   const [params, setParams] = useSearchParams();
   const tab = tabFrom(params, ADMIN_TAB_VALUES);
-  const { data, failed, hidden, reload, view, setView } = useAdmin(EVERYTHING);
+  const { data, failed, hidden, reload, coverGames, view, setView } = useAdmin(EVERYTHING);
+  // Games are loaded a season at a time: the one chosen, or all of them for All time
+  const season = useSeason();
+  const start = season.selected === 'all' ? null : (season.selectedSeason?.start ?? null);
+  const end = season.selected === 'all' ? null : (season.selectedSeason?.end ?? null);
+  const seasonKnown = !season.loading && (season.selected === 'all' || season.selectedSeason != null || season.seasons.length === 0);
+  useEffect(() => {
+    if (tab === 'games' && seasonKnown) coverGames(start);
+  }, [tab, seasonKnown, start, coverGames]);
   const today = useMemo(() => new Date(), []);
   const [addingPod, setAddingPod] = useState(false);
   // The player in the sheet: one of the list, or a new one
@@ -83,7 +94,10 @@ export function AdminPage() {
   };
 
   const pods = useMemo(() => (data.pods ?? []).filter((pod) => !isHidden(hidden, 'pod', pod.id)), [data.pods, hidden]);
-  const games = useMemo(() => (data.games ?? []).filter((game) => !isHidden(hidden, 'game', game.id)), [data.games, hidden]);
+  const games = useMemo(
+    () => adminGamesIn(data.games ?? [], start, end).filter((game) => !isHidden(hidden, 'game', game.id)),
+    [data.games, hidden, start, end],
+  );
   const decks = useMemo(() => (data.decks ?? []).filter((deck) => !isHidden(hidden, 'deck', deck.id)), [data.decks, hidden]);
   const players = useMemo(() => (data.players ?? []).filter((player) => !isHidden(hidden, 'player', player.id)), [data.players, hidden]);
 
@@ -101,7 +115,7 @@ export function AdminPage() {
   } else if (tab === 'decks') {
     list = decksList();
   } else if (tab === 'players') {
-    const rows = adminPlayerRows(players, decks, games, query);
+    const rows = adminPlayerRows(players, decks, data.totals?.players ?? {}, query);
     list =
       rows.length === 0 ? (
         <EmptyState className="mt-4" icon="profile" title="No players" />
@@ -134,10 +148,7 @@ export function AdminPage() {
               to={pod.id ? routes.adminPod(pod.id) : undefined}
               leading={<PodAvatar name={pod.name} src={pod.custom_image} />}
               title={pod.name}
-              sub={`${countLabel(pod.member_count ?? 0, 'player')} · ${countLabel(
-                games.filter((game) => game.pod_id === pod.id).length,
-                'game',
-              )}`}
+              sub={`${countLabel(pod.member_count ?? 0, 'player')} · ${countLabel(data.totals?.pods[pod.id ?? '']?.games ?? 0, 'game')}`}
               chevron
             />
           ))}
@@ -210,9 +221,10 @@ export function AdminPage() {
     const weeks = groupGamesByWeek(filterAdminGames(games, filter, query), today);
     return (
       <>
-        {chips.length > 1 && (
-          <div className="admin-chips" role="group" aria-label="Show">
-            {chips.map((chip) => (
+        <div className="admin-chips" role="group" aria-label="Show">
+          <SeasonSelector />
+          {chips.length > 1 &&
+            chips.map((chip) => (
               <Chip
                 key={chipKey(chip.filter)}
                 on={sameGameFilter(chip.filter, filter)}
@@ -221,8 +233,7 @@ export function AdminPage() {
                 {chip.label}
               </Chip>
             ))}
-          </div>
-        )}
+        </div>
         {weeks.length === 0 && <EmptyState className="mt-4" icon="dice" title="No games" />}
         {weeks.map((week) => (
           <section key={week.key}>

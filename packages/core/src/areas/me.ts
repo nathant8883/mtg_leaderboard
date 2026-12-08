@@ -5,6 +5,7 @@
  */
 import type { ProfileBadge, ProfileBadgeFigure } from '../profile/badges';
 import { ordinal } from '../utils/rarity';
+import { getColorIdentityName, MANA_COLORS, sortManaColors } from '../utils/manaColors';
 import { seasonName } from '../utils/seasonBadges';
 
 /** Games a player or a deck needs in a season before it is ranked (backend: season_stats.py) */
@@ -57,6 +58,25 @@ export function profileFigures({ elo, wins, games, winRate }: ProfileFigureInput
     { key: 'games', label: 'Games', value: count(games) },
     { key: 'winRate', label: 'Win rate', value: rate != null ? `${Math.round(rate)}%` : DASH },
   ];
+}
+
+export interface ProfileFavorite {
+  key: 'color' | 'identity';
+  label: string;
+  /** W U B R G letters, in that order */
+  colors: string[];
+  /** Red, Izzet, Mono-Green */
+  name: string;
+}
+
+/** A player's favourite colour and colour identity across their decks, as the profile shows them; either is left out when they have none */
+export function profileFavorites({ color, identity }: { color?: string | null; identity?: readonly string[] | null }): ProfileFavorite[] {
+  const out: ProfileFavorite[] = [];
+  const single = color ? sortManaColors([color]) : [];
+  if (single.length) out.push({ key: 'color', label: 'Favorite color', colors: single, name: MANA_COLORS[single[0]].name });
+  const combo = identity ? sortManaColors([...identity]) : [];
+  if (combo.length) out.push({ key: 'identity', label: 'Favorite identity', colors: combo, name: getColorIdentityName(combo.join('')) });
+  return out;
 }
 
 // ---------------------------------------------------------------------------
