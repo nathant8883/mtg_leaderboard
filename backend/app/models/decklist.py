@@ -1,4 +1,4 @@
-"""Decklists pulled from Moxfield / ManaBox links, and their version history.
+"""Decklists pulled from Moxfield / ManaBox / Archidekt links, and their version history.
 
 Kept apart from the `decks` collection so a hidden list can never ride along with a
 deck through an existing route.
@@ -10,7 +10,7 @@ from beanie import Document
 from pydantic import BaseModel, Field
 from pymongo import IndexModel
 
-DecklistSource = Literal["moxfield", "manabox"]
+DecklistSource = Literal["moxfield", "manabox", "archidekt"]
 Visibility = Literal["shown", "hidden"]
 
 
@@ -51,7 +51,7 @@ class DeckList(Document):
     source_deck_id: str
     source_name: Optional[str] = None
     visibility: Visibility = "shown"
-    source_bracket: Optional[int] = None  # the bracket the owner set on the source (Moxfield)
+    source_bracket: Optional[int] = None  # the bracket the owner set on the source (Moxfield, Archidekt)
     source_auto_bracket: Optional[int] = None  # the source's own computed bracket (Moxfield)
     bracket: Optional[dict[str, Any]] = None  # our estimate, for `bracket_version`
     bracket_version: Optional[int] = None
