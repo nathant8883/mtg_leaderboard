@@ -8,6 +8,7 @@ import {
   nightFormTimes,
   nightTimesToApi,
   nightWhen,
+  nightsAndEvents,
   rsvpGroups,
   tableTimeLabel,
   wrapupHighlights,
@@ -106,5 +107,38 @@ describe('the wrap-up', () => {
     expect(eloChangeLabel(-6)).toBe('−6');
     expect(eloChangeLabel(0.2)).toBe('±0');
     expect(eloChangeLabel(null)).toBe('');
+  });
+});
+
+describe('the events list', () => {
+  const night = (id: string, starts_at: string, status: NightLike['status']): NightLike => ({
+    id, title: 'Commander night', starts_at, ends_at: starts_at, status, rsvps: [], game_count: 0,
+  });
+
+  it('puts nights to come first, soonest first, then the rest latest first', () => {
+    const nights = [
+      night('later', '2026-12-20T18:00:00Z', 'upcoming'),
+      night('past', '2026-11-28T18:00:00Z', 'wrapped'),
+      night('live', '2026-12-08T18:00:00Z', 'live'),
+      night('called-off', '2026-12-02T18:00:00Z', 'cancelled'),
+    ];
+    const events = [
+      { id: 'cup', event_date: '2026-12-01' },
+      { id: 'draft', event_date: '2026-11-30T00:00:00' },
+      { id: 'undated', event_date: '' },
+    ];
+    expect(nightsAndEvents(nights, events).map(item => item.key)).toEqual([
+      'night-live',
+      'night-later',
+      'night-called-off',
+      'event-cup',
+      'event-draft',
+      'night-past',
+      'event-undated',
+    ]);
+  });
+
+  it('is empty with nothing in it', () => {
+    expect(nightsAndEvents([], [])).toEqual([]);
   });
 });

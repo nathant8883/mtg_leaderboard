@@ -11,6 +11,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import Storage from 'expo-sqlite/kv-store';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { forgetPushTarget } from '@/features/nights/push';
 import { queryClient } from '@/lib/api';
 import { clearTokens, getRefreshToken, loadSession, onSignedOut, saveTokens } from '@/lib/auth/session';
 import { PLATFORM } from '@/lib/config';
@@ -119,6 +120,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = useCallback(async () => {
     const refreshToken = await getRefreshToken();
+    await forgetPushTarget();
     try {
       await authLogout({ body: { refresh_token: refreshToken } });
     } catch {
