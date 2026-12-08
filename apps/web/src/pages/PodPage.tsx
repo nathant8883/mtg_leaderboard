@@ -1,6 +1,6 @@
 import { inviteShareText } from '@podpal/core';
 import { useCallback, useEffect, useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { PodInviteSheet } from '../components/pod/PodInviteSheet';
 import { PodManagementModal } from '../components/PodManagementModal';
@@ -25,6 +25,27 @@ export function PodPage() {
   const [code, setCode] = useState<string | null>(null);
   const [managing, setManaging] = useState(false);
   const [inviting, setInviting] = useState(false);
+  const [pickChannel, setPickChannel] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const discordResult = searchParams.get('discord');
+
+  // Back from adding the Discord bot: pick the channel, then the address is the pod's again
+  useEffect(() => {
+    if (!discordResult) return;
+    if (discordResult === 'connected') {
+      setManaging(true);
+      setPickChannel(true);
+    } else if (discordResult === 'failed') {
+      showToast("Couldn't connect Discord");
+    }
+    setSearchParams(
+      (params) => {
+        params.delete('discord');
+        return params;
+      },
+      { replace: true },
+    );
+  }, [discordResult, setSearchParams]);
 
   const podId = currentPod?.id ?? null;
   const isAdmin = Boolean(currentPod?.is_admin);
@@ -157,6 +178,8 @@ export function PodPage() {
         onUpdate={loadMembers}
         onInvite={() => setInviting(true)}
         onGone={() => navigate(routes.home())}
+        pickDiscordChannel={pickChannel}
+        onDiscordPicked={() => setPickChannel(false)}
       />
       {podId ? <PodInviteSheet open={inviting} podId={podId} onClose={() => setInviting(false)} /> : null}
     </>

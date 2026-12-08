@@ -23,6 +23,10 @@ export const paths = {
   event: '/event/:eventId',
   eventLive: '/event/:eventId/live',
   eventMatch: '/event/:eventId/match/:podIndex',
+  nightCreate: '/events/nights/new',
+  night: '/events/nights/:nightId',
+  nightEdit: '/events/nights/:nightId/edit',
+  linkDiscord: '/link/discord',
   me: '/me',
   settings: '/me/settings',
   matchTracker: '/match-tracker',
@@ -84,6 +88,10 @@ export const routes = {
   eventLive: (eventId: string) => `/event/${id(eventId)}/live`,
   /** The tracker for one pod of an event round. */
   eventMatch: (eventId: string, podIndex: number | string) => `/event/${id(eventId)}/match/${id(podIndex)}`,
+  nightCreate: () => paths.nightCreate,
+  /** A game night: when, who is coming, its games and its wrap-up. */
+  night: (nightId: string) => `/events/nights/${id(nightId)}`,
+  nightEdit: (nightId: string) => `/events/nights/${id(nightId)}/edit`,
   /** Your own profile. */
   me: () => paths.me,
   settings: () => paths.settings,
@@ -136,6 +144,10 @@ const SHELL: readonly (ShellPlace & { path: string })[] = [
   { path: paths.events, tab: 'events', bar: true },
   { path: paths.eventCreate, tab: 'events', bar: true },
   { path: paths.event, tab: 'events', bar: true },
+  { path: paths.nightCreate, tab: 'events', bar: true },
+  { path: paths.night, tab: 'events', bar: true },
+  { path: paths.nightEdit, tab: 'events', bar: true },
+  { path: paths.linkDiscord, tab: null, bar: true },
   { path: paths.me, tab: 'me', bar: true },
   { path: paths.settings, tab: 'me', bar: true },
   { path: paths.admin, tab: 'me', bar: false },

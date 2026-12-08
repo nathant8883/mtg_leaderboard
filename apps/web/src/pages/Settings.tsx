@@ -2,12 +2,14 @@ import { useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { useShell } from '../components/MainLayout.context';
+import { NotificationsRow } from '../components/nights/NotificationsRow';
 import ProfileEditModal from '../components/ProfileEditModal';
 import { useAuth } from '../contexts/AuthContext';
 import { routes } from '../routes';
+import { discordApi } from '../services/api';
 import { authService } from '../services/auth';
 import { useTheme, type ThemePreference } from '../theme';
-import { Button, Field, Group, Icon, Row, Segmented, Sheet, TopBar } from '../ui';
+import { Button, Field, Group, Icon, Row, Segmented, Sheet, showToast, TopBar } from '../ui';
 import { APP_VERSION } from '../version';
 
 /*
@@ -60,6 +62,7 @@ export function Settings() {
   const browserInstall = useSyncExternalStore(subscribeInstall, () => installEvent);
   const [editingProfile, setEditingProfile] = useState(false);
   const [showSteps, setShowSteps] = useState(false);
+  const [unlinking, setUnlinking] = useState(false);
 
   const signedIn = !isGuest && !!currentPlayer;
   const canInstall = browserInstall != null || (isIOS && !isInstalled());
@@ -77,6 +80,20 @@ export function Settings() {
       console.debug('Install prompt unavailable:', err);
     }
     setInstallEvent(null);
+  };
+
+  const unlinkDiscord = async () => {
+    setUnlinking(true);
+    try {
+      await discordApi.unlink();
+      await refreshPlayer();
+      showToast('Discord unlinked');
+    } catch (err) {
+      console.error('Error unlinking Discord:', err);
+      showToast("Couldn't unlink Discord");
+    } finally {
+      setUnlinking(false);
+    }
   };
 
   const signOut = async () => {
@@ -102,6 +119,19 @@ export function Settings() {
         {signedIn && (
           <Group>
             <Row plain title="Edit profile" chevron onClick={() => setEditingProfile(true)} />
+            <NotificationsRow />
+            {currentPlayer.discord_username ? (
+              <Row
+                plain
+                title="Discord"
+                sub={`@${currentPlayer.discord_username}`}
+                actions={
+                  <Button variant="secondary" size="s" onClick={unlinkDiscord} disabled={unlinking}>
+                    Unlink
+                  </Button>
+                }
+              />
+            ) : null}
           </Group>
         )}
 

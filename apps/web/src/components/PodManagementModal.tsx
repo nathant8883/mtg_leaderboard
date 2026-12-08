@@ -5,6 +5,7 @@ import { usePod } from '../contexts/PodContext';
 import { podApi, type Pod, type PodMember } from '../services/api';
 import { Avatar, Button, ConfirmSheet, Field, Icon, Row, Section, Sheet, SheetActions, showToast, Textarea, TextField } from '../ui';
 import { apiDetail } from './home/apiDetail';
+import { PodDiscord } from './nights/PodDiscord';
 import { PodPictureField } from './pod/PodPictureField';
 
 interface PodManagementModalProps {
@@ -20,6 +21,10 @@ interface PodManagementModalProps {
   onInvite: () => void;
   /** The player left the pod, or deleted it. */
   onGone: () => void;
+  /** Back from adding the Discord bot: open the channel picker. */
+  pickDiscordChannel?: boolean;
+  /** The channel picker was opened for `pickDiscordChannel`. */
+  onDiscordPicked?: () => void;
 }
 
 type Asking = { kind: 'remove'; member: PodMember } | { kind: 'leave' } | { kind: 'delete' };
@@ -29,7 +34,18 @@ type Asking = { kind: 'remove'; member: PodMember } | { kind: 'leave' } | { kind
  * and description, invites, promotes, demotes and removes members; the creator deletes the pod;
  * everyone else leaves it. A member who is not an admin sees only Leave pod.
  */
-export function PodManagementModal({ open, pod, members, meId, onClose, onUpdate, onInvite, onGone }: PodManagementModalProps) {
+export function PodManagementModal({
+  open,
+  pod,
+  members,
+  meId,
+  onClose,
+  onUpdate,
+  onInvite,
+  onGone,
+  pickDiscordChannel,
+  onDiscordPicked,
+}: PodManagementModalProps) {
   const { refreshPods } = usePod();
   const descriptionId = useId();
   const isAdmin = Boolean(pod.is_admin);
@@ -195,6 +211,12 @@ export function PodManagementModal({ open, pod, members, meId, onClose, onUpdate
                 onClick={onInvite}
               />
             </Section>
+
+            {pod.id ? (
+              <div className="mt-6">
+                <PodDiscord podId={pod.id} pick={pickDiscordChannel} onPicked={onDiscordPicked} />
+              </div>
+            ) : null}
           </>
         ) : null}
 
