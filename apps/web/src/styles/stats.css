@@ -224,9 +224,6 @@
     gap: 4px;
     font: 700 20px/1 var(--font-display);
   }
-  .stats-tier__letter--none {
-    color: var(--color-text-tertiary);
-  }
   .stats-tier__decks {
     display: flex;
     flex-wrap: wrap;
@@ -323,7 +320,7 @@
   }
   .stats-mx {
     display: grid;
-    grid-template-columns: 36px repeat(var(--stats-cols, 5), minmax(34px, 1fr));
+    grid-template-columns: 64px repeat(var(--stats-cols, 5), minmax(40px, 1fr));
     gap: 4px;
     align-items: center;
     justify-items: center;
@@ -353,6 +350,24 @@
   .stats-mx__cell:focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
+  }
+  /* Players head the rows and columns by first name. */
+  .stats-mx__name {
+    justify-self: stretch;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font: 600 13px/16px var(--font-ui);
+    font-stretch: 78%;
+    color: var(--color-text-secondary);
+  }
+  .stats-mx__name--top {
+    text-align: center;
+    padding-bottom: 2px;
+  }
+  .stats-mx__name--me {
+    color: var(--color-accent);
   }
   /* A player against themselves: hatched out. */
   .stats-mx__self {

@@ -59,13 +59,10 @@ export function RivalsTab({ playerId, playerName, playerSrc, season }: RivalsTab
     <>
       {hasMatrix ? (
         <>
-          <StatsTitle aside="row vs column" style={styles.first}>
-            Win rate against
-          </StatsTitle>
+          <StatsTitle style={styles.first}>Win rate against</StatsTitle>
           <MatchupMatrix
             matrix={matrix}
             playerId={playerId}
-            photos={photos}
             onOpen={(row, column) => {
               setPair({ row, column });
               setPairOpen(true);

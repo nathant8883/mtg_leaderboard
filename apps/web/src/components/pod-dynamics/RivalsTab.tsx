@@ -1,4 +1,4 @@
-import { statsHeadToHeads, statsMatrix, statsMatrixTint } from '@podpal/core';
+import { statsHeadToHeads, statsMatrix, statsMatrixNames, statsMatrixTint } from '@podpal/core';
 import { useId, useState, type CSSProperties } from 'react';
 
 import { usePod } from '../../contexts/PodContext';
@@ -6,7 +6,7 @@ import { useSeason } from '../../contexts/SeasonContext';
 import { routes } from '../../routes';
 import { podDynamicsApi } from '../../services/api';
 import { useTheme } from '../../theme';
-import { Avatar, HeadToHead, IconFigures, LoadFailed, Loading, Sheet } from '../../ui';
+import { HeadToHead, IconFigures, LoadFailed, Loading, Sheet } from '../../ui';
 import { NoGames } from './shared';
 import { useLoad } from './useLoad';
 
@@ -45,9 +45,8 @@ export function RivalsTab({ playerId, playerName, playerSrc }: RivalsTabProps) {
   // Photos come with the list of the people you have sat with; your own from your session
   const photos = new Map<string, string | null>(rivals.map((rival) => [rival.id, rival.avatar]));
   if (playerId) photos.set(playerId, playerSrc ?? null);
-  const face = (id: string, name: string, size: 's' | 'm' = 's') => (
-    <Avatar name={name} src={photos.get(id)} size={size} me={id === playerId} />
-  );
+
+  const names = statsMatrixNames(matrix.players);
 
   const open = pair ? { row: matrix.players.find((p) => p.id === pair.row), column: matrix.players.find((p) => p.id === pair.column) } : null;
   const openCell = pair ? matrix.cells[pair.row]?.[pair.column] : undefined;
@@ -56,10 +55,7 @@ export function RivalsTab({ playerId, playerName, playerSrc }: RivalsTabProps) {
     <>
       {matrix.players.length > 1 ? (
         <>
-          <h2 className="stats-title mt-5">
-            Win rate against
-            <span className="stats-title__aside">row vs column</span>
-          </h2>
+          <h2 className="stats-title mt-5">Win rate against</h2>
           <svg width="0" height="0" className="absolute" aria-hidden="true">
             <defs>
               <pattern id={hatch} width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-45)">
@@ -71,10 +67,14 @@ export function RivalsTab({ playerId, playerName, playerSrc }: RivalsTabProps) {
             <div className="stats-mx" style={{ '--stats-cols': matrix.players.length } as CSSProperties}>
               <span />
               {matrix.players.map((column) => (
-                <span key={column.id}>{face(column.id, column.name)}</span>
+                <span key={column.id} className={`stats-mx__name stats-mx__name--top${column.id === playerId ? ' stats-mx__name--me' : ''}`} title={column.name}>
+                  {names.get(column.id)}
+                </span>
               ))}
               {matrix.players.flatMap((row) => [
-                <span key={`row-${row.id}`}>{face(row.id, row.name)}</span>,
+                <span key={`row-${row.id}`} className={`stats-mx__name${row.id === playerId ? ' stats-mx__name--me' : ''}`} title={row.name}>
+                  {names.get(row.id)}
+                </span>,
                 ...matrix.players.map((column) => {
                   const key = `${row.id}-${column.id}`;
                   if (column.id === row.id) {

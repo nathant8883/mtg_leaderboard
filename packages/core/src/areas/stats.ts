@@ -564,9 +564,8 @@ export interface StatsTierDeck {
 }
 
 export interface StatsTierRow {
-  /** Null for the decks with too few games to place. */
-  tier: TierLetter | null;
-  rarity: Rarity | null;
+  tier: TierLetter;
+  rarity: Rarity;
   decks: StatsTierDeck[];
 }
 
@@ -574,17 +573,18 @@ const TIER_LETTERS: readonly TierLetter[] = ['S', 'A', 'B', 'C', 'D'];
 const ALWAYS_SHOWN: readonly TierLetter[] = ['S', 'A', 'B', 'C'];
 
 /**
- * The pod's decks as tier rows. S to C are always there; D and the decks with too few games
- * to place get a row only when they have decks in them. Art and ids are joined in by name
+ * The pod's decks as tier rows. S to C are always there; D gets a row only when it has decks
+ * in it. Decks with too few games to place are left out. Art and ids are joined in by name
  * from the deck board, because the tier answer carries names alone.
  */
 export function statsTierRows(decks: readonly StatsTierInput[] | null | undefined, art?: readonly StatsTierArt[] | null): StatsTierRow[] {
   const byName = new Map<string, StatsTierArt>();
   for (const entry of art ?? []) if (!byName.has(entry.deck_name)) byName.set(entry.deck_name, entry);
 
-  const rows = new Map<TierLetter | null, StatsTierDeck[]>();
+  const rows = new Map<TierLetter, StatsTierDeck[]>();
   for (const deck of decks ?? []) {
-    const tier = TIER_LETTERS.find((letter) => letter === deck.tier) ?? null;
+    const tier = TIER_LETTERS.find((letter) => letter === deck.tier);
+    if (!tier) continue;
     const found = byName.get(deck.name);
     const list = rows.get(tier) ?? [];
     list.push({
@@ -603,8 +603,6 @@ export function statsTierRows(decks: readonly StatsTierInput[] | null | undefine
   const result: StatsTierRow[] = ALWAYS_SHOWN.map((tier) => ({ tier, rarity: rarityForTier(tier), decks: rows.get(tier) ?? [] }));
   const bottom = rows.get('D');
   if (bottom?.length) result.push({ tier: 'D', rarity: rarityForTier('D'), decks: bottom });
-  const unplaced = rows.get(null);
-  if (unplaced?.length) result.push({ tier: null, rarity: null, decks: unplaced });
   return result;
 }
 
@@ -814,6 +812,26 @@ export function statsMatrixTint(percent: number | null | undefined, theme: 'nigh
   if (percent == null || !Number.isFinite(percent)) return { strength: 0, inverse: false };
   const strength = Math.round(Math.min(1, Math.max(0, (percent - 25) / 60)) * 100) / 100;
   return { strength, inverse: strength >= (theme === 'day' ? 0.85 : 0.6) };
+}
+
+/**
+ * The names that head the win-rate matrix: each player's first name, with the first letter
+ * of the rest of their name added only where two players share a first name ("Chris B", "Chris L").
+ */
+export function statsMatrixNames(players: readonly { id: string; name: string }[]): Map<string, string> {
+  const parts = players.map((player) => {
+    const words = (player.name ?? '').trim().split(/\s+/).filter(Boolean);
+    return { id: player.id, first: words[0] ?? '', rest: words.slice(1).join(' ') };
+  });
+  const count = new Map<string, number>();
+  for (const part of parts) count.set(part.first.toLowerCase(), (count.get(part.first.toLowerCase()) ?? 0) + 1);
+  const names = new Map<string, string>();
+  for (const part of parts) {
+    const shared = (count.get(part.first.toLowerCase()) ?? 0) > 1;
+    const letter = part.rest ? Array.from(part.rest)[0].toUpperCase() : '';
+    names.set(part.id, shared && letter ? `${part.first} ${letter}` : part.first || '?');
+  }
+  return names;
 }
 
 export interface StatsPartnerInput {

@@ -66,17 +66,11 @@ export function DecksTab() {
       <h2 className="stats-title mt-5">Deck tiers</h2>
       <div className="stats-tiers">
         {rows.map((row) => (
-          <div key={row.tier ?? 'unranked'} className="stats-tier">
-            {row.tier ? (
-              <span className="stats-tier__letter">
-                {row.rarity ? <Gem rarity={row.rarity} /> : null}
-                {row.tier}
-              </span>
-            ) : (
-              <span className="stats-tier__letter stats-tier__letter--none" role="img" aria-label="Unranked">
-                –
-              </span>
-            )}
+          <div key={row.tier} className="stats-tier">
+            <span className="stats-tier__letter">
+              <Gem rarity={row.rarity} />
+              {row.tier}
+            </span>
             <div className="stats-tier__decks">
               {row.decks.map((deck) => (
                 <TierDeck key={deck.name} deck={deck} />

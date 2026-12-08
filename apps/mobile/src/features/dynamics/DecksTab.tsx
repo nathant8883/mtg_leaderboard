@@ -63,17 +63,11 @@ export function DecksTab({ season }: { season: string }) {
       <StatsTitle style={styles.first}>Deck tiers</StatsTitle>
       <View style={styles.tiers}>
         {rows.map((row) => (
-          <View key={row.tier ?? 'unranked'} style={styles.tier}>
-            {row.tier ? (
-              <View style={styles.letter} accessible accessibilityLabel={`Tier ${row.tier}`}>
-                {row.rarity ? <Gem rarity={row.rarity} /> : null}
-                <Text style={styles.letterText}>{row.tier}</Text>
-              </View>
-            ) : (
-              <View style={styles.letter} accessible accessibilityLabel="Unranked">
-                <Text style={[styles.letterText, styles.letterNone]}>–</Text>
-              </View>
-            )}
+          <View key={row.tier} style={styles.tier}>
+            <View style={styles.letter} accessible accessibilityLabel={`Tier ${row.tier}`}>
+              <Gem rarity={row.rarity} />
+              <Text style={styles.letterText}>{row.tier}</Text>
+            </View>
             <View style={styles.decks}>
               {row.decks.map((deck) => (
                 <TierDeck key={deck.name} deck={deck} />
@@ -113,7 +107,6 @@ const useStyles = makeStyles(({ colors, radius, space, type }) => ({
   tier: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   letter: { width: 40, alignItems: 'center', gap: space[1] },
   letterText: { fontFamily: type.displayM.fontFamily, fontSize: 20, lineHeight: 22, color: colors.textPrimary },
-  letterNone: { color: colors.textTertiary },
   decks: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6, minHeight: 64, padding: space[2], borderRadius: radius.sm, backgroundColor: colors.bgSurface },
   art: { width: ART, height: ART, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
   // A deck with no art: its commander's initial on the plain block

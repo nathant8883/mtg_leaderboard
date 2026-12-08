@@ -1,24 +1,22 @@
-import { statsMatrixTint, type StatsMatrix } from '@podpal/core';
+import { statsMatrixNames, statsMatrixTint, type StatsMatrix } from '@podpal/core';
 import { useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
 
 import { makeStyles, useTheme } from '@/theme';
-import { alpha, Avatar, Press, Text } from '@/ui';
+import { alpha, Press, Text } from '@/ui';
 
 interface MatchupMatrixProps {
   matrix: StatsMatrix;
   /** The signed-in player. */
   playerId: string;
-  /** Each player's photo, by id. */
-  photos: ReadonlyMap<string, string | readonly string[] | null>;
   /** A cell was tapped: the row's player against the column's. */
   onOpen: (row: string, column: string) => void;
 }
 
-const HEAD = 36;
+const HEAD = 64;
 const GAP = 4;
-const MIN_CELL = 34;
+const MIN_CELL = 40;
 // The hatch: stripes 4 wide, 8 apart, leaning back
 const STRIPE = 4;
 const STEP = 8 * Math.SQRT2;
@@ -37,8 +35,8 @@ function Hatch({ size }: { size: number }) {
   );
 }
 
-/** Every player against every other as win rates, row against column. A cell opens its pairing. */
-export function MatchupMatrix({ matrix, playerId, photos, onOpen }: MatchupMatrixProps) {
+/** Every player against every other as win rates, headed by first names. A cell opens its pairing. */
+export function MatchupMatrix({ matrix, playerId, onOpen }: MatchupMatrixProps) {
   const styles = useStyles();
   const { colors, name: theme } = useTheme();
   const [width, setWidth] = useState(0);
@@ -46,7 +44,12 @@ export function MatchupMatrix({ matrix, playerId, photos, onOpen }: MatchupMatri
   const count = matrix.players.length;
   // Square cells that fill the width; past the smallest a cell may be, the matrix scrolls sideways
   const cell = Math.max(MIN_CELL, (width - HEAD - GAP * count) / count);
-  const face = (id: string, name: string) => <Avatar name={name} src={photos.get(id)} size="s" me={id === playerId} />;
+  const names = statsMatrixNames(matrix.players);
+  const label = (id: string, top: boolean) => (
+    <Text numberOfLines={1} style={[styles.name, top && styles.nameTop, id === playerId && styles.nameMe]}>
+      {names.get(id)}
+    </Text>
+  );
 
   return (
     <View onLayout={(event) => setWidth(event.nativeEvent.layout.width)}>
@@ -57,13 +60,13 @@ export function MatchupMatrix({ matrix, playerId, photos, onOpen }: MatchupMatri
               <View style={styles.head} />
               {matrix.players.map((column) => (
                 <View key={column.id} style={[styles.top, { width: cell }]}>
-                  {face(column.id, column.name)}
+                  {label(column.id, true)}
                 </View>
               ))}
             </View>
             {matrix.players.map((row) => (
               <View key={row.id} style={styles.line}>
-                <View style={styles.head}>{face(row.id, row.name)}</View>
+                <View style={styles.head}>{label(row.id, false)}</View>
                 {matrix.players.map((column) => {
                   if (column.id === row.id) {
                     return (
@@ -101,13 +104,16 @@ export function MatchupMatrix({ matrix, playerId, photos, onOpen }: MatchupMatri
   );
 }
 
-const useStyles = makeStyles(({ type }) => ({
+const useStyles = makeStyles(({ colors, type }) => ({
   grid: { gap: GAP },
   line: { flexDirection: 'row', alignItems: 'center', gap: GAP },
-  head: { width: HEAD, alignItems: 'center' },
+  head: { width: HEAD },
   top: { alignItems: 'center' },
   cell: { borderRadius: 6, overflow: 'hidden' },
   rate: { alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.7 },
+  name: { fontFamily: type.statS.fontFamily, fontSize: 13, lineHeight: 16, color: colors.textSecondary },
+  nameTop: { textAlign: 'center', alignSelf: 'stretch', paddingBottom: 2 },
+  nameMe: { color: colors.accent },
   figure: { fontFamily: type.statM.fontFamily, fontSize: 15, lineHeight: 18, fontVariant: ['tabular-nums', 'lining-nums'] },
 }));

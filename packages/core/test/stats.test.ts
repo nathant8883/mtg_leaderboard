@@ -35,6 +35,7 @@ import {
   statsPodFigures,
   statsTableSizes,
   statsTierRows,
+  statsMatrixNames,
   statsVarietyWord,
   versionSummary,
   type DeckBracket,
@@ -491,7 +492,7 @@ describe('statsTierRows', () => {
     { deck_id: 'd2', deck_name: 'Zur Thing', commander: 'Zur the Enchanter', commander_image_url: null },
   ];
 
-  it('always shows S to C, and D and the unplaced only when they have decks', () => {
+  it('always shows S to C, D only when it has decks, and leaves out decks too new to place', () => {
     const rows = statsTierRows(decks, board);
     expect(rows.map((row) => [row.tier, row.rarity, row.decks.length])).toEqual([
       ['S', 'mythic', 1],
@@ -499,8 +500,8 @@ describe('statsTierRows', () => {
       ['B', 'uncommon', 1],
       ['C', 'common', 0],
       ['D', 'common', 1],
-      [null, null, 1],
     ]);
+    expect(rows.flatMap((row) => row.decks.map((deck) => deck.name))).not.toContain('Graveyard Shift');
     expect(statsTierRows([], board).map((row) => row.tier)).toEqual(['S', 'A', 'B', 'C']);
   });
 
@@ -759,5 +760,19 @@ describe('insights', () => {
     expect([0, 1, 2, 3, 4].map((count) => statsCalendarLevel(count, 4))).toEqual([0, 1, 2, 3, 4]);
     expect(statsCalendarLevel(1, 1)).toBe(4);
     expect(statsCalendarLevel(2, 0)).toBe(4);
+  });
+});
+
+describe('statsMatrixNames', () => {
+  it('uses first names, adding a letter only where two players share one', () => {
+    const names = statsMatrixNames([
+      { id: 'a', name: 'Nathan Turner' },
+      { id: 'b', name: 'Chris Bell' },
+      { id: 'c', name: 'chris Lane' },
+      { id: 'd', name: 'Priya' },
+      { id: 'e', name: '  Jess   Moss ' },
+      { id: 'f', name: '' },
+    ]);
+    expect([...names.values()]).toEqual(['Nathan', 'Chris B', 'chris L', 'Priya', 'Jess', '?']);
   });
 });
