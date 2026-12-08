@@ -70,6 +70,8 @@ async def delete_account(player: Player) -> None:
         Player.email: None,
         Player.google_id: None,
         Player.apple_id: None,
+        Player.discord_id: None,
+        Player.discord_username: None,
         Player.picture: None,
         Player.custom_avatar: None,
         Player.kill_messages: [],

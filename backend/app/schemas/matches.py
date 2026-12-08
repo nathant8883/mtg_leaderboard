@@ -30,7 +30,9 @@ class MatchResponse(ApiModel):
     pod_id: str | None
     event_id: str | None
     event_round: int | None
+    game_night_id: str | None = None
     match_date: date
     duration_seconds: int | None
     first_player_position: int | None
+    started_at: datetime | None = None
     created_at: datetime

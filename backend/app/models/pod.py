@@ -16,6 +16,11 @@ class Pod(Document):
     member_ids: list[str] = Field(default_factory=list)  # All player IDs in the pod
     custom_image: Optional[str] = None  # Base64-encoded custom pod image
     invite_code: Optional[str] = None  # Code to join the pod with (e.g., "KTR-492"); None until first needed
+    discord_guild_id: Optional[str] = None  # Discord server the Pod Pal bot was added to for this pod
+    discord_guild_name: Optional[str] = None
+    discord_channel_id: Optional[str] = None  # Channel game nights are posted in
+    discord_channel_name: Optional[str] = None
+    timezone: Optional[str] = None  # IANA zone for reading times typed in Discord; None = settings.season_timezone
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
     @field_validator('custom_image')
