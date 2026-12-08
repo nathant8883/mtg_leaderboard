@@ -12,6 +12,7 @@ from app.models.analytics import EloHistoryEntry
 from app.middleware.auth import get_current_player, get_optional_player
 from app.schemas.matches import MatchResponse
 from app.services.elo_service import process_match_elo, recalculate_pod_elo
+from app.services.power import pod_power
 from app.services.season_awards import mark_season_stale
 from app.services.game_nights.linking import night_for_match, game_night_changed
 
@@ -293,6 +294,7 @@ async def create_match(
 
     await match.insert()
 
+    pod_power.clear(match.pod_id)
     # Process Elo ratings for this match
     if match.pod_id:
         await process_match_elo(match)
@@ -532,6 +534,7 @@ async def update_match(
 
     # Recalculate Elo for the pod since match was modified (both pods when it moved)
     for pod_id in dict.fromkeys(p for p in (original_pod_id, match.pod_id) if p):
+        pod_power.clear(pod_id)
         await recalculate_pod_elo(pod_id)
         await mark_season_stale(pod_id, [original_match_date, match.match_date])
 
@@ -558,6 +561,7 @@ async def delete_match(
     night_id = match.game_night_id
 
     await match.delete()
+    pod_power.clear(pod_id)
 
     # Recalculate Elo for the pod since match was deleted
     if pod_id:

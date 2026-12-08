@@ -14,7 +14,7 @@ from app.schemas.base import ApiModel
 from app.services.decklists import scheduler as decklist_scheduler
 from app.services.discord import client as discord_client
 from app.services.game_nights import scheduler as night_scheduler
-from app.routers import players, decks, decklists, matches, leaderboard, scryfall, auth, pods, analytics, pod_dynamics, events, seasons, meta, images, admin
+from app.routers import players, decks, decklists, matches, leaderboard, scryfall, auth, pods, analytics, pod_dynamics, events, seasons, meta, images, admin, power
 from app.routers import game_nights, discord, push
 
 if settings.logfire_token:
@@ -99,6 +99,7 @@ ROUTERS = [
     (meta.router, "", "meta"),
     (images.router, "/images", "images"),
     (admin.router, "/admin", "admin"),
+    (power.router, "/power", "power"),
 ]
 
 api_v1 = APIRouter()

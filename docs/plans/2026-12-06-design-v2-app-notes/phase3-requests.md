@@ -45,6 +45,7 @@ Collected from the ten screen-stage reports. Each item names the team and platfo
 - **me:** AvatarStack with faces that can be pressed. Workaround: .me-prov in components/PlayerLeaderboard.tsx.
 - **me:** A section head with a progress track (SeasonLine's name is label-sized; the Seasons mock uses the section title's size). Workaround: .me-season-track in pages/Seasons.tsx.
 - **me:** Date inputs do not follow the theme (dark picker icon on night). Workaround: .me-date sets color-scheme.
+- **stats (Power):** Built locally for the Power tab and the power rankings, in `styles/stats.css` and `components/power/`: the 1 to 10 dot strip (`PowerStrip`, `.stats-power-strip`), the label/bar/value meter (`PowerMeter`, `.stats-power-meter`), the chip row (`.stats-power-chips`), the "B4" tag chip in a row's sub line (`.stats-power-tag`), the "No list yet" card with its button (`.stats-power-cta`), the score with its rank, the expandable count rows of In the list with their card strip, and the tinted row of the deck the rankings were opened from (`.stats-power-row--from`).
 
 ## web: Requests for the lead
 
@@ -169,6 +170,7 @@ Collected from the ten screen-stage reports. Each item names the team and platfo
 - **play:** AvatarStack without rings: the mock's Same table faces are filled discs. I used the kit's as it is.
 - **play:** Icons missing from the set: swap or borrow (I used users), and an Apple mark should the sign-in button ever become a kit Button.
 - **play:** Toasts in a landscape full-screen page sit mid-screen because the toaster keeps room for the tab bar. No workaround; the tracker's toasts show there.
+- **stats (Power):** Built locally for the Power tab and the power rankings, in `features/power/` and `features/dynamics/deck/DeckPower.tsx`: the 1 to 10 dot strip (`PowerStrip`), the label/bar/value meter (`PowerMeter`), the expandable count rows of In the list with their card strip (a `Press` with `state.expanded`, since `Row` takes no accessibility state), the score with its rank, the "No list yet" card, the "B4" tag beside the owner in a ranking row (`Row` children, since `sub` is a string), and the tinted row of the deck the rankings were opened from.
 
 ## native: Requests for the lead
 

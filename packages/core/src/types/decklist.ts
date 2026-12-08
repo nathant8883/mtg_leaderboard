@@ -58,6 +58,15 @@ export interface DeckCombo {
   cards: string[];
   two_card: boolean;
   results: string[];
+  /** Commander Spellbook's speed, 1 to 5 (estimates since rules v3) */
+  speed?: number | null;
+  /** Combo salt, 0 to 4 */
+  salt?: number | null;
+  salt_votes?: number;
+  lock?: boolean;
+  mana_value_needed?: number | null;
+  /** Spellbook's bracket tag for the combo: E, C, O, P, S, R */
+  bracket_tag?: string | null;
 }
 
 export type BracketCardKey = 'game_changers' | 'extra_turns' | 'mass_land_denial' | 'tutors' | 'combos';

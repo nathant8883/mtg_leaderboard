@@ -14,6 +14,7 @@ from app.services.decklists.manabox import fetch_manabox
 from app.services.decklists.moxfield import fetch_moxfield
 from app.services.decklists.scryfall_cards import enrich_cards
 from app.services.decklists.versions import diff_cards
+from app.services.power import pod_power
 
 logger = logging.getLogger(__name__)
 
@@ -71,6 +72,8 @@ async def _save_pull(deck_list: DeckList, parsed: ParsedDeck, now: datetime) -> 
         deck_list.version += 1
         deck_list.last_changed_at = now
     await deck_list.save()
+    if added or removed:
+        pod_power.clear()
     return deck_list
 
 
@@ -104,6 +107,7 @@ async def link_deck(deck: Deck, url: str, client: Optional[httpx.AsyncClient] = 
         next_check_at=now + REFRESH_EVERY,
     )
     await deck_list.insert()
+    pod_power.clear()
     return deck_list
 
 
@@ -150,3 +154,4 @@ async def refresh_due(now: Optional[datetime] = None, client: Optional[httpx.Asy
 async def delete_for_deck(deck_id: str) -> None:
     await DeckList.find(DeckList.deck_id == deck_id).delete()
     await DeckListVersion.find(DeckListVersion.deck_id == deck_id).delete()
+    pod_power.clear()

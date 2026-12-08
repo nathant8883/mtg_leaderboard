@@ -77,6 +77,17 @@ This branch was cut at 07124c7 and is behind design-v2-app's later native commit
 - Guests see "Stats need an account" with Sign in rather than the tabs; the pod stats need a signed-in player.
 - No commits of mine: the existing nine held up, so there was nothing to fix. Their messages end with the Co-Authored-By line only.
 
+## Power
+
+The deck page's Power tab replaces Bracket, and `/stats/power` (`pages/PowerRankings.tsx`, opened from the Power row on Stats › Decks and from the rank on a Power tab) holds the pod's rankings. Built to `docs/design/v2/screens/power.html` on web and native. Departures from those mocks:
+
+- On the Power tab the deck page's top figures (Games, Win rate, Record, Bracket) are hidden: the tab has its own Games, Wins and Expected wins, and the Power mocks show none.
+- A deck with no list has one tab, so the tab bar is hidden; its games list stays under the Power panel.
+- `power-new` stops after Bracket. A new deck with a list still shows In the list and Salt; Against is left out while it is empty.
+- No Banned row, and no curve in the list score.
+- The rank and its "of N decks" open the rankings; each Against row opens that deck's Power tab.
+- Old `?tab=bracket` addresses land on Power.
+
 ## Built locally because the kit lacked it
 
 - DeckTile writes its bracket chip as `B${bracket}` itself (apps/web/src/ui/DeckTile.tsx line 73). It should call bracketTag from @podpal/core so tiles and the deck page cannot drift. No workaround needed on my side.

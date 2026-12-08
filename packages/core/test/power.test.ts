@@ -1,0 +1,174 @@
+import { describe, expect, it } from 'vitest';
+import {
+  DECK_TABS,
+  POWER_LIST_TITLES,
+  deckTabs,
+  filterRankings,
+  opponentRecord,
+  powerFill,
+  powerFilters,
+  powerListRows,
+  powerRank,
+  powerText,
+  rarityForPlace,
+  saltTitle,
+  stripDots,
+  type DeckBracket,
+  type DeckPower,
+  type PowerRankedDeck,
+} from '../src';
+
+function power(over: Partial<DeckPower> = {}): DeckPower {
+  return {
+    power: 6.4, list: 6.1, results: 6.8, games: 12, wins: 4, expected_wins: 3.1,
+    rank: 3, ranked_of: 24, pod: [], card_count: 100,
+    components: [
+      { key: 'fast_mana', count: 2, cards: ['Mana Vault', 'Chrome Mox'] },
+      { key: 'tutors', count: 0, cards: [] },
+      { key: 'interaction', count: 11, cards: ['Counterspell'] },
+      { key: 'free_interaction', count: 1, cards: ['Force of Will'] },
+      { key: 'draw_engines', count: 5, cards: ['Rhystic Study'] },
+      { key: 'ramp', count: 12, cards: ['Arcane Signet'] },
+    ],
+    salt: null, opponents: [], cards_hidden: false,
+    ...over,
+  };
+}
+
+function bracket(over: Partial<DeckBracket> = {}): DeckBracket {
+  return {
+    bracket: 3, reasons: ['game_changers'], game_changers: ['Smothering Tithe'], extra_turns: [],
+    mass_land_denial: [], tutors: [], combos: [{ cards: ['A', 'B'], two_card: true, results: [] }],
+    counts: { game_changers: 1, extra_turns: 0, mass_land_denial: 0, tutors: 0, combos: 1 },
+    cards_hidden: false, spellbook: true, source: 'moxfield',
+    ...over,
+  };
+}
+
+describe('deckTabs', () => {
+  it('shows all four tabs when the list can be opened', () => {
+    expect(DECK_TABS).toEqual(['list', 'stats', 'power', 'history']);
+    expect(deckTabs(true, false)).toEqual(['list', 'stats', 'power', 'history']);
+  });
+  it('shows Stats and Power for a hidden list', () => {
+    expect(deckTabs(false, true)).toEqual(['stats', 'power']);
+  });
+  it('shows Power alone with no list', () => {
+    expect(deckTabs(false, false)).toEqual(['power']);
+  });
+});
+
+describe('powerListRows', () => {
+  it('gives ten rows in order with their titles, zero rows kept', () => {
+    const rows = powerListRows(power(), bracket());
+    expect(rows.map((r) => r.title)).toEqual([
+      'Game Changers', 'Combos', 'Fast mana', 'Tutors', 'Interaction', 'Free interaction',
+      'Card draw', 'Ramp', 'Mass land denial', 'Extra turns',
+    ]);
+    expect(rows.map((r) => r.key)).toEqual(Object.keys(POWER_LIST_TITLES));
+    const tutors = rows.find((r) => r.key === 'tutors')!;
+    expect(tutors.count).toBe(0);
+    expect(tutors.groups).toEqual([]);
+  });
+  it('takes bracket rows from the bracket and role rows from power', () => {
+    const rows = powerListRows(power(), bracket());
+    const gc = rows.find((r) => r.key === 'game_changers')!;
+    expect(gc).toMatchObject({ count: 1, marked: true, groups: [['Smothering Tithe']] });
+    const combos = rows.find((r) => r.key === 'combos')!;
+    expect(combos).toMatchObject({ count: 1, marked: false, groups: [['A', 'B']] });
+    const fast = rows.find((r) => r.key === 'fast_mana')!;
+    expect(fast).toMatchObject({ count: 2, marked: false, groups: [['Mana Vault', 'Chrome Mox']] });
+  });
+  it('marks Combos for two-card combos', () => {
+    const rows = powerListRows(power(), bracket({ reasons: ['two_card_combos'] }));
+    expect(rows.find((r) => r.key === 'combos')!.marked).toBe(true);
+  });
+  it("marks Combos for Spellbook's tag only when there are combos", () => {
+    const withCombos = powerListRows(power(), bracket({ reasons: ['spellbook'] }));
+    expect(withCombos.find((r) => r.key === 'combos')!.marked).toBe(true);
+    const none = bracket({ reasons: ['spellbook'], combos: [], counts: { game_changers: 1, extra_turns: 0, mass_land_denial: 0, tutors: 0, combos: 0 } });
+    expect(powerListRows(power(), none).find((r) => r.key === 'combos')!.marked).toBe(false);
+  });
+  it('keeps counts and drops names for a hidden list', () => {
+    const hidden = bracket({
+      game_changers: [], combos: [], cards_hidden: true,
+      counts: { game_changers: 2, extra_turns: 0, mass_land_denial: 0, tutors: 0, combos: 1 },
+    });
+    const p = power({ cards_hidden: true, components: power().components.map((c) => ({ ...c, cards: [] })) });
+    const rows = powerListRows(p, hidden);
+    expect(rows.find((r) => r.key === 'game_changers')).toMatchObject({ count: 2, groups: [] });
+    expect(rows.find((r) => r.key === 'combos')).toMatchObject({ count: 1, groups: [] });
+    expect(rows.find((r) => r.key === 'interaction')).toMatchObject({ count: 11, groups: [] });
+  });
+  it('gives zero bracket rows without a bracket', () => {
+    const rows = powerListRows(power(), null);
+    expect(rows.find((r) => r.key === 'game_changers')).toMatchObject({ count: 0, marked: false, groups: [] });
+  });
+});
+
+describe('stripDots', () => {
+  const dots = [
+    { deck_id: 'a', player_id: 'me', power: 10 },
+    { deck_id: 'b', player_id: 'you', power: 5.5 },
+    { deck_id: 'c', player_id: 'you', power: 1 },
+    { deck_id: 'd', player_id: 'me', power: 0.2 },
+  ];
+  it('places 1, 5.5 and 10 at 0, 50 and 100, clamped', () => {
+    const out = stripDots(dots, null, null);
+    expect(out.map((d) => d.left)).toEqual([100, 50, 0, 0]);
+  });
+  it("draws this deck's dot last and marks the viewer's decks", () => {
+    const out = stripDots(dots, 'b', 'me');
+    expect(out[out.length - 1]).toEqual({ left: 50, kind: 'deck' });
+    expect(out.slice(0, 3).map((d) => d.kind)).toEqual(['mine', 'other', 'mine']);
+  });
+});
+
+describe('rank, salt, record and numbers', () => {
+  it('gives the rank with its rarity for the top three', () => {
+    expect(powerRank(3)).toEqual({ text: '3rd', rarity: rarityForPlace(3) });
+    expect(powerRank(1)).toEqual({ text: '1st', rarity: 'mythic' });
+    expect(powerRank(7)).toEqual({ text: '7th', rarity: null });
+    expect(powerRank(null)).toBeNull();
+  });
+  it('joins a combo with plus signs', () => {
+    expect(saltTitle({ kind: 'combo', cards: ["Thassa's Oracle", 'Demonic Consultation'], salt: 2.4 }))
+      .toBe("Thassa's Oracle + Demonic Consultation");
+    expect(saltTitle({ kind: 'card', cards: ['Rhystic Study'], salt: 2.82 })).toBe('Rhystic Study');
+  });
+  it('writes a record with an en dash', () => {
+    expect(opponentRecord({ deck_id: 'x', deck_name: 'X', player_name: 'P', commander_image_url: null, games: 9, wins: 4, their_wins: 3 }))
+      .toBe('4–3');
+  });
+  it('shows one decimal or a dash', () => {
+    expect(powerText(6)).toBe('6.0');
+    expect(powerText(6.44)).toBe('6.4');
+    expect(powerText(null)).toBe('–');
+  });
+  it('fills a meter to value × 10%', () => {
+    expect(powerFill(6.4)).toBeCloseTo(64);
+    expect(powerFill(null)).toBe(0);
+    expect(powerFill(12)).toBe(100);
+  });
+});
+
+describe('rankings filters', () => {
+  const deck = (id: string, player: string, power: number, b: number | null): PowerRankedDeck => ({
+    deck_id: id, deck_name: id, commander: id, commander_image_url: null, player_id: player, player_name: player, power, bracket: b,
+  });
+  const decks = [deck('a', 'me', 9, 4), deck('b', 'you', 8, 3), deck('c', 'me', 7, null), deck('d', 'you', 6, 3)];
+  it('offers All decks, Mine and one chip per bracket, ascending', () => {
+    expect(powerFilters(decks)).toEqual([
+      { value: 'all', label: 'All decks' },
+      { value: 'mine', label: 'Mine' },
+      { value: 'b3', label: 'B3' },
+      { value: 'b4', label: 'B4' },
+    ]);
+  });
+  it('keeps pod ranks when filtered', () => {
+    expect(filterRankings(decks, 'mine', 'me').map(({ deck, rank }) => [deck.deck_id, rank])).toEqual([['a', 1], ['c', 3]]);
+    expect(filterRankings(decks, 'b3', 'me').map(({ rank }) => rank)).toEqual([2, 4]);
+    expect(filterRankings(decks, 'all', null).map(({ rank }) => rank)).toEqual([1, 2, 3, 4]);
+    expect(filterRankings(decks, 'mine', null)).toEqual([]);
+  });
+});

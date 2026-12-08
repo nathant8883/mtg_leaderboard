@@ -141,3 +141,62 @@ def test_an_extra_turn_gifted_to_an_opponent_is_not_an_extra_turn():
                            for n in ("Perch Protection", "Time Warp", "Some Turn Spell")], "combos": []}
     result = estimate([perch, warp, unknown], spellbook)
     assert result["extra_turns"] == ["Some Turn Spell", "Time Warp"]
+
+
+# --- Bracket rules v3: Oct 2025 brackets and Spellbook's own tag ---
+
+def _two_card_entry(a="Thassa's Oracle", b="Demonic Consultation", **combo_kw):
+    return {"relevant": True, "definitelyTwoCard": True,
+            "combo": {"uses": [{"card": {"name": a}}, {"card": {"name": b}}],
+                      "produces": [{"feature": {"name": "Win the game"}}], **combo_kw}}
+
+
+def test_tutors_no_longer_raise_bracket():
+    tutor_text = "Search your library for a card, put that card into your hand, then shuffle."
+    cards = [card(f"Tutor {i}", oracle_text=tutor_text) for i in range(5)]
+    result = estimate(cards, {"cards": [], "combos": []})
+    assert result["bracket"] == 2
+    assert "tutors" not in result["reasons"]
+    assert len(result["tutors"]) == 5
+
+
+def test_spellbook_tag_raises_bracket():
+    result = estimate([card("Forest", qty=99)], {"bracketTag": "R", "cards": [], "combos": []})
+    assert result["bracket"] == 4
+    assert "spellbook" in result["reasons"]
+
+
+def test_spellbook_tag_lower_than_rules_keeps_rules():
+    cards = [card(f"GC {i}", game_changer=True) for i in range(4)]
+    result = estimate(cards, {"bracketTag": "P", "cards": [], "combos": []})
+    assert result["bracket"] == 4
+    assert "spellbook" not in result["reasons"]
+
+
+def test_exhibition_tag_floors_at_two():
+    result = estimate([card("Forest", qty=99)], {"bracketTag": "E", "cards": [], "combos": []})
+    assert result["bracket"] == 2
+
+
+def test_banned_tag_falls_back_to_combo_tags():
+    spellbook = {"bracketTag": "B", "cards": [], "combos": [_two_card_entry(bracketTag="R")]}
+    result = estimate([card("Forest", qty=99)], spellbook)
+    assert result["bracket"] == 4
+
+
+def test_combo_keeps_speed_salt_lock():
+    entry = _two_card_entry(salt=3.47, saltVoteCount=32, manaValueNeeded=3, bracketTag="R")
+    entry.update({"speed": 5, "lock": False})
+    combo = estimate([card("Forest", qty=99)], {"cards": [], "combos": [entry]})["combos"][0]
+    assert combo["speed"] == 5
+    assert combo["salt"] == 3.47
+    assert combo["salt_votes"] == 32
+    assert combo["mana_value_needed"] == 3
+    assert combo["bracket_tag"] == "R"
+    assert combo["lock"] is False
+
+
+def test_rules_version_is_3():
+    from app.services.decklists.bracket import RULES_VERSION
+    assert RULES_VERSION == 3
+    assert estimate([card("Forest", qty=99)], None)["rules"] == 3

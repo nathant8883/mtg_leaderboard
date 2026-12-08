@@ -24,6 +24,7 @@ from app.schemas.auth import (
 )
 from app.services.account import delete_account, export_account
 from app.services.images import is_image_address
+from app.services.power import pod_power
 from app.services.identity import (
     VerifiedIdentity,
     find_or_create_player,
@@ -273,6 +274,8 @@ async def update_profile(
     # Apply updates if any
     if update_data:
         await current_player.set(update_data)
+        if Player.name in update_data:
+            pod_power.clear()  # names in the power rankings
 
     # Return updated player data
     return {

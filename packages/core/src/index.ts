@@ -4,6 +4,7 @@ export type * from './types/match';
 export type * from './types/queue';
 export type * from './types/season';
 export type * from './types/decklist';
+export type * from './types/power';
 
 // Game state
 export * from './game/gameReducer';
@@ -58,3 +59,4 @@ export * from './areas/play';
 export * from './areas/admin';
 export * from './areas/launch';
 export * from './areas/nights';
+export * from './areas/power';

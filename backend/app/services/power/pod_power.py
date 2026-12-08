@@ -1,0 +1,252 @@
+"""Deck power for the Power tab and the pod's power rankings.
+
+One in-memory result per pod and scope ("all" or a season number), rebuilt after clear()
+(matches, decks and lists changing call it) or when the pod's members change.
+"""
+from dataclasses import dataclass, field
+from statistics import mean
+from typing import Any, Optional
+
+import httpx
+from beanie import PydanticObjectId
+
+from app.models.decklist import DeckList
+from app.models.player import Deck, Player
+from app.services.decklists.access import can_view
+from app.services.decklists.bracket import bracket_for
+from app.services.decklists.stats import played
+from app.services.pod_data import fetch_pod_matches, get_pod, get_pod_decks
+from app.services.power.card_roles import roles_for
+from app.services.power.card_salt import salt_for
+from app.services.power.list_score import list_score
+from app.services.power.ratings import DeckRating, replay, to_power
+from app.services.seasons import SeasonScope, current_season, season_today
+
+DEFAULT_L_REF = 5.0
+ROLE_ROWS = ("fast_mana", "tutors", "interaction", "free_interaction", "draw_engines", "ramp")
+SALT_ITEMS = 5
+ALL_TIME = SeasonScope(kind="all")
+
+
+@dataclass
+class DeckInfo:
+    deck_name: str
+    player_id: str
+    player_name: str
+    commander: str = ""
+    commander_image_url: Optional[str] = None
+
+
+@dataclass
+class PodEntry:
+    members: tuple[str, ...]
+    pod_deck_ids: set[str]
+    l_ref: float
+    scores: dict[str, dict[str, Any]]
+    brackets: dict[str, dict[str, Any]]
+    ratings: dict[str, DeckRating]
+    ranking: list[tuple[str, float]]
+    info: dict[str, DeckInfo] = field(default_factory=dict)
+
+
+_cache: dict[tuple[str, Any], PodEntry] = {}
+# Moved on by every clear(): a build that a clear overtook is answered but not kept
+_generation = 0
+
+
+def clear(pod_id: Optional[str] = None) -> None:
+    """Forget the pod's results (every scope), or every pod's."""
+    global _generation
+    _generation += 1
+    if pod_id is None:
+        _cache.clear()
+        return
+    for key in [k for k in _cache if k[0] == pod_id]:
+        del _cache[key]
+
+
+def _scope_key(scope: SeasonScope) -> Any:
+    return "all" if scope.is_all or scope.season is None else scope.season.number
+
+
+async def _brackets(lists: list[DeckList]) -> dict[str, dict[str, Any]]:
+    """Each list's cached bracket whatever its rules; worked out when there is none, or the list has
+    changed since it was worked out."""
+    out: dict[str, dict[str, Any]] = {}
+    missing = [dl for dl in lists if dl.bracket is None or dl.bracket_version != dl.version]
+    for dl in lists:
+        if dl not in missing:
+            out[dl.deck_id] = dl.bracket
+    if missing:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            for dl in missing:
+                out[dl.deck_id] = await bracket_for(dl, client)
+    return out
+
+
+async def _scores(lists: list[DeckList], brackets: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    roles = await roles_for(c.oracle_id for dl in lists for c in played(dl.cards) if c.oracle_id)
+    return {dl.deck_id: list_score(dl.cards, roles, brackets.get(dl.deck_id)) for dl in lists}
+
+
+async def _build(pod_id: str, scope: SeasonScope) -> Optional[PodEntry]:
+    pod = await get_pod(pod_id)
+    if pod is None:
+        return None
+    decks = await get_pod_decks(pod, include_disabled=True)
+    enabled = {str(d.id) for d in decks if not getattr(d, "disabled", False)}
+    deck_ids = [str(d.id) for d in decks]
+    lists = await DeckList.find({"deck_id": {"$in": deck_ids}}).to_list()
+    brackets = await _brackets(lists)
+    scores = await _scores(lists, brackets)
+    listed = [scores[d]["score"] for d in scores if d in enabled]
+    l_ref = mean(listed) if listed else DEFAULT_L_REF
+
+    matches = await fetch_pod_matches(pod_id, scope)
+    ratings = replay(matches, {d: s["score"] for d, s in scores.items()}, l_ref)
+
+    info: dict[str, DeckInfo] = {}
+    for match in sorted(matches, key=lambda m: (m.match_date, m.created_at)):
+        for seat in match.players:  # snapshots: names for decks no longer in the pod
+            if seat.deck_id:
+                info[seat.deck_id] = DeckInfo(deck_name=seat.deck_name, player_id=seat.player_id,
+                                              player_name=seat.player_name)
+    outside = [d for d in ratings if d not in set(deck_ids) and PydanticObjectId.is_valid(d)]
+    live = decks + (await Deck.find({"_id": {"$in": [PydanticObjectId(d) for d in outside]}}).to_list() if outside else [])
+    owners = {str(p.id): p.name for p in await Player.find(
+        {"_id": {"$in": [PydanticObjectId(d.player_id) for d in live if PydanticObjectId.is_valid(d.player_id)]}}
+    ).to_list()}
+    for d in live:
+        info[str(d.id)] = DeckInfo(deck_name=d.name, player_id=d.player_id,
+                                   player_name=owners.get(d.player_id, info.get(str(d.id), DeckInfo("", "", "")).player_name),
+                                   commander=d.commander or "", commander_image_url=d.commander_image_url)
+
+    ranked = []
+    for deck_id in enabled:
+        rating = ratings.get(deck_id)
+        if rating is not None and rating.games:
+            ranked.append((deck_id, to_power(rating.mu, l_ref)))
+        elif scope.is_all and deck_id in scores:
+            ranked.append((deck_id, scores[deck_id]["score"]))
+    ranked.sort(key=lambda r: (-r[1], info[r[0]].deck_name.lower()))
+    return PodEntry(members=tuple(sorted(pod.member_ids)), pod_deck_ids=set(deck_ids), l_ref=l_ref, scores=scores,
+                    brackets=brackets, ratings=ratings, ranking=ranked, info=info)
+
+
+async def _entry(pod_id: Optional[str], scope: SeasonScope) -> Optional[PodEntry]:
+    if not pod_id:
+        return None
+    key = (pod_id, _scope_key(scope))
+    cached = _cache.get(key)
+    if cached is not None:
+        pod = await get_pod(pod_id)
+        if pod is not None and tuple(sorted(pod.member_ids)) == cached.members:
+            return cached
+    started = _generation
+    entry = await _build(pod_id, scope)
+    if entry is not None and started == _generation:
+        _cache[key] = entry
+    return entry
+
+
+def _components(score: Optional[dict[str, Any]], hidden: bool) -> list[dict[str, Any]]:
+    if score is None:
+        return []
+    return [{"key": c["key"], "count": c["count"], "cards": [] if hidden else c["cards"]}
+            for c in score["components"] if c["key"] in ROLE_ROWS]
+
+
+async def _salt(deck_list: DeckList, bracket: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
+    items = [{"kind": "combo", "cards": c["cards"], "salt": round(c["salt"], 2)}
+             for c in (bracket or {}).get("combos") or [] if (c.get("salt") or 0) > 0]
+    names = sorted({c.name for c in played(deck_list.cards)})
+    items += [{"kind": "card", "cards": [name], "salt": round(salt, 2)}
+              for name, salt in (await salt_for(names)).items() if salt > 0]
+    if not items:
+        return None
+    items.sort(key=lambda i: -i["salt"])
+    items = items[:SALT_ITEMS]
+    return {"top": items[0]["salt"], "items": items}
+
+
+async def _deck(deck_id: str) -> Optional[Deck]:
+    if not PydanticObjectId.is_valid(deck_id):
+        return None
+    return await Deck.get(PydanticObjectId(deck_id))
+
+
+async def deck_power(deck_id: str, viewer: Optional[Player]) -> Optional[dict[str, Any]]:
+    """The Power tab, always all-time. None when the deck doesn't exist."""
+    deck = await _deck(deck_id)
+    if deck is None:
+        return None
+    deck_list = await DeckList.find_one(DeckList.deck_id == deck_id)
+    hidden = deck_list is not None and not can_view(deck_list, viewer)
+    entry = await _entry(viewer.current_pod_id if viewer else None, ALL_TIME)
+    in_pod = entry is not None and deck_id in entry.pod_deck_ids
+    rating = entry.ratings.get(deck_id) if entry is not None else None
+    if not in_pod and (rating is None or not rating.games):
+        rating = None
+    # A deck that has played in the pod (its owner since gone, or a guest) keeps its games there
+    played_here = in_pod or rating is not None
+
+    if in_pod:
+        score = entry.scores.get(deck_id)
+        bracket = entry.brackets.get(deck_id)
+    elif deck_list is not None:
+        bracket = (await _brackets([deck_list]))[deck_list.deck_id]
+        score = (await _scores([deck_list], {deck_id: bracket}))[deck_id]
+    else:
+        score = bracket = None
+
+    games = rating.games if rating else 0
+    list_value = score["score"] if score else None
+    if games:
+        power = to_power(rating.mu, entry.l_ref)
+    else:
+        power = list_value
+    rank = next((i + 1 for i, (d, _) in enumerate(entry.ranking) if d == deck_id), None) if in_pod else None
+
+    opponents = []
+    if rating:
+        for other, (together, wins, theirs) in rating.opponents.items():
+            who = entry.info.get(other) or DeckInfo(deck_name="", player_id="", player_name="")
+            opponents.append({"deck_id": other, "deck_name": who.deck_name, "player_name": who.player_name,
+                              "commander_image_url": who.commander_image_url,
+                              "games": together, "wins": wins, "their_wins": theirs})
+        opponents.sort(key=lambda o: (-o["games"], o["deck_name"].lower()))
+
+    return {
+        "power": power,
+        "list": list_value,
+        "results": to_power(rating.flat_mu, entry.l_ref) if games else None,
+        "games": games,
+        "wins": rating.wins if rating else 0,
+        "expected_wins": round(rating.expected_wins, 1) if games else None,
+        "rank": rank,
+        "ranked_of": len(entry.ranking) if played_here else 0,
+        "pod": [{"deck_id": d, "player_id": entry.info[d].player_id, "power": p} for d, p in entry.ranking] if played_here else [],
+        "card_count": score["card_count"] if score else None,
+        "components": _components(score, hidden),
+        "salt": None if hidden or deck_list is None else await _salt(deck_list, bracket),
+        "opponents": opponents,
+        "cards_hidden": hidden,
+    }
+
+
+async def pod_rankings(viewer: Optional[Player], scope: SeasonScope) -> dict[str, Any]:
+    season = current_season(season_today())
+    out: dict[str, Any] = {"current_season": {"number": season.number, "label": season.label} if season else None,
+                           "decks": []}
+    entry = await _entry(viewer.current_pod_id if viewer else None, scope)
+    if entry is None:
+        return out
+    for deck_id, power in entry.ranking:
+        who = entry.info[deck_id]
+        out["decks"].append({
+            "deck_id": deck_id, "deck_name": who.deck_name, "commander": who.commander,
+            "commander_image_url": who.commander_image_url, "player_id": who.player_id,
+            "player_name": who.player_name, "power": power,
+            "bracket": (entry.brackets.get(deck_id) or {}).get("bracket"),
+        })
+    return out

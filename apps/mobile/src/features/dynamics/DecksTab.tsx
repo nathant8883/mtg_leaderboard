@@ -14,7 +14,7 @@ import { useQuery } from '@tanstack/react-query';
 import { View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme';
-import { Art, Gem, LoadFailed, Loading, ManaPips, ManaSymbol, Text } from '@/ui';
+import { Art, Gem, Group, LoadFailed, Loading, ManaPips, ManaSymbol, Row, Text } from '@/ui';
 
 import { BarRow, loadState, NoGames, Panel, StackedFigures, STATE_GAP, StatsTitle } from './parts';
 
@@ -63,7 +63,20 @@ export function DecksTab({ season }: { season: string }) {
   }
 
   const shares = statsColoursPlayed(colorStats.data);
-  if (deckStats.data.commanders.length === 0 && shares.length === 0) return <NoGames />;
+  // The rankings are all-time by default, so the way to them stays when this season has no games
+  const powerRow = (
+    <Group style={styles.first}>
+      <Row title="Power" plain chevron href="/stats/power" />
+    </Group>
+  );
+  if (deckStats.data.commanders.length === 0 && shares.length === 0) {
+    return (
+      <>
+        {powerRow}
+        <NoGames />
+      </>
+    );
+  }
 
   const rows = statsTierRows(deckStats.data.commanders, board.data ?? []);
   const byColour = statsColourWinRates(colorStats.data);
@@ -72,7 +85,9 @@ export function DecksTab({ season }: { season: string }) {
 
   return (
     <>
-      <StatsTitle style={styles.first}>Deck tiers</StatsTitle>
+      {powerRow}
+
+      <StatsTitle style={styles.next}>Deck tiers</StatsTitle>
       <View style={styles.tiers}>
         {rows.map((row) => (
           <View key={row.tier} style={styles.tier}>

@@ -852,4 +852,237 @@
     font: var(--type-caption);
     color: var(--color-text-tertiary);
   }
+
+  /* ---------- Power: the deck's Power tab and the pod's rankings ---------- */
+
+  .stats-power-score {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-top: 24px;
+  }
+  .stats-power-score__value b {
+    display: block;
+    font: 800 80px/0.78 var(--font-display);
+    font-variant-numeric: lining-nums;
+    letter-spacing: -0.02em;
+    color: var(--color-text-primary);
+  }
+  .stats-power-score__value span,
+  .stats-power-rank span {
+    display: block;
+    font: var(--type-label);
+    color: var(--color-text-secondary);
+  }
+  .stats-power-score__value span {
+    margin-top: 10px;
+  }
+  .stats-power-rank {
+    text-align: right;
+    color: inherit;
+    text-decoration: none;
+  }
+  .stats-power-rank b {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    font: 700 30px/1 var(--font-ui);
+    font-stretch: 78%;
+    font-variant-numeric: lining-nums;
+    color: var(--color-text-primary);
+  }
+  .stats-power-rank span {
+    margin-top: 8px;
+  }
+
+  /* Every ranked deck as a dot on a 1 to 10 line. */
+  .stats-power-strip {
+    position: relative;
+    height: 30px;
+    margin-top: 22px;
+  }
+  .stats-power-strip::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 14px;
+    height: 2px;
+    border-radius: 1px;
+    background: var(--color-line-subtle);
+  }
+  .stats-power-strip > i {
+    position: absolute;
+    top: 11px;
+    width: 8px;
+    height: 8px;
+    margin-left: -4px;
+    border-radius: 50%;
+    background: var(--color-line-strong);
+  }
+  .stats-power-strip > i[data-kind='mine'] {
+    background: var(--color-text-secondary);
+  }
+  .stats-power-strip > i[data-kind='deck'] {
+    top: 6px;
+    width: 18px;
+    height: 18px;
+    margin-left: -9px;
+    background: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--color-bg-canvas);
+  }
+  .stats-power-strip--rank > i[data-kind='mine'] {
+    top: 8px;
+    width: 14px;
+    height: 14px;
+    margin-left: -7px;
+    background: var(--color-accent);
+    box-shadow: 0 0 0 2px var(--color-bg-canvas);
+  }
+  .stats-power-axis {
+    display: flex;
+    justify-content: space-between;
+    font: 600 11px/1 var(--font-ui);
+    color: var(--color-text-tertiary);
+  }
+
+  /* List and Results: a word, a bar to the value, the value. */
+  .stats-power-meters {
+    display: grid;
+    gap: 12px;
+    margin-top: 26px;
+  }
+  .stats-power-meter {
+    display: grid;
+    grid-template-columns: 70px minmax(0, 1fr) 40px;
+    align-items: center;
+    gap: 12px;
+    font: var(--type-label);
+    color: var(--color-text-secondary);
+  }
+  .stats-power-meter__bar {
+    height: 6px;
+    border-radius: 3px;
+    background: var(--color-bg-raised);
+    overflow: hidden;
+  }
+  .stats-power-meter__bar > i {
+    display: block;
+    height: 100%;
+    border-radius: 3px;
+    background: var(--color-text-primary);
+  }
+  .stats-power-meter b {
+    text-align: right;
+    font: 700 20px/1 var(--font-ui);
+    font-stretch: 80%;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--color-text-primary);
+  }
+  .stats-power-meter[data-none] b {
+    color: var(--color-text-tertiary);
+  }
+
+  /* "No list yet" with the way to link one. */
+  .stats-power-cta {
+    display: grid;
+    gap: 12px;
+    justify-items: start;
+    margin-top: 26px;
+    padding: 20px;
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-surface);
+    box-shadow: var(--elevation-1);
+  }
+  .stats-power-cta b {
+    font: var(--type-display-s);
+    color: var(--color-text-primary);
+  }
+
+  /* In the list: a count per row, a gem on what sets the bracket, the cards under an open row. */
+  .stats-power-item {
+    min-height: 50px;
+  }
+  .stats-power-count {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 22px;
+    justify-content: flex-end;
+    font: 700 18px/1 var(--font-ui);
+    font-stretch: 80%;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--color-text-primary);
+  }
+  .stats-power-item--zero .pp-row__name,
+  .stats-power-item--zero .stats-power-count {
+    color: var(--color-text-tertiary);
+  }
+  .stats-power-chev {
+    color: var(--color-text-tertiary);
+    transition: transform 160ms ease;
+  }
+  [aria-expanded='true'] .stats-power-chev {
+    transform: rotate(180deg);
+  }
+  .stats-power-open {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0 16px 14px;
+  }
+  .stats-power-open > .pp-card {
+    width: 62px;
+  }
+
+  .stats-power-salt b {
+    font: 700 20px/1 var(--font-ui);
+    font-stretch: 80%;
+    font-variant-numeric: lining-nums;
+    color: var(--color-text-primary);
+  }
+  .stats-power-salt small {
+    margin-left: 3px;
+    font: var(--type-label);
+    color: var(--color-text-tertiary);
+  }
+
+  /* Against: the record with the games under it. */
+  .stats-power-rec {
+    text-align: right;
+    font: 700 18px/1 var(--font-ui);
+    font-stretch: 80%;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--color-text-primary);
+  }
+  .stats-power-rec small {
+    display: block;
+    margin-top: 4px;
+    font: var(--type-caption);
+    font-stretch: 100%;
+    color: var(--color-text-tertiary);
+  }
+
+  /* The rankings. */
+  .stats-power-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .stats-power-tag {
+    display: inline-flex;
+    align-items: center;
+    height: 20px;
+    margin-left: 8px;
+    padding: 0 6px;
+    border-radius: var(--radius-xs);
+    background: var(--color-bg-raised);
+    font: 700 12px/1 var(--font-ui);
+    color: var(--color-text-secondary);
+  }
+  .stats-power-row--from {
+    background: var(--color-accent-soft);
+  }
 }

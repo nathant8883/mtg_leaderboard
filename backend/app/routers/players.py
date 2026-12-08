@@ -25,6 +25,7 @@ from app.services.pod_data import season_scope_dep
 from app.services.season_awards import badges_by_deck
 from app.services.decklists.access import linked_deck_ids, viewable_deck_ids
 from app.services.seasons import SeasonScope, season_to_dict, season_today
+from app.services.power import pod_power
 
 logger = logging.getLogger(__name__)
 
@@ -402,6 +403,7 @@ async def update_player(
         elif custom_avatar is not None:
             changes[Player.custom_avatar] = custom_avatar
     await player.set(changes)
+    pod_power.clear()  # names in the power rankings
     return {
         "id": str(player.id),
         "name": player.name,

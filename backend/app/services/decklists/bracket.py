@@ -1,7 +1,8 @@
-"""Our bracket estimate against the official Commander brackets.
+"""Our bracket estimate against the official Commander brackets (Oct 2025 rules).
 
 Commander Spellbook's public estimate-bracket call flags game changers, mass land
-denial, extra turns and the deck's combos; tutors are read from oracle text here.
+denial, extra turns and the deck's combos, and gives its own bracket tag; tutors are
+read from oracle text here (counted, no longer a bracket rule).
 Counts only the commander(s) and the main deck.
 """
 import logging
@@ -10,7 +11,9 @@ from typing import Any, Optional
 
 import httpx
 
-from app.models.decklist import DeckCard
+from app.models.decklist import DeckCard, DeckList
+from app.models.player import Player
+from app.services.decklists.access import can_view
 from app.services.decklists.stats import played
 
 logger = logging.getLogger(__name__)
@@ -26,7 +29,15 @@ _EXTRA_TURN = re.compile(r"extra turn", re.I)
 _GIFTED_TURN = re.compile(r"gift an extra turn(?: \([^)]*\))?", re.I)
 
 # Bumped when the rules change, so saved estimates are worked out again.
-RULES_VERSION = 2
+RULES_VERSION = 3
+# Spellbook's bracketTag: Exhibition, Core, Oddball, Powerful, Spicy, Ruthless. "B" (a banned
+# card is present) hides the real tag, so the combos' own tags stand in for it.
+TAG_BRACKET = {"E": 1, "C": 2, "O": 2, "P": 3, "S": 3, "R": 4}
+
+# Whether players who can't open a hidden list still see the cards behind its bracket
+# (Game Changers, combos, tutors...). Off: they see the counts only.
+HIDDEN_LIST_SHOWS_BRACKET_CARDS = False
+BRACKET_CARD_KEYS = ("game_changers", "extra_turns", "mass_land_denial", "tutors", "combos")
 _MLD = re.compile(
     r"(destroy|exile) all (?:nonbasic )?lands|(destroy|exile) all (?:permanents|nonland|artifacts, creatures, and lands)"
     r"|sacrifices? (?:all|half|\w+) lands|lands? (?:don't|doesn't) untap", re.I)
@@ -69,6 +80,12 @@ def estimate(cards: list[DeckCard], spellbook: Optional[dict] = None) -> dict[st
                 "cards": names,
                 "two_card": bool(entry.get("definitelyTwoCard")),
                 "results": [((p or {}).get("feature") or {}).get("name") for p in (combo.get("produces") or [])][:3],
+                "speed": entry.get("speed"),
+                "lock": bool(entry.get("lock")),
+                "salt": combo.get("salt"),
+                "salt_votes": combo.get("saltVoteCount") or 0,
+                "mana_value_needed": combo.get("manaValueNeeded"),
+                "bracket_tag": combo.get("bracketTag"),
             })
 
     def flagged(card: DeckCard, key: str) -> bool:
@@ -98,9 +115,10 @@ def estimate(cards: list[DeckCard], spellbook: Optional[dict] = None) -> dict[st
     if len(extra_turns) > 1:
         bracket = max(bracket, 3)
         reasons.append("extra_turns")
-    if len(tutors) > 3:
-        bracket = max(bracket, 3)
-        reasons.append("tutors")
+    tag_number = _tag_number(spellbook, combos)
+    if tag_number > bracket:
+        bracket = tag_number
+        reasons.append("spellbook")
     return {
         "bracket": bracket,
         "reasons": sorted(set(reasons)),
@@ -112,6 +130,14 @@ def estimate(cards: list[DeckCard], spellbook: Optional[dict] = None) -> dict[st
         "spellbook": spellbook is not None,
         "rules": RULES_VERSION,
     }
+
+
+def _tag_number(spellbook: Optional[dict], combos: list[dict[str, Any]]) -> int:
+    """Spellbook's bracket as a number, 0 when it gives none."""
+    tag = (spellbook or {}).get("bracketTag")
+    if tag == "B":
+        return max((TAG_BRACKET.get(c["bracket_tag"], 0) for c in combos), default=0)
+    return TAG_BRACKET.get(tag, 0)
 
 
 async def fetch_spellbook(cards: list[DeckCard], client: httpx.AsyncClient) -> Optional[dict]:
@@ -127,3 +153,58 @@ async def fetch_spellbook(cards: list[DeckCard], client: httpx.AsyncClient) -> O
     except (httpx.HTTPError, ValueError) as exc:
         logger.warning("Commander Spellbook bracket call failed: %s", exc)
         return None
+
+
+def _is_fresh(deck_list: DeckList) -> bool:
+    return bool(deck_list.bracket and deck_list.bracket_version == deck_list.version
+                and deck_list.bracket.get("rules") == RULES_VERSION)
+
+
+async def bracket_for(deck_list: DeckList, client: Optional[httpx.AsyncClient] = None) -> dict[str, Any]:
+    """The list's bracket, worked out again when its version or our rules have moved on."""
+    if _is_fresh(deck_list):
+        return deck_list.bracket
+    own = client is None
+    client = client or httpx.AsyncClient(timeout=30.0)
+    try:
+        spellbook = await fetch_spellbook(deck_list.cards, client)
+    finally:
+        if own:
+            await client.aclose()
+    result = estimate(deck_list.cards, spellbook)
+    if spellbook is not None:
+        await deck_list.set({DeckList.bracket: result, DeckList.bracket_version: deck_list.version})
+    return result
+
+
+def bracket_view(deck_list: DeckList, bracket: dict[str, Any], viewer: Optional[Player]) -> dict[str, Any]:
+    """The bracket as `viewer` may see it: counts only when they can't open the list."""
+    result = dict(bracket)
+    result["counts"] = {key: len(result.get(key) or []) for key in BRACKET_CARD_KEYS}
+    result["cards_hidden"] = False
+    if not can_view(deck_list, viewer) and not HIDDEN_LIST_SHOWS_BRACKET_CARDS:
+        for key in BRACKET_CARD_KEYS:
+            result[key] = []
+        result["cards_hidden"] = True
+    result["source_bracket"] = deck_list.source_bracket
+    result["source_auto_bracket"] = deck_list.source_auto_bracket
+    result["source"] = deck_list.source
+    return result
+
+
+async def refresh_stale_brackets(client: Optional[httpx.AsyncClient] = None) -> int:
+    """Work out again, one list at a time, every bracket left by older rules or an older list."""
+    saved = 0
+    own = client is None
+    client = client or httpx.AsyncClient(timeout=30.0)
+    try:
+        async for deck_list in DeckList.find_all():
+            if _is_fresh(deck_list):
+                continue
+            await bracket_for(deck_list, client)
+            if _is_fresh(deck_list):
+                saved += 1
+    finally:
+        if own:
+            await client.aclose()
+    return saved

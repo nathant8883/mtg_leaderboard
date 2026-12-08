@@ -11,12 +11,13 @@ from app.models.season import SeasonAward, SeasonFinalization
 from app.models.auth_token import RefreshToken, AuthCode
 from app.models.decklist import DeckList, DeckListVersion
 from app.models.game_night import GameNight
+from app.models.power_data import CardRoles, CardSalt, DataRefresh
 from app.models.push import PushTarget
 
 
 DOCUMENT_MODELS = [Player, Deck, Match, Pod, PodInvite, PlayerEloRating, EloHistoryEntry, Event,
                    SeasonAward, SeasonFinalization, RefreshToken, AuthCode,
-                   DeckList, DeckListVersion, GameNight, PushTarget]
+                   DeckList, DeckListVersion, GameNight, PushTarget, CardRoles, CardSalt, DataRefresh]
 
 
 async def init_db():

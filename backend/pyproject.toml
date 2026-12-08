@@ -17,6 +17,7 @@ dependencies = [
     "tzdata>=2026.5",
     "dateparser>=1.5.1",
     "pywebpush>=2.5.0",
+    "openskill>=6.2.0",
 ]
 
 [project.optional-dependencies]

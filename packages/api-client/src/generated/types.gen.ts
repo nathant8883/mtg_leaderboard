@@ -923,6 +923,66 @@ export type DeckLeaderboardEntry = {
 };
 
 /**
+ * DeckPower
+ */
+export type DeckPower = {
+    /**
+     * Card Count
+     */
+    card_count: number | null;
+    /**
+     * Cards Hidden
+     */
+    cards_hidden: boolean;
+    /**
+     * Components
+     */
+    components: Array<PowerComponent>;
+    /**
+     * Expected Wins
+     */
+    expected_wins: number | null;
+    /**
+     * Games
+     */
+    games: number;
+    /**
+     * List
+     */
+    list: number | null;
+    /**
+     * Opponents
+     */
+    opponents: Array<PowerOpponent>;
+    /**
+     * Pod
+     */
+    pod: Array<PowerDot>;
+    /**
+     * Power
+     */
+    power: number | null;
+    /**
+     * Rank
+     */
+    rank: number | null;
+    /**
+     * Ranked Of
+     */
+    ranked_of: number;
+    /**
+     * Results
+     */
+    results: number | null;
+    salt: PowerSalt | null;
+    /**
+     * Wins
+     */
+    wins: number;
+    [key: string]: unknown;
+};
+
+/**
  * DeckResponse
  */
 export type DeckResponse = {
@@ -4204,6 +4264,179 @@ export type PopularIdentity = {
      * Percentage
      */
     percentage: number;
+    [key: string]: unknown;
+};
+
+/**
+ * PowerComponent
+ */
+export type PowerComponent = {
+    /**
+     * Cards
+     */
+    cards: Array<string>;
+    /**
+     * Count
+     */
+    count: number;
+    /**
+     * Key
+     */
+    key: string;
+    [key: string]: unknown;
+};
+
+/**
+ * PowerDot
+ */
+export type PowerDot = {
+    /**
+     * Deck Id
+     */
+    deck_id: string;
+    /**
+     * Player Id
+     */
+    player_id: string;
+    /**
+     * Power
+     */
+    power: number;
+    [key: string]: unknown;
+};
+
+/**
+ * PowerOpponent
+ */
+export type PowerOpponent = {
+    /**
+     * Commander Image Url
+     */
+    commander_image_url: string | null;
+    /**
+     * Deck Id
+     */
+    deck_id: string;
+    /**
+     * Deck Name
+     */
+    deck_name: string;
+    /**
+     * Games
+     */
+    games: number;
+    /**
+     * Player Name
+     */
+    player_name: string;
+    /**
+     * Their Wins
+     */
+    their_wins: number;
+    /**
+     * Wins
+     */
+    wins: number;
+    [key: string]: unknown;
+};
+
+/**
+ * PowerRankedDeck
+ */
+export type PowerRankedDeck = {
+    /**
+     * Bracket
+     */
+    bracket: number | null;
+    /**
+     * Commander
+     */
+    commander: string;
+    /**
+     * Commander Image Url
+     */
+    commander_image_url: string | null;
+    /**
+     * Deck Id
+     */
+    deck_id: string;
+    /**
+     * Deck Name
+     */
+    deck_name: string;
+    /**
+     * Player Id
+     */
+    player_id: string;
+    /**
+     * Player Name
+     */
+    player_name: string;
+    /**
+     * Power
+     */
+    power: number;
+    [key: string]: unknown;
+};
+
+/**
+ * PowerRankings
+ */
+export type PowerRankings = {
+    current_season: PowerSeason | null;
+    /**
+     * Decks
+     */
+    decks: Array<PowerRankedDeck>;
+    [key: string]: unknown;
+};
+
+/**
+ * PowerSalt
+ */
+export type PowerSalt = {
+    /**
+     * Items
+     */
+    items: Array<PowerSaltItem>;
+    /**
+     * Top
+     */
+    top: number;
+    [key: string]: unknown;
+};
+
+/**
+ * PowerSaltItem
+ */
+export type PowerSaltItem = {
+    /**
+     * Cards
+     */
+    cards: Array<string>;
+    /**
+     * Kind
+     */
+    kind: 'combo' | 'card';
+    /**
+     * Salt
+     */
+    salt: number;
+    [key: string]: unknown;
+};
+
+/**
+ * PowerSeason
+ */
+export type PowerSeason = {
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Number
+     */
+    number: number;
     [key: string]: unknown;
 };
 
@@ -8620,6 +8853,68 @@ export type PodsPromoteToAdminResponses = {
 };
 
 export type PodsPromoteToAdminResponse = PodsPromoteToAdminResponses[keyof PodsPromoteToAdminResponses];
+
+export type PowerGetDeckPowerData = {
+    body?: never;
+    path: {
+        /**
+         * Deck Id
+         */
+        deck_id: string;
+    };
+    query?: never;
+    url: '/api/v1/power/decks/{deck_id}';
+};
+
+export type PowerGetDeckPowerErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PowerGetDeckPowerError = PowerGetDeckPowerErrors[keyof PowerGetDeckPowerErrors];
+
+export type PowerGetDeckPowerResponses = {
+    /**
+     * Successful Response
+     */
+    200: DeckPower;
+};
+
+export type PowerGetDeckPowerResponse = PowerGetDeckPowerResponses[keyof PowerGetDeckPowerResponses];
+
+export type PowerGetPowerRankingsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Season
+         *
+         * "current" (default), "all", or a season number
+         */
+        season?: string | null;
+    };
+    url: '/api/v1/power/rankings';
+};
+
+export type PowerGetPowerRankingsErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PowerGetPowerRankingsError = PowerGetPowerRankingsErrors[keyof PowerGetPowerRankingsErrors];
+
+export type PowerGetPowerRankingsResponses = {
+    /**
+     * Successful Response
+     */
+    200: PowerRankings;
+};
+
+export type PowerGetPowerRankingsResponse = PowerGetPowerRankingsResponses[keyof PowerGetPowerRankingsResponses];
 
 export type PushAddTargetData = {
     body: PushTargetRequest;

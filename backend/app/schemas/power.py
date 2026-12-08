@@ -1,0 +1,75 @@
+"""Response models for deck power and the pod's power rankings."""
+from typing import List, Literal, Optional
+
+from app.schemas.base import ApiModel
+
+
+class PowerDot(ApiModel):
+    deck_id: str
+    player_id: str
+    power: float
+
+
+class PowerComponent(ApiModel):
+    key: str
+    count: int
+    cards: List[str]
+
+
+class PowerSaltItem(ApiModel):
+    kind: Literal["combo", "card"]
+    cards: List[str]
+    salt: float
+
+
+class PowerSalt(ApiModel):
+    top: float
+    items: List[PowerSaltItem]
+
+
+class PowerOpponent(ApiModel):
+    deck_id: str
+    deck_name: str
+    player_name: str
+    commander_image_url: Optional[str]
+    games: int
+    wins: int
+    their_wins: int
+
+
+class DeckPower(ApiModel):
+    power: Optional[float]
+    list: Optional[float]  # no default: a class attribute named `list` would shadow the builtin below
+    results: Optional[float]
+    games: int
+    wins: int
+    expected_wins: Optional[float]
+    rank: Optional[int]
+    ranked_of: int
+    pod: List[PowerDot]
+    card_count: Optional[int]
+    components: List[PowerComponent]
+    salt: Optional[PowerSalt]
+    opponents: List[PowerOpponent]
+    cards_hidden: bool
+
+
+class PowerSeason(ApiModel):
+    number: int
+    label: str
+
+
+class PowerRankedDeck(ApiModel):
+    deck_id: str
+    deck_name: str
+    commander: str
+    commander_image_url: Optional[str]
+    player_id: str
+    player_name: str
+    power: float
+    bracket: Optional[int]
+
+
+class PowerRankings(ApiModel):
+    current_season: Optional[PowerSeason]
+    decks: List[PowerRankedDeck]

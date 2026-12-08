@@ -51,6 +51,9 @@ class Settings(BaseSettings):
     # Moxfield: a User-Agent Moxfield has approved for PodPal (empty until there is one)
     moxfield_user_agent: str = ""
 
+    # EDHREC card salt: off stops every EDHREC request; Salt then lists combos only
+    edhrec_card_salt: bool = True
+
     # Discord: the Pod Pal application (Developer Portal) that posts game nights and takes RSVPs
     discord_application_id: str = ""
     discord_public_key: str = ""  # Verifies interaction requests
