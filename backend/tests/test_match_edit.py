@@ -10,8 +10,11 @@ from datetime import date
 
 import pytest
 
+from fastapi import HTTPException
+
 from app.models.match import Match
 from app.models.player import Player
+from app.models.pod import Pod
 from app.routers.matches import CreateMatchRequest, UpdateMatchRequest, create_match, update_match
 from tests.test_borrowed_decks import MONGO_URL, make_player, run_with_test_db
 
@@ -173,7 +176,55 @@ async def check_draft_deck_edit():
     assert ben_seat["is_winner"]
 
 
+async def check_new_game_alt_win():
+    ann, ann_decks = await make_player("Ann", 1)
+    ben, ben_decks = await make_player("Ben", 1)
+    pairs = [
+        {"player_id": str(ann.id), "deck_id": str(ann_decks[0].id), "is_alt_win": True},
+        {"player_id": str(ben.id), "deck_id": str(ben_decks[0].id), "is_alt_win": True},
+    ]
+    result = await create_match(
+        CreateMatchRequest(player_deck_pairs=pairs, winner_player_id=str(ann.id), winner_deck_id=str(ann_decks[0].id), match_date=date(2026, 11, 5)),
+        current_player=None,
+    )
+    # Only the winner can have won by an alt win
+    assert {p["player_name"]: p["is_alt_win"] for p in result["players"]} == {"Ann": True, "Ben": False}
+
+
+async def check_move_to_another_pod():
+    ann, ann_decks = await make_player("Ann", 1)
+    ben, ben_decks = await make_player("Ben", 1)
+    members = [str(ann.id), str(ben.id)]
+    home = await Pod(name="Home", creator_id=str(ann.id), member_ids=members, admin_ids=[str(ann.id)]).insert()
+    away = await Pod(name="Away", creator_id=str(ben.id), member_ids=members, admin_ids=[str(ben.id)]).insert()
+    ann.current_pod_id = str(home.id)
+    await create_match(
+        CreateMatchRequest(
+            player_deck_pairs=[{"player_id": str(ann.id), "deck_id": str(ann_decks[0].id)}, {"player_id": str(ben.id), "deck_id": str(ben_decks[0].id)}],
+            winner_player_id=str(ann.id), winner_deck_id=str(ann_decks[0].id), match_date=date(2026, 11, 5),
+        ),
+        current_player=ann,
+    )
+    match = await Match.find_one()
+    assert match.pod_id == str(home.id)
+
+    # Ann runs Home but not Away
+    with pytest.raises(HTTPException) as err:
+        await update_match(match.id, UpdateMatchRequest(pod_id=str(away.id)), current_player=ann)
+    assert err.value.status_code == 403
+    assert (await Match.get(match.id)).pod_id == str(home.id)
+
+    admin = await Player(name="Admin", is_superuser=True).insert()
+    moved = await update_match(match.id, UpdateMatchRequest(pod_id=str(away.id)), current_player=admin)
+    assert moved["pod_id"] == str(away.id)
+    with pytest.raises(HTTPException) as err:
+        await update_match(match.id, UpdateMatchRequest(pod_id="nope"), current_player=admin)
+    assert err.value.status_code == 404
+
+
 @pytest.mark.parametrize("check", [
+    check_new_game_alt_win,
+    check_move_to_another_pod,
     check_date_edit_keeps_story,
     check_whole_story_edit_replaces,
     check_winner_change_drops_old_alt_win,

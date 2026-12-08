@@ -597,7 +597,7 @@ export type CreateMatchRequest = {
      * Player Deck Pairs
      */
     player_deck_pairs: Array<{
-        [key: string]: string;
+        [key: string]: unknown;
     }>;
     /**
      * Winner Deck Id
@@ -4509,6 +4509,10 @@ export type UpdateMatchRequest = {
     player_deck_pairs?: Array<{
         [key: string]: unknown;
     }> | null;
+    /**
+     * Pod Id
+     */
+    pod_id?: string | null;
     /**
      * Winner Deck Id
      */

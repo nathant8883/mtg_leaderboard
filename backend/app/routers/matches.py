@@ -19,7 +19,7 @@ router = APIRouter()
 
 class CreateMatchRequest(BaseModel):
     """Request body for creating a match"""
-    player_deck_pairs: list[dict[str, str]]  # [{"player_id": "...", "deck_id": "...", "borrowed_from_player_id"?: "..."}, ...]
+    player_deck_pairs: list[dict[str, Any]]  # [{"player_id": "...", "deck_id": "...", "borrowed_from_player_id"?: "...", "is_alt_win"?: bool}, ...]
     winner_player_id: str
     winner_deck_id: str
     match_date: date
@@ -44,6 +44,7 @@ class UpdateMatchRequest(BaseModel):
     first_player_position: int | None = None
     elimination_orders: dict[str, int] | None = None
     elimination_details: dict[str, dict] | None = None  # Maps player_id to {eliminated_by_player_id?, elimination_type}
+    pod_id: str | None = None  # Moves the game to this pod
 
 
 async def serialize_matches(matches: list[Match]) -> list[dict]:
@@ -181,9 +182,9 @@ async def create_match(
     player_ids = []
 
     for pair in request.player_deck_pairs:
-        player_id = pair["player_id"]
-        deck_id = pair["deck_id"]
-        borrowed_from_player_id = pair.get("borrowed_from_player_id")
+        player_id = str(pair["player_id"])
+        deck_id = str(pair["deck_id"])
+        borrowed_from_player_id = pair.get("borrowed_from_player_id") or None
         player_ids.append(player_id)
 
         # Fetch player and deck data
@@ -232,6 +233,7 @@ async def create_match(
             is_winner=is_winner,
             eliminated_by_player_id=elim_detail.get('eliminated_by_player_id'),
             elimination_type=elim_detail.get('elimination_type'),
+            is_alt_win=bool(pair.get("is_alt_win")) and is_winner,
             borrowed_from_player_id=borrowed_from_player_id,
             borrowed_from_player_name=borrowed_from_player_name,
         ))
@@ -317,8 +319,17 @@ async def update_match(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Match not found")
     await require_match_admin(match, current_player)
 
-    # Captured before edits so moving a match between seasons refreshes both
+    # Captured before edits so moving a match between seasons or pods refreshes both
     original_match_date = match.match_date
+    original_pod_id = match.pod_id
+
+    # Move to another pod: the editor must be able to edit games there too
+    if request.pod_id is not None and request.pod_id != match.pod_id:
+        pod = await Pod.get(PydanticObjectId(request.pod_id)) if PydanticObjectId.is_valid(request.pod_id) else None
+        if not pod:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pod not found")
+        await require_match_admin(Match.model_construct(pod_id=request.pod_id), current_player)
+        match.pod_id = request.pod_id
 
     # Update match date if provided
     if request.match_date is not None:
@@ -474,10 +485,10 @@ async def update_match(
     # Save the updated match
     await match.save()
 
-    # Recalculate Elo for the pod since match was modified
-    if match.pod_id:
-        await recalculate_pod_elo(match.pod_id)
-        await mark_season_stale(match.pod_id, [original_match_date, match.match_date])
+    # Recalculate Elo for the pod since match was modified (both pods when it moved)
+    for pod_id in dict.fromkeys(p for p in (original_pod_id, match.pod_id) if p):
+        await recalculate_pod_elo(pod_id)
+        await mark_season_stale(pod_id, [original_match_date, match.match_date])
 
     return await serialize_match(match)
 

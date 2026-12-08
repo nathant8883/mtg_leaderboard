@@ -1048,9 +1048,7 @@
           },
           "player_deck_pairs": {
             "items": {
-              "additionalProperties": {
-                "type": "string"
-              },
+              "additionalProperties": true,
               "type": "object"
             },
             "title": "Player Deck Pairs",
@@ -7965,6 +7963,17 @@
               }
             ],
             "title": "Player Deck Pairs"
+          },
+          "pod_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pod Id"
           },
           "winner_deck_id": {
             "anyOf": [
