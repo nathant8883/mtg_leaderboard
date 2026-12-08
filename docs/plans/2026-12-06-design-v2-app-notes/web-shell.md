@@ -49,6 +49,10 @@ const tab = tabFrom(useLocation().search, STATS_TABS);   // 'trends' when the ad
 | `/event/:eventId` | `event(id)` | `pages/EventDashboard` | Events | yes | games |
 | `/event/:eventId/live` | `eventLive(id)` | `pages/EventLiveView`, no shell, public | | | games |
 | `/event/:eventId/match/:podIndex` | `eventMatch(id, i)` | `pages/EventMatchTracker`, no shell | | | play |
+| `/events/nights/new` | `nightCreate()` | `pages/NightEdit` | Events | yes | nights |
+| `/events/nights/:nightId` | `night(id)` | `pages/NightPage` | Events | yes | nights |
+| `/events/nights/:nightId/edit` | `nightEdit(id)` | `pages/NightEdit` | Events | yes | nights |
+| `/link/discord` | (from the Discord bot) | `pages/LinkDiscord` | | yes | nights |
 | `/me` | `me()` | `pages/MePage` (placeholder) | Me | yes | me |
 | `/me/settings` | `settings()` | `pages/Settings` | Me | yes | lead |
 | `/match-tracker`, `?mode=quick` | `matchTracker()`, `quickPlay()` | `pages/MatchTracker`, no shell | | | play |
@@ -59,7 +63,7 @@ const tab = tabFrom(useLocation().search, STATS_TABS);   // 'trends' when the ad
 | `/pod-dynamics` | | goes to `/stats`, keeping the query | | | |
 | anything else | | `pages/NotFound` | none | yes | play |
 
-Guests are sent home from `/pod`, `/decks/:deckId`, `/seasons/:season/recap`, `/admin`, `/event/create` and `/event/:eventId`, and from `/me` to `/me/settings`.
+Guests are sent home from `/pod`, `/decks/:deckId`, `/seasons/:season/recap`, `/admin`, `/event/create`, `/event/:eventId`, the game night pages and `/link/discord`, and from `/me` to `/me/settings`.
 
 **Tabs in the address.** The first tab is the bare path; any other is `?tab=`. `LEADERBOARD_TABS`, `STATS_TABS` (`trends, decks, combat, rivals, insights`: Relationships is Rivals) and `DECK_TABS` (`list, stats, bracket, history`) are in `routes.ts`. Today's `Leaderboard`, `PodDynamics` and decklist modal still keep their tab in state: reading `?tab=` with `tabFrom` is each team's to wire.
 

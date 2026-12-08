@@ -1,0 +1,61 @@
+import { eventDateBlock, isAhead, nightFormTimes, nightWhen, RSVP_LABELS, rsvpGroups } from '@podpal/core';
+import { Link } from 'react-router-dom';
+
+import { routes } from '../../routes';
+import type { GameNight } from '../../services/api';
+import { AvatarStack, Chip, LiveDot } from '../../ui';
+
+export interface NightCardProps {
+  night: GameNight;
+  /** The signed-in player, for the accent ring on their own face. */
+  myId?: string | null;
+  className?: string;
+}
+
+/**
+ * A game night as a card: the date, the title, when, and who is going; a past one says how many
+ * games were played. The live mark while it is on, otherwise my answer.
+ */
+export function NightCard({ night, myId, className }: NightCardProps) {
+  const date = eventDateBlock(nightFormTimes(night).date);
+  const when = nightWhen(night);
+  const ahead = isAhead(night);
+  const going = rsvpGroups(night.rsvps).going;
+  const games = night.game_count;
+
+  return (
+    <Link to={routes.night(night.id)} className={className ? `games-event ${className}` : 'games-event'}>
+      <span className="games-event__body">
+        {date ? (
+          <span className="games-event__date">
+            <b>{date.day}</b>
+            <span>{date.month}</span>
+          </span>
+        ) : null}
+        <span className="games-event__main">
+          <span className="games-event__name">{night.title}</span>
+          <span className="nights-card__when">{ahead ? `${when.day} · ${when.range}` : when.range}</span>
+          {night.status === 'cancelled' ? (
+            <span className="games-event__state">Cancelled</span>
+          ) : ahead ? (
+            going.length > 0 ? (
+              <AvatarStack
+                className="games-event__faces"
+                max={5}
+                people={going.map((rsvp) => ({
+                  key: rsvp.player_id ?? rsvp.discord_user_id ?? rsvp.display_name,
+                  name: rsvp.display_name,
+                  src: rsvp.avatar,
+                  me: rsvp.player_id != null && rsvp.player_id === myId,
+                }))}
+              />
+            ) : null
+          ) : games > 0 ? (
+            <span className="games-event__state">{`${games} game${games === 1 ? '' : 's'}`}</span>
+          ) : null}
+        </span>
+        {night.status === 'live' ? <LiveDot /> : ahead && night.my_rsvp ? <Chip>{RSVP_LABELS[night.my_rsvp]}</Chip> : null}
+      </span>
+    </Link>
+  );
+}

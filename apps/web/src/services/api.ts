@@ -1,7 +1,7 @@
 import axios from 'axios';
 import type { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { authService } from './auth';
-import type { CreateMatchRequest, GameSave, Match, MatchPlayer, SeasonAwardType, SeasonBadgeRef } from '@podpal/core';
+import type { CreateMatchRequest, GameSave, Match, MatchPlayer, RecordedGame, SeasonAwardType, SeasonBadgeRef } from '@podpal/core';
 
 export type { CreateMatchRequest, Match, MatchPlayer, SeasonAwardType, SeasonBadgeRef };
 
@@ -1548,6 +1548,245 @@ export const eventApi = {
     deck: { player_id: string; name: string; colors: string[]; commander?: string; commander_image_url?: string }
   ): Promise<TournamentEvent> => {
     const response = await api.post(`/events/${eventId}/draft-decks`, deck);
+    return response.data;
+  },
+};
+
+// Game nights (backend/app/schemas/game_nights.py)
+export type RsvpAnswer = 'going' | 'maybe' | 'no';
+export type NightStatus = 'upcoming' | 'live' | 'over' | 'wrapped' | 'cancelled';
+
+export interface NightRsvp {
+  player_id: string | null;
+  discord_user_id: string | null;
+  display_name: string;
+  answer: RsvpAnswer;
+  /** A Pod Pal player's picture (their own, then Google's). */
+  avatar: string | null;
+  updated_at: string;
+}
+
+export interface GameNight {
+  id: string;
+  pod_id: string;
+  title: string;
+  /** ISO instants with an offset. */
+  starts_at: string;
+  ends_at: string;
+  location: string | null;
+  notes: string | null;
+  host_player_id: string | null;
+  host_name: string | null;
+  created_by: string | null;
+  created_from: 'app' | 'discord';
+  status: NightStatus;
+  rsvps: NightRsvp[];
+  my_rsvp: RsvpAnswer | null;
+  game_count: number;
+  /** The night's card in the pod's Discord channel. */
+  discord_url: string | null;
+  cancelled_at: string | null;
+  wrapped_at: string | null;
+  created_at: string;
+}
+
+export interface WrapupMoment {
+  match_id: string;
+  seconds: number;
+}
+
+export interface WrapupFastestWin extends WrapupMoment {
+  player_id: string;
+  player_name: string;
+  deck_name: string;
+}
+
+export interface WrapupPlayer {
+  player_id: string;
+  player_name: string;
+  games: number;
+  wins: number;
+  knockouts: number;
+  scoops: number;
+  first_bloods: number;
+  elo_change: number | null;
+}
+
+export interface WrapupDeck {
+  deck_id: string;
+  deck_name: string;
+  player_id: string;
+  player_name: string;
+  colors: string[];
+  games: number;
+  wins: number;
+}
+
+export interface Wrapup {
+  games: number;
+  table_seconds: number;
+  longest_game: WrapupMoment | null;
+  fastest_win: WrapupFastestWin | null;
+  mvp: { player_id: string; player_name: string; wins: number; games: number } | null;
+  most_knockouts: { player_id: string; player_name: string; count: number } | null;
+  players: WrapupPlayer[];
+  scoops: number;
+  alt_wins: number;
+  went_first_games: number;
+  went_first_wins: number;
+  decks: WrapupDeck[];
+  winner_colors: Record<string, number>;
+  turnout: { going: number; played: number; no_shows: string[]; walk_ins: string[] };
+}
+
+export interface GameNightDetail extends GameNight {
+  /** Newest first. */
+  games: RecordedGame[];
+  /** Null until the night has games. */
+  wrapup: Wrapup | null;
+}
+
+export interface CreateNightRequest {
+  pod_id: string;
+  title: string;
+  starts_at: string;
+  ends_at: string;
+  location?: string | null;
+  notes?: string | null;
+  host_player_id?: string | null;
+}
+
+/** Only the fields being changed; an empty location or notes clears it. */
+export type UpdateNightRequest = Partial<Omit<CreateNightRequest, 'pod_id'>>;
+
+export const gameNightApi = {
+  create: async (request: CreateNightRequest): Promise<GameNightDetail> => {
+    const response = await api.post('/game-nights/', request);
+    return response.data;
+  },
+
+  /** Upcoming and live nights first (soonest first), then past ones (latest first). */
+  getByPod: async (podId: string): Promise<GameNight[]> => {
+    const response = await api.get(`/game-nights/pod/${podId}`);
+    return response.data;
+  },
+
+  getById: async (id: string): Promise<GameNightDetail> => {
+    const response = await api.get(`/game-nights/${id}`);
+    return response.data;
+  },
+
+  update: async (id: string, changes: UpdateNightRequest): Promise<GameNightDetail> => {
+    const response = await api.put(`/game-nights/${id}`, changes);
+    return response.data;
+  },
+
+  rsvp: async (id: string, answer: RsvpAnswer): Promise<GameNightDetail> => {
+    const response = await api.put(`/game-nights/${id}/rsvp`, { answer });
+    return response.data;
+  },
+
+  cancel: async (id: string): Promise<GameNightDetail> => {
+    const response = await api.post(`/game-nights/${id}/cancel`);
+    return response.data;
+  },
+
+  /** Wraps the night up now. */
+  end: async (id: string): Promise<GameNightDetail> => {
+    const response = await api.post(`/game-nights/${id}/end`);
+    return response.data;
+  },
+};
+
+// Discord (backend/app/routers/discord.py)
+export interface DiscordPodStatus {
+  /** The server has a Discord application set up. */
+  available: boolean;
+  connected: boolean;
+  guild_name: string | null;
+  channel_id: string | null;
+  channel_name: string | null;
+}
+
+export interface DiscordChannel {
+  id: string;
+  name: string;
+}
+
+export const discordApi = {
+  getPod: async (podId: string): Promise<DiscordPodStatus> => {
+    const response = await api.get(`/discord/pods/${podId}`);
+    return response.data;
+  },
+
+  /**
+   * Where to send a pod admin to add the bot; Discord comes back to /pod?discord=connected|cancelled|failed.
+   * The device's timezone becomes the pod's, for reading times typed in Discord.
+   */
+  connectUrl: async (podId: string): Promise<{ url: string }> => {
+    let timezone: string | undefined;
+    try {
+      timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+    } catch {
+      timezone = undefined;
+    }
+    const response = await api.get(`/discord/pods/${podId}/connect-url`, { params: { return_to: 'web', timezone } });
+    return response.data;
+  },
+
+  channels: async (podId: string): Promise<DiscordChannel[]> => {
+    const response = await api.get(`/discord/pods/${podId}/channels`);
+    return response.data;
+  },
+
+  setChannel: async (podId: string, channelId: string): Promise<DiscordPodStatus> => {
+    const response = await api.put(`/discord/pods/${podId}/channel`, { channel_id: channelId });
+    return response.data;
+  },
+
+  disconnect: async (podId: string): Promise<DiscordPodStatus> => {
+    const response = await api.delete(`/discord/pods/${podId}`);
+    return response.data;
+  },
+
+  /** The Discord name a link token carries. */
+  linkPreview: async (token: string): Promise<{ discord_username: string }> => {
+    const response = await api.get('/discord/link', { params: { t: token } });
+    return response.data;
+  },
+
+  link: async (token: string): Promise<{ discord_username: string | null }> => {
+    const response = await api.post('/discord/link', { token });
+    return response.data;
+  },
+
+  unlink: async (): Promise<{ discord_username: string | null }> => {
+    const response = await api.delete('/discord/link');
+    return response.data;
+  },
+};
+
+// Push (backend/app/routers/push.py)
+export interface PushTargetRequest {
+  kind: 'web' | 'expo';
+  /** For the web: JSON.stringify of the PushSubscription. */
+  token: string;
+}
+
+export const pushApi = {
+  /** The VAPID public key; null when the server sends no web push. */
+  webKey: async (): Promise<{ public_key: string | null }> => {
+    const response = await api.get('/push/web-key');
+    return response.data;
+  },
+
+  addTarget: async (target: PushTargetRequest): Promise<{ ok: boolean }> => {
+    const response = await api.post('/push/targets', target);
+    return response.data;
+  },
+
+  removeTarget: async (target: PushTargetRequest): Promise<{ ok: boolean }> => {
+    const response = await api.post('/push/targets/remove', target);
     return response.data;
   },
 };

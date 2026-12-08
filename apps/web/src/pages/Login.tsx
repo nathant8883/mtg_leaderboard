@@ -8,6 +8,7 @@ import { authService } from '../services/auth';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 import { routes } from '../routes';
 import { useTheme } from '../theme';
+import { forgetReturnPath, returnPath } from '../utils/returnPath';
 import { Button } from '../ui';
 import wizard from '../assets/wizard.webp?inline';
 import { LoginCards } from './LoginCards';
@@ -59,7 +60,7 @@ export const Login: React.FC = () => {
     if (code) {
       authService.exchangeCode(code)
         .then(login)
-        .then(() => navigate(routes.home()))
+        .then(() => navigate(returnPath() ?? routes.home()))
         .catch((err) => console.error('Login code exchange failed:', err));
     }
 
@@ -75,7 +76,9 @@ export const Login: React.FC = () => {
     // and user is already logged in or in guest mode
     // Skip redirect if we're manually navigating elsewhere (e.g., quick play)
     if (!loading && (currentPlayer || isGuest) && !skipRedirect) {
-      navigate(routes.home(), { replace: true });
+      // A guest has no account to take where signing in was headed
+      if (isGuest) forgetReturnPath();
+      navigate((currentPlayer && returnPath()) || routes.home(), { replace: true });
     }
   }, [loading, currentPlayer, isGuest, navigate, skipRedirect]);
 
@@ -98,7 +101,7 @@ export const Login: React.FC = () => {
 
       const data = await response.json();
       await login(data);
-      navigate(routes.home());
+      navigate(returnPath() ?? routes.home());
     } catch (error) {
       console.error('Dev login error:', error);
     }

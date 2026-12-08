@@ -12,7 +12,10 @@ from app.middleware.client_version import ClientVersionMiddleware
 from app.middleware.inline_images import InlineImageMiddleware
 from app.schemas.base import ApiModel
 from app.services.decklists import scheduler as decklist_scheduler
+from app.services.discord import client as discord_client
+from app.services.game_nights import scheduler as night_scheduler
 from app.routers import players, decks, decklists, matches, leaderboard, scryfall, auth, pods, analytics, pod_dynamics, events, seasons, meta, images, admin
+from app.routers import game_nights, discord, push
 
 if settings.logfire_token:
     logfire.configure(token=settings.logfire_token)
@@ -23,12 +26,17 @@ async def lifespan(app: FastAPI):
     """Startup and shutdown events"""
     # Startup
     await init_db()
-    decklist_refresh = asyncio.create_task(decklist_scheduler.run_forever())
+    background = [
+        asyncio.create_task(decklist_scheduler.run_forever()),
+        asyncio.create_task(night_scheduler.run_forever()),
+        asyncio.create_task(discord_client.register_commands()),
+    ]
     yield
     # Shutdown
-    decklist_refresh.cancel()
-    with suppress(asyncio.CancelledError):
-        await decklist_refresh
+    for task in background:
+        task.cancel()
+        with suppress(asyncio.CancelledError, Exception):
+            await task
     await close_db()
 
 
@@ -84,6 +92,9 @@ ROUTERS = [
     (analytics.router, "/analytics", "analytics"),
     (pod_dynamics.router, "/pod-dynamics", "pod-dynamics"),
     (events.router, "/events", "events"),
+    (game_nights.router, "/game-nights", "game-nights"),
+    (discord.router, "/discord", "discord"),
+    (push.router, "/push", "push"),
     (seasons.router, "/seasons", "seasons"),
     (meta.router, "", "meta"),
     (images.router, "/images", "images"),

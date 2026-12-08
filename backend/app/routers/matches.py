@@ -2,7 +2,7 @@ from typing import Any
 from fastapi import APIRouter, HTTPException, status, Depends
 from beanie import PydanticObjectId
 from pydantic import BaseModel
-from datetime import date
+from datetime import date, datetime
 from typing import Optional
 
 from app.models.match import Match, MatchPlayer
@@ -13,6 +13,7 @@ from app.middleware.auth import get_current_player, get_optional_player
 from app.schemas.matches import MatchResponse
 from app.services.elo_service import process_match_elo, recalculate_pod_elo
 from app.services.season_awards import mark_season_stale
+from app.services.game_nights.linking import night_for_match, game_night_changed
 
 router = APIRouter()
 
@@ -28,6 +29,7 @@ class CreateMatchRequest(BaseModel):
     elimination_orders: dict[str, int] | None = None  # Maps player_id to placement (1=winner, 2=2nd, 3=3rd, 4=4th)
     elimination_details: dict[str, dict] | None = None  # Maps player_id to {eliminated_by_player_id?, elimination_type}
     pod_id: str | None = None  # The pod to record it in (one of the caller's); the current pod when left out
+    started_at: datetime | None = None  # When the game started; places it in the pod's game night
 
 
 class UpdateMatchRequest(BaseModel):
@@ -91,9 +93,11 @@ async def serialize_matches(matches: list[Match]) -> list[dict]:
             "pod_id": match.pod_id,
             "event_id": match.event_id,
             "event_round": match.event_round,
+            "game_night_id": match.game_night_id,
             "match_date": match.match_date.isoformat(),
             "duration_seconds": match.duration_seconds,
             "first_player_position": match.first_player_position,
+            "started_at": match.started_at.isoformat() if match.started_at else None,
             "created_at": match.created_at.isoformat()
         }
         for match in matches
@@ -281,8 +285,11 @@ async def create_match(
         pod_id=match_pod_id,
         match_date=request.match_date,
         duration_seconds=request.duration_seconds,
-        first_player_position=request.first_player_position
+        first_player_position=request.first_player_position,
+        started_at=request.started_at,
     )
+    if match.pod_id:
+        match.game_night_id = await night_for_match(match)
 
     await match.insert()
 
@@ -291,6 +298,9 @@ async def create_match(
         await process_match_elo(match)
         # Late/offline-synced matches can land in an already-finished season
         await mark_season_stale(match.pod_id, [match.match_date])
+
+    if match.game_night_id:
+        await game_night_changed(match.game_night_id)
 
     # Return serialized match
     return await serialize_match(match)
@@ -512,6 +522,11 @@ async def update_match(
         for player in match.players:
             player.is_winner = (player.player_id == winner_player_id and player.deck_id == winner_deck_id)
 
+    # A game moved to another pod leaves its night for that pod's
+    original_night_id = match.game_night_id
+    if match.pod_id != original_pod_id:
+        match.game_night_id = await night_for_match(match) if match.pod_id else None
+
     # Save the updated match
     await match.save()
 
@@ -519,6 +534,9 @@ async def update_match(
     for pod_id in dict.fromkeys(p for p in (original_pod_id, match.pod_id) if p):
         await recalculate_pod_elo(pod_id)
         await mark_season_stale(pod_id, [original_match_date, match.match_date])
+
+    for night_id in dict.fromkeys(n for n in (original_night_id, match.game_night_id) if n):
+        await game_night_changed(night_id)
 
     return await serialize_match(match)
 
@@ -537,6 +555,7 @@ async def delete_match(
     # Store pod_id before deleting
     pod_id = match.pod_id
     match_date = match.match_date
+    night_id = match.game_night_id
 
     await match.delete()
 
@@ -544,3 +563,5 @@ async def delete_match(
     if pod_id:
         await recalculate_pod_elo(pod_id)
         await mark_season_stale(pod_id, [match_date])
+    if night_id:
+        await game_night_changed(night_id)

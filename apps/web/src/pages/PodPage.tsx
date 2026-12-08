@@ -1,6 +1,6 @@
 import { inviteShareText } from '@podpal/core';
 import { useCallback, useEffect, useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 
 import { PodInviteSheet } from '../components/pod/PodInviteSheet';
 import { PodManagementModal } from '../components/PodManagementModal';
@@ -18,13 +18,41 @@ import { Avatar, avatarSrc, Button, Icon, IconButton, IconFigures, showToast, To
 export function PodPage() {
   const navigate = useNavigate();
   const { currentPlayer } = useAuth();
-  const { currentPod, loading } = usePod();
+  const { currentPod, loading, switchPod } = usePod();
   const [members, setMembers] = useState<PodMember[] | null>(null);
   // undefined while it loads, null when it could not be loaded
   const [games, setGames] = useState<number | null | undefined>(undefined);
   const [code, setCode] = useState<string | null>(null);
   const [managing, setManaging] = useState(false);
   const [inviting, setInviting] = useState(false);
+  const [pickChannel, setPickChannel] = useState(false);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const discordResult = searchParams.get('discord');
+  const discordPod = searchParams.get('pod');
+
+  // Back from adding the Discord bot: on the pod that was connected, pick the channel, then the address is the pod's again
+  useEffect(() => {
+    if (!discordResult) return;
+    if (discordPod && currentPod && discordPod !== currentPod.id) {
+      void switchPod(discordPod);
+      return; // runs again once that pod is current
+    }
+    if (discordPod && !currentPod) return;
+    if (discordResult === 'connected') {
+      setManaging(true);
+      setPickChannel(true);
+    } else if (discordResult === 'failed') {
+      showToast("Couldn't connect Discord");
+    }
+    setSearchParams(
+      (params) => {
+        params.delete('discord');
+        params.delete('pod');
+        return params;
+      },
+      { replace: true },
+    );
+  }, [discordResult, discordPod, currentPod, switchPod, setSearchParams]);
 
   const podId = currentPod?.id ?? null;
   const isAdmin = Boolean(currentPod?.is_admin);
@@ -157,6 +185,8 @@ export function PodPage() {
         onUpdate={loadMembers}
         onInvite={() => setInviting(true)}
         onGone={() => navigate(routes.home())}
+        pickDiscordChannel={pickChannel}
+        onDiscordPicked={() => setPickChannel(false)}
       />
       {podId ? <PodInviteSheet open={inviting} podId={podId} onClose={() => setInviting(false)} /> : null}
     </>

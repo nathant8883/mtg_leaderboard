@@ -40,6 +40,8 @@ class Player(Document):
     google_id: Optional[str] = None  # Google OAuth unique ID
     picture: Optional[str] = None  # Google profile picture URL
     apple_id: Optional[str] = None  # Sign in with Apple unique ID
+    discord_id: Optional[str] = None  # Linked Discord user (RSVPs and mentions in the pod's channel)
+    discord_username: Optional[str] = None
     custom_avatar: Optional[str] = None  # Base64-encoded custom avatar image (overrides picture)
 
     # Custom kill messages (displayed when this player eliminates someone)

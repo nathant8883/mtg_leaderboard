@@ -57,3 +57,4 @@ export * from './areas/games';
 export * from './areas/play';
 export * from './areas/admin';
 export * from './areas/launch';
+export * from './areas/nights';

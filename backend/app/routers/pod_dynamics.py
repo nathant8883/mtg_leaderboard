@@ -15,6 +15,7 @@ from collections import Counter, defaultdict
 from statistics import stdev
 from datetime import datetime
 
+from app.services.match_facts import first_blood_killer
 from app.models.player import Player
 from app.models.match import Match
 from app.models.analytics import PlayerEloRating, EloHistoryEntry
@@ -1222,15 +1223,9 @@ async def get_elimination_stats(
         winner_id = winner.player_id if winner else None
 
         # --- NEW: First blood detection ---
-        kill_eliminations = [
-            p for p in match.players
-            if p.elimination_type == "kill" and p.elimination_order is not None and p.elimination_order > 1
-        ]
-        if kill_eliminations:
-            first_eliminated_player = max(kill_eliminations, key=lambda p: p.elimination_order)
-            if first_eliminated_player.eliminated_by_player_id:
-                killer_id = first_eliminated_player.eliminated_by_player_id
-                first_blood_counts[killer_id] += 1
+        first_blood = first_blood_killer(match)
+        if first_blood:
+            first_blood_counts[first_blood] += 1
 
         # --- NEW: First eliminated tracking ---
         players_with_order = [

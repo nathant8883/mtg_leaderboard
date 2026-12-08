@@ -16,6 +16,8 @@ interface Player {
   current_pod_id?: string;
   is_superuser: boolean;
   is_guest?: boolean;
+  /** The Discord account linked to this player, if any. */
+  discord_username?: string | null;
   created_at: string;
 }
 

@@ -1,0 +1,62 @@
+/* Game nights. Classes of this area only; name them nights-…. Tokens for every value. */
+@layer components {
+  /* The card's when line, under the night's title. */
+  .nights-card__when {
+    display: block;
+    margin-top: 2px;
+    font: var(--type-body-s);
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* The form's date and start, side by side. */
+  .nights-form__when {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-3);
+  }
+
+  .nights-notes {
+    margin-top: var(--space-3);
+    font: var(--type-body-s);
+    color: var(--color-text-secondary);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+
+  /* The wrap-up's headline panels, two to a row. */
+  .nights-panels {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-2);
+    margin-top: var(--space-5);
+  }
+  .nights-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    padding: var(--space-3) 14px;
+    border-radius: var(--radius-md);
+    background: var(--color-bg-surface);
+    box-shadow: var(--elevation-1);
+  }
+  .nights-panel__label {
+    font: var(--type-label);
+    color: var(--color-text-tertiary);
+  }
+  .nights-panel__value {
+    font: var(--type-display-m);
+    font-variant-numeric: lining-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .nights-panel__detail {
+    font: var(--type-body-s);
+    color: var(--color-text-secondary);
+    overflow-wrap: anywhere;
+  }
+}

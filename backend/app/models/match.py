@@ -1,4 +1,4 @@
-from datetime import datetime, date
+from datetime import datetime, date, timezone
 from typing import Optional, Any
 from beanie import Document, PydanticObjectId
 from pydantic import BaseModel, Field, field_validator, ConfigDict
@@ -32,7 +32,16 @@ class Match(Document):
     event_id: Optional[str] = None  # Links match to a tournament event
     event_round: Optional[int] = None  # Which round of the event (1-based)
     game_mode: Optional[str] = None  # "commander" | "limited" | None (regular match)
+    started_at: Optional[datetime] = None  # When the game started (naive UTC), sent by the tracker
+    game_night_id: Optional[str] = None  # The pod's game night this game was played during
     created_at: datetime = Field(default_factory=datetime.utcnow)
+
+    @field_validator('started_at')
+    @classmethod
+    def started_at_naive_utc(cls, v):
+        if v is not None and v.tzinfo is not None:
+            return v.astimezone(timezone.utc).replace(tzinfo=None)
+        return v
 
     @field_validator('players')
     @classmethod
