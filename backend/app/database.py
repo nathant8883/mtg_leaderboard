@@ -10,6 +10,7 @@ from app.models.event import Event
 from app.models.season import SeasonAward, SeasonFinalization
 from app.models.auth_token import RefreshToken, AuthCode
 from app.models.decklist import DeckList, DeckListVersion
+from app.models.power_data import CardRoles, CardSalt, DataRefresh
 
 
 async def init_db():
@@ -22,7 +23,7 @@ async def init_db():
         database=database,
         document_models=[Player, Deck, Match, Pod, PodInvite, PlayerEloRating, EloHistoryEntry, Event,
                          SeasonAward, SeasonFinalization, RefreshToken, AuthCode,
-                         DeckList, DeckListVersion]
+                         DeckList, DeckListVersion, CardRoles, CardSalt, DataRefresh]
     )
 
     print(f"Connected to MongoDB: {settings.database_name}")

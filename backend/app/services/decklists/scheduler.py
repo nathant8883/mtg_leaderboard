@@ -1,22 +1,44 @@
-"""Background loop: refresh linked decklists when they come due (weekly per list)."""
+"""Background loop: refresh linked decklists when they come due (weekly per list), then the
+card data behind deck power and any bracket left by older rules."""
 import asyncio
 import logging
 
+from app.services.decklists.bracket import refresh_stale_brackets
 from app.services.decklists.sync import refresh_due
+from app.services.power.card_roles import refresh_roles_if_due
 
 logger = logging.getLogger(__name__)
 
 WAKE_EVERY_SECONDS = 60 * 60
 
 
+async def wake() -> None:
+    """One pass. Each step runs even when an earlier one failed."""
+    try:
+        checked = await refresh_due()
+        if checked:
+            logger.info("Refreshed %d linked decklists", checked)
+    except asyncio.CancelledError:
+        raise
+    except Exception:
+        logger.exception("Decklist refresh failed")
+    try:
+        await refresh_roles_if_due()
+    except asyncio.CancelledError:
+        raise
+    except Exception:
+        logger.exception("Card roles refresh failed")
+    try:
+        saved = await refresh_stale_brackets()
+        if saved:
+            logger.info("Recomputed %d brackets", saved)
+    except asyncio.CancelledError:
+        raise
+    except Exception:
+        logger.exception("Stale bracket sweep failed")
+
+
 async def run_forever() -> None:
     while True:
-        try:
-            checked = await refresh_due()
-            if checked:
-                logger.info("Refreshed %d linked decklists", checked)
-        except asyncio.CancelledError:
-            raise
-        except Exception:
-            logger.exception("Decklist refresh loop failed")
+        await wake()
         await asyncio.sleep(WAKE_EVERY_SECONDS)
