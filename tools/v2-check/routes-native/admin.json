@@ -1,0 +1,14 @@
+[
+  { "name": "admin", "path": "/admin" },
+  { "name": "admin-full", "path": "/admin", "full": true },
+  { "name": "admin-decks", "path": "/admin?tab=decks" },
+  { "name": "admin-players", "path": "/admin?tab=players", "steps": [{ "click": { "role": "button", "name": "Priya", "exact": false } }] },
+  { "name": "admin-players-list", "path": "/admin?tab=players" },
+  { "name": "admin-pods", "path": "/admin?tab=pods" },
+  { "name": "admin-pod", "path": "/admin/pod/{pod}" },
+  { "name": "admin-game", "path": "/admin/game/{match:1}", "full": true },
+  { "name": "admin-seat", "path": "/admin/game/{match:1}", "steps": [{ "click": { "role": "button", "name": "Seat 3", "exact": false } }] },
+  { "name": "admin-game-new", "path": "/admin/game/new" },
+  { "name": "admin-deck", "path": "/admin/deck/{deck:Ninja Tax}" },
+  { "name": "admin-deck-new", "path": "/admin/deck/new" }
+]

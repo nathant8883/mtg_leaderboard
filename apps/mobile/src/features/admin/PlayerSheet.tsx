@@ -1,0 +1,213 @@
+/** Edit player, from Admin's Players: the photo, the name, their pods and decks, delete. New player too. */
+import { playersCreatePlayer, playersDeletePlayer, playersUpdatePlayer, type PodPlayerResponse, type PodSummary } from '@podpal/api-client';
+import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import { View } from 'react-native';
+
+import { DangerRow, LeadIcon, PhotoPencil } from '@/features/admin/parts';
+import { holdDelete } from '@/features/admin/pendingDeletes';
+import { apiErrorMessage } from '@/features/manage/apiError';
+import { pickAvatar } from '@/features/manage/pickImage';
+import { makeStyles } from '@/theme';
+import { avatarSrc, Button, Group, Row, Sheet, showToast, TextField } from '@/ui';
+
+export interface PlayerSheetProps {
+  /** The player to edit, 'new' to add one, null when closed. */
+  player: PodPlayerResponse | 'new' | null;
+  onClose: () => void;
+  /** Their pods. */
+  pods: PodSummary[];
+  deckCount: number;
+  onDecks: (playerId: string) => void;
+  onPods: (podIds: string[]) => void;
+}
+
+export function PlayerSheet({ player, onClose, pods, deckCount, onDecks, onPods }: PlayerSheetProps) {
+  // The sheet keeps what it showed while it slides away
+  const [shown, setShown] = useState(player);
+  const [opening, setOpening] = useState(0);
+  if (player && player !== shown) {
+    setShown(player);
+    setOpening((count) => count + 1);
+  }
+  const target = player ?? shown;
+  const isNew = target === 'new';
+  const styles = useStyles();
+  const saveRef = useRef<(() => void) | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  return (
+    <Sheet
+      open={player != null}
+      onClose={onClose}
+      title={isNew ? 'New player' : 'Edit player'}
+      action={
+        <Button size="s" style={styles.save} onPress={() => saveRef.current?.()} loading={busy}>
+          Save
+        </Button>
+      }
+    >
+      {target ? (
+        <PlayerFields
+          key={`${isNew ? 'new' : target.id}:${opening}`}
+          saveRef={saveRef}
+          setBusy={setBusy}
+          player={isNew ? null : target}
+          onClose={onClose}
+          pods={pods}
+          deckCount={deckCount}
+          onDecks={onDecks}
+          onPods={onPods}
+        />
+      ) : null}
+    </Sheet>
+  );
+}
+
+function PlayerFields({
+  player,
+  onClose,
+  pods,
+  deckCount,
+  onDecks,
+  onPods,
+  saveRef,
+  setBusy,
+}: Omit<PlayerSheetProps, 'player'> & {
+  player: PodPlayerResponse | null;
+  saveRef: RefObject<(() => void) | null>;
+  setBusy: (busy: boolean) => void;
+}) {
+  const styles = useStyles();
+  const queryClient = useQueryClient();
+  const [name, setName] = useState(player?.name ?? '');
+  // Their own photo: an address or a data URI; null for none
+  const [photo, setPhoto] = useState<string | null>(player?.custom_avatar ?? null);
+  const [photoChanged, setPhotoChanged] = useState(false);
+  const [choosing, setChoosing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const choosePhoto = async () => {
+    setChoosing(false);
+    try {
+      const picked = await pickAvatar();
+      if (picked) {
+        setPhoto(picked);
+        setPhotoChanged(true);
+      }
+    } catch (problem) {
+      showToast(problem instanceof Error ? problem.message : "Couldn't load that photo");
+    }
+  };
+
+  const save = async () => {
+    const trimmed = name.trim();
+    if (!trimmed) {
+      setError('Name them');
+      return;
+    }
+    setBusy(true);
+    try {
+      if (player) {
+        await playersUpdatePlayer({
+          path: { player_id: player.id },
+          body: { name: trimmed, ...(photoChanged ? { custom_avatar: photo ?? '' } : {}) },
+          throwOnError: true,
+        });
+      } else {
+        const { data } = await playersCreatePlayer({ body: { name: trimmed }, throwOnError: true });
+        if (photo && data?.id) {
+          await playersUpdatePlayer({ path: { player_id: String(data.id) }, body: { name: trimmed, custom_avatar: photo }, throwOnError: true });
+        }
+      }
+      showToast(player ? 'Player saved' : 'Player added');
+      void queryClient.invalidateQueries();
+      onClose();
+    } catch (problem) {
+      showToast(apiErrorMessage(problem, "Couldn't save the player"));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    saveRef.current = () => void save();
+  });
+
+  const remove = () => {
+    if (!player) return;
+    const id = player.id;
+    onClose();
+    holdDelete('player', id, 'Player deleted', () => playersDeletePlayer({ path: { player_id: id }, throwOnError: true }), "Couldn't delete the player");
+  };
+
+  return (
+    <View style={styles.body}>
+      <View style={styles.who}>
+        <PhotoPencil
+          name={name}
+          src={photo ? photo : photoChanged ? null : avatarSrc(null, player?.picture ?? null)}
+          label="Photo"
+          on="surface"
+          onPress={() => (photo ? setChoosing(!choosing) : void choosePhoto())}
+        />
+        <TextField
+          label="Name"
+          value={name}
+          onChangeText={(value) => {
+            setName(value);
+            setError(null);
+          }}
+          error={error}
+          autoCorrect={false}
+          autoFocus={!player}
+          fieldStyle={styles.name}
+        />
+      </View>
+
+      {choosing ? (
+        <Group style={styles.group}>
+          <Row plain title="Choose photo" onPress={() => void choosePhoto()} />
+          <Row
+            plain
+            title="Remove photo"
+            onPress={() => {
+              setChoosing(false);
+              setPhoto(null);
+              setPhotoChanged(true);
+            }}
+          />
+        </Group>
+      ) : null}
+
+      {player ? (
+        <>
+          <Group style={styles.group}>
+            <Row
+              plain
+              leading={<LeadIcon name="users" />}
+              title="Pods"
+              value={pods.map((pod) => pod.name).join(', ') || undefined}
+              chevron
+              onPress={() => onPods(pods.map((pod) => pod.id))}
+            />
+            <Row plain leading={<LeadIcon name="deck" />} title="Decks" value={deckCount} chevron onPress={() => onDecks(player.id)} />
+          </Group>
+          <DangerRow onPress={remove} style={styles.delete}>
+            Delete player
+          </DangerRow>
+        </>
+      ) : null}
+    </View>
+  );
+}
+
+const useStyles = makeStyles(({ colors, space }) => ({
+  body: { paddingBottom: space[2] },
+  who: { flexDirection: 'row', alignItems: 'flex-end', gap: space[4], marginTop: space[2] },
+  name: { flex: 1 },
+  save: { minWidth: 64 },
+  // Groups on a sheet are raised off it
+  group: { marginTop: space[5], backgroundColor: colors.bgRaised },
+  delete: { marginTop: 14, backgroundColor: colors.bgRaised },
+}));

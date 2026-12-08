@@ -18,6 +18,8 @@ export interface SheetProps {
   title?: string;
   /** Names a sheet with no title, for screen readers. */
   label?: string;
+  /** At the end of the title's line: the sheet's Done or Save button. */
+  action?: ReactNode;
   children: ReactNode;
   /** The content scrolls when it is taller than the screen. Default true; pass false to bring a list of your own. */
   scroll?: boolean;
@@ -39,7 +41,7 @@ const CLOSE_VELOCITY = 900;
  * by its grabber, and closes on a tap outside, the back button and Escape. Screen readers
  * and keyboard focus stay inside it while it is open.
  */
-export function Sheet({ open, onClose, title, label, children, scroll = true, inline = false, testID, style, contentStyle }: SheetProps) {
+export function Sheet({ open, onClose, title, label, action, children, scroll = true, inline = false, testID, style, contentStyle }: SheetProps) {
   const styles = useStyles();
   const { motion, name, space } = useTheme();
   const insets = useSafeAreaInsets();
@@ -119,7 +121,14 @@ export function Sheet({ open, onClose, title, label, children, scroll = true, in
         <GestureDetector gesture={pan}>
           <View style={styles.head}>
             <View style={styles.grabber} />
-            {title ? (
+            {title && action ? (
+              <View style={styles.titleLine}>
+                <Text variant="displayM" accessibilityRole="header" numberOfLines={1} style={styles.titleGrow}>
+                  {title}
+                </Text>
+                {action}
+              </View>
+            ) : title ? (
               <Text variant="displayM" accessibilityRole="header" style={styles.title}>
                 {title}
               </Text>
@@ -166,5 +175,7 @@ const useStyles = makeStyles(({ colors, radius, space }) => ({
   head: { paddingTop: 10 },
   grabber: { alignSelf: 'center', width: 40, height: 5, marginBottom: 14, borderRadius: 3, backgroundColor: colors.lineStrong },
   title: { marginBottom: 6 },
+  titleLine: { flexDirection: 'row', alignItems: 'center', gap: space[3], marginBottom: space[4] },
+  titleGrow: { flex: 1 },
   scroll: { flexGrow: 0, flexShrink: 1 },
 }));

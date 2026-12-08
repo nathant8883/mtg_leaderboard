@@ -1,13 +1,13 @@
-import { matchesDeleteMatch, matchesGetMatch, matchesUpdateMatch, type MatchResponse, type UpdateMatchRequest } from '@podpal/api-client';
+import { matchesDeleteMatch, matchesGetMatch, type MatchResponse } from '@podpal/api-client';
 import { matchesGetMatchQueryKey } from '@podpal/api-client/query';
 import { formatGameLength, gameDateFigure, gamePlacings, gameStory, gameWinner } from '@podpal/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 
+import { useHiddenByDelete } from '@/features/admin/pendingDeletes';
 import { apiErrorMessage } from '@/features/manage/apiError';
-import { GameEditSheet } from '@/features/stats/GameEditSheet';
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { makeStyles, useTheme } from '@/theme';
@@ -94,8 +94,13 @@ function GamePage({ match, refreshing, onRefresh }: { match: MatchResponse; refr
   // Which face of the sheet is up; it keeps its face while it slides away
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
-  const [editing, setEditing] = useState(false);
   const today = useMemo(() => new Date(), []);
+
+  // Deleted from Edit game: there is nothing left to show
+  const deleted = useHiddenByDelete()('game', match.id);
+  useEffect(() => {
+    if (deleted) goBack();
+  }, [deleted]);
 
   // Editing and deleting a game are an admin's
   const canManage = Boolean(player?.is_superuser);
@@ -115,23 +120,6 @@ function GamePage({ match, refreshing, onRefresh }: { match: MatchResponse; refr
   const openMenu = () => {
     setConfirming(false);
     setMenuOpen(true);
-  };
-
-  const saveEdit = async (edit: UpdateMatchRequest) => {
-    if (Object.keys(edit).length === 0) {
-      setEditing(false);
-      return;
-    }
-    try {
-      const { data } = await matchesUpdateMatch({ path: { match_id: match.id }, body: edit, throwOnError: true });
-      setEditing(false);
-      showToast('Game updated');
-      // A game's players, decks and winner reach every list, rating and figure
-      await queryClient.invalidateQueries();
-      queryClient.setQueryData(matchesGetMatchQueryKey({ path: { match_id: match.id } }), data);
-    } catch (err) {
-      throw new Error(apiErrorMessage(err, 'Could not save the game'));
-    }
   };
 
   const deleteGame = async () => {
@@ -215,7 +203,7 @@ function GamePage({ match, refreshing, onRefresh }: { match: MatchResponse; refr
               title="Edit"
               onPress={() => {
                 setMenuOpen(false);
-                setEditing(true);
+                router.push({ pathname: '/admin/game/[matchId]', params: { matchId: match.id } });
               }}
             />
             <Row flush plain leading={<Icon name="close" size={20} />} title="Delete" onPress={() => setConfirming(true)} />
@@ -223,7 +211,6 @@ function GamePage({ match, refreshing, onRefresh }: { match: MatchResponse; refr
         )}
       </Sheet>
 
-      {editing ? <GameEditSheet match={match} onClose={() => setEditing(false)} onSubmit={saveEdit} /> : null}
     </Screen>
   );
 }

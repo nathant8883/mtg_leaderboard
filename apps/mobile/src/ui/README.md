@@ -233,7 +233,7 @@ The names and props follow the web kit (`apps/web/src/ui`) wherever the platform
 
 ## Sheet
 
-**`Sheet`**: a bottom sheet over a dimmed page. `open`, `onClose` (set `open` false in it), `title` (its heading) or `label` (a name for screen readers), `scroll` (default true: the content scrolls when it is taller than the screen; pass false to bring a list of your own), `contentStyle`, `inline` (draws it in place for previews; not for screens). It slides up, moves above the keyboard, drags down by its head, and closes on a tap outside, the back button and Escape. Focus and screen readers stay inside it. A sheet that is only rendered while open (`{badge && <Sheet open …/>}`) still slides in.
+**`Sheet`**: a bottom sheet over a dimmed page. `open`, `onClose` (set `open` false in it), `title` (its heading) or `label` (a name for screen readers), `action` (beside the title: its Done or Save button), `scroll` (default true: the content scrolls when it is taller than the screen; pass false to bring a list of your own), `contentStyle`, `inline` (draws it in place for previews; not for screens). It slides up, moves above the keyboard, drags down by its head, and closes on a tap outside, the back button and Escape. Focus and screen readers stay inside it. A sheet that is only rendered while open (`{badge && <Sheet open …/>}`) still slides in.
 
 ```tsx
 <Sheet open={open} onClose={() => setOpen(false)} title="Pods">

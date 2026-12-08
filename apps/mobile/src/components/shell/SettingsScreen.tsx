@@ -1,6 +1,6 @@
 /**
- * Settings, under Me: the theme, your profile, games still to sync, your data, the legal
- * pages, the version, sign out and delete account. Pods and invites are on home's header. The route is `src/app/(tabs)/me/settings.tsx`.
+ * Settings, under Me: the theme, your profile, games still to sync, Admin (superusers), your
+ * data, the legal pages, the version, sign out and delete account. Pods and invites are on home's header. The route is `src/app/(tabs)/me/settings.tsx`.
  */
 import { useQueryClient } from '@tanstack/react-query';
 import * as WebBrowser from 'expo-web-browser';
@@ -25,7 +25,7 @@ const THEMES: { value: ThemePreference; label: string }[] = [
 export function SettingsScreen() {
   const styles = useStyles();
   const { preference, setPreference } = useTheme();
-  const { signOut, deleteAccount } = useAuth();
+  const { player, signOut, deleteAccount } = useAuth();
   const queryClient = useQueryClient();
   const queue = useUnsyncedGames();
   const [showUnsynced, setShowUnsynced] = useState(false);
@@ -67,6 +67,7 @@ export function SettingsScreen() {
       </Group>
 
       <Group>
+        {player?.is_superuser ? <Row plain title="Admin" chevron href="/admin" /> : null}
         <Row plain title="Export data" chevron onPress={() => void exportData()} disabled={exporting || deleting} />
         <Row plain title="Privacy" chevron onPress={() => void WebBrowser.openBrowserAsync(`${API_URL}/privacy`)} />
         <Row plain title="Terms" chevron onPress={() => void WebBrowser.openBrowserAsync(`${API_URL}/terms`)} />
