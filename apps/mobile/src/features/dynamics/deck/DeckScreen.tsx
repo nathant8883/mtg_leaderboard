@@ -1,4 +1,4 @@
-import { deckFigures, type DeckBracket as Bracket, type Decklist, type DecklistVisibility } from '@podpal/core';
+import { DECK_TABS, deckFigures, deckTabs, type DeckBracket as Bracket, type DeckTab, type Decklist, type DecklistVisibility } from '@podpal/core';
 import { playersGetPlayerDetailOptions } from '@podpal/api-client/query';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -15,25 +15,25 @@ import { ArtHero, Button, EmptyState, Figures, IconButton, LoadFailed, Loading, 
 
 import { STATS_KEY } from '../games';
 import { STATE_GAP } from '../parts';
-import { BracketTicks, DeckBracket } from './DeckBracket';
+import { BracketTicks } from './DeckBracket';
 import { DeckCards } from './DeckCards';
 import { DeckCurve } from './DeckCurve';
 import { DeckGames } from './DeckGames';
 import { DeckHistory } from './DeckHistory';
 import { DeckListSheet, type ListSheetFace } from './DeckListSheet';
-import { DECK_PAGE_KEY, deckPageKeys, fetchBracket, fetchDeck, fetchList, linkList, refreshList, setListVisibility, unlinkList } from './requests';
+import { DeckPower } from './DeckPower';
+import { DECK_PAGE_KEY, deckPageKeys, fetchBracket, fetchDeck, fetchList, fetchPower, linkList, refreshList, setListVisibility, unlinkList } from './requests';
 
-const DECK_TABS = ['list', 'stats', 'bracket', 'history'] as const;
-type DeckTab = (typeof DECK_TABS)[number];
-const TAB_LABELS: Record<DeckTab, string> = { list: 'List', stats: 'Stats', bracket: 'Bracket', history: 'History' };
+const TAB_LABELS: Record<DeckTab, string> = { list: 'List', stats: 'Stats', power: 'Power', history: 'History' };
 
-/** What the list endpoints of other screens are called: a deck tile's bracket, a list count. */
-const LIST_ENDPOINTS = ['decklistsGetDecklist', 'decklistsGetBracket', 'decklistsGetStats', 'decklistsListVersions'] as const;
+/** What the list endpoints of other screens are called: a deck tile's bracket, a list count, the power rankings. */
+const LIST_ENDPOINTS = ['decklistsGetDecklist', 'decklistsGetBracket', 'decklistsGetStats', 'decklistsListVersions', 'powerGetDeckPower', 'powerGetPowerRankings'] as const;
 
 /**
- * A deck: its commander's art, figures, and its list in four tabs (List, Stats, Bracket,
+ * A deck: its commander's art, figures, and its list in four tabs (List, Stats, Power,
  * History), with the tab in the address (`?tab=`). A list hidden from this player leaves Stats
- * and Bracket; a deck with no list shows its games, and its owner the way to link one.
+ * and Power; a deck with no list has Power alone, its games under it, and its owner the way to
+ * link one.
  */
 export function DeckScreen() {
   const styles = useStyles();
@@ -55,6 +55,8 @@ export function DeckScreen() {
   // The bracket answers for a hidden list too, without its cards; null means no list at all
   const bracket = useQuery({ queryKey: deckPageKeys.bracket(deckId), queryFn: () => fetchBracket(deckId) });
   const decklist = list.data ?? null;
+  // Power, rank and record against the pod's decks; asked for again when the list changes
+  const power = useQuery({ queryKey: deckPageKeys.power(deckId), queryFn: () => fetchPower(deckId) });
 
   // The owner's list controls
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -85,6 +87,7 @@ export function DeckScreen() {
         queryClient.removeQueries({ queryKey: deckPageKeys.stats(deckId) });
         queryClient.removeQueries({ queryKey: deckPageKeys.versions(deckId) });
       }
+      void queryClient.invalidateQueries({ queryKey: deckPageKeys.power(deckId) });
       // Deck tiles elsewhere say whether a deck has a list, and its bracket
       void invalidateEndpoints(queryClient, [...DECK_ENDPOINTS, ...LIST_ENDPOINTS]);
       return null;
@@ -101,6 +104,7 @@ export function DeckScreen() {
     void deck.refetch();
     void list.refetch();
     void bracket.refetch();
+    void power.refetch();
   };
 
   if (!deckId || deck.data === null) {
@@ -145,8 +149,8 @@ export function DeckScreen() {
     }
   };
 
-  // Which tabs there are: all four for a list this player can open, Stats and Bracket for one
-  // that is hidden from them, none for a deck with no list
+  // Which tabs there are: all four for a list this player can open, Stats and Power for one
+  // that is hidden from them, Power alone for a deck with no list
   const listed = decklist != null;
   const listLoading = list.data === undefined && !list.isError;
   const listFailed = list.data === undefined && list.isError;
@@ -154,9 +158,11 @@ export function DeckScreen() {
   const bracketFailed = bracket.data === undefined && bracket.isError;
   const hidden = !listed && !listLoading && !listFailed && bracket.data != null;
   const settled = listed || (!listLoading && !bracketLoading);
-  const tabs: DeckTab[] = listed ? [...DECK_TABS] : hidden ? ['stats', 'bracket'] : [];
-  const wanted = DECK_TABS.find((value) => value === params.tab) ?? 'list';
-  const tab: DeckTab | undefined = tabs.includes(wanted) ? wanted : tabs[0];
+  const tabs = deckTabs(listed, hidden);
+  // Links from before Power replaced Bracket still land on it
+  const asked = params.tab === 'bracket' ? 'power' : params.tab;
+  const wanted = DECK_TABS.find((value) => value === asked) ?? 'list';
+  const tab: DeckTab = tabs.includes(wanted) ? wanted : tabs[0];
 
   const figures = deckFigures(record, bracket.data?.bracket).map((figure) => ({
     key: figure.key,
@@ -210,7 +216,7 @@ export function DeckScreen() {
           </>
         }
       />
-      <Figures style={styles.figures} items={figures} />
+      {tab !== 'power' ? <Figures style={styles.figures} items={figures} /> : null}
 
       {!settled ? (
         <Loading />
@@ -221,40 +227,40 @@ export function DeckScreen() {
             void bracket.refetch();
           }}
         />
-      ) : tab ? (
+      ) : (
         <>
           {/* Tabs are one page: moving between them leaves a single entry for back */}
-          <Segmented
-            style={styles.tabs}
-            kind="tabs"
-            options={tabs.map((value) => ({ value, label: TAB_LABELS[value] }))}
-            value={tab}
-            onChange={(next) => router.setParams({ tab: next })}
-            label="Deck"
-          />
+          {tabs.length > 1 ? (
+            <Segmented
+              style={styles.tabs}
+              kind="tabs"
+              options={tabs.map((value) => ({ value, label: TAB_LABELS[value] }))}
+              value={tab}
+              onChange={(next) => router.setParams({ tab: next })}
+              label="Deck"
+            />
+          ) : null}
           {tab === 'list' && decklist ? <DeckCards decklist={decklist} isOwner={isOwner} onManage={() => openSheet('controls')} /> : null}
           {tab === 'stats' ? <DeckCurve deckId={deckId} /> : null}
-          {tab === 'bracket' ? (
-            bracket.data ? (
-              <DeckBracket bracket={bracket.data} cards={decklist?.cards} sourceUrl={decklist?.url} />
-            ) : bracketLoading ? (
+          {tab === 'power' ? (
+            power.data ? (
+              <DeckPower
+                power={power.data}
+                bracket={bracket.data ?? null}
+                cards={decklist?.cards}
+                sourceUrl={decklist?.url}
+                deckId={deckId}
+                viewerId={player?.id ?? null}
+                onLink={isOwner ? () => openSheet('link') : undefined}
+              />
+            ) : power.data === undefined && !power.isError ? (
               <Loading />
             ) : (
-              <LoadFailed style={STATE_GAP} onRetry={() => void bracket.refetch()} />
+              <LoadFailed style={STATE_GAP} onRetry={() => void power.refetch()} />
             )
           ) : null}
           {tab === 'history' ? <DeckHistory deckId={deckId} /> : null}
-        </>
-      ) : (
-        <>
-          {isOwner ? (
-            <EmptyState icon="list" title="No list linked" style={styles.state}>
-              <Button size="s" onPress={() => openSheet('link')}>
-                Link a list
-              </Button>
-            </EmptyState>
-          ) : null}
-          <DeckGames deckId={deckId} ownerId={found.player_id} showEmpty={!isOwner} />
+          {!listed && !hidden ? <DeckGames deckId={deckId} ownerId={found.player_id} showEmpty={false} /> : null}
         </>
       )}
 

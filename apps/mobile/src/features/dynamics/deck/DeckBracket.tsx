@@ -1,38 +1,23 @@
 import {
   DECKLIST_SOURCE_NAMES,
   bracketLabel,
-  bracketReasonRows,
+  bracketName,
   bracketScale,
   bracketSources,
-  cardFinder,
-  type BracketCardKey,
   type BracketStep,
   type DeckBracket as Bracket,
-  type DecklistCard,
 } from '@podpal/core';
 import type { ReactNode } from 'react';
 import { Linking, View } from 'react-native';
 
 import { makeStyles, useTheme, type ThemeColors } from '@/theme';
-import { Gem, Icon, Press, Text, type IconName } from '@/ui';
+import { Icon, Press, Section, Text } from '@/ui';
 
-import { CardGrid } from './CardGrid';
-import { GroupHead } from './DeckCards';
-
-interface DeckBracketProps {
+interface BracketGaugeProps {
   bracket: Bracket;
-  /** The list's cards, for their pictures. Missing when the list is hidden from this player. */
-  cards?: readonly DecklistCard[] | null;
   /** The list on its own site. */
   sourceUrl?: string | null;
 }
-
-const REASON_ICONS: Record<Exclude<BracketCardKey, 'game_changers'>, IconName> = {
-  combos: 'bolt',
-  mass_land_denial: 'skull',
-  extra_turns: 'undo',
-  tutors: 'search',
-};
 
 /** The small gauge under the Bracket figure at the head of the page. */
 export function BracketTicks({ bracket }: { bracket: number }) {
@@ -52,18 +37,16 @@ function gaugeFill(colors: ThemeColors, step: BracketStep): string {
   return step === 'on' ? colors.accent : step === 'below' ? colors.textSecondary : colors.bgRaised;
 }
 
-/** Where the deck sits on the 1 to 5 scale, and each thing that put it there with its cards. */
-export function DeckBracket({ bracket, cards, sourceUrl }: DeckBracketProps) {
+/** Bracket on the Power tab: its name, where the deck sits on the 1 to 5 scale, and the list site's own. */
+export function BracketGauge({ bracket, sourceUrl }: BracketGaugeProps) {
   const styles = useStyles();
   const { colors } = useTheme();
   const scale = bracketScale(bracket.bracket);
   const sources = bracketSources(bracket, DECKLIST_SOURCE_NAMES[bracket.source] || bracket.source);
-  const rows = bracketReasonRows(bracket);
-  const find = cardFinder(cards);
 
   return (
-    <>
-      <View style={styles.gauge} accessible accessibilityRole="image" accessibilityLabel={bracketLabel(bracket.bracket) || 'Bracket'}>
+    <Section title="Bracket" aside={bracketName(bracket.bracket)}>
+      <View accessible accessibilityRole="image" accessibilityLabel={bracketLabel(bracket.bracket) || 'Bracket'}>
         <View style={styles.steps}>
           {scale.map((step) => (
             <View key={step.bracket} style={[styles.step, { backgroundColor: gaugeFill(colors, step.step) }]} />
@@ -113,29 +96,13 @@ export function DeckBracket({ bracket, cards, sourceUrl }: DeckBracketProps) {
           })}
         </View>
       ) : null}
-
-      {rows.map((row) => (
-        <View key={row.key}>
-          <GroupHead
-            title={row.title}
-            count={row.count}
-            mark={row.key === 'game_changers' ? <Gem rarity="mythic" /> : <Icon name={REASON_ICONS[row.key]} size={16} color={colors.textSecondary} />}
-          />
-          <View style={styles.groups}>
-            {row.groups.map((names, group) => (
-              <CardGrid key={group} marks={false} cards={names.map((name, index) => ({ key: `${group}-${index}-${name}`, name, card: find(name) }))} />
-            ))}
-          </View>
-        </View>
-      ))}
-    </>
+    </Section>
   );
 }
 
 const useStyles = makeStyles(({ colors, space, type }) => ({
   ticks: { flexDirection: 'row', gap: 2, marginTop: 6 },
   tick: { width: 8, height: 4, borderRadius: 1 },
-  gauge: { marginTop: space[5] },
   steps: { flexDirection: 'row', gap: space[1] },
   step: { flex: 1, height: 12, borderRadius: 2 },
   numbers: { flexDirection: 'row', alignItems: 'flex-start', marginTop: space[2] },
@@ -145,5 +112,4 @@ const useStyles = makeStyles(({ colors, space, type }) => ({
   source: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   sourceBracket: { fontFamily: type.title.fontFamily },
   pressed: { opacity: 0.7 },
-  groups: { gap: space[4] },
 }));

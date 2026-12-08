@@ -14,9 +14,10 @@ import {
   decklistsPutDecklist,
   decklistsRefreshDecklist,
   decksGetDeck,
+  powerGetDeckPower,
   type DeckResponse,
 } from '@podpal/api-client';
-import type { DeckBracket, DeckStats, Decklist, DecklistVersion, DecklistVisibility } from '@podpal/core';
+import type { DeckBracket, DeckPower, DeckStats, Decklist, DecklistVersion, DecklistVisibility } from '@podpal/core';
 
 interface Answer {
   data?: unknown;
@@ -47,6 +48,7 @@ export const deckPageKeys = {
   bracket: (deckId: string) => [DECK_PAGE_KEY, deckId, 'bracket'] as const,
   stats: (deckId: string) => [DECK_PAGE_KEY, deckId, 'stats'] as const,
   versions: (deckId: string) => [DECK_PAGE_KEY, deckId, 'versions'] as const,
+  power: (deckId: string) => [DECK_PAGE_KEY, deckId, 'power'] as const,
 };
 
 const path = (deckId: string) => ({ path: { deck_id: deckId } });
@@ -59,6 +61,9 @@ export const fetchList = (deckId: string) => settle<Decklist>(decklistsGetDeckli
 
 /** The bracket estimate, which answers for a hidden list too; null when the deck has no list at all. */
 export const fetchBracket = (deckId: string) => settle<DeckBracket>(decklistsGetBracket(path(deckId)), MISSING);
+
+/** Power, rank and record against the pod's decks; null when there is no deck with this id. */
+export const fetchPower = (deckId: string) => settle<DeckPower>(powerGetDeckPower(path(deckId)), MISSING);
 
 export const fetchStats = (deckId: string) => settle<DeckStats>(decklistsGetStats(path(deckId)), [404]);
 

@@ -12,12 +12,21 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 import { DECK_ENDPOINTS, invalidateEndpoints } from '@/features/manage/queries';
 
-/** Everything read from a deck's linked list */
-const LIST_ENDPOINTS = ['decklistsGetDecklist', 'decklistsGetBracket', 'decklistsGetStats', 'decklistsListVersions', 'decklistsGetVersion'] as const;
+/** Everything read from a deck's linked list, and the power read from it */
+const LIST_ENDPOINTS = [
+  'decklistsGetDecklist',
+  'decklistsGetBracket',
+  'decklistsGetStats',
+  'decklistsListVersions',
+  'decklistsGetVersion',
+  'powerGetDeckPower',
+  'powerGetPowerRankings',
+] as const;
 
+/** A deck's name or commander changed: what lists decks is read again, power and rankings with it. */
 function useInvalidateDecks() {
   const queryClient = useQueryClient();
-  return () => invalidateEndpoints(queryClient, DECK_ENDPOINTS);
+  return () => invalidateEndpoints(queryClient, [...DECK_ENDPOINTS, 'powerGetDeckPower', 'powerGetPowerRankings']);
 }
 
 /** A deck's list changed: the list, its bracket and its figures are read again, and so is what lists decks. */

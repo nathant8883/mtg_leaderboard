@@ -73,7 +73,7 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
   if (power.power == null) {
     return (
       <>
-        <EmptyState icon="dice" title="No games yet" className="mt-5" />
+        <EmptyState icon="d20" title="No games yet" className="mt-5" />
         {linkCard}
       </>
     );

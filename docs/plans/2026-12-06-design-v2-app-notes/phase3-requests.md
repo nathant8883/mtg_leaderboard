@@ -170,6 +170,7 @@ Collected from the ten screen-stage reports. Each item names the team and platfo
 - **play:** AvatarStack without rings: the mock's Same table faces are filled discs. I used the kit's as it is.
 - **play:** Icons missing from the set: swap or borrow (I used users), and an Apple mark should the sign-in button ever become a kit Button.
 - **play:** Toasts in a landscape full-screen page sit mid-screen because the toaster keeps room for the tab bar. No workaround; the tracker's toasts show there.
+- **stats (Power):** Built locally for the Power tab and the power rankings, in `features/power/` and `features/dynamics/deck/DeckPower.tsx`: the 1 to 10 dot strip (`PowerStrip`), the label/bar/value meter (`PowerMeter`), the expandable count rows of In the list with their card strip (a `Press` with `state.expanded`, since `Row` takes no accessibility state), the score with its rank, the "No list yet" card, the "B4" tag beside the owner in a ranking row (`Row` children, since `sub` is a string), and the tinted row of the deck the rankings were opened from.
 
 ## native: Requests for the lead
 
