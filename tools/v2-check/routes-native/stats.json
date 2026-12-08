@@ -152,6 +152,18 @@
     ]
   },
   {
+    "name": "deck-as-list",
+    "path": "/deck/{deck:Extra Turns, Sorry}",
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Show as list"
+        }
+      }
+    ]
+  },
+  {
     "name": "deck-list-controls",
     "path": "/deck/{deck:Extra Turns, Sorry}",
     "steps": [

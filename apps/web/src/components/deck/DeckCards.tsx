@@ -13,6 +13,7 @@ import { useMemo, useState } from 'react';
 
 import { Chip, Field, IconButton, Segmented, Sheet } from '../../ui';
 import { CardGrid } from './CardGrid';
+import { CardList } from './CardList';
 import { formatListDate } from './dates';
 
 interface DeckCardsProps {
@@ -32,7 +33,7 @@ function savedView(): DecklistView {
   }
 }
 
-/** The list as card faces, grouped and sorted the way the player last chose. */
+/** The list as card faces or as lines with their mana costs, grouped and sorted the way the player last chose. */
 export function DeckCards({ decklist, isOwner, onManage }: DeckCardsProps) {
   const [view, setView] = useState(savedView);
   const [choosing, setChoosing] = useState(false);
@@ -60,6 +61,15 @@ export function DeckCards({ decklist, isOwner, onManage }: DeckCardsProps) {
     <>
       <div className="mt-[13px] mb-[5px] flex items-center gap-2">
         <IconButton icon="sliders" label="Group and sort" variant="plain" size="s" iconSize={16} className="-ml-2.5 text-text-secondary" onClick={() => setChoosing(true)} />
+        <IconButton
+          icon={view.show === 'list' ? 'deck' : 'list'}
+          label={view.show === 'list' ? 'Show as cards' : 'Show as list'}
+          variant="plain"
+          size="s"
+          iconSize={16}
+          className="-ml-2 text-text-secondary"
+          onClick={() => updateView({ show: view.show === 'list' ? 'cards' : 'list' })}
+        />
         <span className="flex-1" />
         {isOwner && decklist.visibility === 'hidden' ? <Chip className="h-[26px]">Hidden</Chip> : null}
         <Chip icon="link" href={decklist.url} target="_blank" className="h-[26px]">
@@ -85,7 +95,11 @@ export function DeckCards({ decklist, isOwner, onManage }: DeckCardsProps) {
               <b>{section.count}</b>
             </h3>
           )}
-          <CardGrid cards={section.cards.map((card) => ({ key: `${card.board}-${card.name_key}`, name: card.name, card }))} />
+          {view.show === 'list' ? (
+            <CardList cards={section.cards} />
+          ) : (
+            <CardGrid cards={section.cards.map((card) => ({ key: `${card.board}-${card.name_key}`, name: card.name, card }))} />
+          )}
         </section>
       ))}
 

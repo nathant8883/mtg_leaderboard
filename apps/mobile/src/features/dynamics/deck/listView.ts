@@ -1,4 +1,4 @@
-/** How the player last chose to group and sort a list, kept on the device. */
+/** How the player last chose to show, group and sort a list, kept on the device. */
 import { normalizeDecklistView, type DecklistView } from '@podpal/core';
 import Storage from 'expo-sqlite/kv-store';
 

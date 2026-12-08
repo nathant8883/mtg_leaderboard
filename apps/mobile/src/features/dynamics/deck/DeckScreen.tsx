@@ -186,18 +186,13 @@ export function DeckScreen() {
     if (!failed) setSheetOpen(false);
   };
 
-  // The stats tab, and a deck with no tabs at all, open under the tall art with the commander's
-  // name and the figures; the list, bracket and history get the short art so the cards come sooner
   const failedList = listFailed || (!listed && bracketFailed);
-  // Until the list is in, the owner's record of the deck says which it will be, so the art does not jump
-  const expectsTabs = !record || record.has_decklist || record.has_deck_stats;
-  const full = settled ? failedList || !tab || tab === 'stats' : wanted === 'stats' || !expectsTabs;
 
   return (
     <Screen edges={['left', 'right']} refreshing={refreshing} onRefresh={() => void onRefresh()}>
       <ArtHero
         art={found.commander_image_url}
-        height={full ? 300 : 220}
+        height={300}
         onBack={back}
         actions={
           <>
@@ -209,15 +204,13 @@ export function DeckScreen() {
         sub={
           <>
             <ManaPips colors={found.colors} />
-            {full ? (
-              <Text variant="bodyS" color="textSecondary" numberOfLines={1} style={styles.commander}>
-                {found.commander}
-              </Text>
-            ) : null}
+            <Text variant="bodyS" color="textSecondary" numberOfLines={1} style={styles.commander}>
+              {found.commander}
+            </Text>
           </>
         }
       />
-      {full ? <Figures style={styles.figures} items={figures} /> : null}
+      <Figures style={styles.figures} items={figures} />
 
       {!settled ? (
         <Loading />
@@ -232,7 +225,7 @@ export function DeckScreen() {
         <>
           {/* Tabs are one page: moving between them leaves a single entry for back */}
           <Segmented
-            style={full ? styles.tabsFull : styles.tabs}
+            style={styles.tabs}
             kind="tabs"
             options={tabs.map((value) => ({ value, label: TAB_LABELS[value] }))}
             value={tab}
@@ -287,6 +280,5 @@ const useStyles = makeStyles(({ space }) => ({
   state: { marginTop: space[5] },
   commander: { flexShrink: 1 },
   figures: { marginTop: 18 },
-  tabs: { marginTop: space[4] },
-  tabsFull: { marginTop: space[5] },
+  tabs: { marginTop: space[5] },
 }));

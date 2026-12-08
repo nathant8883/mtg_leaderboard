@@ -15,6 +15,7 @@ import { makeStyles } from '@/theme';
 import { Chip, Field, IconButton, Segmented, Sheet, Text } from '@/ui';
 
 import { CardGrid } from './CardGrid';
+import { CardList } from './CardList';
 import { formatListDate } from './dates';
 import { loadListView, saveListView } from './listView';
 
@@ -37,7 +38,7 @@ export function GroupHead({ title, count, mark }: { title: string; count: number
   );
 }
 
-/** The list as card faces, grouped and sorted the way the player last chose. */
+/** The list as card faces or as lines with their mana costs, grouped and sorted the way the player last chose. */
 export function DeckCards({ decklist, isOwner, onManage }: DeckCardsProps) {
   const styles = useStyles();
   const [view, setView] = useState(loadListView);
@@ -62,6 +63,15 @@ export function DeckCards({ decklist, isOwner, onManage }: DeckCardsProps) {
     <>
       <View style={styles.bar}>
         <IconButton icon="sliders" label="Group and sort" variant="plain" size="s" iconSize={16} style={styles.start} onPress={() => setChoosing(true)} />
+        <IconButton
+          icon={view.show === 'list' ? 'deck' : 'list'}
+          label={view.show === 'list' ? 'Show as cards' : 'Show as list'}
+          variant="plain"
+          size="s"
+          iconSize={16}
+          style={styles.toggle}
+          onPress={() => updateView({ show: view.show === 'list' ? 'cards' : 'list' })}
+        />
         <View style={styles.grow} />
         {isOwner && decklist.visibility === 'hidden' ? <Chip style={styles.chip}>Hidden</Chip> : null}
         <Chip icon="link" accessibilityLabel={`${source} list`} style={styles.chip} onPress={() => void Linking.openURL(decklist.url)}>
@@ -80,7 +90,11 @@ export function DeckCards({ decklist, isOwner, onManage }: DeckCardsProps) {
         <View key={section.key}>
           {/* The commander heads the list as its first card, without a heading of its own; so does an ungrouped list */}
           {index === 0 && (section.key === 'commander' || section.key === 'deck') ? null : <GroupHead title={section.title} count={section.count} />}
-          <CardGrid cards={section.cards.map((card) => ({ key: `${card.board}-${card.name_key}`, name: card.name, card }))} />
+          {view.show === 'list' ? (
+            <CardList cards={section.cards} />
+          ) : (
+            <CardGrid cards={section.cards.map((card) => ({ key: `${card.board}-${card.name_key}`, name: card.name, card }))} />
+          )}
         </View>
       ))}
 
@@ -99,6 +113,7 @@ export function DeckCards({ decklist, isOwner, onManage }: DeckCardsProps) {
 const useStyles = makeStyles(({ colors, space, type }) => ({
   bar: { flexDirection: 'row', alignItems: 'center', gap: space[2], marginTop: 13, marginBottom: 5 },
   start: { marginLeft: -10 },
+  toggle: { marginLeft: -8 },
   end: { marginRight: -10 },
   grow: { flex: 1 },
   chip: { height: 26 },

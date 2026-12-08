@@ -148,6 +148,17 @@
     }
   },
   {
+    "name": "deck-as-list",
+    "path": "/decks/{deck:Extra Turns, Sorry}",
+    "storage": {
+      "podpal_decklist_view": {
+        "group": "type",
+        "sort": "name",
+        "show": "list"
+      }
+    }
+  },
+  {
     "name": "deck-by-colour",
     "path": "/decks/{deck:Extra Turns, Sorry}",
     "storage": {

@@ -14,6 +14,7 @@ import {
   isPlayedBoard,
   manaCostSymbols,
   normalizeDecklistView,
+  manaSymbolUrl,
   parseDecklistDate,
   playedCards,
   type DeckBracket,
@@ -275,12 +276,14 @@ describe('group and sort choices', () => {
   });
 
   it('reads a saved choice back, falling back to the defaults', () => {
-    expect(normalizeDecklistView({ group: 'mana', sort: 'mana' })).toEqual({ group: 'mana', sort: 'mana' });
-    expect(normalizeDecklistView({ group: 'color' })).toEqual({ group: 'color', sort: 'name' });
-    expect(normalizeDecklistView({ group: 'rarity', sort: 'price' })).toEqual({ group: 'type', sort: 'name' });
-    expect(normalizeDecklistView({ group: 'none', sort: 'name', extra: true })).toEqual({ group: 'none', sort: 'name' });
+    expect(normalizeDecklistView({ group: 'mana', sort: 'mana' })).toEqual({ group: 'mana', sort: 'mana', show: 'cards' });
+    expect(normalizeDecklistView({ group: 'color' })).toEqual({ group: 'color', sort: 'name', show: 'cards' });
+    expect(normalizeDecklistView({ group: 'rarity', sort: 'price' })).toEqual({ group: 'type', sort: 'name', show: 'cards' });
+    expect(normalizeDecklistView({ group: 'none', sort: 'name', extra: true })).toEqual({ group: 'none', sort: 'name', show: 'cards' });
+    expect(normalizeDecklistView({ show: 'list' })).toEqual({ group: 'type', sort: 'name', show: 'list' });
+    expect(normalizeDecklistView({ show: 'grid' }).show).toBe('cards');
     for (const junk of [null, undefined, '', 'type', 7, [], {}]) {
-      expect(normalizeDecklistView(junk)).toEqual({ group: 'type', sort: 'name' });
+      expect(normalizeDecklistView(junk)).toEqual({ group: 'type', sort: 'name', show: 'cards' });
     }
   });
 });
@@ -394,5 +397,14 @@ describe('decklist response types', () => {
     expect(stats.curve[0].mana_value + bracket.bracket + version.number).toBe(7);
     expect(playedCards(detail.cards)).toHaveLength(14);
     expect(parseDecklistDate(version.created_at)?.getUTCHours()).toBe(3);
+  });
+});
+
+describe('manaSymbolUrl', () => {
+  it("names Scryfall's file after the symbol without its slashes", () => {
+    expect(manaSymbolUrl('2')).toBe('https://svgs.scryfall.io/card-symbols/2.svg');
+    expect(manaSymbolUrl('W/U')).toBe('https://svgs.scryfall.io/card-symbols/WU.svg');
+    expect(manaSymbolUrl('2/W')).toBe('https://svgs.scryfall.io/card-symbols/2W.svg');
+    expect(manaSymbolUrl('g/p')).toBe('https://svgs.scryfall.io/card-symbols/GP.svg');
   });
 });

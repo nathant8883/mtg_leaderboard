@@ -26,17 +26,22 @@ export const DECKLIST_SORT_OPTIONS: { value: DecklistSortBy; label: string }[] =
 export const DEFAULT_DECKLIST_GROUP: DecklistGroupBy = 'type';
 export const DEFAULT_DECKLIST_SORT: DecklistSortBy = 'name';
 
+/** How the list draws its cards: their pictures in a grid, or one line each with its mana cost. */
+export type DecklistShow = 'cards' | 'list';
+
 export interface DecklistView {
   group: DecklistGroupBy;
   sort: DecklistSortBy;
+  show: DecklistShow;
 }
 
-/** A saved Group and Sort choice, read back from storage: anything unrecognised falls back to the default */
+/** A saved list view, read back from storage: anything unrecognised falls back to the default */
 export function normalizeDecklistView(value: unknown): DecklistView {
-  const saved = (value && typeof value === 'object' ? value : {}) as { group?: unknown; sort?: unknown };
+  const saved = (value && typeof value === 'object' ? value : {}) as { group?: unknown; sort?: unknown; show?: unknown };
   return {
     group: DECKLIST_GROUP_OPTIONS.find((option) => option.value === saved.group)?.value ?? DEFAULT_DECKLIST_GROUP,
     sort: DECKLIST_SORT_OPTIONS.find((option) => option.value === saved.sort)?.value ?? DEFAULT_DECKLIST_SORT,
+    show: saved.show === 'list' ? 'list' : 'cards',
   };
 }
 
@@ -164,6 +169,14 @@ const MANA_SYMBOL = /\{([^}]+)\}/g;
  * [["2", "W/U"]]. Split cards show both halves; double-faced cards show the
  * face you cast. Empty when the card has no cost.
  */
+/**
+ * Scryfall's picture of one mana symbol, by the text inside its braces: "2", "W", "W/U", "2/W",
+ * "W/P", "X", "C", "S". Scryfall names the file after the symbol without its slashes.
+ */
+export function manaSymbolUrl(symbol: string): string {
+  return `https://svgs.scryfall.io/card-symbols/${encodeURIComponent(symbol.replace(/\//g, '').toUpperCase())}.svg`;
+}
+
 export function manaCostSymbols(card: Pick<DecklistCard, 'mana_cost' | 'layout'>): string[][] {
   if (!card.mana_cost) return [];
   const faces = card.layout === 'split' ? card.mana_cost.split(' // ') : [card.mana_cost.split(' // ')[0]];
