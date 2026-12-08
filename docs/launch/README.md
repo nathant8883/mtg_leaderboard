@@ -80,7 +80,7 @@ with `--force-with-lease` when you want GitHub back too.
    device registers an Expo push token. Still to do (you): Project settings → Service accounts → Generate
    new private key, and upload that file on expo.dev → podpal → Credentials → Android → `app.podpal` →
    FCM V1 service account key. It's a secret: don't send it to me.
-2. **Google sign-in**: the web client ID (`951717692773-u87b…` in Cloud project 951717692773) is in
+2. **Google sign-in**: the web client ID (`951717692773-dnib…`, the one podpal.app signs in with, in Cloud project 951717692773) is in
    `apps/mobile/eas.json`. That project is not the Firebase one, so the Android client goes in it by hand:
    Cloud Console → project 951717692773 → APIs & Services → Credentials → Create credentials → OAuth client
    ID → Android, package `app.podpal`, SHA-1 `6E:35:CF:18:BC:DC:83:13:FF:88:0F:36:A1:99:46:C0:7D:F8:AF:4A`
