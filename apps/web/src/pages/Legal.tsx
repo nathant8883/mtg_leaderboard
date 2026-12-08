@@ -30,7 +30,7 @@ function Section({ heading, children }: { heading: string; children: ReactNode }
 
 export function PrivacyPolicy() {
   return (
-    <LegalLayout title="Privacy Policy">
+    <LegalLayout title="Privacy policy">
       <Section heading="What we collect">
         <ul>
           <li>From Google or Apple sign-in: your account ID, email address, name and profile picture. With Apple's "Hide My Email" we only receive a relay address.</li>
@@ -45,7 +45,7 @@ export function PrivacyPolicy() {
         <p>Members of your pods see your name, avatar, decks and match history in those pods. Event live views are viewable by anyone with the link. Service providers that host the app and its logs process data on our behalf. Card data and images come from Scryfall; we don't send them your personal data.</p>
       </Section>
       <Section heading="Retention and deletion">
-        <p>We keep your data while your account exists. You can download it or delete your account at any time from Edit Profile. Deleting removes your email, sign-in IDs, name, pictures and messages, and replaces your name in past matches with "Former player" so your pods' history stays consistent.</p>
+        <p>We keep your data while your account exists. You can download it or delete your account at any time from Edit profile. Deleting removes your email, sign-in IDs, name, pictures and messages, and replaces your name in past matches with "Former player" so your pods' history stays consistent.</p>
       </Section>
       <Section heading="Children">
         <p>PodPal isn't directed at children under 13, and we don't knowingly collect their data.</p>
@@ -59,7 +59,7 @@ export function PrivacyPolicy() {
 
 export function TermsOfService() {
   return (
-    <LegalLayout title="Terms of Service">
+    <LegalLayout title="Terms of service">
       <Section heading="Using PodPal">
         <p>PodPal tracks Magic: The Gathering Commander games for you and your playgroups. Keep your sign-in secure, record games honestly, and don't use the service to harass others or disrupt it.</p>
       </Section>
@@ -73,7 +73,7 @@ export function TermsOfService() {
         <p>The service is provided as is, without warranties. We may change or discontinue features, and may suspend accounts that abuse the service.</p>
       </Section>
       <Section heading="Ending your account">
-        <p>You can delete your account at any time from Edit Profile. See the <Link to={routes.privacy()}>Privacy Policy</Link> for what happens to your data.</p>
+        <p>You can delete your account at any time from Edit profile. See the <Link to={routes.privacy()}>privacy policy</Link> for what happens to your data.</p>
       </Section>
       <Section heading="Contact">
         <p><a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></p>

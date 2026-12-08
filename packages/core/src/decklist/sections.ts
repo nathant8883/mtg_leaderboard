@@ -51,7 +51,7 @@ const BOARD_TITLES: Record<string, string> = {
   commander: 'Commander',
   companion: 'Companion',
   oathbreaker: 'Oathbreaker',
-  signature_spell: 'Signature Spell',
+  signature_spell: 'Signature spell',
   sideboard: 'Sideboard',
   maybeboard: 'Maybeboard',
 };
@@ -94,7 +94,7 @@ export function cardTypeGroup(card: Pick<DecklistCard, 'type_line'>): string {
   return 'Other';
 }
 
-/** A board's heading: "Commander", "Signature Spell"; unknown boards are tidied up ("attraction_deck" is "Attraction deck") */
+/** A board's heading: "Commander", "Signature spell"; unknown boards are tidied up ("attraction_deck" is "Attraction deck") */
 export function boardTitle(board: string): string {
   return BOARD_TITLES[board] || board.replace(/_/g, ' ').replace(/^\w/, (ch) => ch.toUpperCase());
 }

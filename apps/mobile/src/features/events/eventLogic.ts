@@ -39,7 +39,7 @@ export function groupEvents(events: readonly EventResponse[]): GroupedEvents {
 
 export function eventKindLabel(event: Pick<EventResponse, 'event_type' | 'game_mode'>): string {
   if (!isDraft(event)) return 'Tournament';
-  return isLimited(event) ? 'Limited Draft' : 'Commander Draft';
+  return isLimited(event) ? 'Limited draft' : 'Commander draft';
 }
 
 /** "Round 2/4" while live, otherwise "4 rounds" */

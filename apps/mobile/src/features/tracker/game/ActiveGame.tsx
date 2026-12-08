@@ -430,7 +430,7 @@ export function ActiveGame({
 
       {showWinnerSelect && (
         <Overlay onDismiss={() => setShowWinnerSelect(false)} panelStyle={styles.wide}>
-          <Title>Select Winner</Title>
+          <Title>Select winner</Title>
           <View style={styles.winnerGrid}>
             {players.map((player) => {
               const out = gameState.playerStates[player.position].eliminated;
@@ -478,7 +478,7 @@ export function ActiveGame({
 
       {confirmExit && (
         <Overlay onDismiss={() => setConfirmExit(false)}>
-          <Title>Exit Game?</Title>
+          <Title>Exit game?</Title>
           <View style={styles.menuRow}>
             <PillButton label="Cancel" onPress={() => setConfirmExit(false)} style={styles.grow} />
             <PillButton label="Exit" tone="danger" onPress={onExit} style={styles.grow} />
@@ -495,7 +495,7 @@ export function ActiveGame({
             <Crown color={trackerColors.gold} size={48} />
           </View>
           <Text style={styles.wins}>{quickWinner.playerName} Wins!</Text>
-          <PillButton label="Play Again" tone="success" onPress={onPlayAgain} />
+          <PillButton label="Play again" tone="success" onPress={onPlayAgain} />
         </Overlay>
       )}
     </View>

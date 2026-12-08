@@ -348,7 +348,7 @@
     }
   }
 
-  /* Pill 2 (End Game): Top-right, text curves with circle */
+  /* Pill 2 (End game): Top-right, text curves with circle */
   @keyframes pillFanOut2 {
     from {
       transform: translate(-50%, -50%) scale(0) rotate(45deg);
@@ -360,7 +360,7 @@
     }
   }
 
-  /* Pill 3 (Exit Game): Bottom-left, text curves with circle */
+  /* Pill 3 (Exit game): Bottom-left, text curves with circle */
   @keyframes pillFanOut3 {
     from {
       transform: translate(-50%, -50%) scale(0) rotate(45deg);

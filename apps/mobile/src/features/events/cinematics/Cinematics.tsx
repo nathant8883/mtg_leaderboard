@@ -89,7 +89,7 @@ function ShuffleCinematic({ event, onDone }: { event: EventResponse; onDone: () 
           <Phase>
             <Pulse>
               <Text variant="displayM" align="center">
-                Shuffling Players…
+                Shuffling players…
               </Text>
             </Pulse>
             <View style={styles.grid}>
@@ -191,7 +191,7 @@ function OpeningCinematic({ event, onDone }: { event: EventResponse; onDone: () 
               </Phase>
             );
           case 'seeding':
-            return <Interstitial text="Seeding Pods" players={event.players} />;
+            return <Interstitial text="Seeding pods" players={event.players} />;
           case 'pods':
             return <PodsReveal event={event} pods={pods} />;
           case 'settled':

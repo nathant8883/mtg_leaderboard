@@ -587,7 +587,7 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
             setShowWinnerSelect(true);
           }}
         >
-          End Game
+          End game
         </button>
 
         {/* Exit Game - Bottom Right */}
@@ -598,7 +598,7 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
             onExit();
           }}
         >
-          Exit Game
+          Exit game
         </button>
 
         {/* Re-roll First Player - Bottom-right */}
@@ -699,7 +699,7 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
                             e.stopPropagation();
                             handleRevive(player.position);
                           }}
-                          title="Revive Player"
+                          title="Revive player"
                         >
                           <Heart />
                         </button>
@@ -814,8 +814,8 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
                   {diceRollPhase === 'idle' ? (
                     // Show tap to choose text when waiting for roll
                     <div className="absolute top-1/2 left-0 right-0 z-[6] -translate-y-1/2 text-center pointer-events-none flex flex-col vertical-stack">
-                      <div className="text-lg font-bold text-white mb-1">Tap or Roll To Choose</div>
-                      <div className="text-base font-semibold text-white">First Player</div>
+                      <div className="text-lg font-bold text-white mb-1">Tap or roll to choose</div>
+                      <div className="text-base font-semibold text-white">first player</div>
                     </div>
                   ) : diceStates[player.position] ? (
                     // Show dice block when rolling
@@ -904,7 +904,7 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
                           e.stopPropagation();
                           setConfirmEliminatePosition(player.position);
                         }}
-                        title="Force Eliminate Player"
+                        title="Force eliminate player"
                         style={{ background: 'rgba(239, 68, 68, 0.9)', borderColor: '#ef4444' }}
                       >
                         <Skull className="w-5 h-5" strokeWidth={2} absoluteStrokeWidth />
@@ -959,7 +959,7 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
       {showWinnerSelect && (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-[1000] p-4" onClick={() => setShowWinnerSelect(false)}>
           <div className="bg-[#1a1b1e] border border-[#2c2e33] rounded-[12px] p-4 max-w-[600px] w-full max-h-[90vh] overflow-hidden flex flex-col" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-lg font-semibold mb-3 text-center">Select Winner</h2>
+            <h2 className="text-lg font-semibold mb-3 text-center">Select winner</h2>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(120px,1fr))] gap-2 mb-3 overflow-y-auto flex-1 min-h-0">
               {players.map((player) => {
                 const playerState = gameState.playerStates[player.position];
@@ -1012,7 +1012,7 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
       {confirmEliminatePosition !== null && (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-[1000] p-4" onClick={() => setConfirmEliminatePosition(null)}>
           <div className="bg-[#1a1b1e] border border-[#2c2e33] rounded-[12px] p-6 max-w-[400px] w-full" onClick={(e) => e.stopPropagation()}>
-            <h2 className="text-lg font-semibold mb-2 text-center text-[#ef4444]">Force Eliminate Player</h2>
+            <h2 className="text-lg font-semibold mb-2 text-center text-[#ef4444]">Force eliminate player</h2>
             <p className="text-sm text-center mb-6 text-[#9ca3af]">
               Are you sure you want to eliminate <span className="font-semibold text-white">{players.find(p => p.position === confirmEliminatePosition)?.playerName}</span>?
               <br />
@@ -1064,7 +1064,7 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
                 }
               }}
             >
-              Play Again
+              Play again
             </button>
           </div>
         </div>

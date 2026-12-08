@@ -353,7 +353,7 @@ function CommanderPanel({ onExitCommander, onForceEliminate, shakeKey, fit }: Pa
           accessibilityRole="button"
           style={[styles.returnBtn, fit && { paddingHorizontal: fit.returnInset }]}
         >
-          <Text style={styles.returnText}>Return to Game</Text>
+          <Text style={styles.returnText}>Return to game</Text>
         </Pressable>
       </Animated.View>
       <Pressable

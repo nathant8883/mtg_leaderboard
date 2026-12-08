@@ -379,7 +379,7 @@
         "wait": 1000
       },
       {
-        "click": "Exit Game"
+        "click": "Exit game"
       }
     ]
   },

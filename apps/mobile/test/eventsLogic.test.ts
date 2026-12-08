@@ -95,7 +95,7 @@ describe('event list and labels', () => {
 
   it('labels kinds and rounds', () => {
     expect(eventKindLabel({ event_type: 'tournament', game_mode: null })).toBe('Tournament');
-    expect(eventKindLabel({ event_type: 'draft', game_mode: 'limited' })).toBe('Limited Draft');
+    expect(eventKindLabel({ event_type: 'draft', game_mode: 'limited' })).toBe('Limited draft');
     expect(roundsLabel({ status: 'active', current_round: 2, round_count: 4 })).toBe('Round 2/4');
     expect(roundsLabel({ status: 'setup', current_round: 0, round_count: 1 })).toBe('1 round');
     expect(startingLifeFor({ game_mode: 'limited' })).toBe(20);

@@ -110,11 +110,11 @@ export function RadialMenu({
           <Clock color="#FFFFFF" size={14} style={styles.clockIcon} />
           <Text style={[styles.pillText, styles.tabular]}>{formatDuration(seconds)}</Text>
         </Pill>
-        <Pill index={1} state={state} background={PURPLE} label="End Game" onPress={onEndGame}>
-          <Text style={styles.pillText}>End Game</Text>
+        <Pill index={1} state={state} background={PURPLE} label="End game" onPress={onEndGame}>
+          <Text style={styles.pillText}>End game</Text>
         </Pill>
-        <Pill index={2} state={state} background={PURPLE} label="Exit Game" onPress={onExitGame}>
-          <Text style={styles.pillText}>Exit Game</Text>
+        <Pill index={2} state={state} background={PURPLE} label="Exit game" onPress={onExitGame}>
+          <Text style={styles.pillText}>Exit game</Text>
         </Pill>
         <Pill index={3} state={state} background={GOLD} label="Re-roll" onPress={onReroll}>
           <Dices color="#1a1b1e" size={16} />

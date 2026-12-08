@@ -138,7 +138,7 @@ describe('card grouping rules', () => {
 
   it('titles a board', () => {
     expect(boardTitle('commander')).toBe('Commander');
-    expect(boardTitle('signature_spell')).toBe('Signature Spell');
+    expect(boardTitle('signature_spell')).toBe('Signature spell');
     expect(boardTitle('sideboard')).toBe('Sideboard');
     expect(boardTitle('maybeboard')).toBe('Maybeboard');
     expect(boardTitle('companion')).toBe('Companion');
@@ -245,7 +245,7 @@ describe('buildDecklistSections', () => {
       ],
     );
     expect(titles(sections)).toEqual([
-      'Commander', 'Oathbreaker', 'Signature Spell', 'Companion', 'Instants', 'Sideboard', 'Maybeboard', 'Attraction deck',
+      'Commander', 'Oathbreaker', 'Signature spell', 'Companion', 'Instants', 'Sideboard', 'Maybeboard', 'Attraction deck',
     ]);
   });
 

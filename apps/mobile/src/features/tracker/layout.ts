@@ -240,7 +240,7 @@ export interface SeatFit {
    * lines clear of a button on the near edge.
    */
   eliminate: { edge: 'far' | 'near'; size: number; lift: number };
-  /** Padding left and right of "Return to Game": less in a panel too narrow for it on one line */
+  /** Padding left and right of "Return to game": less in a panel too narrow for it on one line */
   returnInset: number;
   /** The eliminated card's revive button: the far corner the centre button is not in */
   revive: { side: 'left' | 'right'; size: number };
