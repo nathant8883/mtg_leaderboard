@@ -1,4 +1,4 @@
-import { useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { useEffect, useRef, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { Platform, TextInput, View, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme';
@@ -25,18 +25,35 @@ export interface InputProps extends Omit<TextInputProps, 'style'> {
   inputStyle?: StyleProp<TextStyle>;
 }
 
+/** Long enough for a sheet or a pushed page to have arrived. */
+const LATE_FOCUS_MS = 400;
+
 /** The input in its box, without a label (search bars, the invite code). Give it an `accessibilityLabel`. */
-export function Input({ ref, icon, trailing, invalid = false, held, style, inputStyle, onFocus, onBlur, ...rest }: InputProps) {
+export function Input({ ref, icon, trailing, invalid = false, held, style, inputStyle, onFocus, onBlur, autoFocus, ...rest }: InputProps) {
   const styles = useStyles();
   const { colors, radius, size } = useTheme();
   const [focused, setFocused] = useState(false);
   const lit = focused || held === 'focus';
+  const input = useRef<ComponentRef<typeof TextInput> | null>(null);
+  // Android gives a field that is focused as it mounts the focus but no keyboard while its sheet or page is
+  // still arriving. Focused once that has settled, the keyboard comes up with it.
+  const late = Platform.OS === 'android' && Boolean(autoFocus);
+  useEffect(() => {
+    if (!late) return undefined;
+    const timer = setTimeout(() => input.current?.focus(), LATE_FOCUS_MS);
+    return () => clearTimeout(timer);
+  }, [late]);
   return (
     <View style={[styles.box, style]}>
       <Ring color={invalid ? colors.signalLoss : lit ? colors.focus : colors.lineSubtle} width={invalid || lit ? 1.5 : 1} radius={radius.sm} />
       {icon ? <Icon name={icon} size={size.iconS} color={colors.textTertiary} /> : null}
       <TextInput
-        ref={ref}
+        ref={(node) => {
+          input.current = node;
+          if (typeof ref === 'function') ref(node);
+          else if (ref) ref.current = node;
+        }}
+        autoFocus={late ? false : autoFocus}
         placeholderTextColor={colors.textTertiary}
         selectionColor={colors.focus}
         cursorColor={colors.focus}

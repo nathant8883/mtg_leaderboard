@@ -109,7 +109,7 @@ export function SetupStep({
   const chipHeight = clamp(window.height * 0.123, 40, 48);
 
   return (
-    <Pressable style={styles.screen} onPress={Keyboard.dismiss} accessible={false}>
+    <Pressable style={styles.screen} onPress={Keyboard.dismiss} accessible={false} focusable={false}>
       <Animated.View style={[styles.wrap, frame, lifted]}>
         <View style={[styles.left, { width: leftWidth, gap: short ? 8 : 16 }]}>
           <View style={styles.head}>

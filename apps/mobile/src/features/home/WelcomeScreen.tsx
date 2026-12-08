@@ -83,9 +83,8 @@ export function WelcomeScreen() {
         <View style={styles.settings}>
           <IconButton icon="sliders" label="Settings" variant="plain" href="/me/settings" />
         </View>
-        {/* The knot sits 247 down a screen 844 tall, status bar included, and closer on a shorter one */}
+        {/* The knot sits in the middle of the room above the buttons: 247 down a screen 844 tall, as the design has it */}
         <View style={styles.top}>
-          <View style={{ flexBasis: Math.max(0, 247 - insets.top), flexShrink: 1 }} />
           <Knot size={176} label="PodPal" />
         </View>
 
@@ -154,7 +153,7 @@ export function WelcomeScreen() {
 const useStyles = makeStyles(({ space }) => ({
   content: { flexGrow: 1, paddingHorizontal: space.gutter + space[1] },
   settings: { position: 'absolute', top: 6, right: space[2], zIndex: 1 },
-  top: { flexGrow: 1, flexShrink: 1, flexBasis: 0, alignItems: 'center', minHeight: 176 + space[6], paddingBottom: space[6] },
+  top: { flexGrow: 1, flexShrink: 1, flexBasis: 0, alignItems: 'center', justifyContent: 'center', minHeight: 176 + space[6], paddingBottom: space[6] },
   actions: { gap: space[3] },
   code: { gap: 6 },
   codeBox: { height: 52 },

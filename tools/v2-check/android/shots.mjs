@@ -8,8 +8,11 @@
 // slot (build.sh --slot <slot>). It installs the APK, signs in with the app's own dev login button, then for
 // each entry of android/routes/<area>.json opens the route through the podpal:// scheme, does the entry's
 // steps, waits for the screen to stop changing and saves a screencap. See README.md for the entry fields.
+// An APK built with build.sh --mock talks to mock-proxy.mjs, which this starts and stops: entries with "api"
+// (faked API answers) need it and are skipped, with a line saying so, when the APK talks to the backend itself.
 // Output: <out>/android/shots/<area>/<name>.<theme>.png and <out>/android/shots/manifest.json.
 // An entry that fails leaves <name>.<theme>.failed.png, the screen as it was at that moment. Exits 1 if any did.
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -52,8 +55,14 @@ function loadRoutes() {
   if (missing.length) throw new Error(`no route named ${missing.join(', ')} in ${routesDir}`);
   // A pending entry is a screen the app doesn't have yet: shot only when it is named or --pending is given
   const wanted = only.length ? entries.filter((e) => only.includes(e.name)) : entries.filter((e) => !e.pending || flags.pending);
-  // Signed-in entries first, so a run signs in once per theme
-  return [...wanted.filter((e) => (e.as ?? 'player') === 'player'), ...wanted.filter((e) => (e.as ?? 'player') !== 'player')];
+  // Signed-in entries first, so a run signs in once per theme; then the ones with faked answers, which each
+  // start from a cleared app; then the signed-out ones
+  const signedIn = (e) => (e.as ?? 'player') === 'player';
+  return [
+    ...wanted.filter((e) => signedIn(e) && !e.api),
+    ...wanted.filter((e) => signedIn(e) && e.api),
+    ...wanted.filter((e) => !signedIn(e)),
+  ];
 }
 
 // --- looking things up, as the dev login's player, straight from the slot's backend ---
@@ -66,7 +75,7 @@ async function devLogin() {
   return response.json();
 }
 
-/** Fills {me}, {pod}, {player:Name}, {deck:Name}, {event:Name}, {match:N} from the API. */
+/** Fills {me}, {pod}, {player:Name}, {deck:Name}, {art:Deck name}, {event:Name}, {match:N} from the API. */
 function makeResolver(login) {
   const cache = new Map();
   const get = (path) => {
@@ -92,6 +101,7 @@ function makeResolver(login) {
     pod,
     player: async (name) => named(await get('/players/'), name, 'player').id,
     deck: async (name) => named(await get('/decks/'), name, 'deck').id,
+    art: async (name) => named(await get('/decks/'), name, 'deck').commander_image_url,
     event: async (name) => named(await get(`/events/pod/${await pod()}`), name, 'event').id,
     match: async (n) => {
       const match = (await get('/matches/recent?limit=50'))[Number(n || 1) - 1];
@@ -99,7 +109,7 @@ function makeResolver(login) {
       return match.id;
     },
   };
-  const PLACEHOLDER = /\{(me|pod|player|deck|event|match)(?::([^}]*))?\}/g;
+  const PLACEHOLDER = /\{(me|pod|player|deck|art|event|match)(?::([^}]*))?\}/g;
   return async function fill(value) {
     if (typeof value === 'string') {
       let filled = value;
@@ -114,6 +124,36 @@ function makeResolver(login) {
   };
 }
 
+// --- faked API answers: mock-proxy.mjs between the app and the backend, when the APK was built to talk to it ---
+
+let proxy = null; // { url, child } while it runs
+let rulesSet = false;
+
+async function startProxy(port) {
+  const url = `http://127.0.0.1:${port}`;
+  const child = spawn(process.execPath, [join(HERE, 'mock-proxy.mjs'), '--slot', String(slot), '--port', String(port), '--backend', api], {
+    stdio: ['ignore', 'ignore', 'inherit'],
+  });
+  let exited = false;
+  child.on('exit', () => {
+    exited = true;
+  });
+  for (const started = Date.now(); ; ) {
+    if (exited) throw new Error(`mock-proxy.mjs would not start on port ${port}`);
+    if (await fetch(`${url}/__mock`).then((r) => r.ok, () => false)) break;
+    if (Date.now() - started > 10000) throw new Error(`mock-proxy.mjs did not answer on port ${port}`);
+    await device.sleep(200);
+  }
+  proxy = { url, child };
+}
+
+async function setRules(rules) {
+  if (!proxy || (!rules && !rulesSet)) return;
+  const response = await fetch(`${proxy.url}/__mock`, rules ? { method: 'PUT', body: JSON.stringify(rules) } : { method: 'DELETE' });
+  if (!response.ok) throw new Error(`mock-proxy answered ${response.status}`);
+  rulesSet = Boolean(rules);
+}
+
 // --- the session on the device ---
 
 // 'player', 'nobody', or null when it is not known (a new theme, or an entry that failed part-way)
@@ -121,9 +161,11 @@ let session = null;
 
 /** Nothing signed in can be shot without it, so the run ends here instead of failing every entry in turn. */
 class SignInError extends Error {}
+/** An entry this run cannot take, which is not a failure of the app. */
+class Skip extends Error {}
 
-async function signIn() {
-  device.clearApp();
+async function signIn({ clear = true } = {}) {
+  if (clear) device.clearApp();
   device.launchApp();
   const started = Date.now();
   let found = null;
@@ -156,7 +198,7 @@ async function signIn() {
     );
   }
   await device.settle();
-  session = 'player';
+  if (clear) session = 'player';
 }
 
 function signOut() {
@@ -203,8 +245,19 @@ async function scroll(amount, dp) {
 async function shoot(entry, theme, fill) {
   const warnings = [];
   const who = entry.as ?? 'player';
-  if (who === 'player' && session !== 'player') await signIn();
-  if (who !== 'player' && session !== 'nobody') signOut();
+  if (entry.api) {
+    // Faked answers from the first request on: what the app keeps for offline is then the faked data too.
+    // Signing in happens under them, and the entry after this one starts from a cleared app again.
+    if (!proxy) throw new Skip('needs faked API answers: build the APK with build.sh --mock');
+    device.clearApp();
+    await setRules(await fill(entry.api));
+    if (who === 'player') await signIn({ clear: false });
+    session = null;
+  } else {
+    await setRules(null);
+    if (who === 'player' && session !== 'player') await signIn();
+    if (who !== 'player' && session !== 'nobody') signOut();
+  }
 
   // Waits for the screen to stop changing. A screen that never does (a blinking cursor, a spinner that
   // stays) says so with "settle": that many milliseconds are waited instead.
@@ -222,6 +275,9 @@ async function shoot(entry, theme, fill) {
       return false; // a screen that will not hold still is a screen of the app's
     }
   };
+
+  // "still": the screen as it is with Android's "Remove animations" on
+  device.setStill(Boolean(entry.still));
 
   // "path" is where the screen is, or a list of places to try: the first one the app has a screen for is used
   const candidates = [await fill(entry.path)].flat();
@@ -292,7 +348,22 @@ async function shoot(entry, theme, fill) {
   mkdirSync(dirname(file), { recursive: true });
   writeFileSync(file, shot.frame);
   rmSync(file.replace(/\.png$/, '.failed.png'), { force: true }); // an earlier run's failure, now out of date
-  return { file, path, link: device.link(path), size, density: dp, warnings };
+
+  // "full": the rest of a long page, half a screen at a time, as <name>-2, <name>-3 and so on until it stops moving
+  const more = [];
+  if (entry.full) {
+    let last = shot.frame;
+    for (let page = 2; page <= 9; page += 1) {
+      device.swipe(size.width / 2, size.height * 0.7, size.width / 2, size.height * 0.2, 900);
+      const next = await rest(500);
+      if (next.frame.equals(last)) break;
+      last = next.frame;
+      const pageFile = join(outDir, entry.area, `${entry.name}-${page}.${theme}.png`);
+      writeFileSync(pageFile, last);
+      more.push({ name: `${entry.name}-${page}`, file: pageFile });
+    }
+  }
+  return { file, path, link: device.link(path), size, density: dp, warnings, more };
 }
 
 // --- the run ---
@@ -303,17 +374,20 @@ if (!device.booted()) throw new Error(`${device.SERIAL} is not up (tools/v2-chec
 const built = existsSync(`${apk}.json`) ? JSON.parse(readFileSync(`${apk}.json`, 'utf8')) : null;
 if (!flags['no-install']) {
   console.log(`apk   ${apk}  ${device.install(apk)}${built ? `  (${built.commit}, api ${built.api_url})` : ''}`);
-  const port = new URL(api).port;
-  if (built && new URL(built.api_url).port !== port) {
-    console.log(`      ! the APK talks to ${built.api_url}, the slot's backend is on port ${port}: rebuild with build.sh --slot ${slot}`);
-  }
 } else if (!device.installed()) {
   throw new Error(`${device.APP_ID} is not installed on ${device.SERIAL}`);
 }
 
 const fill = makeResolver(await devLogin());
+// An APK built with --mock talks to another port than the backend's: that is where the proxy has to be
+if (built && new URL(built.api_url).port !== new URL(api).port && new URL(built.api_url).hostname === '10.0.2.2') {
+  await startProxy(Number(new URL(built.api_url).port));
+  console.log(`mock  ${proxy.url} -> ${api}`);
+}
 const nightWas = device.nightMode();
 await device.prepare();
+// The seed's day, when the stack pinned one, is the device's day too
+if (settings.seed_today) device.setClock(settings.seed_today);
 
 const manifest = {
   device: device.SERIAL,
@@ -325,15 +399,37 @@ const manifest = {
   shots: [],
 };
 const manifestFile = join(outDir, 'manifest.json');
+// A run that is stopped from outside takes its proxy with it
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, () => {
+    proxy?.child.kill();
+    process.exit(130);
+  });
+}
 const runStarted = Date.now();
 let failed = 0;
+let skipped = 0;
 let stopped = null;
+let restarts = 0;
+
+/** Boots the emulator again after it has gone and puts the device back as the run had it. False if it will not come up. */
+async function reboot(theme) {
+  const up = spawnSync(join(HERE, 'emulator.sh'), ['up'], { stdio: 'ignore' });
+  if (up.status !== 0 || !device.booted()) return false;
+  await device.prepare();
+  if (settings.seed_today) device.setClock(settings.seed_today);
+  device.setTheme(theme);
+  session = null;
+  return true;
+}
 
 try {
   run: for (const theme of themes) {
     device.setTheme(theme);
     session = null; // every theme starts from a fresh install's state
-    for (const entry of entries) {
+    const queue = [...entries];
+    for (let at = 0; at < queue.length; at += 1) {
+      const entry = queue[at];
       const entryStarted = Date.now();
       const record = {
         area: entry.area,
@@ -355,13 +451,35 @@ try {
         });
         console.log(`ok    ${record.file}  ${shot.link}  ${((Date.now() - entryStarted) / 1000).toFixed(0)}s`);
         for (const warning of shot.warnings) console.log(`      ! ${warning}`);
+        for (const page of shot.more) {
+          manifest.shots.push({ ...record, name: page.name, mock: null, file: relative(root, page.file), warnings: [] });
+        }
       } catch (error) {
-        if (error instanceof SignInError) {
+        if (error instanceof SignInError && !entry.api) {
           stopped = error.message;
           break run;
         }
-        failed += 1;
+        if (error instanceof Skip) {
+          skipped += 1;
+          console.log(`skip  ${entry.area}/${entry.name}.${theme}  ${error.message}`);
+          continue;
+        }
         record.error = error.message.split('\n')[0];
+        if (!device.booted() && !entry.again && (await reboot(theme))) {
+          // The emulator's software renderer dies now and then, whatever is on the screen: once more from a fresh boot
+          console.log(`again ${entry.area}/${entry.name}.${theme}  ${device.SERIAL} went away and was booted again`);
+          restarts += 1;
+          queue.splice(at + 1, 0, { ...entry, again: true });
+          continue;
+        }
+        failed += 1;
+        if (!device.booted()) {
+          // Nothing more can be shot; say what was open when it went
+          console.log(`FAIL  ${entry.area}/${entry.name}.${theme}  ${record.error}`);
+          manifest.shots.push(record);
+          stopped = `${device.SERIAL} went away during ${entry.area}/${entry.name} (${theme}). Its log: emulator.sh status`;
+          break run;
+        }
         console.log(`FAIL  ${entry.area}/${entry.name}.${theme}  ${record.error}`);
         // What was on the screen when it went wrong, for whoever reads the run afterwards
         try {
@@ -379,8 +497,10 @@ try {
     }
   }
 } finally {
+  proxy?.child.kill();
   try {
     device.stopApp();
+    if (settings.seed_today) device.setClock(null);
     device.restore(nightWas);
   } catch {
     // the emulator has gone; what was shot is still written below
@@ -394,6 +514,7 @@ manifest.shots.unshift(...earlier.filter((old) => !redone(old)));
 mkdirSync(outDir, { recursive: true });
 writeFileSync(manifestFile, `${JSON.stringify(manifest, null, 1)}\n`);
 const took = Math.round((Date.now() - runStarted) / 1000);
-console.log(`${manifest.shots.filter((s) => s.file).length} shots in ${outDir}${failed ? `, ${failed} failed` : ''}  (${Math.floor(took / 60)}m${String(took % 60).padStart(2, '0')}s)`);
+console.log(`${manifest.shots.filter((s) => s.file).length} shots in ${outDir}${failed ? `, ${failed} failed` : ''}${skipped ? `, ${skipped} skipped` : ''}  (${Math.floor(took / 60)}m${String(took % 60).padStart(2, '0')}s)`);
+if (restarts) console.log(`the emulator went away and was booted again ${restarts} time${restarts === 1 ? '' : 's'}`);
 if (stopped) console.log(`STOPPED  ${stopped}`);
 process.exit(failed || stopped ? 1 : 0);

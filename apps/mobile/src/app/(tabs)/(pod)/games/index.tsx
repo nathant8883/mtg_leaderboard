@@ -2,7 +2,7 @@ import { matchesGetAllMatches, type MatchResponse } from '@podpal/api-client';
 import { matchesGetAllMatchesQueryKey } from '@podpal/api-client/query';
 import { filterGames, gameFilterChips, groupGamesByWeek, type GameFilter, type GameWeek, type QueuedMatch } from '@podpal/core';
 import { useQuery } from '@tanstack/react-query';
-import { router, Stack } from 'expo-router';
+import { Stack } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, RefreshControl, ScrollView, View } from 'react-native';
 
@@ -35,11 +35,6 @@ function waitingGame(queued: QueuedMatch): WaitingGame {
     deckName: metadata.deckSnapshots.find((deck) => deck.id === matchData.winner_deck_id)?.name ?? 'Unknown deck',
     status: queued.status,
   };
-}
-
-function goBack() {
-  if (router.canGoBack()) router.back();
-  else router.replace('/');
 }
 
 /** Games: every game the pod has played, by week, with the ones still waiting to sync on top. */
@@ -85,7 +80,6 @@ export default function GamesScreen() {
     <>
       <TopBar
         title="Games"
-        onBack={goBack}
         actions={
           all && all.length > 0 ? (
             <Text variant="label" color="textSecondary" tabular accessibilityLabel={`${shown.length} games`}>

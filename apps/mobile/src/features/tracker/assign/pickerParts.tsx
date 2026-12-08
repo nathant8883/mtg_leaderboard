@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Deck, Player } from '@/features/tracker/assign/podData';
 import { ROTATED, Turned } from '@/features/tracker/components/primitives';
-import { Edge, Tap, useReducedMotion } from '@/features/tracker/parts';
+import { Edge, Tap, useHardwareBack, useReducedMotion } from '@/features/tracker/parts';
 import { makeStyles, useTheme } from '@/theme';
 import { Avatar, avatarSrc, Button, Icon, IconButton, IdentityBar, ManaPips, Text, useArt, type IconName } from '@/ui';
 
@@ -35,6 +35,7 @@ export function PickerScreen({
   const insets = useSafeAreaInsets();
   const reduced = useReducedMotion();
   const sideways = isSideways(rotation);
+  useHardwareBack(onBack);
   const content = (
     <Animated.View entering={reduced ? undefined : SlideInRight.duration(motion.base)} style={styles.fill}>
       <View style={styles.head}>

@@ -344,7 +344,7 @@ build happens in a copy under `/mnt/hdisk1`.
 ```bash
 tools/v2-check/stack.sh up 1                          # the seeded backend the app talks to
 tools/v2-check/android/emulator.sh up                 # boot the podpal-v2 emulator (creates it the first time)
-tools/v2-check/android/build.sh --slot 1 [worktree]   # a debug APK that talks to slot 1's backend
+tools/v2-check/android/build.sh --slot 1 --mock       # a debug APK that talks to slot 1's backend through mock-proxy.mjs
 node tools/v2-check/android/shots.mjs --slot 1        # install, sign in, every route, night and day
 node tools/v2-check/android/compare.mjs --slot 1      # mock beside app, and a sheet per area
 tools/v2-check/android/emulator.sh down
@@ -363,7 +363,11 @@ Pictures land in `tools/v2-check/out/slot-1/android/` (ignored by git), or in `<
 
 `shots.mjs` and `compare.mjs` take `--area`, `--only` and `--theme` like the web tools, and a partial
 run keeps the rest of the manifest. `shots.mjs` exits 1 when an entry failed. The whole table, both
-themes, takes about 26 minutes (70 shots): most entries 11 to 15 seconds, the tracker's 1 to 2.5 minutes.
+themes, takes about two hours (RUNTIME).
+
+Bring the stack up with `SEED_TODAY=2026-12-06` so the data has the mocks' dates: `shots.mjs` then sets the
+emulator's own clock to noon of that day for the run ("This week", "2d ago" and the season's days left are
+worked out on the device) and gives the real time back when it ends.
 
 Needs the toolchain at `/mnt/hdisk1/toolchains` (JDK 17, Android SDK with platform 37, build-tools
 37.0.0, NDK 27.1, the API 35 `google_apis` x86_64 image, and the Gradle home), KVM, and for
@@ -484,6 +488,9 @@ button pulses) words cannot be read, so those steps tap by position.
 | `via` | what to open first (default `/`, the app's own start). `null` opens `path` as the first screen |
 | `settle` | milliseconds to wait in place of "until the screen stops changing", for a screen that never does (a blinking cursor, a running clock) |
 | `pending` | `true` for a screen the app does not have yet: skipped unless named with `--only` or `--pending` is given |
+| `api` | faked API answers for this entry, as the web tables' `mock`: `{ "**/api/v1/pods/": { "json": [] }, "**/api/v1/auth/me": "hold" }`. Needs an APK built with `build.sh --mock`; without one the entry is skipped with a line saying so. The app is cleared and signed in under the faked answers, so what it keeps for offline is the faked data too |
+| `full` | `true` for a long page: after the shot the page is dragged up half a screen at a time and each screenful saved as `<name>-2`, `<name>-3`, … until it stops moving |
+| `still` | `true` to shoot with Android's "Remove animations" on: home stands on its first strip card with its numbers counted |
 
 Steps:
 
@@ -491,10 +498,10 @@ Steps:
 |---|---|
 | `{ "tap": "Decks" }` | a control or text with exactly those words (its text or its accessibility label) |
 | `{ "tap": ["Relationships", "Rivals"] }` | whichever of them is on screen |
-| `{ "tap": { "text": "Life down", "nth": 2 }, "times": 7 }` | the third match, seven times; `every` (ms, default 200) spaces the taps; `"exact": false` matches words it contains |
+| `{ "tap": { "text": "Life down", "nth": 2 }, "times": 7 }` | the third match, seven times; `every` (ms, default 200) spaces the taps; `"exact": false` matches words it contains; a negative `nth` counts from the last match (`-1` is the control drawn last, as a dialog's is) |
 | `{ "tap": { "x": 0.25, "y": 0.75 } }` | a point, as fractions of the screen as it is turned |
 | `{ "hold": { "x": 0.6, "y": 0.75 }, "ms": 800 }` | press and hold |
-| `{ "type": "Yuri", "into": "Search commanders" }` | type into the focused field, or tap `into` first (a field is found by its placeholder) |
+| `{ "type": "Yuri", "into": "Commander" }` | type into the focused field, or tap `into` first: a field is found by its placeholder or its accessibility label; one that has only a label above it needs a point (`"into": { "x": 0.5, "y": 0.295 }`), because the label's words are not the field |
 | `{ "wait": 2000 }`, `{ "wait": "Save Match" }`, `{ "wait": ["38", "42"] }` | let time pass, or until all of those words are on screen (the entry fails if they never are) |
 | `{ "scroll": 400 }`, `{ "scroll": "bottom" }`, `{ "scroll": "Top Decks" }` | by about that many dp (a drag carries on a little), to an end, or until the words are on screen |
 | `{ "swipe": { "from": { "x": 0.85, "y": 0.3 }, "to": { "x": 0.15, "y": 0.3 } } }` | a drag |
@@ -515,18 +522,48 @@ A link the app has no screen for shows expo-router's "Unmatched Route" page; the
 add its words to `NO_ROUTE` at the top of `shots.mjs`. The dev login button is found by its words too
 (`SIGN_IN`, same place); if it cannot be pressed the run stops there.
 
-What the tables hold today:
+What the tables hold today (159 entries; 35 with faked answers):
 
-- Every route the app has, except `events/[eventId]/match/[podIndex]`: the seed has no event in play,
-  so that screen only says "Table not found".
-- The tracker beyond its route: `seats`, `live-game` (a fixed run of taps ending on 38, 42, 33, 29),
-  `live-game-menu`, `winner` (a 4-player game with seats filled, ended from the menu, not saved) and
-  `winner-quick` (Quick Play's own winner sheet).
-- Paths that the route plan moves (`/matches` to `/games`, `/dynamics` to `/stats`, `/decks` to
-  `/me/decks`, `/profile` to `/me/profile`, `/decks/<id>` to `/deck/<id>/edit`) carry both.
-- Mocks whose native screen does not exist yet are `pending`, with the planned paths: `welcome`,
-  `deck`, `deck-list`, `deck-bracket`, and `settings` (no mock). `recap`, `loading`, `profile-badge`
-  and `home-pulse` have no entry.
+- Every mocked screen, and every state the browser-preview tables (`routes-native/`) cover, under the
+  same names, so a screen's web, preview and Android pictures line up. The three `*-placeholder` entries
+  of the preview's `shell.json` are left out: those screens are real now and are `deck`, `recap`, `welcome`.
+- The tracker past its first screen: `go-first`, `live-game` (a fixed run of taps ending on 38, 42, 33,
+  29), `live-game-menu`, `live-game-damage` (commander damage), `select-winner` and `winner` (a seated
+  4-player game ended from the menu, not saved).
+- The who-took-them-out card: `live-game-out-oneway-6` (a corner seat), `live-game-out-oneway-6-middle`
+  and `live-game-out-across-6` (the far middle seat, under the centre button). Six players are seated
+  first, because a seat that was skipped is nobody's and gives the card no names: one seat is then taken
+  to 0 life, so the card has its six answers and its revive button. A seat that is out keeps its
+  `Life down` in the tree, so `nth` is the seat's own number less one whatever has happened to the others.
+- A picker covers the seats but the seats stay in the tree, so a name that is on both is the picker's
+  when it is the first match. Wait for the picker's title (`{ "wait": "Theo's deck" }`) before a deck is
+  tapped, and give no deck step to a player with one deck: the app picks it by itself.
+- The go-first screen never holds still, so its seat is tapped by position; the live game does hold
+  still and its buttons are found by their labels. A name that is on the table and in a dialog at once
+  (`Jess` under Select Winner) is tapped with `"nth": -1`.
+- Old addresses (`/matches`, `/dynamics`, `/profile`, `/decks`, `/track`) are the `old-*` entries in
+  `shell.json`: they show where each redirect lands.
+- Not in the tables: an event pod's match (`event-match/[eventId]/[podIndex]`), which needs an event in
+  play and changes the seed when it is saved; the share sheet, the keyboard, offline, hardware back,
+  the launcher and the launch itself. Those are driven by hand: see below.
+
+#### By hand
+
+An APK built with `--mock` talks to the proxy, so nothing loads until it runs:
+`node tools/v2-check/android/mock-proxy.mjs --slot <n>` (leave it running, stop it before `shots.mjs`).
+`device.mjs` has the pieces (`openLink`, `appears`, `tap`, `nodes`, `screencap`). What is worth knowing:
+
+- The on-screen keyboard: `settings put secure show_ime_with_hard_keyboard 1`, then open the screen again.
+  In landscape Android gives a field its own full-screen editor; that is the system's, not the app's.
+- `input text` and `input keyevent` are a hardware keyboard to Android. After them the app draws its
+  keyboard focus ring on whatever takes the focus next; a finger never causes that.
+- Airplane mode: `cmd connectivity airplane-mode enable|disable`. A queued game goes up by itself about
+  ten seconds after the network is back.
+- A player without a pod: `PUT` the `api` of the `welcome` entry to `http://127.0.0.1:<6900 + n>/__mock`
+  with `{me}` filled in, start the app again, and `DELETE` it afterwards.
+- The launch: take screencaps in a loop on the device while `am start` runs (`screencap` from the host
+  is too slow to catch the splash handing over).
+- A game saved by hand changes the standings: seed again (`stack.sh down`, `up`) before the next run.
 
 ### Known flakiness
 
@@ -541,8 +578,22 @@ What the tables hold today:
 - **Taps by position** are fractions of the screen and move if the layout does. **Taps by words** fail
   with "never appeared" when a control is renamed; give the step both names while it changes.
 - **A failed entry signs in again** before the next one, which adds about 15 seconds.
-- **The emulator has no GPU.** It draws in software, so animations are slow and a first launch after an
-  install takes a few seconds longer.
+- **The emulator has no GPU.** It draws in software (`-gpu swangle_indirect`; `V2_ANDROID_GPU` picks
+  another), so animations are slow, a first launch after an install takes a few seconds longer, and
+  `dumpsys gfxinfo` says little about a phone: Android's own Settings app misses 6 frames in 10 here.
+- **The emulator dies now and then**, with nothing in its log, whatever is on the screen (with
+  `swiftshader_indirect` it died every time a sheet opened over a game page). `shots.mjs` boots it again,
+  puts the device back as the run had it and takes the entry once more; the run's last lines say how
+  often that happened. If it will not come back the run stops and says where.
+- **A run stopped from outside** (Ctrl-C, `kill`) leaves the device as the run had it: the clock on the
+  seed's day, the status bar reading 9:41. The next run puts it right, or `emulator.sh down` and `up`.
+- **The on-screen keyboard is switched off** for the pictures (`show_ime_with_hard_keyboard 0`): every
+  run sets it so. See "By hand" for a screen with it.
+- **`dumpsys gfxinfo` while scrolling** gave a median frame of 77 to 150 ms in the app (home 81, the
+  leaderboard 77, its Decks tab 150, a deck's list 97, games 77) against 53 ms for Android's Settings on
+  the same emulator. It ranks the screens; it says nothing about a phone.
+- **Every text ends in a small space on Android** (the kit's `Text` adds it so a line keeps its last
+  word). Words are matched trimmed, so entries need not know.
 - Shots are not pixel-stable between runs the way the web ones are: the clock is not held, so anything
   timed (a game clock, an animation's last frame) can differ.
 - The APK grows by a few MB after a re-bundle (140 MB fresh, 147 MB later): Gradle patches the old

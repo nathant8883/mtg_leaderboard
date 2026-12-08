@@ -34,11 +34,19 @@ const CUT = KNOT_SIZE / Math.SQRT2;
 const RISE = 64.5;
 const RISE_MS = 420;
 
-/** When the app took the screen over: the first time any loading screen drew its knot */
+/**
+ * How long the splash takes to fade away once it is told to go (expo-splash-screen's own default, said
+ * here so both know it). The knot under it holds still for as long: on a device a knot that had already
+ * begun to rise showed through the fading splash as a second knot.
+ */
+export const SPLASH_FADE_MS = 400;
+SplashScreen.setOptions({ duration: SPLASH_FADE_MS, fade: true });
+
+/** When the app had the screen to itself: the splash's fade after the first time any loading screen drew its knot */
 let takenOverAt: number | null = null;
 
 function sinceTakeover(): number {
-  return takenOverAt === null ? 0 : performance.now() - takenOverAt;
+  return takenOverAt === null ? 0 : Math.max(0, performance.now() - takenOverAt);
 }
 
 function frameNow(): LoadingKnotFrame {
@@ -49,9 +57,22 @@ function riseNow(): number {
   return -RISE * easeOutCubic(sinceTakeover() / RISE_MS);
 }
 
+/**
+ * Every drop is all the way in. A worklet of its own with a plain loop: a callback written
+ * inside an animated style is lifted out of it by the React Compiler, and then it is an
+ * ordinary function the UI thread cannot call (the screen came up as an error on a device).
+ */
+function knotWhole(petals: LoadingKnotFrame['petals']): boolean {
+  'worklet';
+  for (let index = 0; index < petals.length; index += 1) {
+    if (petals[index].opacity < 1 || petals[index].scale !== 1) return false;
+  }
+  return true;
+}
+
 /** The knot is on screen: the splash can go, and the clock starts */
 function knotDrawn() {
-  takenOverAt ??= performance.now();
+  takenOverAt ??= performance.now() + SPLASH_FADE_MS;
   SplashScreen.hide();
 }
 
@@ -81,7 +102,7 @@ export function LoadingScreen({ wordmark = true }: { /** False until the wordmar
   const stack = useAnimatedStyle(() => ({ opacity: frame.get().opacity, transform: [{ translateY: rise.get() }] }));
   const glow = useAnimatedStyle(() => ({ opacity: frame.get().glow.opacity, transform: [{ scale: frame.get().glow.scale }] }));
   // Whole, the knot is one picture, exactly the splash's; the four cuts only show while a drop is on its way in
-  const whole = useAnimatedStyle(() => ({ opacity: frame.get().petals.every((petal) => petal.opacity >= 1 && petal.scale === 1) ? 1 : 0 }));
+  const whole = useAnimatedStyle(() => ({ opacity: knotWhole(frame.get().petals) ? 1 : 0 }));
   const word = useAnimatedStyle(() => ({
     opacity: frame.get().wordmark.opacity,
     transform: [{ translateY: frame.get().wordmark.translateY }],
@@ -135,8 +156,7 @@ function Petal({ index, frame }: { index: number; frame: SharedValue<LoadingKnot
   const centre = CUT_CENTRES[index];
   const animated = useAnimatedStyle(() => {
     const { petals } = frame.get();
-    const settled = petals.every((petal) => petal.opacity >= 1 && petal.scale === 1);
-    return { opacity: settled ? 0 : petals[index].opacity, transform: [{ scale: petals[index].scale }] };
+    return { opacity: knotWhole(petals) ? 0 : petals[index].opacity, transform: [{ scale: petals[index].scale }] };
   });
   return (
     <Animated.View style={[styles.petal, animated]}>

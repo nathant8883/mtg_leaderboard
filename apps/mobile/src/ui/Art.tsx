@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { makeStyles, useTheme } from '@/theme';
 import { IconButton } from '@/ui/Button';
+import { useHeroBar } from '@/ui/internal/heroBar';
 import { Press, type PressTarget } from '@/ui/internal/Press';
 import { alpha, artScrim, artShade, artVeil } from '@/ui/internal/util';
 import { Text } from '@/ui/Text';
@@ -123,10 +124,13 @@ export function ArtHero({ art, height = 230, position, onBack, backLabel = 'Back
   const styles = useStyles();
   const { colors, space } = useTheme();
   const insets = useSafeAreaInsets();
+  const full = height - MOCK_STATUS_BAR + insets.top;
+  // The screen keeps the status bar readable: light over the art, the page's own once the art has scrolled away
+  useHeroBar(full);
   // Top wash for the buttons, clear over the face, then into the page
   const scrim = `linear-gradient(180deg, ${alpha(artShade, 0.35)} 0%, ${alpha(artShade, 0)} 30%, ${alpha(artShade, 0.2)} 55%, ${colors.bgCanvas} 100%)`;
   return (
-    <View style={[{ height: height - MOCK_STATUS_BAR + insets.top }, bleed && styles.bleed, style]}>
+    <View style={[{ height: full }, bleed && styles.bleed, style]}>
       <Art src={art} position={position ?? { top: '25%', left: '50%' }} scrim={scrim} style={StyleSheet.absoluteFill} />
       {onBack || actions ? (
         <View style={[styles.heroNav, { top: Math.max(insets.top, space[2]) }]}>

@@ -82,10 +82,12 @@ describe('facing across is the table as it has always been', () => {
     for (const count of COUNTS) {
       expect(tableLayout(count, 'across').seats.every((seat) => seat.fitsAnswers === count >= 5)).toBe(true);
     }
-    // The other facings fit everything already
-    for (const facing of ['outward', 'oneway'] as const) {
-      for (const count of COUNTS) expect(tableLayout(count, facing).seats.every((seat) => !seat.fitsAnswers)).toBe(true);
+    // One way has the same thirds of the screen, so its card is fitted the same way
+    for (const count of COUNTS) {
+      expect(tableLayout(count, 'oneway').seats.every((seat) => seat.fitted && seat.fitsAnswers === count >= 5)).toBe(true);
     }
+    // Outward fits everything already
+    for (const count of COUNTS) expect(tableLayout(count, 'outward').seats.every((seat) => !seat.fitsAnswers)).toBe(true);
   });
 
   it('leaves the spare slot of 3 and 5 empty in the game and keeps it for seat assignment', () => {
@@ -338,6 +340,19 @@ describe('who took them out, in a fitted panel', () => {
     }
     // The centre button is on the middle of the two middle seats' far edge
     expect(tableLayout(6, 'across').seats.map((seat) => seat.hub?.x ?? null)).toContain('center');
+  });
+
+  it('fits them facing one way with five or six players, on both phones', () => {
+    for (const count of [5, 6]) {
+      for (const seat of tableLayout(count, 'oneway').seats) {
+        expect(depth(273, 187, seat.hub, 6, true)).toBeLessThanOrEqual(187);
+        expect(depth(214, 180, seat.hub, 6, true)).toBeLessThanOrEqual(180);
+        const panel = acrossAnswersPanel(214, 180, seat.hub);
+        const card = answersFit(panel, 6, acrossTitleRoom(panel));
+        // the answers start below the revive button unless the centre button already pushes them down
+        if (panel.hubTop === 0) expect(card.padding + card.title + card.gap).toBeGreaterThanOrEqual(8 + panel.revive.size);
+      }
+    }
   });
 
   it('sizes the title to pass the revive button beside it, facing across', () => {

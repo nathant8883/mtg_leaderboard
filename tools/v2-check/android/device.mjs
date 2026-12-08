@@ -105,8 +105,11 @@ export function nodes() {
 export async function drawn({ ceiling = 30000 } = {}) {
   const started = Date.now();
   for (;;) {
+    // Not while Android's own splash window is still up: the app's loading screen moves behind it, and a
+    // link opened as the splash is taken down has killed the emulator (its log ends "Failed to find ColorBuffer")
+    const splash = /Splash Screen /.test(sh(`dumpsys window windows | grep -E 'Window #.*Splash Screen ${APP_ID}' || true`));
     try {
-      if (nodes().some((node) => node.app && (node.text || node.label))) return true;
+      if (!splash && nodes().some((node) => node.app && (node.text || node.label))) return true;
     } catch {
       return true;
     }
@@ -135,7 +138,8 @@ export async function appears(what, { ceiling = 20000 } = {}) {
     try {
       const all = nodes();
       for (const one of [what].flat()) {
-        const hit = match(all, one)[typeof one === 'object' ? (one.nth ?? 0) : 0];
+        // nth counts from the last match when it is negative
+        const hit = match(all, one).at(typeof one === 'object' ? (one.nth ?? 0) : 0);
         if (hit) return hit;
       }
       problem = null;
@@ -285,7 +289,30 @@ export async function prepare() {
   await settle({ first: 500 });
 }
 
+/**
+ * The device's own clock moved to noon of the seed's day (YYYY-MM-DD), so "This week", "3d ago" and the
+ * season's days left read as they do in the mocks. The emulator image allows root; network time is switched
+ * off first so the clock stays put. `null` gives the real time back.
+ */
+export function setClock(day) {
+  const stamp = (date) =>
+    [date.getUTCMonth() + 1, date.getUTCDate(), date.getUTCHours(), date.getUTCMinutes()].map((n) => String(n).padStart(2, '0')).join('') +
+    date.getUTCFullYear();
+  if (day) {
+    sh(`su 0 settings put global auto_time 0; su 0 date -u ${stamp(new Date(`${day}T12:00:00Z`))}`);
+  } else {
+    sh(`su 0 date -u ${stamp(new Date())}; su 0 settings put global auto_time 1`);
+  }
+}
+
+/**
+ * Android's "Remove animations" on or off. The app reads it when it starts, so set it before the app is opened.
+ * On, the home strip stands on its first card with its numbers already counted.
+ */
+export const setStill = (on) => sh(`settings put global transition_animation_scale ${on ? 0 : 1}; settings put global animator_duration_scale ${on ? 0 : 1}`);
+
 export function restore(nightWas) {
+  setStill(false);
   sh(`${DEMO} -e command exit > /dev/null`);
   sh('dumpsys battery reset');
   sh(`cmd uimode night ${nightWas}`);

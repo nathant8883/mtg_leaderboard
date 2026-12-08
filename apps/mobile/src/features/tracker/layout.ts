@@ -64,9 +64,11 @@ export interface TableSeat extends PlacedSeat {
    */
   fitted: boolean;
   /**
-   * Facing across with five or six players, one thing is fitted to the panel:
-   * the who-took-them-out card, which has up to six answers in a third of the
-   * screen's width. Everything else of across is drawn as it always was.
+   * Facing across or one way with five or six players, the who-took-them-out
+   * card has up to six answers in a third of the screen's width with the
+   * revive button in the corner beside its title: the title is sized to pass
+   * the button and the answers start below it. Facing across that card is the
+   * one thing fitted to the panel; everything else is drawn as it always was.
    */
   fitsAnswers: boolean;
 }
@@ -91,7 +93,7 @@ export interface TableLayout {
 export function tableLayout(playerCount: number, facing: Facing = DEFAULT_FACING, seated?: readonly number[]): TableLayout {
   const geometry = seatGeometry(playerCount, facing);
   const fitted = geometry.facing !== 'across';
-  const fitsAnswers = !fitted && playerCount >= 5;
+  const fitsAnswers = geometry.facing !== 'outward' && playerCount >= 5;
   const seats = placeSeats(geometry, seated ?? geometry.slots.map((slot) => slot.position)).map((seat) => ({
     ...seat,
     hub: seatHub(geometry, seat),
@@ -262,8 +264,8 @@ export function seatFit(width: number, height: number, hub: SeatHub | null): Sea
 }
 
 /**
- * Facing across with five or six players the title has the revive button
- * beside it and is as deep, so the answers start below both. Under the
+ * Facing across or one way with five or six players the title has the revive
+ * button beside it and is as deep, so the answers start below both. Under the
  * centre button the title is below the revive button already.
  */
 export function acrossTitleRoom(panel: SeatFit): number {
@@ -276,12 +278,15 @@ const TITLE_WIDTH = 170;
 const TITLE_CLEAR = 4;
 
 /**
- * The panel the who-took-them-out card is fitted to facing across with five
- * or six players. The card's lines are centred there with the revive button
+ * The panel the who-took-them-out card is fitted to facing across or one way
+ * with five or six players. The card's lines are centred there with the revive button
  * in the corner beside them, so the title is sized to pass the button.
  */
 export function acrossAnswersPanel(width: number, height: number, hub: SeatHub | null): SeatFit {
-  const fit = seatFit(width, height, hub);
+  const seat = seatFit(width, height, hub);
+  // Facing one way the far row has the centre button on its near edge as well as the
+  // revive button beside the title: with the small button three rows of answers still fit
+  const fit = seat.hubBottom > 0 ? { ...seat, revive: { ...seat.revive, size: SMALL_CORNER_BUTTON } } : seat;
   const beside = (width - 2 * CARD_BORDER) / 2 - spacing.sm - fit.revive.size - TITLE_CLEAR;
   return { ...fit, title: Math.min(fit.title, (2 * beside) / TITLE_WIDTH) };
 }

@@ -34,7 +34,8 @@ export function usePodData(enabled: boolean) {
     players: players.data ?? [],
     decks: enabledDecks,
     loading: players.isPending || decks.isPending,
-    failed: players.isError || decks.isError,
+    // What was loaded before still seats a table when a refresh fails
+    failed: (players.isError && !players.data) || (decks.isError && !decks.data),
     refetch: () => {
       void players.refetch();
       void decks.refetch();
