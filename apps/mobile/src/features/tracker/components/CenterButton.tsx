@@ -8,12 +8,15 @@ import Animated, {
   withRepeat,
   withSequence,
   withTiming,
+  type SharedValue,
 } from 'react-native-reanimated';
 
 import { trackerColors } from '@/features/tracker/components/primitives';
 import { colors } from '@/features/tracker/liveGameTheme';
 
 const SIZE = 76;
+/** The web's button inside its 76 wrapper */
+const BUTTON = 68;
 
 export type CenterTone = 'default' | 'ready' | 'roll' | 'commander';
 
@@ -24,17 +27,34 @@ const ringColor: Record<CenterTone, string> = {
   commander: trackerColors.red,
 };
 
+// The ring and the face inside it, as the web tracker's centre button has them
+const ringGradient: Record<CenterTone, string> = {
+  default: 'linear-gradient(135deg, #8fd3f4 0%, #667eea 50%, #c471ed 100%)',
+  ready: `linear-gradient(135deg, ${colors.success} 0%, ${colors.success} 100%)`,
+  roll: 'linear-gradient(135deg, #FFD700 0%, #FFA500 50%, #FF8C00 100%)',
+  commander: 'linear-gradient(135deg, #ef4444 0%, #dc2626 50%, #b91c1c 100%)',
+};
+const faceGradient: Record<CenterTone, string> = {
+  default: 'linear-gradient(145deg, rgba(5, 5, 5, 0.98), rgba(0, 0, 0, 0.98))',
+  ready: 'linear-gradient(145deg, rgba(5, 5, 5, 0.98), rgba(0, 0, 0, 0.98))',
+  roll: 'linear-gradient(145deg, rgba(5, 5, 5, 0.98), rgba(0, 0, 0, 0.98))',
+  commander: 'linear-gradient(145deg, rgba(40, 10, 10, 0.95), rgba(30, 5, 5, 0.95))',
+};
+
 export function CenterButton({
   label,
   tone = 'default',
   disabled,
   onPress,
+  turn,
   children,
 }: {
   label: string;
   tone?: CenterTone;
   disabled?: boolean;
   onPress: () => void;
+  /** Degrees the button is turned: the menu's opening spin */
+  turn?: SharedValue<number>;
   children: ReactNode;
 }) {
   const glow = useSharedValue(1);
@@ -53,24 +73,25 @@ export function CenterButton({
     transform: [{ scale: glow.get() }],
     opacity: 2 - glow.get() * 1.4,
   }));
+  const spinStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${turn ? turn.get() : 0}deg` }] }));
 
   return (
     <View style={styles.wrapper} pointerEvents="box-none">
       <Animated.View style={[styles.glow, { backgroundColor: ringColor[tone] }, glowStyle]} pointerEvents="none" />
-      <Pressable
-        onPress={onPress}
-        disabled={disabled}
-        accessibilityRole="button"
-        accessibilityLabel={label}
-        style={({ pressed }) => [
-          styles.button,
-          { borderColor: ringColor[tone] },
-          pressed && styles.pressed,
-          disabled && styles.disabled,
-        ]}
-      >
-        {children}
-      </Pressable>
+      <View style={styles.edge} pointerEvents="none" />
+      <Animated.View style={spinStyle}>
+        <Pressable
+          onPress={onPress}
+          disabled={disabled}
+          accessibilityRole="button"
+          accessibilityLabel={label}
+          style={({ pressed }) => [styles.button, { backgroundImage: ringGradient[tone] }, pressed && styles.pressed, disabled && styles.disabled]}
+        >
+          <View style={[styles.face, { backgroundImage: faceGradient[tone] }]} pointerEvents="none" />
+          {/* Its own view so the icon draws over the face in a browser too */}
+          <View pointerEvents="none">{children}</View>
+        </Pressable>
+      </Animated.View>
     </View>
   );
 }
@@ -89,15 +110,18 @@ const styles = StyleSheet.create({
     zIndex: 20,
   },
   glow: { position: 'absolute', width: SIZE, height: SIZE, borderRadius: SIZE / 2 },
+  // The web's 2px dark edge round the ring
+  edge: { position: 'absolute', width: BUTTON + 4, height: BUTTON + 4, borderRadius: (BUTTON + 4) / 2, backgroundColor: 'rgba(0, 0, 0, 0.35)' },
   button: {
-    width: SIZE - 6,
-    height: SIZE - 6,
-    borderRadius: SIZE / 2,
-    borderWidth: 3,
-    backgroundColor: colors.surface,
+    width: BUTTON,
+    height: BUTTON,
+    borderRadius: BUTTON / 2,
     alignItems: 'center',
     justifyContent: 'center',
+    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.5)',
   },
+  // The black face inside a 4px ring
+  face: { position: 'absolute', top: 4, left: 4, right: 4, bottom: 4, borderRadius: BUTTON / 2, boxShadow: 'inset 0 0 4px rgba(255, 255, 255, 0.15)' },
   pressed: { transform: [{ scale: 0.94 }] },
   disabled: { opacity: 0.6 },
 });

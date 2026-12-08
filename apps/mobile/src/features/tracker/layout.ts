@@ -71,6 +71,20 @@ export interface TableSeat extends PlacedSeat {
    * one thing fitted to the panel; everything else is drawn as it always was.
    */
   fitsAnswers: boolean;
+  /** The far corner the first-player marker takes facing across, where the seat is not fitted */
+  marker: 'left' | 'right';
+}
+
+/** Facing across, the first-player marker sits in the corner on the table's outer edge, as it always has */
+const ACROSS_MARKER: Record<number, Record<number, 'left' | 'right'>> = {
+  2: { 1: 'right', 2: 'left' },
+  4: { 1: 'right', 2: 'left', 3: 'left', 4: 'right' },
+  6: { 1: 'right', 2: 'right', 3: 'left', 4: 'left', 5: 'right', 6: 'right' },
+};
+
+function acrossMarker(playerCount: number, slot: number): 'left' | 'right' {
+  const table = playerCount <= 2 ? ACROSS_MARKER[2] : playerCount <= 4 ? ACROSS_MARKER[4] : ACROSS_MARKER[6];
+  return table[slot] ?? 'right';
 }
 
 export interface TableLayout {
@@ -99,6 +113,7 @@ export function tableLayout(playerCount: number, facing: Facing = DEFAULT_FACING
     hub: seatHub(geometry, seat),
     fitted,
     fitsAnswers,
+    marker: acrossMarker(playerCount, seat.position),
   }));
   return { facing: geometry.facing, bands: seatBands(geometry.columns, seats), seats };
 }

@@ -142,7 +142,7 @@ export function SeatCard(props: SeatCardProps) {
             {mode.type === 'firstPlayer' && <FirstPlayerOverlay {...parts} mode={mode} />}
 
             {isFirstPlayer && mode.type !== 'firstPlayer' && (
-              <View style={fit?.marker === 'right' ? styles.crownRight : styles.crown} accessibilityLabel="First player">
+              <View style={(fit?.marker ?? seat.marker) === 'right' ? styles.crownRight : styles.crown} accessibilityLabel="First player">
                 <Crown color={trackerColors.gold} size={16} />
               </View>
             )}

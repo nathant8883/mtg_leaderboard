@@ -18,18 +18,22 @@ import {
   type GameAction,
   type PlayerSlot,
 } from '@podpal/core';
-import { Clock, Crown, Dices, Menu, Sword, X } from 'lucide-react-native';
+import { Image } from 'expo-image';
+import { Crown, Dices, Sword, X } from 'lucide-react-native';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CenterButton } from '@/features/tracker/components/CenterButton';
+import { MENU_CLOSE_MS, MENU_SPIN_MS, RadialMenu, useMenuSpin, type MenuState } from '@/features/tracker/components/RadialMenu';
 import { CloseButton, Overlay, PillButton, Title, trackerColors } from '@/features/tracker/components/primitives';
 import { TableGrid } from '@/features/tracker/components/TableGrid';
 import { SeatCard, type SeatMode } from '@/features/tracker/game/SeatCard';
 import { createLatestState } from '@/features/tracker/game/latestState';
 import { hapticForTransition, selectionHaptic } from '@/features/tracker/haptics';
-import { formatDuration, rotationOf, tableLayout } from '@/features/tracker/layout';
-import { colors, fontSizes, radii, spacing } from '@/features/tracker/liveGameTheme';
+import { rotationOf, tableLayout } from '@/features/tracker/layout';
+import { colors, radii, spacing } from '@/features/tracker/liveGameTheme';
+
+const KNOT = require('@/assets/images/knot.png');
 
 /** Change badges on the +/- buttons clear this long after the last step */
 const DELTA_CLEAR_MS = 1000;
@@ -99,7 +103,9 @@ export function ActiveGame({
 }) {
   const playerCount = players.length;
   const [seconds, setSeconds] = useState(gameState.elapsedSeconds || 0);
-  const [menuOpen, setMenuOpen] = useState(false);
+  const [menuState, setMenuState] = useState<MenuState>('closed');
+  const menuOpen = menuState === 'spinning' || menuState === 'open';
+  const menuTurn = useMenuSpin(menuState);
   const [tracking, setTracking] = useState<number | null>(null);
   const [shakeKey, setShakeKey] = useState(0);
   const [showWinnerSelect, setShowWinnerSelect] = useState(false);
@@ -192,7 +198,7 @@ export function ActiveGame({
     selectionHaptic();
     lifeDeltas.clear();
     damageDeltas.clear();
-    setMenuOpen(false);
+    setMenuState('closed');
     setTracking(position);
   };
 
@@ -224,6 +230,20 @@ export function ActiveGame({
       fn();
     }, ms);
     timers.current.add(t);
+  };
+
+  const closeMenu = () => {
+    setMenuState((state) => (state === 'closed' ? state : 'closing'));
+    later(() => setMenuState((state) => (state === 'closing' ? 'closed' : state)), MENU_CLOSE_MS);
+  };
+
+  const toggleMenu = () => {
+    if (menuState === 'closed') {
+      setMenuState('spinning');
+      later(() => setMenuState((state) => (state === 'spinning' ? 'open' : state)), MENU_SPIN_MS);
+    } else if (menuState === 'open') {
+      closeMenu();
+    }
   };
 
   const stopRollInterval = () => {
@@ -298,7 +318,7 @@ export function ActiveGame({
   }, [outcome]);
 
   const reroll = () => {
-    setMenuOpen(false);
+    closeMenu();
     setSelectingFirst(true);
     dispatchDice({ type: 'reset' });
     dispatchGame({ type: 'clearFirstPlayer' });
@@ -313,7 +333,7 @@ export function ActiveGame({
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (menuOpen) setMenuOpen(false);
+      if (menuOpen) closeMenu();
       else if (showWinnerSelect) setShowWinnerSelect(false);
       else if (confirmEliminate !== null) setConfirmEliminate(null);
       else if (confirmExit) setConfirmExit(false);
@@ -322,6 +342,8 @@ export function ActiveGame({
       return true;
     });
     return () => sub.remove();
+    // closeMenu only touches setters and the timer set
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [menuOpen, showWinnerSelect, confirmEliminate, confirmExit, tracking]);
 
   // ---- render ---------------------------------------------------------------
@@ -350,8 +372,10 @@ export function ActiveGame({
       : {
           label: menuOpen ? 'Close menu' : 'Menu',
           tone: 'default' as const,
-          icon: menuOpen ? <X color={colors.text} size={30} /> : <Menu color={colors.text} size={30} />,
-          onPress: () => setMenuOpen((open) => !open),
+          icon: menuState === 'open' || menuState === 'closing'
+            ? <X color={colors.text} size={30} />
+            : <Image source={KNOT} style={styles.knot} contentFit="contain" />,
+          onPress: toggleMenu,
         };
 
   const eliminatePlayer = confirmEliminate !== null ? byPosition.get(confirmEliminate) : undefined;
@@ -391,23 +415,18 @@ export function ActiveGame({
         }}
       />
 
-      <CenterButton label={center.label} tone={center.tone} disabled={rolling} onPress={center.onPress}>
+      <RadialMenu
+        state={menuState}
+        seconds={seconds}
+        onDismiss={closeMenu}
+        onEndGame={() => { closeMenu(); setShowWinnerSelect(true); }}
+        onExitGame={() => { closeMenu(); setConfirmExit(true); }}
+        onReroll={reroll}
+      />
+
+      <CenterButton label={center.label} tone={center.tone} disabled={rolling} turn={menuTurn} onPress={center.onPress}>
         {center.icon}
       </CenterButton>
-
-      {menuOpen && (
-        <Overlay onDismiss={() => setMenuOpen(false)} panelStyle={styles.menu}>
-          <View style={styles.clock}>
-            <Clock color={colors.textMuted} size={18} />
-            <Text style={styles.clockText}>{formatDuration(seconds)}</Text>
-          </View>
-          <View style={styles.menuRow}>
-            <PillButton label="End Game" tone="primary" onPress={() => { setMenuOpen(false); setShowWinnerSelect(true); }} style={styles.grow} />
-            <PillButton label="Re-roll" icon={<Dices color={colors.text} size={18} />} onPress={reroll} style={styles.grow} />
-            <PillButton label="Exit Game" tone="danger" onPress={() => { setMenuOpen(false); setConfirmExit(true); }} style={styles.grow} />
-          </View>
-        </Overlay>
-      )}
 
       {showWinnerSelect && (
         <Overlay onDismiss={() => setShowWinnerSelect(false)} panelStyle={styles.wide}>
@@ -485,12 +504,10 @@ export function ActiveGame({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: '#000' },
-  menu: { maxWidth: 560, alignItems: 'stretch' },
   wide: { maxWidth: 640 },
   menuRow: { flexDirection: 'row', gap: spacing.sm },
   grow: { flex: 1 },
-  clock: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm },
-  clockText: { color: colors.text, fontSize: fontSizes.xl, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  knot: { width: 56, height: 56 },
   winnerGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, justifyContent: 'center' },
   winnerBtn: {
     width: 130,
