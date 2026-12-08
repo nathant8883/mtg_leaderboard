@@ -50,10 +50,14 @@ class PodEntry:
 
 
 _cache: dict[tuple[str, Any], PodEntry] = {}
+# Moved on by every clear(): a build that a clear overtook is answered but not kept
+_generation = 0
 
 
 def clear(pod_id: Optional[str] = None) -> None:
     """Forget the pod's results (every scope), or every pod's."""
+    global _generation
+    _generation += 1
     if pod_id is None:
         _cache.clear()
         return
@@ -66,11 +70,12 @@ def _scope_key(scope: SeasonScope) -> Any:
 
 
 async def _brackets(lists: list[DeckList]) -> dict[str, dict[str, Any]]:
-    """Each list's cached bracket whatever its rules; worked out only when there is none."""
+    """Each list's cached bracket whatever its rules; worked out when there is none, or the list has
+    changed since it was worked out."""
     out: dict[str, dict[str, Any]] = {}
-    missing = [dl for dl in lists if dl.bracket is None]
+    missing = [dl for dl in lists if dl.bracket is None or dl.bracket_version != dl.version]
     for dl in lists:
-        if dl.bracket is not None:
+        if dl not in missing:
             out[dl.deck_id] = dl.bracket
     if missing:
         async with httpx.AsyncClient(timeout=30.0) as client:
@@ -137,8 +142,9 @@ async def _entry(pod_id: Optional[str], scope: SeasonScope) -> Optional[PodEntry
         pod = await get_pod(pod_id)
         if pod is not None and tuple(sorted(pod.member_ids)) == cached.members:
             return cached
+    started = _generation
     entry = await _build(pod_id, scope)
-    if entry is not None:
+    if entry is not None and started == _generation:
         _cache[key] = entry
     return entry
 
@@ -178,6 +184,11 @@ async def deck_power(deck_id: str, viewer: Optional[Player]) -> Optional[dict[st
     hidden = deck_list is not None and not can_view(deck_list, viewer)
     entry = await _entry(viewer.current_pod_id if viewer else None, ALL_TIME)
     in_pod = entry is not None and deck_id in entry.pod_deck_ids
+    rating = entry.ratings.get(deck_id) if entry is not None else None
+    if not in_pod and (rating is None or not rating.games):
+        rating = None
+    # A deck that has played in the pod (its owner since gone, or a guest) keeps its games there
+    played_here = in_pod or rating is not None
 
     if in_pod:
         score = entry.scores.get(deck_id)
@@ -188,7 +199,6 @@ async def deck_power(deck_id: str, viewer: Optional[Player]) -> Optional[dict[st
     else:
         score = bracket = None
 
-    rating = entry.ratings.get(deck_id) if in_pod else None
     games = rating.games if rating else 0
     list_value = score["score"] if score else None
     if games:
@@ -214,8 +224,8 @@ async def deck_power(deck_id: str, viewer: Optional[Player]) -> Optional[dict[st
         "wins": rating.wins if rating else 0,
         "expected_wins": round(rating.expected_wins, 1) if games else None,
         "rank": rank,
-        "ranked_of": len(entry.ranking) if in_pod else 0,
-        "pod": [{"deck_id": d, "player_id": entry.info[d].player_id, "power": p} for d, p in entry.ranking] if in_pod else [],
+        "ranked_of": len(entry.ranking) if played_here else 0,
+        "pod": [{"deck_id": d, "player_id": entry.info[d].player_id, "power": p} for d, p in entry.ranking] if played_here else [],
         "card_count": score["card_count"] if score else None,
         "components": _components(score, hidden),
         "salt": None if hidden or deck_list is None else await _salt(deck_list, bracket),

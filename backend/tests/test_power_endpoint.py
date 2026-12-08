@@ -320,3 +320,83 @@ async def test_scheduler_clears_cache_when_data_changes(monkeypatch):
     monkeypatch.setattr(scheduler, "refresh_roles_if_due", changed)
     await scheduler.wake()
     assert pod_power._cache == {}
+
+
+@pytest.mark.asyncio
+async def test_list_change_reaches_power_before_the_bracket_is_opened(client):
+    s = await seed()
+    D = s["D"]
+    r = await client.get(f"/api/v1/decks/{D}/decklist/bracket", headers=auth(s["bob"]))
+    assert r.status_code == 200, r.text
+    before = await power(client, D, s["bob"])
+
+    def bracket_of_d(r):
+        return next(d for d in r["decks"] if d["deck_id"] == D)["bracket"]
+
+    assert bracket_of_d(await rankings(client, s["bob"])) == 2
+    # The owner's list changes (as a refresh saves it): new cards, a new version, the cache cleared
+    dl = await DeckList.find_one(DeckList.deck_id == D)
+    await dl.set({DeckList.cards: [c.model_copy() for c in dl.cards] + [card("Thassa's Oracle"), card("Demonic Consultation")],
+                  DeckList.version: dl.version + 1})
+    pod_power.clear()
+
+    after = await power(client, D, s["bob"])
+    assert after["list"] > before["list"]
+    assert bracket_of_d(await rankings(client, s["bob"])) == 4
+
+
+@pytest.mark.asyncio
+async def test_clear_during_a_build_is_not_lost(client, monkeypatch):
+    s = await seed()
+    real = pod_power.fetch_pod_matches
+    once = []
+
+    async def matches_then_a_new_game(pod_id, scope):
+        found = await real(pod_id, scope)
+        if not once:  # a game is saved while this build is still running
+            once.append(True)
+            await add_game(s["pod"], [(s["alice"], s["A"]), (s["bob"], s["D"]), (s["cara"], s["E"])], s["D"], TODAY)
+            pod_power.clear()
+        return found
+
+    monkeypatch.setattr(pod_power, "fetch_pod_matches", matches_then_a_new_game)
+    first = await power(client, s["D"], s["bob"])
+    again = await power(client, s["D"], s["bob"])
+    assert again["games"] == first["games"] + 1
+
+
+@pytest.mark.asyncio
+async def test_deck_of_a_departed_member_keeps_its_games(client):
+    s = await seed()
+    await s["pod"].set({Pod.member_ids: [m for m in s["pod"].member_ids if m != str(s["cara"].id)]})
+    faced = next(o for o in (await power(client, s["A"], s["alice"]))["opponents"] if o["deck_id"] == s["E"])
+    e = await power(client, s["E"], s["alice"])
+    assert faced["games"] == 10 and e["games"] == 11  # ten against A, one earlier with B
+    assert e["power"] is not None and e["results"] is not None and e["expected_wins"] is not None
+    assert e["rank"] is None
+    assert {o["deck_id"] for o in e["opponents"]} >= {s["A"], s["C"], s["D"]}
+    assert e["pod"] and all(d["deck_id"] != s["E"] for d in e["pod"])
+
+
+@pytest.mark.asyncio
+async def test_renaming_a_player_reaches_the_rankings(client):
+    s = await seed()
+    names = {d["player_name"] for d in (await rankings(client, s["alice"]))["decks"]}
+    assert "Alicia" not in names and "Roberto" not in names
+    r = await client.put("/api/v1/auth/profile", headers=auth(s["alice"]), json={"name": "Alicia"})
+    assert r.status_code == 200, r.text
+    assert "Alicia" in {d["player_name"] for d in (await rankings(client, s["alice"]))["decks"]}
+    bob = await Player.get(s["bob"].id)
+    r = await client.put(f"/api/v1/players/{bob.id}", headers=auth(bob),
+                         json={**bob.model_dump(mode="json", exclude={"id", "revision_id"}), "name": "Roberto"})
+    assert r.status_code == 200, r.text
+    assert "Roberto" in {d["player_name"] for d in (await rankings(client, s["alice"]))["decks"]}
+
+
+@pytest.mark.asyncio
+async def test_signed_in_viewer_without_a_pod_gets_list_only(client):
+    s = await seed()
+    loner = await make_player("Loner")
+    p = await power(client, s["A"], loner)
+    assert p["rank"] is None and p["pod"] == [] and p["opponents"] == []
+    assert p["power"] == p["list"] and p["list"] is not None and p["games"] == 0

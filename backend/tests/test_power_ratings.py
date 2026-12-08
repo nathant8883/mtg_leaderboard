@@ -124,3 +124,8 @@ def test_same_deck_twice_in_a_game_counts_once():
     m = game(["a", "a", "b", "c"], "a")
     ratings = replay([m], {}, 5.0)
     assert ratings["a"].games == 1 and ratings["a"].wins == 1
+
+
+def test_winner_seat_without_deck_skips_game():
+    m = game(["a", "b", "c", ""], "")
+    assert replay([m], {}, 5.0) == {}
