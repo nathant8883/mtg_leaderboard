@@ -311,22 +311,27 @@ describe('cardTypeCounts and versionSummary', () => {
 });
 
 describe('deckFigures', () => {
-  it('gives the record with its win rate, the bracket of a deck with a list, and power', () => {
+  it('gives win rate, record, the bracket of a deck with a list, and power: four figures', () => {
     expect(deckFigures({ games_played: 17, wins: 6, losses: 11 }, 4, 7.46)).toEqual([
-      { key: 'record', label: 'Record', value: '6–11', after: '(35%)' },
+      { key: 'winRate', label: 'Win rate', value: '35%' },
+      { key: 'record', label: 'Record', value: '6–11' },
       { key: 'bracket', label: 'Bracket', value: '4' },
       { key: 'power', label: 'Power', value: '7.5' },
     ]);
   });
 
-  it('has no rate for a deck that has not played, no bracket without a list, and no power without one', () => {
-    expect(deckFigures({ games_played: 0, wins: 0, losses: 0 })).toEqual([{ key: 'record', label: 'Record', value: '0–0' }]);
-    expect(deckFigures(null).map((figure) => figure.key)).toEqual(['record']);
-    expect(deckFigures({ games_played: 3, wins: 1 }, null, 5).map((figure) => figure.key)).toEqual(['record', 'power']);
+  it('puts games first when a bracket or power leaves room', () => {
+    expect(deckFigures({ games_played: 3, wins: 1 }, null, 5).map((figure) => figure.key)).toEqual(['games', 'winRate', 'record', 'power']);
+    expect(deckFigures({ games_played: 0, wins: 0, losses: 0 })).toEqual([
+      { key: 'games', label: 'Games', value: '0' },
+      { key: 'winRate', label: 'Win rate', value: '—' },
+      { key: 'record', label: 'Record', value: '0–0' },
+    ]);
+    expect(deckFigures(null).map((figure) => figure.key)).toEqual(['games', 'winRate', 'record']);
   });
 
   it('works the losses out when they are not given', () => {
-    expect(deckFigures({ games_played: 11, wins: 2 })[0].value).toBe('2–9');
+    expect(deckFigures({ games_played: 11, wins: 2 }).find((figure) => figure.key === 'record')!.value).toBe('2–9');
   });
 });
 

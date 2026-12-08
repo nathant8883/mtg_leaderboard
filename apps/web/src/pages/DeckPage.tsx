@@ -181,9 +181,8 @@ export function DeckPage() {
   const figures = deckFigures(record, bracket.data?.bracket, power.data?.power).map((figure) => ({
     key: figure.key,
     label: figure.label,
-    // Until the record is in, a dash holds its place
-    value: figure.key === 'record' && !record ? '—' : figure.value,
-    after: figure.key === 'record' && !record ? undefined : figure.after,
+    // Until the record is in, a dash holds the place of each figure it gives
+    value: !record && (figure.key === 'games' || figure.key === 'winRate' || figure.key === 'record') ? '—' : figure.value,
     extra: figure.key === 'bracket' && bracket.data ? <BracketTicks bracket={bracket.data.bracket} /> : undefined,
   }));
 

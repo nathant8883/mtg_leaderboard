@@ -41,7 +41,7 @@ My earlier mockup was dropped.
 - Decks without a list still get a power score from results (List shows "–").
 - **Hidden lists:** someone else sees power, the figures, the bracket, the Construction counts and Against. They don't see card names: rows don't open and there's no Salt section. This follows Milo's `power-other` mock, where "someone else's deck shows counts only".
 - **Departures from the mocks:**
-  - The deck page's top figures are Record with its win rate after it ("6–11 (35%)"), Bracket and Power (Games and Win rate folded into Record on 2026-12-08, to make room for Power). On the Power tab they are hidden, because Against the Meta has its own Record, Expected wins and Edge. The Power mocks have no top figures.
+  - The deck page's top figures are four at most: Win rate, Record, Bracket for a deck with a list and Power when it has one, with Games first when either is missing (Power added 2026-12-08; a record with its rate inside does not fit a quarter of a phone, so Win rate keeps its own slot). On the Power tab they are hidden, because Against the Meta has its own Record, Expected wins and Edge. The Power mocks have no top figures.
   - With one tab (no list), the tab bar is hidden.
   - `power-new` stops after Bracket, but a new deck with a list still shows Construction and Salt. Its Against is empty, so it's left out.
 - **Salt rows:** the deck's five saltiest items (combos and cards together), highest first. Above them (2026-12-08, Nathan asked) the deck's Salt Sum, its rank among the pod's lists and a strip like Power's, in place of Milo's "{top} of 4" headline.
