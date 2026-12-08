@@ -89,3 +89,4 @@ export { Press, type HeldState, type PressProps, type PressTarget } from '@/ui/i
 export { Ring } from '@/ui/internal/Ring';
 export { useReducedMotion } from '@/ui/internal/motion';
 export { alpha, artInk, artScrim, elevationStyle, mix } from '@/ui/internal/util';
+export { RivalRow, type RivalRowProps } from '@/ui/RivalRow';

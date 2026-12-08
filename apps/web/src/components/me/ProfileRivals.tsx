@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useSeason } from '../../contexts/SeasonContext';
 import { routes } from '../../routes';
 import { playerApi, podDynamicsApi, type Player } from '../../services/api';
-import { avatarSrc, Button, EmptyState, HeadToHead, LoadFailed, Loading } from '../../ui';
+import { avatarSrc, Button, EmptyState, Group, LoadFailed, Loading, RivalRow } from '../../ui';
 
 interface ProfileRivalsProps {
   playerId: string;
@@ -12,8 +12,8 @@ interface ProfileRivalsProps {
   playerPhoto: string | null;
 }
 
-/** A player against everyone they have shared a table with: one head-to-head bar each. */
-export function ProfileRivals({ playerId, playerName, playerPhoto }: ProfileRivalsProps) {
+/** A player against everyone they have shared a table with: one row each, with the record. */
+export function ProfileRivals({ playerId }: ProfileRivalsProps) {
   const { selected: season } = useSeason();
   const [list, setList] = useState<Rival[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -84,16 +84,10 @@ export function ProfileRivals({ playerId, playerName, playerPhoto }: ProfileRiva
   }
 
   return (
-    <div className="flex flex-col gap-2">
+    <Group>
       {list.map((rival) => (
-        <HeadToHead
-          key={rival.id}
-          left={{ name: playerName, src: playerPhoto, me: true, wins: rival.mine }}
-          right={{ name: rival.name, src: faces[rival.id], wins: rival.theirs }}
-          aria-label={`${playerName} ${rival.mine} wins, ${rival.name} ${rival.theirs} wins`}
-          to={routes.player(rival.id)}
-        />
+        <RivalRow key={rival.id} name={rival.name} src={faces[rival.id]} mine={rival.mine} theirs={rival.theirs} games={rival.games} to={routes.player(rival.id)} />
       ))}
-    </div>
+    </Group>
   );
 }

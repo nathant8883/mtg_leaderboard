@@ -113,3 +113,4 @@ export { avatarSrc, manaColorNames, type ManaColors } from './helpers';
 export { badgeCoinProps, storyItemProps } from './fromCore';
 export { useReducedMotion } from './internal/motion';
 export type { PressTarget } from './internal/Pressable';
+export { RivalRow, type RivalRowProps } from './RivalRow';

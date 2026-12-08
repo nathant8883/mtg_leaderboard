@@ -7,7 +7,7 @@ import { useSeason } from '../../contexts/SeasonContext';
 import { routes } from '../../routes';
 import { podDynamicsApi } from '../../services/api';
 import { useTheme } from '../../theme';
-import { Avatar, Group, HeadToHead, IconFigures, LoadFailed, Loading, Row, Sheet, WinLossBar } from '../../ui';
+import { Avatar, Group, HeadToHead, IconFigures, LoadFailed, Loading, RivalRow, Sheet } from '../../ui';
 import { NoGames } from './shared';
 import { useLoad } from './useLoad';
 
@@ -138,22 +138,7 @@ export function RivalsTab({ playerId, playerSrc }: RivalsTabProps) {
           <h2 className={`stats-title ${matrix.players.length > 1 ? 'mt-[26px]' : 'mt-5'}`}>Head to head</h2>
           <Group>
             {rivals.map((rival) => (
-              <Row
-                key={rival.id}
-                to={routes.player(rival.id)}
-                leading={<Avatar name={rival.name} src={rival.avatar} />}
-                trailing={
-                  <span className="stats-h2h__record">
-                    <b>
-                      {rival.mine}–{rival.theirs}
-                    </b>
-                    <small>{rival.games === 1 ? '1 game' : `${rival.games} games`}</small>
-                  </span>
-                }
-              >
-                <span className="stats-h2h__name">{rival.name}</span>
-                <WinLossBar wins={rival.mine} losses={rival.theirs} className="mt-2" />
-              </Row>
+              <RivalRow key={rival.id} name={rival.name} src={rival.avatar} mine={rival.mine} theirs={rival.theirs} games={rival.games} to={routes.player(rival.id)} />
             ))}
           </Group>
         </>

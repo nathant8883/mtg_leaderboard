@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme';
-import { Avatar, elevationStyle, Group, HeadToHead, IconFigures, LoadFailed, Loading, Press, Row, Sheet, Text, WinLossBar } from '@/ui';
+import { Avatar, elevationStyle, Group, HeadToHead, IconFigures, LoadFailed, Loading, Press, RivalRow, Sheet, Text } from '@/ui';
 
 import { MatchupMatrix } from './MatchupMatrix';
 import { loadState, NoGames, photo, STATE_GAP, StatsTitle } from './parts';
@@ -94,28 +94,15 @@ export function RivalsTab({ playerId, playerSrc, season }: RivalsTabProps) {
           <StatsTitle style={hasMatrix || hasHighlights ? styles.next : styles.first}>Head to head</StatsTitle>
           <Group>
             {rivals.map((rival) => (
-              <Row
+              <RivalRow
                 key={rival.id}
+                name={rival.name}
+                src={photo(rival.avatar)}
+                mine={rival.mine}
+                theirs={rival.theirs}
+                games={rival.games}
                 href={{ pathname: '/players/[playerId]', params: { playerId: rival.id } }}
-                leading={<Avatar name={rival.name} src={photo(rival.avatar)} />}
-                trailing={
-                  <View style={styles.record}>
-                    <Text variant="statM" tabular>
-                      {rival.mine}–{rival.theirs}
-                    </Text>
-                    <Text variant="caption" color="textTertiary">
-                      {rival.games === 1 ? '1 game' : `${rival.games} games`}
-                    </Text>
-                  </View>
-                }
-              >
-                <View style={styles.rivalBody}>
-                  <Text variant="title" numberOfLines={1}>
-                    {rival.name}
-                  </Text>
-                  <WinLossBar wins={rival.mine} losses={rival.theirs} style={styles.bar} />
-                </View>
-              </Row>
+              />
             ))}
           </Group>
         </>
@@ -180,7 +167,4 @@ const useStyles = makeStyles(({ colors, radius, space }) => ({
   who: { flexDirection: 'row', alignItems: 'center', gap: space[2], minWidth: 0 },
   whoName: { flexShrink: 1 },
   cardValue: { marginTop: space[1] },
-  rivalBody: { flex: 1, minWidth: 0 },
-  bar: { marginTop: space[2] },
-  record: { alignItems: 'flex-end', gap: space[1] },
 }));

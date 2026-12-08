@@ -463,29 +463,6 @@
     font: var(--type-caption);
     color: var(--color-text-secondary);
   }
-  /* Head to head: one row per player you have sat with; your record against them at the end. */
-  .stats-h2h__name {
-    display: block;
-    font: var(--type-title);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  .stats-h2h__record {
-    display: grid;
-    justify-items: end;
-    gap: 4px;
-    flex: none;
-  }
-  .stats-h2h__record b {
-    font: 700 20px/1 var(--font-ui);
-    font-stretch: 78%;
-    font-variant-numeric: tabular-nums;
-  }
-  .stats-h2h__record small {
-    font: var(--type-caption);
-    color: var(--color-text-tertiary);
-  }
   /* Players head the rows and columns by first name. */
   .stats-mx__name {
     justify-self: stretch;

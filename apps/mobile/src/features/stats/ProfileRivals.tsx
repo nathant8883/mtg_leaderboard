@@ -2,11 +2,9 @@ import { playersGetAllPlayersOptions, podDynamicsGetHeadToHeadMatchupsOptions } 
 import { rivals, type MatchupsInput } from '@podpal/core';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
-import { View } from 'react-native';
 
 import { useSeason } from '@/features/stats/season';
-import { makeStyles } from '@/theme';
-import { avatarSrc, Button, EmptyState, HeadToHead, LoadFailed, Loading } from '@/ui';
+import { avatarSrc, Button, EmptyState, Group, LoadFailed, Loading, RivalRow } from '@/ui';
 
 interface ProfileRivalsProps {
   playerId: string;
@@ -15,8 +13,7 @@ interface ProfileRivalsProps {
 }
 
 /** A player against everyone they have shared a table with: one head-to-head bar each. */
-export function ProfileRivals({ playerId, playerName, playerPhoto }: ProfileRivalsProps) {
-  const styles = useStyles();
+export function ProfileRivals({ playerId }: ProfileRivalsProps) {
   const { seasonParam } = useSeason();
   const matchups = useQuery(podDynamicsGetHeadToHeadMatchupsOptions({ query: { season: seasonParam } }));
   // The matchups carry names only: photos come from the pod's players
@@ -45,19 +42,18 @@ export function ProfileRivals({ playerId, playerName, playerPhoto }: ProfileRiva
   }
 
   return (
-    <View style={styles.list}>
+    <Group>
       {list.map((rival) => (
-        <HeadToHead
+        <RivalRow
           key={rival.id}
-          left={{ name: playerName, src: playerPhoto, me: true, wins: rival.mine }}
-          right={{ name: rival.name, src: faces[rival.id], wins: rival.theirs }}
+          name={rival.name}
+          src={faces[rival.id]}
+          mine={rival.mine}
+          theirs={rival.theirs}
+          games={rival.games}
           href={{ pathname: '/players/[playerId]', params: { playerId: rival.id } }}
         />
       ))}
-    </View>
+    </Group>
   );
 }
-
-const useStyles = makeStyles(({ space }) => ({
-  list: { gap: space[2] },
-}));

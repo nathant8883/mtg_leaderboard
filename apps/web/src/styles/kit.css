@@ -860,6 +860,29 @@
     z-index: 2;
   }
   /* A deck with its list loaded: the bracket rides on the art. */
+  /* RivalRow: one other player, your record against them at the end */
+  .pp-rival__name {
+    display: block;
+    font: var(--type-title);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pp-rival__record {
+    display: grid;
+    justify-items: end;
+    gap: 4px;
+    flex: none;
+  }
+  .pp-rival__record b {
+    font: 700 20px/1 var(--font-ui);
+    font-stretch: 78%;
+    font-variant-numeric: tabular-nums;
+  }
+  .pp-rival__record small {
+    font: var(--type-caption);
+    color: var(--color-text-tertiary);
+  }
   /* A tile with a button of its own on the art's corner */
   .pp-tile-wrap {
     position: relative;
