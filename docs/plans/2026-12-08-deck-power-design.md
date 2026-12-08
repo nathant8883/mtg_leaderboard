@@ -73,9 +73,9 @@ Targets (tests assert bands with synthetic fixtures): plain precon ≈ 3.5–4.5
 `components` per row: `{key, count, points, cards[]}`. Computed on the fly while building the per-pod cache (pure and cheap); not stored on `DeckList`. Brackets come from the cached `DeckList.bracket` (any rules version; combos missing `speed` count as speed 3); a list with no cached bracket gets one via `bracket_for`. The scheduler sweeps stale brackets (old rules or version) sequentially each wake so caches catch up after the rules bump.
 
 ### 4. Rating (new, pure function)
-`services/power/ratings.py: replay(matches, priors) -> {deck_id: DeckRating}` using `openskill.models.PlackettLuce`.
+`services/power/ratings.py: replay(matches, list_scores, l_ref) -> {deck_id: DeckRating}` using `openskill.models.PlackettLuce`.
 - Order games by `(match_date, created_at)`. One team per seat's `deck_id`; ranks winner 1, others 2.
-- Prior: deck starts at `μ0 = MU_BASE + POINTS_PER_POWER × (L − L_ref)`, default σ, where L = deck's list score and `L_ref` = mean list score of the pod's decks that have lists (5.0 if none). Decks without lists start at `MU_BASE`.
+- Prior: deck starts at `μ0 = MU_BASE + POINTS_PER_POWER × (L − L_ref)`, σ = `PRIOR_SIGMA`, where L = deck's list score and `L_ref` = mean list score of the pod's decks that have lists (5.0 if none). Decks without lists start at `MU_BASE`.
 - Run a second, flat-prior rating alongside (everyone at `MU_BASE`) for the Results number.
 - Map back to the 1–10 scale: `power = L_ref + (μ − MU_BASE) / POINTS_PER_POWER`, clamped 1–10. Same for results from the flat rating.
 - **Win chance = Plackett-Luce first-place probability**, `exp(μ_i/c) / Σ_j exp(μ_j/c)` with `c = sqrt(Σ_j (σ_j² + β²))` (the model's own formula). **Not** openskill's `predict_win`, which averages pairwise odds and caps every deck at 50% in a 4-pod.
@@ -96,42 +96,27 @@ Targets (tests assert bands with synthetic fixtures): plain precon ≈ 3.5–4.5
   components: [{key, count, points, cards[]}],
   salt: {top, combos: [{cards[], salt, votes}]},
   opponents: [{deck_id, deck_name, player_name, games, wins, their_wins}],
+  bracket: <today's bracket response> | null,
   cards_hidden }
 ```
 - Rank among pod decks (not disabled) that have a list or ≥1 pod game.
 - `vite.config.ts`: add `/api/decks/*/power` to the NetworkOnly rule.
 
 ### 6. Power tab (frontend)
-Replace `DeckBracketTab` with `DeckPowerTab` (same file or new `DeckPowerTab.tsx`); tab label "Power". Modal opens for any deck with a list **or** games (adjust `PlayerDetail.tsx:544-549` gating and `DecklistModal` tab set — no-list decks show only Power).
+**Mockup:** https://claude.ai/artifact/25tvHwmnTrRmhXhmfnwoXW (desktop, phone, hidden list, no list, no games).
 
-```
- 7.4                               #3 of 24
- Power
- List 6.8 · Results 8.1 · 12 games
- 1 ──·──·──·──●──·─·──◆──·──·─ 10        ← pod decks, this one highlighted
- Wins 5 · Expected 3.1
+Replace `DeckBracketTab` with `DeckPowerTab`; tab label "Power". The modal opens for any deck with a list **or** games (adjust `PlayerDetail.tsx:544-549` gating). Tab sets: visible list → List, Stats, Power, History; hidden list → Power, Stats; no list → Power only, and a single tab hides the tab bar.
 
- Bracket 3 Upgraded   Moxfield 3            ← existing badges
+Top to bottom:
+- **Hero panel:** "Power" label over the big number; `#3 of 24` chip at the right; a 1–10 strip with one dot per pod deck, this deck highlighted; five figure boxes: List, Results, Games, Wins, Expected ("—" when empty; three across on a phone).
+- **Bracket badges:** PodPal, Moxfield, and Moxfield auto when it differs.
+- **Rows:** Game Changers, Fast mana, Combos, Tutors, Interaction, Free interaction, Card draw engines, Ramp, Avg mana value, Mass land denial, Extra turns, Banned (only when > 0). Count at the right, amber when the row sets the bracket, grey at 0; a row with cards opens to list them (two columns on desktop, one on a phone and for combos).
+- **Salt panel:** the saltiest combo's salt as `2.4 / 4`, then each combo with its salt. Shown only when a combo has salt votes.
+- **Opponents panel:** top 5 by games together: `deck · player`, `N games`, `its wins–their wins`.
+- **States:** hidden list = all numbers and counts, rows don't open, no combo names; no list = hero + opponents only; no games = Results, Wins and Expected show "—", no opponents.
+- **Open question:** a thin bar under each row title showing its share of the list score (the "bars" tweak in the mockup). Not in the build unless Nathan wants it.
 
- Game Changers      2  ▸                    ← each row: count, expands to cards
- Fast mana          1  ▸                       (amber if it sets the bracket)
- Combos             1  ▸
- Tutors             3  ▸
- Interaction       12  ▸
- Free interaction   0
- Card draw engines  5  ▸
- Ramp              12  ▸
- Avg mana value   3.0
- Mass land denial   0
- Extra turns        0
-
- Salt 3.5
- Thassa's Oracle + Demonic Consultation   3.5
-
- Opponents
- Atraxa · Sam        4 games   1–2
-```
-Pod strip: plain divs or recharts (already a dependency). No explanatory text.
+No explanatory text anywhere. Pod strip in plain divs.
 
 ## Not in this build
 Matchmaking screen; power chip on deck cards / leaderboard sort; v2 port; mana-base quality and price signals; EDHREC commander priors; per-season power.

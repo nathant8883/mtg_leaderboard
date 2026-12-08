@@ -207,17 +207,16 @@ Replay rules: sort by `(match_date, created_at)`. Seats: skip missing `deck_id` 
 - Consumes: Task 5 response.
 - Produces: `DeckCombo` gains `speed?: number|null; salt?: number|null; salt_votes?: number; lock?: boolean`; `DeckBracket` gains `banned: string[]`, `BracketCardKey` gains `'banned'`; `PowerKey`, `PowerComponent`, `DeckPower` mirroring the response; `decklistApi.power(deckId): Promise<DeckPower>`.
 
-Layout (labels exactly as written, nothing else):
-- Header row: power to 1 decimal (large) with label "Power"; right side `#{rank} of {ranked_of}` when rank exists.
-- Line: `List {list|—} · Results {results|—} · {games} games`.
-- Pod strip 1–10: one dot per `pod` entry at its power, this deck highlighted (title attr = deck name); omit when `pod` is empty.
-- `Wins {wins} · Expected {expected_wins}` when games > 0.
+Layout (labels exactly as written, nothing else; mockup: https://claude.ai/artifact/25tvHwmnTrRmhXhmfnwoXW):
+- Hero panel: "Power" label over the power (1 decimal, large); right side chip `#{rank} of {ranked_of}` when rank exists.
+- Pod strip 1–10: one dot per `pod` entry at its power, this deck larger and in `#667eea` (title attr = deck name); omit when `pod` is empty.
+- Five figure boxes: List, Results, Games, Wins, Expected; "—" in `#5C5F66` when null; `repeat(5, …)` on desktop, `repeat(3, …)` under `md`.
 - Bracket badges (existing `BracketBadge`: PodPal / Moxfield / Moxfield auto) when `bracket`.
-- Rows (expand to card names when `cards` non-empty): Game Changers, Fast mana, Combos (names "A + B"), Tutors, Interaction, Free interaction, Card draw engines, Ramp, Avg mana value (no expand), then from `bracket`: Mass land denial, Extra turns, Banned (only when > 0). Amber when the key is in `bracket.reasons` (map `two_card_combos` → Combos).
-- "Salt {top}" then one line per combo with salt: `A + B` and its salt; section omitted when `salt` is null or no combo has salt.
+- Rows (expand to card names when `cards` non-empty; two columns on desktop, one on a phone and for Combos): Game Changers, Fast mana, Combos (names "A + B"), Tutors, Interaction, Free interaction, Card draw engines, Ramp, Avg mana value (no expand), then from `bracket`: Mass land denial, Extra turns, Banned (only when > 0). Count amber (`#f59e0b`) when the key is in `bracket.reasons` (map `two_card_combos` → Combos), `#5C5F66` at 0, white otherwise.
+- Salt panel: header "Salt" with `{top} / 4`, then one line per combo with salt: `A + B` and its salt; omitted when `salt` is null or no combo has salt.
 - "Opponents": first 5 `opponents`: `{deck_name} · {player_name}`, `{games} games`, `{wins}–{their_wins}`.
 - Empty state when `power` is null: "No list or games".
-- Modal tab sets: visible list → `['list','stats','power','history']`; `!decklist && hasList` → `['power','stats']`; no list → `['power']`. Coerce the current tab to the first available one.
+- Modal tab sets: visible list → `['list','stats','power','history']`; `!decklist && hasList` → `['power','stats']`; no list → `['power']` and the tab bar is hidden. Coerce the current tab to the first available one.
 
 - [ ] **Step 1:** Types + `decklistApi.power`.
 - [ ] **Step 2:** `DeckPowerTab.tsx`, `DeckStatsPanels.tsx` exports.
