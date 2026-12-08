@@ -1,4 +1,4 @@
-# Staging stack at https://mtg-staging.turner-labs.net (LAN-only).
+# Staging stack at https://mtg-staging.turner-labs.net (home network or tailnet only).
 #
 #   docker compose -f docker-compose.staging.yml up -d --build
 #
@@ -72,7 +72,7 @@ services:
       - "traefik.http.routers.mtg-staging-secure.entrypoints=https"
       - "traefik.http.routers.mtg-staging-secure.tls=true"
       - "traefik.http.routers.mtg-staging-secure.tls.certresolver=cloudflare"
-      - "traefik.http.routers.mtg-staging-secure.middlewares=secured@file"
+      - "traefik.http.routers.mtg-staging-secure.middlewares=home-or-tailnet@file,default-headers@file"
       - "traefik.http.routers.mtg-staging-secure.service=mtg-staging"
       - "traefik.http.services.mtg-staging.loadbalancer.server.port=80"
 
