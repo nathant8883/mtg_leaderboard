@@ -1,0 +1,136 @@
+[
+  {
+    "name": "1-home",
+    "path": "/",
+    "at": 1600
+  },
+  {
+    "name": "2-live-game",
+    "path": "/tracker?mode=quick",
+    "landscape": true,
+    "as": "nobody",
+    "steps": [
+      {
+        "click": {
+          "role": "button",
+          "name": "Start"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Go first"
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Life down",
+          "nth": 0
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Life down",
+          "nth": 0
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Life up",
+          "nth": 1
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Life up",
+          "nth": 1
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Life down",
+          "nth": 2
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Life down",
+          "nth": 2
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Life down",
+          "nth": 2
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Life down",
+          "nth": 2
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Life down",
+          "nth": 2
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Life down",
+          "nth": 2
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Life down",
+          "nth": 2
+        }
+      },
+      {
+        "click": {
+          "role": "button",
+          "name": "Life down",
+          "nth": 3
+        }
+      },
+      {
+        "wait": 3000
+      }
+    ]
+  },
+  {
+    "name": "3-stats",
+    "path": "/stats"
+  },
+  {
+    "name": "4-deck-power",
+    "path": "/deck/{deck:Extra Turns, Sorry}?tab=power",
+    "at": 1600
+  },
+  {
+    "name": "5-power-rankings",
+    "path": "/stats/power",
+    "at": 1600
+  },
+  {
+    "name": "6-game",
+    "path": "/games/{match:1}"
+  },
+  {
+    "name": "7-profile",
+    "path": "/me"
+  }
+]

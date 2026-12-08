@@ -17,7 +17,8 @@ export const DESIGN_DIR =
 
 export const PORTRAIT = { width: 390, height: 844 };
 export const LANDSCAPE = { width: 844, height: 390 };
-export const SCALE = 2;
+// Pixels per point; SHOTS_SCALE=3 for store screenshots
+export const SCALE = Number(process.env.SHOTS_SCALE) || 2;
 
 /** --flag value, --flag=value and bare --flag (true). Everything else is positional. */
 export function parseArgs(argv = process.argv.slice(2)) {

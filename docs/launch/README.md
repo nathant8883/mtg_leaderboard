@@ -1,0 +1,107 @@
+# Launch checklist: PodPal v2
+
+Everything that can be ready ahead of time is ready on `design-v2-app`. What is left is listed here in the
+order to do it. Nothing below has been done to prod or the stores yet.
+
+Two releases, in this order:
+
+1. **Web cutover**: podpal.app moves from today's app to v2. The Android app needs this first: its
+   production build talks to podpal.app, which only has v2's API after the cutover.
+2. **Android release**: the Play Store app, through closed testing first.
+
+## Already done
+
+- v2 has everything on `main` (2.4.5 merged in). The web app is 3.0.0, the API 3.3.0.
+- Staging runs it on a copy of prod data. No data migration is needed: v2 only adds fields and collections.
+- People stay signed in across the cutover: v2 reads the same saved sign-in and still accepts today's tokens.
+  Games recorded offline in today's app and not yet synced carry over (same offline database).
+- The old `/api/...` addresses still answer, so a copy of today's app still open in a browser keeps working
+  until it reloads.
+- Prod's images build from v2 with prod's compose file, and the server starts in production mode
+  (dev login refused). Checked under a throwaway project name; prod was not touched.
+- `tools/launch/cutover.sh` and `tools/launch/rollback.sh` are written. The backup, restore, fast-forward
+  and reset steps were rehearsed on staging and on a throwaway clone.
+- The app has Continue with Google (shown once the client ID is set), checked on the emulator: Google's
+  sign-in sheet opens, and cancelling it returns to the login.
+- Deleting an account now also removes its push devices and turns its game night answers into
+  "Former player". The privacy policy covers notifications, Discord, game nights and the card data sources.
+- Play Store assets and drafts: `docs/launch/play/` and `docs/launch/play-listing.md`.
+
+## 1. Web cutover
+
+### Before (you)
+
+Add to prod's `backend/.env` in `~/mtg_leaderboard` (all optional: game nights work without them, nothing
+posts to Discord and no notifications go out):
+
+| Setting | Value |
+|---|---|
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | `cd ~/mtg_leaderboard-v2/backend && uv run python ../tools/launch/vapid-keys.py`, then paste the two lines in |
+| `DISCORD_APPLICATION_ID` | `1579915339439939776` |
+| `DISCORD_PUBLIC_KEY` | Developer Portal → General Information |
+| `DISCORD_BOT_TOKEN` | Developer Portal → Bot → Reset Token |
+| `DISCORD_CLIENT_SECRET` | Developer Portal → OAuth2 → Reset Secret |
+| `DISCORD_REDIRECT_URI` | `https://podpal.app/api/discord/connect/callback` |
+
+In the Discord Developer Portal, add `https://podpal.app/api/discord/connect/callback` under OAuth2 → Redirects.
+
+### Cut over
+
+```bash
+~/mtg_leaderboard-v2/tools/launch/cutover.sh            # backup, fast-forward main, rebuild, check, push
+~/mtg_leaderboard-v2/tools/launch/cutover.sh --no-push  # the same without the push
+```
+
+The backup lands in `/mnt/titan/backups/podpal/`.
+
+### After
+
+- Discord Developer Portal → General Information → Interactions Endpoint URL:
+  `https://podpal.app/api/discord/interactions`. Discord checks the address when you save it, so this only
+  works once v2 is live.
+- Open podpal.app on your phone and check it updates to 3.0.0 (Settings → Version).
+
+### If it goes wrong
+
+```bash
+~/mtg_leaderboard-v2/tools/launch/rollback.sh               # back to today's app; data v2 wrote stays
+~/mtg_leaderboard-v2/tools/launch/rollback.sh --restore-db  # also restore the database from the backup
+```
+
+`--restore-db` drops every change made since the cutover. If main was already pushed, push the rollback
+with `--force-with-lease` when you want GitHub back too.
+
+## 2. Android release
+
+### You
+
+1. **Firebase** (Android push), in the Google Cloud project that holds podpal.app's Google sign-in:
+   - add an Android app with package `app.podpal`;
+   - save `google-services.json` as `~/mtg_leaderboard-v2/apps/mobile/google-services.json`;
+   - Project settings → Service accounts → Generate new private key, and upload that file yourself on
+     expo.dev → podpal → Credentials → Android → `app.podpal` → FCM V1 service account key. It's a secret:
+     don't send it to me.
+2. **Google sign-in**, same Cloud project, APIs & Services → Credentials:
+   - an Android OAuth client for `app.podpal` with the SHA-1 from expo.dev → podpal → Credentials → Android;
+   - later, a second one with the SHA-1 of Play's app signing key (Play Console → App integrity);
+   - the OAuth consent screen published ("In production");
+   - send me the web client ID (the one podpal.app already uses). Client IDs aren't secret.
+3. **Play Console**: sign up ($25), create the app "PodPal" (app, free, no ads), and fill in the forms from
+   `docs/launch/play-listing.md`. A personal account needs a closed test with 12 testers for 14 days before
+   production; an organization account (D-U-N-S number) doesn't.
+4. **Support email**: the privacy policy, terms and the Play listing give `support@podpal.app`. Make sure it
+   receives mail, or tell me the address to use.
+
+### Me, once those arrive
+
+1. Commit `google-services.json` and put the web client ID in `apps/mobile/eas.json`
+   (`EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, preview and production). `app.config.ts` picks the file up by itself.
+2. A preview build against staging: Google sign-in and a test notification on your phone.
+3. After the web cutover, the production build (`eas build --platform android --profile production`), an
+   `.aab` for you to upload to the internal or closed testing track. The first upload has to go through Play
+   Console by hand.
+
+### iPhone (later)
+
+An iOS OAuth client (send me its client ID; `GOOGLE_IOS_URL_SCHEME` is that ID reversed), an APNs key through
+EAS for push, and an App Store Connect listing. The same screenshots and text work with small changes.
