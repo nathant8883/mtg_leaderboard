@@ -13,7 +13,6 @@ from app.middleware.auth import get_current_player, get_optional_player
 from app.schemas.matches import MatchResponse
 from app.services.elo_service import process_match_elo, recalculate_pod_elo
 from app.services.season_awards import mark_season_stale
-from app.services.seasons import season_number_for_date
 
 router = APIRouter()
 
@@ -28,6 +27,7 @@ class CreateMatchRequest(BaseModel):
     first_player_position: int | None = None  # Index of player who went first (0-based position in players list)
     elimination_orders: dict[str, int] | None = None  # Maps player_id to placement (1=winner, 2=2nd, 3=3rd, 4=4th)
     elimination_details: dict[str, dict] | None = None  # Maps player_id to {eliminated_by_player_id?, elimination_type}
+    pod_id: str | None = None  # The pod to record it in (one of the caller's); the current pod when left out
 
 
 class UpdateMatchRequest(BaseModel):
@@ -127,74 +127,6 @@ async def get_all_matches(
         ).sort(-Match.match_date, -Match.created_at).skip(skip).limit(limit).to_list()
 
     return await serialize_matches(matches)
-
-
-class DeckTotals(BaseModel):
-    games: int
-    wins: int
-
-
-class PodTotals(BaseModel):
-    games: int
-    seasons: int
-
-
-class AdminTotals(BaseModel):
-    decks: dict[str, DeckTotals]
-    players: dict[str, int]
-    pods: dict[str, PodTotals]
-
-
-@router.get("/admin-totals", response_model=AdminTotals)
-async def get_admin_totals(current_player: Player = Depends(get_current_player)):
-    """All-time games (and wins) of each deck, games of each player, and games and seasons played of
-    each pod, over every game of the caller's pods (every pod for a superuser): the admin screens'
-    counts, without loading every game."""
-    scope = {} if current_player.is_superuser else {"pod_id": {"$in": list(current_player.pod_ids)}}
-    seats = await Match.aggregate([
-        {"$match": scope},
-        {"$unwind": "$players"},
-        {"$group": {
-            "_id": {"deck": "$players.deck_id", "player": "$players.player_id"},
-            "games": {"$sum": 1},
-            "wins": {"$sum": {"$cond": [{"$or": [
-                {"$eq": ["$players.is_winner", True]},
-                {"$eq": ["$players.deck_id", "$winner_deck_id"]},
-            ]}, 1, 0]}},
-        }},
-    ]).to_list()
-    decks: dict[str, dict[str, int]] = {}
-    players: dict[str, int] = {}
-    for row in seats:
-        deck_id, player_id = row["_id"].get("deck"), row["_id"].get("player")
-        if deck_id:
-            totals = decks.setdefault(deck_id, {"games": 0, "wins": 0})
-            totals["games"] += row["games"]
-            totals["wins"] += row["wins"]
-        if player_id:
-            players[player_id] = players.get(player_id, 0) + row["games"]
-
-    # Games of each pod by quarter; quarters before Season 1 are all the Founder's Season
-    quarters = await Match.aggregate([
-        {"$match": scope},
-        {"$group": {
-            "_id": {"pod": "$pod_id", "year": {"$year": "$match_date"}, "month": {"$month": "$match_date"}},
-            "games": {"$sum": 1},
-        }},
-    ]).to_list()
-    pods: dict[str, dict[str, Any]] = {}
-    for row in quarters:
-        pod_id = row["_id"].get("pod")
-        if not pod_id:
-            continue
-        totals = pods.setdefault(pod_id, {"games": 0, "seasons": set()})
-        totals["games"] += row["games"]
-        totals["seasons"].add(season_number_for_date(date(row["_id"]["year"], row["_id"]["month"], 1)))
-    return {
-        "decks": decks,
-        "players": players,
-        "pods": {pod_id: {"games": t["games"], "seasons": len(t["seasons"])} for pod_id, t in pods.items()},
-    }
 
 
 @router.get("/recent", response_model=list[MatchResponse])
@@ -316,10 +248,17 @@ async def create_match(
 
     # Pod validation and assignment
     match_pod_id = None
-    if current_player and current_player.current_pod_id:
+    wanted_pod_id = current_player.current_pod_id if current_player else None
+    if current_player and request.pod_id:
+        if not (current_player.is_superuser or request.pod_id in current_player.pod_ids):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You are not in that pod")
+        if not await Pod.get(PydanticObjectId(request.pod_id)):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pod not found")
+        wanted_pod_id = request.pod_id
+    if current_player and wanted_pod_id:
         # Validate all players are in the same pod
         try:
-            pod = await Pod.get(PydanticObjectId(current_player.current_pod_id))
+            pod = await Pod.get(PydanticObjectId(wanted_pod_id))
             if pod:
                 # Check if all players are members of the current pod
                 for player_id in player_ids:
@@ -328,7 +267,7 @@ async def create_match(
                             status_code=status.HTTP_400_BAD_REQUEST,
                             detail=f"All players must be members of the current pod"
                         )
-                match_pod_id = current_player.current_pod_id
+                match_pod_id = wanted_pod_id
         except HTTPException:
             raise  # Re-raise validation errors
         except Exception:

@@ -1,12 +1,15 @@
-/** What the admin screens read: my pods and a season of their games, all-time counts, decks (retired too), players, members. */
+/**
+ * What the admin screens read: the pods I am an admin of (every pod for a superuser), a season of
+ * their games, all-time counts, their members' decks (retired too), players and guests, members.
+ */
 import { matchesGetAllMatches, type MatchResponse, type PodMember, type PodSummary } from '@podpal/api-client';
 import {
-  decksGetAllDecksOptions,
+  adminGetAdminDecksOptions,
+  adminGetAdminPlayersOptions,
+  adminGetAdminPodsOptions,
+  adminGetAdminTotalsOptions,
   decksGetDeckMatchCountsOptions,
-  matchesGetAdminTotalsOptions,
-  playersGetAllPlayersOptions,
   podsGetPodMembersOptions,
-  podsGetUserPodsOptions,
 } from '@podpal/api-client/query';
 import { mergeGames, reachesBefore } from '@podpal/core';
 import { useQueries, useQuery } from '@tanstack/react-query';
@@ -28,8 +31,9 @@ async function loadPodGames(podId: string, start: string | null, signal: AbortSi
   return games;
 }
 
+/** The pods I am an admin of: every pod for a superuser. */
 export function useMyPods() {
-  return useQuery(podsGetUserPodsOptions());
+  return useQuery(adminGetAdminPodsOptions());
 }
 
 /** The games of each of my pods back to `start` (null: all of them), as one list; none until `enabled`. */
@@ -52,21 +56,23 @@ export function useAdminGames(start: string | null, enabled: boolean) {
   });
 }
 
+/** My pods' members' decks, the retired ones too, each saying whether I may change it. */
 export function useAdminDecks() {
-  return useQuery(decksGetAllDecksOptions({ query: { include_retired: true } }));
+  return useQuery(adminGetAdminDecksOptions());
 }
 
 export function useDeckGameCounts() {
   return useQuery(decksGetDeckMatchCountsOptions());
 }
 
+/** My pods' members and the guests who played in them, each saying whether I may change them. */
 export function useAdminPlayers() {
-  return useQuery(playersGetAllPlayersOptions());
+  return useQuery(adminGetAdminPlayersOptions());
 }
 
 /** All-time games of each deck and player, and games and seasons of each pod, over my pods. */
 export function useAdminTotals() {
-  return useQuery(matchesGetAdminTotalsOptions());
+  return useQuery(adminGetAdminTotalsOptions());
 }
 
 /** The members of each of these pods, by pod id. */

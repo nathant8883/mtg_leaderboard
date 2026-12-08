@@ -26,7 +26,8 @@ import SeasonSelector from '../../components/SeasonSelector';
 import { usePod } from '../../contexts/PodContext';
 import { useSeason } from '../../contexts/SeasonContext';
 import { ADMIN_TAB_VALUES, routes, TAB_PARAM, tabFrom, type AdminTabValue } from '../../routes';
-import { podApi, type Player } from '../../services/api';
+import { useAuth } from '../../contexts/AuthContext';
+import { podApi, type AdminPlayer } from '../../services/api';
 import { ArtThumb, Avatar, avatarSrc, Chip, EmptyState, Group, IconButton, Input, LoadFailed, Loading, Row, Segmented } from '../../ui';
 import { AdminPlayerSheet } from './AdminPlayerSheet';
 import { isHidden, useAdmin, type AdminKey } from './adminStore';
@@ -47,8 +48,9 @@ const TAB_NEEDS: Record<AdminTabValue, readonly AdminKey[]> = {
 const chipKey = (filter: AdminGameFilter) => (typeof filter === 'string' ? filter : `pod:${filter.pod}`);
 
 /**
- * Admin, for superusers, opened from Settings: every game, deck, player and pod of my pods, with
- * search and filter chips. A game, deck or pod opens on its own page; a player in a sheet.
+ * Admin, opened from Settings: for a superuser every pod, for anyone else the pods they are an
+ * admin of; their games, decks, players and pods, with search and filter chips. A game, deck or
+ * pod opens on its own page; a player in a sheet.
  */
 export function AdminPage() {
   const navigate = useNavigate();
@@ -68,7 +70,7 @@ export function AdminPage() {
   const today = useMemo(() => new Date(), []);
   const [addingPod, setAddingPod] = useState(false);
   // The player in the sheet: one of the list, or a new one
-  const [editing, setEditing] = useState<{ player: Player | null } | null>(null);
+  const [editing, setEditing] = useState<{ player: AdminPlayer | null } | null>(null);
 
   const query = view.query;
   const setQuery = (value: string) => setView((now) => ({ ...now, query: value }));
@@ -86,6 +88,9 @@ export function AdminPage() {
     );
   };
 
+  // New decks and players are a superuser's; anyone here records games and makes pods
+  const { currentPlayer } = useAuth();
+  const canAdd = Boolean(currentPlayer?.is_superuser) || tab === 'games' || tab === 'pods';
   const add = () => {
     if (tab === 'games') navigate(routes.adminNewGame());
     else if (tab === 'decks') navigate(routes.adminNewDeck());
@@ -160,7 +165,7 @@ export function AdminPage() {
     <>
       <AdminNavbar
         leading={<IconButton icon="back" label="Back" variant="plain" onClick={back} />}
-        action={<IconButton icon="plus" label={ADD_LABEL[tab]} onClick={add} />}
+        action={canAdd ? <IconButton icon="plus" label={ADD_LABEL[tab]} onClick={add} /> : undefined}
       />
       <h1 className="admin-title">Admin</h1>
 

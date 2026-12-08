@@ -100,7 +100,185 @@
         "title": "AccountExportResponse",
         "type": "object"
       },
+      "AdminDeck": {
+        "additionalProperties": true,
+        "properties": {
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "colors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Colors",
+            "type": "array"
+          },
+          "commander": {
+            "title": "Commander",
+            "type": "string"
+          },
+          "commander_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commander Image Url"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by_player_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created By Player Id"
+          },
+          "disabled": {
+            "title": "Disabled",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "is_quick_deck": {
+            "title": "Is Quick Deck",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "player_id",
+          "commander",
+          "commander_image_url",
+          "colors",
+          "disabled",
+          "is_quick_deck",
+          "created_by_player_id",
+          "created_at",
+          "can_edit"
+        ],
+        "title": "AdminDeck",
+        "type": "object"
+      },
+      "AdminPlayer": {
+        "additionalProperties": true,
+        "properties": {
+          "avatar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar"
+          },
+          "can_edit": {
+            "title": "Can Edit",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "custom_avatar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Custom Avatar"
+          },
+          "deck_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Deck Ids",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "is_guest": {
+            "title": "Is Guest",
+            "type": "boolean"
+          },
+          "kill_messages": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Kill Messages",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "picture": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Picture"
+          },
+          "pod_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Pod Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "avatar",
+          "picture",
+          "custom_avatar",
+          "kill_messages",
+          "deck_ids",
+          "created_at",
+          "is_guest",
+          "pod_ids",
+          "can_edit"
+        ],
+        "title": "AdminPlayer",
+        "type": "object"
+      },
       "AdminTotals": {
+        "additionalProperties": true,
         "properties": {
           "decks": {
             "additionalProperties": {
@@ -1086,6 +1264,17 @@
             "title": "Player Deck Pairs",
             "type": "array"
           },
+          "pod_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pod Id"
+          },
           "winner_deck_id": {
             "title": "Winner Deck Id",
             "type": "string"
@@ -1573,6 +1762,7 @@
         "type": "object"
       },
       "DeckTotals": {
+        "additionalProperties": true,
         "properties": {
           "games": {
             "title": "Games",
@@ -6554,6 +6744,7 @@
         "type": "object"
       },
       "PodTotals": {
+        "additionalProperties": true,
         "properties": {
           "games": {
             "title": "Games",
@@ -8214,6 +8405,126 @@
           }
         },
         "summary": "Root"
+      }
+    },
+    "/api/v1/admin/decks": {
+      "get": {
+        "description": "Every deck of my pods' members, the retired ones too (every deck for a superuser).",
+        "operationId": "admin-get_admin_decks",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminDeck"
+                  },
+                  "title": "Response Admin-Get Admin Decks",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Admin Decks",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/players": {
+      "get": {
+        "description": "The members of my pods (every player for a superuser) and the guests who played in them.",
+        "operationId": "admin-get_admin_players",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminPlayer"
+                  },
+                  "title": "Response Admin-Get Admin Players",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Admin Players",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/pods": {
+      "get": {
+        "description": "The pods I administer.",
+        "operationId": "admin-get_admin_pods",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PodSummary"
+                  },
+                  "title": "Response Admin-Get Admin Pods",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Admin Pods",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/api/v1/admin/totals": {
+      "get": {
+        "description": "All-time games (and wins) of each deck, games of each player, and games and seasons played\nof each pod, over every game of my pods: the admin screens' counts, without loading every game.",
+        "operationId": "admin-get_admin_totals",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTotals"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Admin Totals",
+        "tags": [
+          "admin"
+        ]
       }
     },
     "/api/v1/analytics/elo/leader": {
@@ -10890,33 +11201,6 @@
         ]
       }
     },
-    "/api/v1/matches/admin-totals": {
-      "get": {
-        "description": "All-time games (and wins) of each deck, games of each player, and games and seasons played of\neach pod, over every game of the caller's pods (every pod for a superuser): the admin screens'\ncounts, without loading every game.",
-        "operationId": "matches-get_admin_totals",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/AdminTotals"
-                }
-              }
-            },
-            "description": "Successful Response"
-          }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ],
-        "summary": "Get Admin Totals",
-        "tags": [
-          "matches"
-        ]
-      }
-    },
     "/api/v1/matches/recent": {
       "get": {
         "description": "Get recent matches from current pod. Returns empty list if no pod context.",
@@ -11351,7 +11635,7 @@
         ]
       },
       "put": {
-        "description": "Update a player (requires authentication, can only update own profile unless superuser)",
+        "description": "Update a player: your own profile, a guest of a pod you are an admin of, or anyone for a superuser",
         "operationId": "players-update_player",
         "parameters": [
           {

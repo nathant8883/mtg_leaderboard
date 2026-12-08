@@ -9,7 +9,7 @@ import { apiDetail } from '../../components/home/apiDetail';
 import { forgetBracket } from '../../components/me/caches';
 import { useAuth } from '../../contexts/AuthContext';
 import { routes } from '../../routes';
-import { deckApi, decklistApi, type Deck } from '../../services/api';
+import { deckApi, decklistApi, type AdminDeck, type Deck } from '../../services/api';
 import {
   ArtThumb,
   Avatar,
@@ -125,7 +125,7 @@ export function AdminDeckPage() {
 
 interface DeckEditorProps {
   /** Null for a new deck */
-  deck: Deck | null;
+  deck: AdminDeck | null;
   defaultOwner: string;
   back: () => void;
   onSaved: (deck: Deck) => void;
@@ -134,6 +134,10 @@ interface DeckEditorProps {
 
 function DeckEditor({ deck, defaultOwner, back, onSaved, onDelete }: DeckEditorProps) {
   const { data } = useAdmin();
+  const { currentPlayer } = useAuth();
+  // Someone else's deck: to look at, not change. Only a superuser gives a deck a new owner.
+  const locked = deck != null && !deck.can_edit;
+  const ownerChangeable = !locked && Boolean(currentPlayer?.is_superuser);
   const [name, setName] = useState(deck?.name ?? '');
   const [commander, setCommander] = useState(deck?.commander ?? '');
   const [art, setArt] = useState(deck?.commander_image_url ?? '');
@@ -145,14 +149,14 @@ function DeckEditor({ deck, defaultOwner, back, onSaved, onDelete }: DeckEditorP
   const [choosingOwner, setChoosingOwner] = useState(false);
   const listLabel = useListLabel(deck?.id);
 
-  const players = [...(data.players ?? [])].sort((a, b) => a.name.localeCompare(b.name));
+  const players = (data.players ?? []).filter((player) => !player.is_guest).sort((a, b) => a.name.localeCompare(b.name));
   const ownerPlayer = players.find((player) => player.id === owner) ?? null;
   const figures = deck ? adminDeckFigures(data.totals?.decks[deck.id ?? '']) : null;
   const played = deck ? (data.counts?.[deck.id ?? ''] ?? figures?.games ?? 0) : null;
   const ready = name.trim().length > 0 && commander.trim().length > 0;
 
   const save = async () => {
-    if (saving || !ready) return;
+    if (saving || !ready || locked) return;
     setSaving(true);
     const body = {
       name: name.trim(),
@@ -188,11 +192,13 @@ function DeckEditor({ deck, defaultOwner, back, onSaved, onDelete }: DeckEditorP
     <>
       <AdminNavbar
         leading={<IconButton icon="back" label="Back" variant="plain" onClick={back} />}
-        title={deck ? 'Edit deck' : 'New deck'}
+        title={locked ? 'Deck' : deck ? 'Edit deck' : 'New deck'}
         action={
-          <Button size="s" onClick={save} disabled={saving || !ready}>
-            Save
-          </Button>
+          locked ? undefined : (
+            <Button size="s" onClick={save} disabled={saving || !ready}>
+              Save
+            </Button>
+          )
         }
       />
 
@@ -200,7 +206,7 @@ function DeckEditor({ deck, defaultOwner, back, onSaved, onDelete }: DeckEditorP
         <div className="admin-banner">
           <ArtThumb src={art} className="absolute inset-0 h-full w-full rounded-none" />
           <IdentityBar colors={colors} flush className="admin-banner__bar" />
-          {commander.trim() && (
+          {commander.trim() && !locked && (
             <IconButton icon="edit" label="Change art" variant="scrim" size="s" className="admin-banner__edit" onClick={() => setChoosingArt(true)} />
           )}
         </div>
@@ -219,7 +225,7 @@ function DeckEditor({ deck, defaultOwner, back, onSaved, onDelete }: DeckEditorP
       )}
 
       <div className="admin-fields">
-        <TextField label="Name" value={name} onChange={(event) => setName(event.target.value)} disabled={saving} autoComplete="off" />
+        <TextField label="Name" value={name} onChange={(event) => setName(event.target.value)} disabled={saving || locked} autoComplete="off" />
         <Field label="Commander">
           <CommanderAutocomplete
             value={commander}
@@ -229,7 +235,7 @@ function DeckEditor({ deck, defaultOwner, back, onSaved, onDelete }: DeckEditorP
               if (identity) setColors(identity);
               if (image && !name.trim()) setName(suggestDeckName(picked));
             }}
-            disabled={saving}
+            disabled={saving || locked}
             trailing={colors.length > 0 ? <ManaPips colors={colors} size={17} /> : null}
           />
         </Field>
@@ -241,8 +247,8 @@ function DeckEditor({ deck, defaultOwner, back, onSaved, onDelete }: DeckEditorP
           leading={<Avatar name={ownerPlayer?.name ?? ' '} src={avatarSrc(ownerPlayer?.custom_avatar, ownerPlayer?.picture)} size="s" decorative />}
           title="Owner"
           value={ownerPlayer?.name}
-          chevron
-          onClick={() => setChoosingOwner(true)}
+          chevron={ownerChangeable || !deck}
+          onClick={ownerChangeable || !deck ? () => setChoosingOwner(true) : undefined}
         />
         {deck?.id && (
           <Row
@@ -255,11 +261,11 @@ function DeckEditor({ deck, defaultOwner, back, onSaved, onDelete }: DeckEditorP
           />
         )}
         <Row className="admin-setting" leading={<Icon name="pause" size={20} className="admin-lead admin-lead--wide" />}>
-          <Switch label="Retired" checked={retired} onChange={setRetired} disabled={saving} className="admin-switch" />
+          <Switch label="Retired" checked={retired} onChange={setRetired} disabled={saving || locked} className="admin-switch" />
         </Row>
       </Group>
 
-      {played === 0 && (
+      {played === 0 && !locked && (
         <button type="button" className="admin-danger mt-[22px]" onClick={onDelete}>
           Delete deck
         </button>

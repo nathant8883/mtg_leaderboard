@@ -64,6 +64,108 @@ export type AccountExportResponse = {
 };
 
 /**
+ * AdminDeck
+ */
+export type AdminDeck = {
+    /**
+     * Can Edit
+     */
+    can_edit: boolean;
+    /**
+     * Colors
+     */
+    colors: Array<string>;
+    /**
+     * Commander
+     */
+    commander: string;
+    /**
+     * Commander Image Url
+     */
+    commander_image_url: string | null;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Created By Player Id
+     */
+    created_by_player_id: string | null;
+    /**
+     * Disabled
+     */
+    disabled: boolean;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Is Quick Deck
+     */
+    is_quick_deck: boolean;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Player Id
+     */
+    player_id: string;
+    [key: string]: unknown;
+};
+
+/**
+ * AdminPlayer
+ */
+export type AdminPlayer = {
+    /**
+     * Avatar
+     */
+    avatar: string | null;
+    /**
+     * Can Edit
+     */
+    can_edit: boolean;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Custom Avatar
+     */
+    custom_avatar: string | null;
+    /**
+     * Deck Ids
+     */
+    deck_ids: Array<string>;
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Is Guest
+     */
+    is_guest: boolean;
+    /**
+     * Kill Messages
+     */
+    kill_messages: Array<string>;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Picture
+     */
+    picture: string | null;
+    /**
+     * Pod Ids
+     */
+    pod_ids: Array<string>;
+    [key: string]: unknown;
+};
+
+/**
  * AdminTotals
  */
 export type AdminTotals = {
@@ -85,6 +187,7 @@ export type AdminTotals = {
     pods: {
         [key: string]: PodTotals;
     };
+    [key: string]: unknown;
 };
 
 /**
@@ -624,6 +727,10 @@ export type CreateMatchRequest = {
         [key: string]: unknown;
     }>;
     /**
+     * Pod Id
+     */
+    pod_id?: string | null;
+    /**
      * Winner Deck Id
      */
     winner_deck_id: string;
@@ -887,6 +994,7 @@ export type DeckTotals = {
      * Wins
      */
     wins: number;
+    [key: string]: unknown;
 };
 
 /**
@@ -3708,6 +3816,7 @@ export type PodTotals = {
      * Seasons
      */
     seasons: number;
+    [key: string]: unknown;
 };
 
 /**
@@ -4657,6 +4766,76 @@ export type RootResponses = {
 };
 
 export type RootResponse2 = RootResponses[keyof RootResponses];
+
+export type AdminGetAdminDecksData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/decks';
+};
+
+export type AdminGetAdminDecksResponses = {
+    /**
+     * Response Admin-Get Admin Decks
+     *
+     * Successful Response
+     */
+    200: Array<AdminDeck>;
+};
+
+export type AdminGetAdminDecksResponse = AdminGetAdminDecksResponses[keyof AdminGetAdminDecksResponses];
+
+export type AdminGetAdminPlayersData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/players';
+};
+
+export type AdminGetAdminPlayersResponses = {
+    /**
+     * Response Admin-Get Admin Players
+     *
+     * Successful Response
+     */
+    200: Array<AdminPlayer>;
+};
+
+export type AdminGetAdminPlayersResponse = AdminGetAdminPlayersResponses[keyof AdminGetAdminPlayersResponses];
+
+export type AdminGetAdminPodsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/pods';
+};
+
+export type AdminGetAdminPodsResponses = {
+    /**
+     * Response Admin-Get Admin Pods
+     *
+     * Successful Response
+     */
+    200: Array<PodSummary>;
+};
+
+export type AdminGetAdminPodsResponse = AdminGetAdminPodsResponses[keyof AdminGetAdminPodsResponses];
+
+export type AdminGetAdminTotalsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/admin/totals';
+};
+
+export type AdminGetAdminTotalsResponses = {
+    /**
+     * Successful Response
+     */
+    200: AdminTotals;
+};
+
+export type AdminGetAdminTotalsResponse = AdminGetAdminTotalsResponses[keyof AdminGetAdminTotalsResponses];
 
 export type AnalyticsGetEloLeaderData = {
     body?: never;
@@ -6177,22 +6356,6 @@ export type MatchesCreateMatchResponses = {
 };
 
 export type MatchesCreateMatchResponse = MatchesCreateMatchResponses[keyof MatchesCreateMatchResponses];
-
-export type MatchesGetAdminTotalsData = {
-    body?: never;
-    path?: never;
-    query?: never;
-    url: '/api/v1/matches/admin-totals';
-};
-
-export type MatchesGetAdminTotalsResponses = {
-    /**
-     * Successful Response
-     */
-    200: AdminTotals;
-};
-
-export type MatchesGetAdminTotalsResponse = MatchesGetAdminTotalsResponses[keyof MatchesGetAdminTotalsResponses];
 
 export type MatchesGetRecentMatchesData = {
     body?: never;

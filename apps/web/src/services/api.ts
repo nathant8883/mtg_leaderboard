@@ -550,6 +550,30 @@ export interface KingmakerData {
 }
 
 // Deck Match Counts - maps deck_id to number of matches played
+/** A player as the admin screens list them: my pods' members and guests */
+export interface AdminPlayer extends Player {
+  is_guest: boolean;
+  /** Which of my pods they are in (a guest: have played in) */
+  pod_ids: string[];
+  /** Whether I may change their name and photo */
+  can_edit: boolean;
+}
+
+/** A deck as the admin screens list them */
+export interface AdminDeck extends Deck {
+  /** Whether I may change it */
+  can_edit: boolean;
+}
+
+/** What the admin screens read: a superuser's every pod, or the pods I am an admin of */
+export const adminApi = {
+  pods: async (): Promise<Pod[]> => (await api.get('/admin/pods')).data,
+  players: async (): Promise<AdminPlayer[]> => (await api.get('/admin/players')).data,
+  decks: async (): Promise<AdminDeck[]> => (await api.get('/admin/decks')).data,
+  /** All-time games of each deck and player and games and seasons of each pod */
+  totals: async (): Promise<AdminTotals> => (await api.get('/admin/totals')).data,
+};
+
 export interface AdminTotals {
   decks: Record<string, { games: number; wins: number }>;
   players: Record<string, number>;
@@ -804,12 +828,6 @@ export const matchApi = {
   /** A pod's games, newest first: for one of its members, or a superuser. */
   getByPod: async (podId: string, limit: number = 50, skip: number = 0): Promise<Match[]> => {
     const response = await api.get('/matches/', { params: { pod_id: podId, limit, skip } });
-    return response.data;
-  },
-
-  /** All-time games of each deck and player and games and seasons of each pod, over my pods */
-  getAdminTotals: async (): Promise<AdminTotals> => {
-    const response = await api.get('/matches/admin-totals');
     return response.data;
   },
 

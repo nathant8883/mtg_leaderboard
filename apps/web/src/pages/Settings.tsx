@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { useShell } from '../components/MainLayout.context';
 import ProfileEditModal from '../components/ProfileEditModal';
 import { useAuth } from '../contexts/AuthContext';
+import { usePod } from '../contexts/PodContext';
 import { routes } from '../routes';
 import { authService } from '../services/auth';
 import { useTheme, type ThemePreference } from '../theme';
@@ -55,6 +56,8 @@ const THEMES: { value: ThemePreference; label: string }[] = [
 export function Settings() {
   const navigate = useNavigate();
   const { currentPlayer, isGuest, logout, refreshPlayer } = useAuth();
+  const { userPods } = usePod();
+  const adminOfAPod = userPods.some((pod) => pod.is_admin);
   const { preference, setPreference } = useTheme();
   const { recordGame, openUnsynced, unsynced } = useShell();
   const browserInstall = useSyncExternalStore(subscribeInstall, () => installEvent);
@@ -112,7 +115,7 @@ export function Settings() {
         </Group>
 
         <Group>
-          {signedIn && currentPlayer.is_superuser && <Row plain title="Admin" chevron to={routes.admin()} />}
+          {signedIn && (currentPlayer.is_superuser || adminOfAPod) && <Row plain title="Admin" chevron to={routes.admin()} />}
           <Row plain title="Privacy" chevron to={routes.privacy()} />
           <Row plain title="Terms" chevron to={routes.terms()} />
           <Row plain title="Version" value={APP_VERSION} />

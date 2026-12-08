@@ -14,6 +14,7 @@ import { AddRow, DangerRow, NavBar, PhotoChoices, PhotoPencil, TagChip } from '@
 import { holdDelete } from '@/features/admin/pendingDeletes';
 import { apiErrorMessage } from '@/features/manage/apiError';
 import { pickPodImage } from '@/features/manage/pickImage';
+import { useAuth } from '@/lib/auth/AuthProvider';
 import { useMemberMutations, useUpdatePod } from '@/features/manage/pods/podMutations';
 import { makeStyles } from '@/theme';
 import { Avatar, avatarSrc, EmptyState, Figures, Group, Knot, LoadFailed, Loading, Press, Row, Screen, Section, showToast, TextField } from '@/ui';
@@ -46,6 +47,7 @@ function PodEditor({ pod }: { pod: PodSummary }) {
   const styles = useStyles();
   const members = useQuery(podsGetPodMembersOptions({ path: { pod_id: pod.id } }));
   const totals = useAdminTotals();
+  const { player: me } = useAuth();
   const update = useUpdatePod();
   const { promote, demote } = useMemberMutations();
 
@@ -169,9 +171,11 @@ function PodEditor({ pod }: { pod: PodSummary }) {
         )}
       </Section>
 
-      <DangerRow onPress={remove} style={styles.delete}>
-        Delete pod
-      </DangerRow>
+      {pod.is_creator || me?.is_superuser ? (
+        <DangerRow onPress={remove} style={styles.delete}>
+          Delete pod
+        </DangerRow>
+      ) : null}
     </Screen>
   );
 }

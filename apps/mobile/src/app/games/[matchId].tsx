@@ -1,5 +1,5 @@
 import { matchesDeleteMatch, matchesGetMatch, type MatchResponse } from '@podpal/api-client';
-import { matchesGetMatchQueryKey } from '@podpal/api-client/query';
+import { matchesGetMatchQueryKey, podsGetUserPodsOptions } from '@podpal/api-client/query';
 import { formatGameLength, gameDateFigure, gamePlacings, gameStory, gameWinner } from '@podpal/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
@@ -98,12 +98,13 @@ function GamePage({ match, refreshing, onRefresh }: { match: MatchResponse; refr
 
   // Deleted from Edit game: there is nothing left to show
   const deleted = useHiddenByDelete()('game', match.id);
+  const myPods = useQuery(podsGetUserPodsOptions());
   useEffect(() => {
     if (deleted) goBack();
   }, [deleted]);
 
-  // Editing and deleting a game are an admin's
-  const canManage = Boolean(player?.is_superuser);
+  // Editing and deleting a game are a superuser's or its pod's admin's
+  const canManage = Boolean(player?.is_superuser) || Boolean(match.pod_id && myPods.data?.some((pod) => pod.id === match.pod_id && pod.is_admin));
 
   const winner = gameWinner(match);
   const placings = gamePlacings(match);

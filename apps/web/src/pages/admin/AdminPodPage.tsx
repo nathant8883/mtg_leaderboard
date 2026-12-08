@@ -4,6 +4,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { useBack } from '../../components/events/useBack';
 import { apiDetail } from '../../components/home/apiDetail';
 import { PodInviteSheet } from '../../components/pod/PodInviteSheet';
+import { useAuth } from '../../contexts/AuthContext';
 import { usePod } from '../../contexts/PodContext';
 import { routes } from '../../routes';
 import { podApi, type Pod, type PodMember } from '../../services/api';
@@ -47,6 +48,9 @@ function PodEditor({ pod, back }: { pod: Pod; back: () => void }) {
   // Admin tags changed here, by player, until Save
   const [admins, setAdmins] = useState<Record<string, boolean>>({});
   const id = pod.id!;
+  // Its creator's to delete, or a superuser's
+  const { currentPlayer } = useAuth();
+  const canDelete = pod.is_creator || Boolean(currentPlayer?.is_superuser);
 
 
   const members: PodMember[] | undefined = data.members?.[id];
@@ -158,16 +162,18 @@ function PodEditor({ pod, back }: { pod: Pod; back: () => void }) {
         </Group>
       </Section>
 
-      <button
-        type="button"
-        className="admin-danger mt-[22px]"
-        onClick={() => {
-          remove('pod', id, () => podApi.delete(id), () => void refreshPods());
-          navigate(routes.admin('pods'), { replace: true });
-        }}
-      >
-        Delete pod
-      </button>
+      {canDelete && (
+        <button
+          type="button"
+          className="admin-danger mt-[22px]"
+          onClick={() => {
+            remove('pod', id, () => podApi.delete(id), () => void refreshPods());
+            navigate(routes.admin('pods'), { replace: true });
+          }}
+        >
+          Delete pod
+        </button>
+      )}
 
       <PodInviteSheet open={inviting} podId={id} onClose={() => setInviting(false)} />
     </>

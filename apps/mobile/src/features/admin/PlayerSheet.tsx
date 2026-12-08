@@ -1,5 +1,8 @@
-/** Edit player, from Admin's Players: the photo, the name, their pods and decks, delete. New player too. */
-import { playersCreatePlayer, playersDeletePlayer, playersUpdatePlayer, type PodPlayerResponse, type PodSummary } from '@podpal/api-client';
+/**
+ * A player, from Admin's Players: the photo, the name, their pods and decks; a superuser deletes. New
+ * player too. Someone else's real account is there to look at; a guest or myself, to change.
+ */
+import { playersCreatePlayer, playersDeletePlayer, playersUpdatePlayer, type AdminPlayer, type PodSummary } from '@podpal/api-client';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { View } from 'react-native';
@@ -8,12 +11,13 @@ import { DangerRow, LeadIcon, PhotoChoices, PhotoPencil, SettingValue } from '@/
 import { holdDelete } from '@/features/admin/pendingDeletes';
 import { apiErrorMessage } from '@/features/manage/apiError';
 import { pickAvatar } from '@/features/manage/pickImage';
+import { useAuth } from '@/lib/auth/AuthProvider';
 import { makeStyles } from '@/theme';
-import { avatarSrc, Button, Group, Row, Sheet, showToast, TextField } from '@/ui';
+import { Avatar, avatarSrc, Button, Group, Row, Sheet, showToast, TextField } from '@/ui';
 
 export interface PlayerSheetProps {
   /** The player to edit, 'new' to add one, null when closed. */
-  player: PodPlayerResponse | 'new' | null;
+  player: AdminPlayer | 'new' | null;
   onClose: () => void;
   /** Their pods. */
   pods: PodSummary[];
@@ -32,6 +36,7 @@ export function PlayerSheet({ player, onClose, pods, deckCount, onDecks, onPods 
   }
   const target = player ?? shown;
   const isNew = target === 'new';
+  const locked = target != null && target !== 'new' && !target.can_edit;
   const styles = useStyles();
   const saveRef = useRef<(() => void) | null>(null);
   const [busy, setBusy] = useState(false);
@@ -41,11 +46,13 @@ export function PlayerSheet({ player, onClose, pods, deckCount, onDecks, onPods 
     <Sheet
       open={player != null}
       onClose={onClose}
-      title={isNew ? 'New player' : 'Edit player'}
+      title={isNew ? 'New player' : locked ? target.name : 'Edit player'}
       action={
-        <Button size="s" style={styles.save} onPress={() => saveRef.current?.()} disabled={!ready} loading={busy}>
-          Save
-        </Button>
+        locked ? undefined : (
+          <Button size="s" style={styles.save} onPress={() => saveRef.current?.()} disabled={!ready} loading={busy}>
+            Save
+          </Button>
+        )
       }
     >
       {target ? (
@@ -77,13 +84,15 @@ function PlayerFields({
   setBusy,
   setReady,
 }: Omit<PlayerSheetProps, 'player'> & {
-  player: PodPlayerResponse | null;
+  player: AdminPlayer | null;
   saveRef: RefObject<(() => void) | null>;
   setBusy: (busy: boolean) => void;
   setReady: (ready: boolean) => void;
 }) {
   const styles = useStyles();
   const queryClient = useQueryClient();
+  const { player: me } = useAuth();
+  const locked = player != null && !player.can_edit;
   const [name, setName] = useState(player?.name ?? '');
   // Their own photo: an address or a data URI; null for none
   const [photo, setPhoto] = useState<string | null>(player?.custom_avatar ?? null);
@@ -107,7 +116,7 @@ function PlayerFields({
 
   const save = async () => {
     const trimmed = name.trim();
-    if (!trimmed) return;
+    if (!trimmed || locked) return;
     setBusy(true);
     try {
       if (player) {
@@ -145,23 +154,29 @@ function PlayerFields({
 
   return (
     <View style={styles.body}>
-      <View style={styles.who}>
-        <PhotoPencil
-          name={name}
-          src={photo ? photo : photoChanged ? null : avatarSrc(null, player?.picture ?? null)}
-          label="Change photo"
-          on="surface"
-          onPress={() => (photo ? setChoosing(true) : void choosePhoto())}
-        />
-        <TextField
-          label="Name"
-          value={name}
-          onChangeText={setName}
-          autoCorrect={false}
-          autoFocus={!player}
-          fieldStyle={styles.name}
-        />
-      </View>
+      {locked ? (
+        <View style={styles.who}>
+          <Avatar name={player.name} src={avatarSrc(player.custom_avatar, player.picture)} size="l" decorative />
+        </View>
+      ) : (
+        <View style={styles.who}>
+          <PhotoPencil
+            name={name}
+            src={photo ? photo : photoChanged ? null : avatarSrc(null, player?.picture ?? null)}
+            label="Change photo"
+            on="surface"
+            onPress={() => (photo ? setChoosing(true) : void choosePhoto())}
+          />
+          <TextField
+            label="Name"
+            value={name}
+            onChangeText={setName}
+            autoCorrect={false}
+            autoFocus={!player}
+            fieldStyle={styles.name}
+          />
+        </View>
+      )}
 
       <PhotoChoices
         open={choosing}
@@ -188,9 +203,11 @@ function PlayerFields({
             />
             <Row plain leading={<LeadIcon name="deck" />} title="Decks" trailing={<SettingValue>{deckCount}</SettingValue>} chevron onPress={() => onDecks(player.id)} />
           </Group>
-          <DangerRow onPress={remove} style={styles.delete}>
-            Delete player
-          </DangerRow>
+          {me?.is_superuser ? (
+            <DangerRow onPress={remove} style={styles.delete}>
+              Delete player
+            </DangerRow>
+          ) : null}
         </>
       ) : null}
     </View>
