@@ -9,7 +9,8 @@
       "channel": "development",
       "env": {
         "EXPO_PUBLIC_API_URL": "https://mtg-staging.turner-labs.net",
-        "EXPO_PUBLIC_DEV_LOGIN": "1"
+        "EXPO_PUBLIC_DEV_LOGIN": "1",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "951717692773-u87b7883ngvoj14jk2plht8ktjrdioca.apps.googleusercontent.com"
       }
     },
     "preview": {
@@ -17,7 +18,8 @@
       "channel": "preview",
       "env": {
         "EXPO_PUBLIC_API_URL": "https://mtg-staging.turner-labs.net",
-        "EXPO_PUBLIC_DEV_LOGIN": "1"
+        "EXPO_PUBLIC_DEV_LOGIN": "1",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "951717692773-u87b7883ngvoj14jk2plht8ktjrdioca.apps.googleusercontent.com"
       },
       "android": {
         "gradleCommand": ":app:assembleRelease -PreactNativeArchitectures=arm64-v8a"
@@ -27,7 +29,8 @@
       "channel": "production",
       "autoIncrement": true,
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://podpal.app"
+        "EXPO_PUBLIC_API_URL": "https://podpal.app",
+        "EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID": "951717692773-u87b7883ngvoj14jk2plht8ktjrdioca.apps.googleusercontent.com"
       }
     }
   },

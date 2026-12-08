@@ -75,17 +75,17 @@ with `--force-with-lease` when you want GitHub back too.
 
 ### You
 
-1. **Firebase** (Android push), in the Google Cloud project that holds podpal.app's Google sign-in:
-   - add an Android app with package `app.podpal`;
-   - save `google-services.json` as `~/mtg_leaderboard-v2/apps/mobile/google-services.json`;
-   - Project settings → Service accounts → Generate new private key, and upload that file yourself on
-     expo.dev → podpal → Credentials → Android → `app.podpal` → FCM V1 service account key. It's a secret:
-     don't send it to me.
-2. **Google sign-in**, same Cloud project, APIs & Services → Credentials:
-   - an Android OAuth client for `app.podpal` with the SHA-1 from expo.dev → podpal → Credentials → Android;
-   - later, a second one with the SHA-1 of Play's app signing key (Play Console → App integrity);
-   - the OAuth consent screen published ("In production");
-   - send me the web client ID (the one podpal.app already uses). Client IDs aren't secret.
+1. **Firebase** (Android push): done. Project `podpal-75e59` (number 633748003886); its
+   `google-services.json` is committed in `apps/mobile`. Checked on the emulator: Firebase starts and the
+   device registers an Expo push token. Still to do (you): Project settings → Service accounts → Generate
+   new private key, and upload that file on expo.dev → podpal → Credentials → Android → `app.podpal` →
+   FCM V1 service account key. It's a secret: don't send it to me.
+2. **Google sign-in**: the web client ID (`951717692773-u87b…` in Cloud project 951717692773) is in
+   `apps/mobile/eas.json`. That project is not the Firebase one, so the Android client goes in it by hand:
+   Cloud Console → project 951717692773 → APIs & Services → Credentials → Create credentials → OAuth client
+   ID → Android, package `app.podpal`, SHA-1 `6E:35:CF:18:BC:DC:83:13:FF:88:0F:36:A1:99:46:C0:7D:F8:AF:4A`
+   (the EAS signing key; read from the signed APK). Later, a second Android client with the SHA-1 of Play's
+   app signing key (Play Console → App integrity). The OAuth consent screen must be published.
 3. **Play Console**: sign up ($25), create the app "PodPal" (app, free, no ads), and fill in the forms from
    `docs/launch/play-listing.md`. A personal account needs a closed test with 12 testers for 14 days before
    production; an organization account (D-U-N-S number) doesn't.
@@ -94,10 +94,8 @@ with `--force-with-lease` when you want GitHub back too.
 
 ### Me, once those arrive
 
-1. Commit `google-services.json` and put the web client ID in `apps/mobile/eas.json`
-   (`EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, preview and production). `app.config.ts` picks the file up by itself.
-2. A preview build against staging: Google sign-in and a test notification on your phone.
-3. After the web cutover, the production build (`eas build --platform android --profile production`), an
+1. A preview build against staging: Google sign-in and a test notification on your phone.
+2. After the web cutover, the production build (`eas build --platform android --profile production`), an
    `.aab` for you to upload to the internal or closed testing track. The first upload has to go through Play
    Console by hand.
 

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "633748003886",
+    "project_id": "podpal-75e59",
+    "storage_bucket": "podpal-75e59.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:633748003886:android:e5c9e4d46a598a745153bf",
+        "android_client_info": {
+          "package_name": "app.podpal"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCoVBmxWBayTxQGLVfF9Fe8rbSANMnN_2c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

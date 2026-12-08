@@ -8,7 +8,7 @@
 # The worktree defaults to the one this script is in. What it does:
 #   1. rsync the worktree (no node_modules, .git, backend, env files) to <build root>/<name>
 #   2. npm ci there, when package-lock.json has changed
-#   3. npx expo prebuild -p android there (from nothing), when app.json, package.json, the lockfile or assets have changed
+#   3. npx expo prebuild -p android there (from nothing), when the app config, package.json, the lockfile, google-services.json or assets have changed
 #   4. ./gradlew :app:assembleDebug for x86_64, with the JS bundle built in (see embed-bundle.init.gradle)
 # and prints the APK's path and how long it took. Nothing is written to the worktree.
 #
@@ -141,7 +141,7 @@ prebuild_inputs() {
   local path
   echo "$lock"
   cd "$MOBILE"
-  for path in app.json app.config.js app.config.ts package.json assets plugins; do
+  for path in app.json app.config.js app.config.ts package.json google-services.json assets plugins; do
     if [[ -e "$path" ]]; then find "$path" -type f; fi
   done | LC_ALL=C sort | xargs -d '\n' sha256sum
 }
