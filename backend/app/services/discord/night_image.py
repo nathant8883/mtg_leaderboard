@@ -31,6 +31,9 @@ PAD = 22
 RADIUS = 18
 GAP = 2
 
+# Scryfall turns away requests with a generic User-Agent (400)
+HEADERS = {"User-Agent": "PodPal/1.0", "Accept": "image/*"}
+
 # Tests swap this for an httpx.MockTransport
 transport: Optional[httpx.AsyncBaseTransport] = None
 
@@ -62,7 +65,7 @@ async def fetch_art(url: Optional[str]) -> Optional[bytes]:
             found = await images.load(stored.group(1))
             return found[1] if found else None
         if url.startswith(("http://", "https://")):
-            async with httpx.AsyncClient(timeout=10, follow_redirects=True, transport=transport) as c:
+            async with httpx.AsyncClient(timeout=10, follow_redirects=True, transport=transport, headers=HEADERS) as c:
                 r = await c.get(url)
             return r.content if r.status_code < 400 else None
     except Exception:

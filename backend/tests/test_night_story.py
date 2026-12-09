@@ -103,6 +103,8 @@ async def test_strip_art_is_fetched_once_per_picture(monkeypatch):
 
     def handler(request: httpx.Request) -> httpx.Response:
         fetched.append(str(request.url))
+        if request.headers.get("user-agent", "").startswith("python-httpx"):
+            return httpx.Response(400)  # Scryfall turns away generic User-Agents
         if "missing" in str(request.url):
             return httpx.Response(404)
         return httpx.Response(200, content=art.getvalue(), headers={"content-type": "image/jpeg"})
