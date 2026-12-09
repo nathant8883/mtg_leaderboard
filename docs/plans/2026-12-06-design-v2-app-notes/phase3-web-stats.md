@@ -82,7 +82,7 @@ This branch was cut at 07124c7 and is behind design-v2-app's later native commit
 The deck page's Power tab replaces Bracket, and `/stats/power` (`pages/PowerRankings.tsx`, opened from the Power row on Stats › Decks and from the rank on a Power tab) holds the pod's rankings. Built to `docs/design/v2/screens/power.html` on web and native. Departures from those mocks:
 
 - The deck page's top figures are Win rate, Record, Bracket and Power, with Games first for a deck without a list. On the Power tab they are hidden: Against the Meta has its own Record, Expected wins and Edge, and the Power mocks show none.
-- Nathan's wording over the mocks: the score is labelled "Composite Power", and the List and Results meters are "Deck list" and "Track record" under an "Against the Meta" head, whose right side says Overperforming, Underperforming or On par. Edge is the win rate above what an average deck would win at the same tables.
+- Nathan's wording over the mocks: the score is labelled "Composite Power", and the List and Results meters are "Deck list" and "Pilot Score" under an "Against the Meta" head, whose right side says Overperforming, Underperforming or On par. Edge is the win rate above what an average deck would win at the same tables.
 - A deck with no list has one tab, so the tab bar is hidden; its games list stays under the Power panel.
 - `power-new` stops after Bracket. A new deck with a list still shows Construction and Salt; Against is left out while it is empty.
 - No Banned row, and no curve in the list score.

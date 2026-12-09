@@ -17,7 +17,7 @@ My earlier mockup was dropped.
 
 ### Decisions made with Nathan
 - **Ships in the v2 app only** (web and mobile). Today's app on main gets nothing.
-- Headline: **Power on a 1–10 scale**, labelled "Composite Power", with Deck list and Track record shown under an "Against the Meta" head (renamed from List and Results on 2026-12-08).
+- Headline: **Power on a 1–10 scale**, labelled "Composite Power", with Deck list and Pilot Score shown under an "Against the Meta" head (renamed from List and Results on 2026-12-08; Results was "Track record" until 2026-12-09).
 - **Approach A: one rating, with the list as the head start.** The list score sets where a deck's rating starts, and every game moves it with the opponents taken into account. Power is that rating mapped to 1–10.
 - **All past games count equally** on the deck page, even after list changes: no decay, and no reset on upgrades.
 - **Salt has two sources.**
@@ -238,7 +238,7 @@ Both endpoints use the viewer's `current_pod_id` (`get_optional_player`). The se
    - One dot per `pod` entry; the viewer's own decks are lighter.
    - This deck is a large orange dot.
 3. **Against the Meta:** section head, with the verdict at the right: "Overperforming" in the gain colour, "Underperforming" in the loss colour, "On par" in grey, nothing with no games.
-   - Meters "Deck list" and "Track record": a bar filled to value × 10% and the value at the right; "–" with an empty bar when null.
+   - Meters "Deck list" and "Pilot Score": a bar filled to value × 10% and the value at the right; "–" with an empty bar when null.
 4. **Figures** (inside Against the Meta): Record with its win rate after it, Expected wins, Edge (`vs_meta` as "+9%" / "−3%"). With 0 games, Record is "0–0" and the others show "–".
 5. **Bracket:**
    - Section head "Bracket" with the bracket name at the right.
@@ -255,11 +255,11 @@ Both endpoints use the viewer's `current_pod_id` (`get_optional_player`). The se
 7. **Salt** (when `salt`): section head "Salt" with the salt verdict at the right ("Above the pod" or "Below the pod" past one standard deviation of the pod's Salt Sums from their average, "On par" inside it, nothing with no other list; grey, and a tap opens what it means), then the Salt Sum (48px) labelled "Salt Sum", its rank "{ordinal}" over "of {ranked_of} decks" at the right (no gem, not a link), and a strip like Power's running from 0 to the next ten past the pod's saltiest list, with labels at 0, the middle and the end; outside a pod, just this deck's dot. Then one row per item: "A + B" for a combo, or the card's name, with its salt. With card salt off: head "Salt" with "{top} of 4" at the right, then the rows.
 8. **Against** (with games): one row per opponent with the commander art, deck name, owner, "{wins}–{their_wins}" and "{games} games".
 
-**What a metric means** (2026-12-08, Nathan asked): a tap on Composite Power, Deck list, Track record, Expected wins, Edge, either verdict or the Salt Sum opens a sheet titled with the metric: a few plain sentences, then the deck's own numbers ("This deck won 5 of 8. An average deck would have won about 2.2."). The words live in `powerExplainer()` in `@podpal/core`, so web and native say the same. Nothing explains itself until it is tapped.
+**What a metric means** (2026-12-08, Nathan asked): a tap on Composite Power, Deck list, Pilot Score, Expected wins, Edge, either verdict or the Salt Sum opens a sheet titled with the metric: a few plain sentences, then the deck's own numbers ("This deck won 5 of 8. An average deck would have won about 2.2."). The words live in `powerExplainer()` in `@podpal/core`, so web and native say the same. Nothing explains itself until it is tapped.
 
 **States:**
 - **No list** (`power-nolist`): score, strip and Against the Meta (Deck list "–"), then for the owner a card titled "No list yet" with an "Add a Moxfield link" button that opens `DeckListSheet` on its link face, then Against, then today's games list (`DeckGames`).
-- **No games** (`power-new`): Track record, Expected wins and Edge show "–", Record is "0–0", there is no verdict, and Against is left out.
+- **No games** (`power-new`): Pilot Score, Expected wins and Edge show "–", Record is "0–0", there is no verdict, and Against is left out.
 - **No list and no games:** "No games yet", plus the owner's "No list yet" card.
 
 **Tab sets:**

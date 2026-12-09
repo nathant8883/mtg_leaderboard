@@ -163,7 +163,7 @@ export function saltVerdictText(verdict: SaltVerdict | null | undefined): string
 // What a metric means: the drawer a tap on it opens
 // ---------------------------------------------------------------------------------------------
 
-export const POWER_EXPLAINER_KEYS = ['composite', 'list', 'track', 'expected', 'edge', 'verdict', 'salt', 'salt_verdict'] as const;
+export const POWER_EXPLAINER_KEYS = ['composite', 'list', 'pilot', 'expected', 'edge', 'verdict', 'salt', 'salt_verdict'] as const;
 export type PowerExplainerKey = (typeof POWER_EXPLAINER_KEYS)[number];
 
 export interface PowerExplainer {
@@ -185,43 +185,45 @@ export function powerExplainer(key: PowerExplainerKey, power: DeckPower): PowerE
       return {
         title: 'Composite Power',
         paragraphs: [
-          'The deck\'s overall rating, 1 to 10. It begins at the deck list score and gets adjusted after every game, depending on who won and who else was playing.',
-          'The list counts as about 8 games\' worth of results, so it matters most while a deck is new.',
+          'It starts at the Deck list score and moves after every game, on a 1 to 10 scale.',
+          'The list counts as about 8 games, so it decides most of the number while a deck is new and less as the deck plays more.',
         ],
         deck: power.list == null
-          ? 'No list is linked, so this is the same as the track record.'
+          ? 'No list is linked, so this equals the Pilot Score.'
           : power.games === 0
-            ? 'No games yet, so this is just the list score.'
-            : `This one has a ${powerText(power.list)} list, ${power.games} games played and a ${powerText(power.results)} track record.`,
+            ? 'No games yet, so this is the Deck list score.'
+            : `This deck has a ${powerText(power.list)} list and a ${powerText(power.results)} Pilot Score over ${power.games} games.`,
       };
     case 'list':
       return {
         title: 'Deck list',
         paragraphs: [
-          'A 1 to 10 score for the list on its own, before any games.',
-          'Game Changers, fast combos, fast mana, tutors, interaction, card draw and cheap ramp push it up, and so does a low average mana value. Everything it counts is under Construction.',
+          'It scores the list from 1 to 10 on paper, before any games.',
+          'It goes up with Game Changers, fast combos, fast mana, tutors, interaction, card draw, ramp that costs 2 or less, and a low average mana value. Construction shows each of those counts.',
         ],
         deck: null,
       };
-    case 'track':
+    case 'pilot':
       return {
-        title: 'Track record',
+        title: 'Pilot Score',
         paragraphs: [
-          'A 1 to 10 rating from games only, ignoring the list. It works much like Elo, adjusted for multiplayer games.',
-          'Wins over strong decks raise it more than wins over weak ones, and a five-player win is worth more than a three-player one. It moves a lot over the first few games and settles down after that.',
+          'It rates the deck\'s games from 1 to 10 and leaves the list out, so it shows how the deck has been played. It works like Elo, adjusted for multiplayer games.',
+          'Beating strong decks raises it more than beating weak ones. Winning at a five-player table also counts for more than winning at a three-player one, because the odds were longer. The first few games move it the most.',
         ],
         deck: null,
       };
     case 'expected':
       return {
         title: 'Expected wins',
-        paragraphs: ['The number of wins an average deck would have gotten if it had played this deck\'s games, against the same opponents.'],
+        paragraphs: ['How many games an average deck would have won if it had played this deck\'s games, against the same opponents.'],
         deck: played ? `This deck won ${power.wins} of ${power.games}. An average deck would have won about ${powerText(power.expected_wins)}.` : null,
       };
     case 'edge':
       return {
         title: 'Edge',
-        paragraphs: ['How far this deck\'s win rate is above or below what an average deck would have managed in the same games.'],
+        paragraphs: [
+          'It compares this deck\'s win rate with what an average deck would have managed in the same games. Above zero means this deck wins more often.',
+        ],
         deck: played
           ? `It has won ${percent(power.wins, power.games)}% of its games, where an average deck would have won ${percent(power.expected_wins!, power.games)}%.`
           : null,
@@ -230,9 +232,9 @@ export function powerExplainer(key: PowerExplainerKey, power: DeckPower): PowerE
       return {
         title: performanceText(power.performance) ?? 'Against the Meta',
         paragraphs: [
-          'Overperforming means the deck is winning more than an average deck would, by more than luck usually explains. Underperforming is the same in the other direction, and On par means the gap is small enough to be luck.',
+          'Overperforming means the deck has won more than an average deck would have, by a margin bigger than luck usually explains. Underperforming is the same margin the other way, and On par is anything closer.',
         ],
-        deck: played ? `${power.wins} wins so far, against about ${powerText(power.expected_wins)} for an average deck.` : null,
+        deck: played ? `It has ${power.wins} wins so far, where an average deck would have about ${powerText(power.expected_wins)}.` : null,
       };
     case 'salt': {
       const salt = power.salt;
@@ -240,7 +242,7 @@ export function powerExplainer(key: PowerExplainerKey, power: DeckPower): PowerE
       return {
         title: 'Salt Sum',
         paragraphs: [
-          'Every card\'s EDHREC salt score, added up. EDHREC players vote on how annoying each card is to play against, from 0 to 4, and Archidekt totals a deck the same way.',
+          'It adds up the EDHREC salt score of every card in the deck. EDHREC players vote on how annoying a card is to play against, from 0 to 4, and Archidekt totals decks the same way.',
           'The rank and the dots compare it with the other decks in the pod that have a list.',
         ],
         deck: salt?.total == null
@@ -255,7 +257,7 @@ export function powerExplainer(key: PowerExplainerKey, power: DeckPower): PowerE
       return {
         title: saltVerdictText(saltVerdict(power.salt)) ?? 'Salt',
         paragraphs: [
-          'Above the pod means this deck\'s Salt Sum is well over what the pod\'s lists usually come to, by more than the normal spread between them. Below the pod is the same the other way, and On par covers everything in between.',
+          'Above the pod means this deck\'s Salt Sum is over the pod\'s average by more than the usual spread between the pod\'s lists. Below the pod means it falls that far short, and the rest is On par.',
         ],
         deck: pod && power.salt?.total != null
           ? `The pod's lists average ${powerText(pod.mean)}, and this one is at ${powerText(power.salt.total)}.`

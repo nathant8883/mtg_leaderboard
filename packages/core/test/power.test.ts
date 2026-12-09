@@ -253,21 +253,21 @@ describe('powerExplainer', () => {
     salt: { top: 2.8, items: [], total: 51.8, rank: 1, ranked_of: 3, pod: [] },
   });
   it('has a title and plain words for every metric', () => {
-    expect(POWER_EXPLAINER_KEYS).toEqual(['composite', 'list', 'track', 'expected', 'edge', 'verdict', 'salt', 'salt_verdict']);
+    expect(POWER_EXPLAINER_KEYS).toEqual(['composite', 'list', 'pilot', 'expected', 'edge', 'verdict', 'salt', 'salt_verdict']);
     for (const key of POWER_EXPLAINER_KEYS) {
       const explainer = powerExplainer(key, deck);
       expect(explainer.title.length).toBeGreaterThan(0);
       expect(explainer.paragraphs.length).toBeGreaterThan(0);
     }
     expect(powerExplainer('composite', deck).title).toBe('Composite Power');
-    expect(powerExplainer('track', deck).title).toBe('Track record');
+    expect(powerExplainer('pilot', deck).title).toBe('Pilot Score');
     expect(powerExplainer('verdict', deck).title).toBe('Overperforming');
   });
   it("ends with this deck's own numbers", () => {
-    expect(powerExplainer('composite', deck).deck).toBe('This one has a 4.0 list, 8 games played and a 6.3 track record.');
+    expect(powerExplainer('composite', deck).deck).toBe('This deck has a 4.0 list and a 6.3 Pilot Score over 8 games.');
     expect(powerExplainer('expected', deck).deck).toBe('This deck won 5 of 8. An average deck would have won about 2.2.');
     expect(powerExplainer('edge', deck).deck).toBe('It has won 63% of its games, where an average deck would have won 28%.');
-    expect(powerExplainer('verdict', deck).deck).toBe('5 wins so far, against about 2.2 for an average deck.');
+    expect(powerExplainer('verdict', deck).deck).toBe('It has 5 wins so far, where an average deck would have about 2.2.');
     expect(powerExplainer('salt', deck).deck).toBe("At 51.8, it's the saltiest of the 3 lists in the pod.");
     expect(powerExplainer('salt', power({ salt: { top: 1, items: [], total: 20, rank: 2, ranked_of: 3, pod: [] } })).deck)
       .toBe("At 20.0, it's 2nd saltiest of the 3 lists in the pod.");
@@ -279,8 +279,8 @@ describe('powerExplainer', () => {
     expect(powerExplainer('expected', fresh).deck).toBeNull();
     expect(powerExplainer('edge', fresh).deck).toBeNull();
     expect(powerExplainer('salt', fresh).deck).toBeNull();
-    expect(powerExplainer('composite', fresh).deck).toBe('No games yet, so this is just the list score.');
-    expect(powerExplainer('composite', power({ list: null })).deck).toBe('No list is linked, so this is the same as the track record.');
+    expect(powerExplainer('composite', fresh).deck).toBe('No games yet, so this is the Deck list score.');
+    expect(powerExplainer('composite', power({ list: null })).deck).toBe('No list is linked, so this equals the Pilot Score.');
     expect(powerExplainer('verdict', fresh).title).toBe('Against the Meta');
   });
 });

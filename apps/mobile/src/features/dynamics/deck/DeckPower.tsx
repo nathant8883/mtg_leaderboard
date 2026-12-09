@@ -144,7 +144,7 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
       >
         <View style={styles.meters}>
           <PowerMeter label="Deck list" value={power.list} onPress={() => setExplain('list')} />
-          <PowerMeter label="Track record" value={power.results} onPress={() => setExplain('track')} />
+          <PowerMeter label="Pilot Score" value={power.results} onPress={() => setExplain('pilot')} />
         </View>
         <Figures
           style={styles.figures}
