@@ -521,89 +521,16 @@
     height: 52px;
   }
 
-  /* ---------- Seat assignment ---------- */
+  /* ---------- Seat assignment ----------
+     The seats and the centre button are the live game's (.players-grid, .player-slot and
+     .floating-menu-btn in index.css). */
 
-  .play-seats {
-    position: fixed;
-    inset: 0;
-    overflow: hidden;
-    background: var(--color-bg-sunken);
-    color: var(--color-text-primary);
-  }
-  /* The table: two rows, the columns seatGeometry gives it (set inline). Seats size
-     themselves from it (100cqw by 100cqh inside the padding; see seatTile in seatLayout.ts). */
-  .play-table {
-    --seat-gap: var(--space-3);
-    position: absolute;
-    inset: 0;
-    display: grid;
-    grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
-    gap: var(--seat-gap);
-    padding: max(var(--space-1), env(safe-area-inset-top, 0px)) max(var(--space-1), env(safe-area-inset-right, 0px))
-      max(var(--space-1), env(safe-area-inset-bottom, 0px)) max(var(--space-1), env(safe-area-inset-left, 0px));
-    container-type: size;
-  }
-  /* One seat, turned as a whole to face its player (rotate, set inline) */
-  .play-seat {
-    min-width: 0;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    padding: var(--space-4);
-    overflow: hidden;
-    border-radius: var(--radius-md);
-    background: var(--color-bg-surface);
-    box-shadow: inset 0 0 0 1px var(--color-line-subtle);
-    color: var(--color-text-secondary);
-    text-align: center;
-    cursor: pointer;
-    user-select: none;
-    -webkit-tap-highlight-color: transparent;
-    transition: background-color var(--motion-quick) var(--ease-standard);
-  }
-  .play-seat:focus-visible {
-    outline: 2px solid var(--color-focus);
-    outline-offset: -4px;
-  }
-  .play-seat--taken {
-    background: var(--color-bg-raised);
-    color: var(--color-text-primary);
-  }
-  .play-seat--off {
-    opacity: 0.38;
-    cursor: default;
-  }
-  .play-seat__name {
-    max-width: 100%;
-    font: 700 26px/30px var(--font-display);
-    overflow-wrap: anywhere;
-  }
-  .play-seat__deck {
-    max-width: 100%;
-    font: var(--type-body-s);
-    color: var(--color-text-secondary);
-  }
-  .play-seat__note {
-    max-width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    font: var(--type-caption);
-    color: var(--color-text-tertiary);
-  }
-  .play-seat__add {
-    margin-top: var(--space-1);
-    font: var(--type-label);
-  }
   /* A draft seat: the deck is named and coloured on the seat itself */
   .play-seat__draft {
     width: min(100%, 280px);
     display: grid;
     gap: 6px;
-    margin-top: 6px;
+    margin: 6px auto 0;
     cursor: default;
   }
   .play-seat__colors {
@@ -627,61 +554,6 @@
   .play-seat__color:focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
-  }
-
-  /* The middle of the table: back, and the disc that becomes GO */
-  .play-hub {
-    position: absolute;
-    z-index: 5;
-    top: 50%;
-    left: 50%;
-    width: 68px;
-    height: 68px;
-    translate: -50% -50%;
-  }
-  .play-hub__back {
-    position: absolute;
-    top: 50%;
-    right: calc(100% + var(--space-2));
-    translate: 0 -50%;
-    border-radius: var(--radius-full);
-    box-shadow: 0 0 0 3px var(--color-bg-sunken);
-  }
-  .play-hub__disc {
-    width: 100%;
-    height: 100%;
-    display: grid;
-    place-items: center;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    border-radius: var(--radius-full);
-    background: var(--color-bg-raised);
-    box-shadow:
-      0 0 0 4px var(--color-bg-sunken),
-      inset 0 0 0 1px var(--color-line-strong);
-    color: var(--color-text-primary);
-  }
-  .play-hub__disc .pp-knot {
-    width: 46px;
-    height: 46px;
-  }
-  .play-hub__disc--go {
-    background: var(--color-accent);
-    box-shadow: 0 0 0 4px var(--color-bg-sunken);
-    color: var(--color-text-inverse);
-    font: 800 24px/1 var(--font-display);
-    letter-spacing: 0.02em;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
-    transition: transform var(--motion-tap) var(--ease-standard);
-  }
-  .play-hub__disc--go:active {
-    transform: scale(0.96);
-  }
-  .play-hub__disc--go:focus-visible {
-    outline: 2px solid var(--color-focus);
-    outline-offset: 6px;
   }
 
   /* ---------- Pickers: who sits here, what they play ---------- */

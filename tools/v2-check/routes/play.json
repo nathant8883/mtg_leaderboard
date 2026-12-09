@@ -223,7 +223,7 @@
       },
       {
         "click": {
-          "selector": ".play-seat",
+          "selector": ".player-slot",
           "nth": 2
         }
       }
@@ -242,7 +242,7 @@
       },
       {
         "click": {
-          "selector": ".play-seat",
+          "selector": ".player-slot",
           "nth": 0
         }
       }
@@ -258,7 +258,7 @@
       },
       {
         "click": {
-          "selector": ".play-seat",
+          "selector": ".player-slot",
           "nth": 2
         }
       },
@@ -277,7 +277,7 @@
       },
       {
         "click": {
-          "selector": ".play-seat",
+          "selector": ".player-slot",
           "nth": 2
         }
       },
@@ -299,7 +299,7 @@
       },
       {
         "click": {
-          "selector": ".play-seat",
+          "selector": ".player-slot",
           "nth": 2
         }
       },
@@ -324,7 +324,7 @@
       },
       {
         "click": {
-          "selector": ".play-seat",
+          "selector": ".player-slot",
           "nth": 2
         }
       },
