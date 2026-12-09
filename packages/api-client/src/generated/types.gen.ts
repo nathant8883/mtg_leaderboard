@@ -3895,6 +3895,10 @@ export type PodDetail = {
      * Name
      */
     name: string;
+    /**
+     * Plus
+     */
+    plus: boolean;
     [key: string]: unknown;
 };
 
@@ -4160,6 +4164,10 @@ export type PodResponse = {
      * Name
      */
     name: string;
+    /**
+     * Plus
+     */
+    plus: boolean;
     [key: string]: unknown;
 };
 
@@ -4224,6 +4232,10 @@ export type PodSummary = {
      * Name
      */
     name: string;
+    /**
+     * Plus
+     */
+    plus: boolean;
     [key: string]: unknown;
 };
 
@@ -5450,7 +5462,7 @@ export type UpdateMatchRequest = {
 /**
  * UpdatePodRequest
  *
- * Pod fields to change; omitted fields are left alone. Empty custom_image removes it.
+ * Pod fields to change; omitted fields are left alone. Empty custom_image removes it. Only a superuser sets plus.
  */
 export type UpdatePodRequest = {
     /**
@@ -5465,6 +5477,10 @@ export type UpdatePodRequest = {
      * Name
      */
     name?: string | null;
+    /**
+     * Plus
+     */
+    plus?: boolean | null;
 };
 
 /**
