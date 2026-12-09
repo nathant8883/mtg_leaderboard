@@ -296,6 +296,22 @@
   .pp-hero__art > .pp-art-img {
     object-position: center 22%;
   }
+  /* Several pictures side by side, a slice each (a night's winners). */
+  .pp-hero__art--strip {
+    display: flex;
+    gap: 2px;
+    background: var(--color-bg-canvas);
+  }
+  .pp-hero__slice {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    background: var(--color-bg-raised);
+  }
+  .pp-hero__slice > .pp-art-img {
+    object-position: center 22%;
+  }
   .pp-hero__art::after {
     content: '';
     position: absolute;

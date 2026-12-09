@@ -132,7 +132,7 @@ import { Button, Row, Group, Avatar, Elo } from '../ui';
 
 ## Deck tile
 
-**`DeckTile`**: a deck as a card: 63:88, card corners, art under the scrim, name, record, identity bar. `name`, `sub` (commander or owner), `art`, `colors`, `commander` (its initial is the no-art letter), `winRate` (0 to 100; null draws a dash), `wins`, `losses`, `place` (gem and number on the art), `listed` (the list chip), `bracket` (1 to 5, drawn as B3 by `bracketTag` from `@podpal/core`; implies `listed`), `large` (the profile grid's bigger name), `off` (a word such as "Disabled": the tile is drawn faded and grey with the word on its art, and can still be pressed); `PressTarget`.
+**`DeckTile`**: a deck as a card: 63:88, card corners, art under the scrim, name, record, identity bar. `name`, `sub` (commander or owner), `art`, `colors`, `commander` (its initial is the no-art letter), `winRate` (0 to 100; null draws a dash), `wins`, `losses` (with no `winRate` at all, the record is the tile's figure: a night's decks), `place` (gem and number on the art), `listed` (the list chip), `bracket` (1 to 5, drawn as B3 by `bracketTag` from `@podpal/core`; implies `listed`), `large` (the profile grid's bigger name), `off` (a word such as "Disabled": the tile is drawn faded and grey with the word on its art, and can still be pressed); `PressTarget`.
 
 ```tsx
 <DeckTile name="Ninja Tax" sub="Yuriko, the Tiger's Shadow" art={deck.commander_image_url} colors={deck.colors}
@@ -328,7 +328,7 @@ A card is `{ kind, title, foot?, key?, to?, href?, onClick? }` plus, by `kind`:
 
 **`ArtThumb`**: a small block of commander art for rows. `src`, `width` (44), `height` (the width).
 
-**`ArtHero`**: the head of a deck, game or player page: full-bleed art under a scrim that fades into the page, back and action buttons, a title block. `art`, `height` (230), `onBack` or `backTo`, `actions` (`IconButton`s with `variant="scrim"`), `kicker` (above the title), `title` (the h1), `sub`, `children` (more in the title block), `bleed` (default true), `veiled` (the whole picture held back evenly, for a player page).
+**`ArtHero`**: the head of a deck, game, player or night page: full-bleed art under a scrim that fades into the page, back and action buttons, a title block. `art` (one picture, or a list drawn side by side in slices: a night's winners), `height` (230), `onBack` or `backTo`, `actions` (`IconButton`s with `variant="scrim"`), `kicker` (above the title), `title` (the h1), `sub`, `children` (more in the title block), `bleed` (default true), `veiled` (the whole picture held back evenly, for a player page).
 
 ```tsx
 <ArtHero art={art} height={300} backTo="/me" actions={<IconButton icon="edit" label="Edit" variant="scrim" onClick={edit} />}

@@ -113,56 +113,44 @@ def reminder(night: GameNight, discord_ids: dict[str, str], guild_id: Optional[s
     return {"content": line, "allowed_mentions": {"parse": ["users"]}}
 
 
-def wrapup_card(night: GameNight, wrapup: dict, discord_ids: dict[str, str]) -> dict:
-    lines = [f"**{wrapup['games']} game{'s' if wrapup['games'] != 1 else ''}** · "
-             f"{duration_label(wrapup['table_seconds'])} at the table"]
-    fields = []
-    if wrapup["mvp"]:
-        mvp = wrapup["mvp"]
-        fields.append({"name": "MVP", "inline": True,
-                       "value": f"{person(mvp['player_name'], discord_ids.get(mvp['player_id']))}\n"
-                                f"{mvp['wins']} of {mvp['games']} won"})
-    if wrapup["most_knockouts"]:
-        ko = wrapup["most_knockouts"]
-        fields.append({"name": "Most knockouts", "inline": True,
-                       "value": f"{person(ko['player_name'], discord_ids.get(ko['player_id']))}\n{ko['count']} knockouts"})
+WRAPUP_FILE = "night.png"
+
+
+def elo_change_label(change: Optional[float]) -> str:
+    """+22, −4 (a true minus), ±0; as the app writes it."""
+    if change is None:
+        return ""
+    rounded = round(change)
+    return "±0" if rounded == 0 else f"+{rounded}" if rounded > 0 else f"−{abs(rounded)}"
+
+
+def wrapup_figures(wrapup: dict) -> list[tuple[str, str]]:
+    """The card's figures: games, time at the table and the fastest win, each once there is one."""
+    figures = [(str(wrapup["games"]), "Games")]
+    if wrapup["table_seconds"]:
+        figures.append((duration_label(wrapup["table_seconds"]), "At the table"))
     if wrapup["fastest_win"]:
-        fw = wrapup["fastest_win"]
-        fields.append({"name": "Fastest win", "inline": True,
-                       "value": f"{fw['player_name']} · {fw['deck_name']}\n{duration_label(fw['seconds'])}"})
-    if wrapup["longest_game"]:
-        fields.append({"name": "Longest game", "inline": True,
-                       "value": duration_label(wrapup["longest_game"]["seconds"])})
+        figures.append((duration_label(wrapup["fastest_win"]["seconds"]), "Fastest win"))
+    return figures
 
-    table = []
-    for p in wrapup["players"]:
-        row = f"{p['player_name']} — {p['wins']}/{p['games']} won"
-        if p["knockouts"]:
-            row += f" · {p['knockouts']} KO"
-        if p["elo_change"] is not None:
-            row += f" · {p['elo_change']:+.0f} Elo"
-        table.append(row)
-    if table:
-        fields.append({"name": "Players", "value": "\n".join(table), "inline": False})
 
-    extras = []
-    if wrapup["went_first_games"]:
-        extras.append(f"Went first and won: {wrapup['went_first_wins']} of {wrapup['went_first_games']}")
-    if wrapup["scoops"]:
-        extras.append(f"Scoops: {wrapup['scoops']}")
-    if wrapup["alt_wins"]:
-        extras.append(f"Alt wins: {wrapup['alt_wins']}")
-    if extras:
-        lines.append(" · ".join(extras))
+def wrapup_rows(wrapup: dict) -> list[tuple[str, str]]:
+    """The night's top three: name, then games won and their Elo change."""
+    rows = []
+    for p in wrapup["players"][:3]:
+        what = f"{p['wins']} of {p['games']} won"
+        elo = elo_change_label(p["elo_change"])
+        rows.append((p["player_name"], f"{what} · {elo}" if elo else what))
+    return rows
 
+
+def wrapup_message(night: GameNight) -> dict:
+    """The wrap-up post: the night's card as its one picture (sent as WRAPUP_FILE) and the link.
+    Clears the text and embed a wrap-up posted before the card was a picture had."""
     return {
-        "embeds": [{
-            "title": f"{night.title} · Wrap-up",
-            "url": night_url(night),
-            "color": ACCENT,
-            "description": "\n".join(lines),
-            "fields": fields,
-        }],
+        "content": "",
+        "embeds": [],
+        "attachments": [{"id": 0, "filename": WRAPUP_FILE, "description": night.title}],
         "components": [{"type": 1, "components": [
             {"type": 2, "style": 5, "label": "Open in Pod Pal", "url": night_url(night)}]}],
         "allowed_mentions": {"parse": []},

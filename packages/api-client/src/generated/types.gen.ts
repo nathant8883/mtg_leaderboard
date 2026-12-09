@@ -2323,6 +2323,7 @@ export type GameNightDetail = {
      * Location
      */
     location: string | null;
+    mvp: WrapupPlayerRef | null;
     /**
      * My Rsvp
      */
@@ -2351,6 +2352,10 @@ export type GameNightDetail = {
      * Title
      */
     title: string;
+    /**
+     * Winners
+     */
+    winners: Array<NightWinner>;
     /**
      * Wrapped At
      */
@@ -2407,6 +2412,7 @@ export type GameNightResponse = {
      * Location
      */
     location: string | null;
+    mvp: WrapupPlayerRef | null;
     /**
      * My Rsvp
      */
@@ -2435,6 +2441,10 @@ export type GameNightResponse = {
      * Title
      */
     title: string;
+    /**
+     * Winners
+     */
+    winners: Array<NightWinner>;
     /**
      * Wrapped At
      */
@@ -3208,6 +3218,35 @@ export type NightUpdate = {
      * Title
      */
     title?: string | null;
+};
+
+/**
+ * NightWinner
+ *
+ * One game's winner, for the night's strip of art.
+ */
+export type NightWinner = {
+    /**
+     * Commander Image Url
+     */
+    commander_image_url: string | null;
+    /**
+     * Deck Name
+     */
+    deck_name: string;
+    /**
+     * Match Id
+     */
+    match_id: string;
+    /**
+     * Player Id
+     */
+    player_id: string;
+    /**
+     * Player Name
+     */
+    player_name: string;
+    [key: string]: unknown;
 };
 
 /**
@@ -5539,6 +5578,14 @@ export type WrapupDeck = {
      */
     colors: Array<string>;
     /**
+     * Commander
+     */
+    commander: string | null;
+    /**
+     * Commander Image Url
+     */
+    commander_image_url: string | null;
+    /**
      * Deck Id
      */
     deck_id: string;
@@ -5654,6 +5701,10 @@ export type WrapupMvp = {
  */
 export type WrapupPlayer = {
     /**
+     * Avatar
+     */
+    avatar: string | null;
+    /**
      * Elo Change
      */
     elo_change: number | null;
@@ -5685,6 +5736,21 @@ export type WrapupPlayer = {
      * Wins
      */
     wins: number;
+    [key: string]: unknown;
+};
+
+/**
+ * WrapupPlayerRef
+ */
+export type WrapupPlayerRef = {
+    /**
+     * Player Id
+     */
+    player_id: string;
+    /**
+     * Player Name
+     */
+    player_name: string;
     [key: string]: unknown;
 };
 

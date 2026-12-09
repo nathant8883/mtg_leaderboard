@@ -66,4 +66,5 @@ export * from './areas/play';
 export * from './areas/admin';
 export * from './areas/launch';
 export * from './areas/nights';
+export * from './areas/nightStory';
 export * from './areas/power';

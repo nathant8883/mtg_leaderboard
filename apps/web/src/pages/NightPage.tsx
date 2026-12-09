@@ -1,19 +1,22 @@
-import { isAhead, nightWhen, RSVP_ANSWERS, RSVP_LABELS, rsvpGroups, type RsvpAnswer } from '@podpal/core';
+import { isAhead, nightFigures, nightKicker, nightStrip, nightWhen, RSVP_ANSWERS, RSVP_LABELS, rsvpGroups, showsStory, type RsvpAnswer } from '@podpal/core';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 
+import { shareLink } from '../components/events/share';
 import { useBack } from '../components/events/useBack';
 import { GameRow } from '../components/GameRows';
 import { apiDetail, apiStatus } from '../components/home/apiDetail';
-import { NightHighlights, NightPlayers, NightTurnout } from '../components/nights/NightWrapup';
+import { NightAwards, NightClock, NightDecks, NightGames, NightPlayers, NightTurnout } from '../components/nights/NightStory';
 import { useAuth } from '../contexts/AuthContext';
 import { routes } from '../routes';
 import { gameNightApi, type GameNightDetail, type NightRsvp } from '../services/api';
 import {
+  ArtHero,
   Avatar,
   Button,
   Chip,
   EmptyState,
+  Figures,
   Group,
   Icon,
   IconButton,
@@ -33,7 +36,9 @@ type MenuFace = 'actions' | 'cancel';
 
 /**
  * A game night: when and where, who hosts, my answer, who is coming, the games played and,
- * once there are games, the wrap-up. Edit, Cancel night and End night are in the menu.
+ * once there are games, the awards and each player's night. Once it is over its page is the
+ * night's story: the winners' strip, the figures, the night on the clock, the awards, the players,
+ * the decks, the games and the turnout. Edit, End night, Cancel night and Discord are in the menu.
  */
 export function NightPage() {
   const { nightId } = useParams<{ nightId: string }>();
@@ -103,6 +108,7 @@ export function NightPage() {
   const cancelled = night.status === 'cancelled';
   const canEnd = night.status === 'live' || night.status === 'over';
   const canCancel = !cancelled && night.status !== 'wrapped';
+  const story = showsStory(night);
   const hostPhoto = night.rsvps.find((rsvp) => rsvp.player_id != null && rsvp.player_id === night.host_player_id)?.avatar;
 
   const act = async (kind: Exclude<Busy, null>, work: () => Promise<GameNightDetail>, done: string | null, failed: string) => {
@@ -137,6 +143,79 @@ export function NightPage() {
       title={rsvp.display_name}
     />
   );
+
+  const share = async () => {
+    const outcome = await shareLink({ title: night.title, url: window.location.origin + routes.night(night.id) });
+    if (outcome === 'copied') showToast('Link copied');
+    else if (outcome === 'failed') showToast("Couldn't copy the link");
+  };
+
+  const menu = (
+    <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} label="Night" title={menuFace === 'cancel' ? `Cancel ${night.title}?` : undefined}>
+      {menuFace === 'actions' ? (
+        <>
+          <Row className="pl-0" plain leading={<Icon name="edit" size={20} />} title="Edit" to={routes.nightEdit(night.id)} />
+          {canEnd ? (
+            <Row
+              className="pl-0"
+              plain
+              leading={<Icon name="flag" size={20} />}
+              title="End night"
+              disabled={busy !== null}
+              onClick={() => act('end', () => gameNightApi.end(night.id), 'Night ended', "Couldn't end the night")}
+            />
+          ) : null}
+          {canCancel ? (
+            <Row className="pl-0" plain leading={<Icon name="stop" size={20} />} title="Cancel night" onClick={() => setMenuFace('cancel')} />
+          ) : null}
+          {story && night.discord_url ? (
+            <Row className="pl-0" plain leading={<Icon name="link" size={20} />} title="Open in Discord" href={night.discord_url} target="_blank" rel="noreferrer" />
+          ) : null}
+        </>
+      ) : (
+        <SheetActions>
+          <Button variant="secondary" onClick={() => setMenuOpen(false)} disabled={busy !== null}>
+            Keep night
+          </Button>
+          <Button
+            variant="danger"
+            disabled={busy !== null}
+            onClick={() => act('cancel', () => gameNightApi.cancel(night.id), 'Night cancelled', "Couldn't cancel the night")}
+          >
+            Cancel night
+          </Button>
+        </SheetActions>
+      )}
+    </Sheet>
+  );
+
+  if (story) {
+    return (
+      <>
+        <ArtHero
+          art={nightStrip(night)}
+          height={236}
+          onBack={back}
+          actions={
+            <>
+              <IconButton icon="share" label="Share" variant="scrim" onClick={share} />
+              <IconButton icon="more" label="More" variant="scrim" onClick={openMenu} />
+            </>
+          }
+          kicker={<span className="text-text-secondary">{nightKicker(night)}</span>}
+          title={night.title}
+        />
+        <Figures className="mt-4" items={nightFigures(night)} />
+        <NightClock night={night} />
+        <NightAwards night={night} myId={myId} />
+        <NightPlayers night={night} myId={myId} />
+        <NightDecks night={night} />
+        <NightGames night={night} />
+        <NightTurnout night={night} />
+        {menu}
+      </>
+    );
+  }
 
   return (
     <>
@@ -186,8 +265,8 @@ export function NightPage() {
 
       {night.wrapup ? (
         <>
-          <NightHighlights wrapup={night.wrapup} />
-          <NightPlayers wrapup={night.wrapup} rsvps={night.rsvps} myId={myId} />
+          <NightAwards night={night} myId={myId} />
+          <NightPlayers night={night} myId={myId} />
         </>
       ) : null}
 
@@ -201,51 +280,15 @@ export function NightPage() {
         </Section>
       ) : null}
 
-      {night.status === 'wrapped' && night.wrapup ? (
-        <NightTurnout wrapup={night.wrapup} />
-      ) : (
-        RSVP_ANSWERS.map((value) =>
-          groups[value].length > 0 ? (
-            <Section key={value} title={`${groups[value].length} ${RSVP_LABELS[value].toLowerCase()}`}>
-              <Group>{groups[value].map(person)}</Group>
-            </Section>
-          ) : null,
-        )
+      {RSVP_ANSWERS.map((value) =>
+        groups[value].length > 0 ? (
+          <Section key={value} title={`${groups[value].length} ${RSVP_LABELS[value].toLowerCase()}`}>
+            <Group>{groups[value].map(person)}</Group>
+          </Section>
+        ) : null,
       )}
 
-      <Sheet open={menuOpen} onClose={() => setMenuOpen(false)} label="Night" title={menuFace === 'cancel' ? `Cancel ${night.title}?` : undefined}>
-        {menuFace === 'actions' ? (
-          <>
-            <Row className="pl-0" plain leading={<Icon name="edit" size={20} />} title="Edit" to={routes.nightEdit(night.id)} />
-            {canEnd ? (
-              <Row
-                className="pl-0"
-                plain
-                leading={<Icon name="flag" size={20} />}
-                title="End night"
-                disabled={busy !== null}
-                onClick={() => act('end', () => gameNightApi.end(night.id), 'Night ended', "Couldn't end the night")}
-              />
-            ) : null}
-            {canCancel ? (
-              <Row className="pl-0" plain leading={<Icon name="stop" size={20} />} title="Cancel night" onClick={() => setMenuFace('cancel')} />
-            ) : null}
-          </>
-        ) : (
-          <SheetActions>
-            <Button variant="secondary" onClick={() => setMenuOpen(false)} disabled={busy !== null}>
-              Keep night
-            </Button>
-            <Button
-              variant="danger"
-              disabled={busy !== null}
-              onClick={() => act('cancel', () => gameNightApi.cancel(night.id), 'Night cancelled', "Couldn't cancel the night")}
-            >
-              Cancel night
-            </Button>
-          </SheetActions>
-        )}
-      </Sheet>
+      {menu}
     </>
   );
 }

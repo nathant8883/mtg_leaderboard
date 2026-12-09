@@ -464,6 +464,25 @@ export function KitGallery() {
         </Section>
       </Phone>
 
+      <H3>Game night</H3>
+      <Phone name="night">
+        <ArtHero
+          art={[ART.xenagos, ART.teysa, ART.yuriko, ART.teysa, null, ART.marath]}
+          height={236}
+          onBack={() => {}}
+          actions={<IconButton icon="share" label="Share" variant="scrim" />}
+          kicker={<span className="text-text-secondary">Thursday, Dec 4 · Jess&apos;s place</span>}
+          title="Commander at Jess's"
+        />
+        <Section title="Decks">
+          <DeckRail>
+            <DeckTile name="Death Taxes Twice" sub="Teysa Karlov" art={ART.teysa} colors="WB" wins={2} losses={1} />
+            <DeckTile name="Ninja Tax" sub="Yuriko, the Tiger's Shadow" art={ART.yuriko} colors="UB" wins={1} losses={3} />
+            <DeckTile name="Hasty Fatties" sub="Xenagos, God of Revels" art={ART.xenagos} colors="RG" wins={0} losses={3} />
+          </DeckRail>
+        </Section>
+      </Phone>
+
       <H3>Leaderboard</H3>
       <Phone name="leaderboard" className="h-[797px]">
         <TopBar

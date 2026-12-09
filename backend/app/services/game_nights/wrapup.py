@@ -1,14 +1,45 @@
-"""The night's wrap-up, from its recorded games only. Pure: callers load the games and Elo entries."""
+"""The night's wrap-up, from its recorded games only. Pure: callers load the games, Elo entries,
+decks and pictures."""
 from collections import Counter, defaultdict
-from typing import Iterable, Optional
+from typing import Iterable, Mapping, NamedTuple, Optional
 
 from app.models.analytics import EloHistoryEntry
 from app.models.game_night import GameNight
 from app.models.match import Match
+from app.services.game_nights.linking import match_start
 from app.services.match_facts import first_blood_killer
 
 
-def build_wrapup(night: GameNight, matches: list[Match], elo_entries: Iterable[EloHistoryEntry]) -> dict:
+class DeckArt(NamedTuple):
+    """What the night shows of a deck that a game's snapshot doesn't carry: its commander and art."""
+    commander: Optional[str]
+    image_url: Optional[str]
+
+
+def in_play_order(matches: Iterable[Match]) -> list[Match]:
+    """The night's games in the order they started (two tables can finish out of that order)."""
+    return sorted(matches, key=lambda m: (match_start(m), m.created_at))
+
+
+def night_winners(matches: Iterable[Match], decks: Mapping[str, DeckArt]) -> list[dict]:
+    """Each game's winner and their commander's art, in the order the games were played."""
+    out = []
+    for m in in_play_order(matches):
+        winner = next((p for p in m.players if p.player_id == m.winner_player_id), None)
+        if not winner:
+            continue
+        art = decks.get(winner.deck_id)
+        out.append({"match_id": str(m.id), "player_id": winner.player_id, "player_name": winner.player_name,
+                    "deck_name": winner.deck_name, "commander_image_url": art.image_url if art else None})
+    return out
+
+
+def build_wrapup(night: GameNight, matches: list[Match], elo_entries: Iterable[EloHistoryEntry],
+                 decks: Optional[Mapping[str, DeckArt]] = None,
+                 pictures: Optional[Mapping[str, Optional[str]]] = None) -> dict:
+    deck_art = decks or {}
+    pictures = pictures or {}
+    matches = in_play_order(matches)  # ties for fastest and longest go to the earlier game
     names: dict[str, str] = {}
     games: Counter = Counter()
     wins: Counter = Counter()
@@ -33,9 +64,12 @@ def build_wrapup(night: GameNight, matches: list[Match], elo_entries: Iterable[E
                 knockouts[p.eliminated_by_player_id] += 1
             elif p.elimination_type == "scoop":
                 scooped[p.player_id] += 1
+            art = deck_art.get(p.deck_id)
             deck = decks.setdefault(p.deck_id, {
                 "deck_id": p.deck_id, "deck_name": p.deck_name, "player_id": p.player_id,
                 "player_name": p.player_name, "colors": p.deck_colors, "games": 0, "wins": 0,
+                "commander": art.commander if art else None,
+                "commander_image_url": art.image_url if art else None,
             })
             deck["games"] += 1
             if p.is_winner:
@@ -67,6 +101,7 @@ def build_wrapup(night: GameNight, matches: list[Match], elo_entries: Iterable[E
         ({
             "player_id": pid,
             "player_name": names[pid],
+            "avatar": pictures.get(pid),
             "games": games[pid],
             "wins": wins[pid],
             "knockouts": knockouts[pid],

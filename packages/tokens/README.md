@@ -10,6 +10,7 @@ The PodPal v2 design tokens ("Command Zone", Graphite), the icon set and the man
 | `src/mana.ts` | `manaSymbols`, `manaViewBox`, `manaFiles`, `ManaLetter` (generated from `assets/mana/*.svg`) |
 | `tokens.css` | Generated: every token as a CSS variable, night and day |
 | `tailwind.css` | Generated: the Tailwind v4 theme map and the text-style utilities |
+| `../../backend/app/assets/tokens.json` | Generated: the colours, night and day, for what the API draws (the night's Discord card) |
 
 Everything in `src/` is also exported from the package root. Subpaths: `@podpal/tokens/icons`, `/mana`, `/tokens.css`, `/tailwind.css`, `/assets/mana/mana-W.svg`.
 
@@ -18,11 +19,11 @@ Everything in `src/` is also exported from the package root. Subpaths: `@podpal/
 Edit `src/`, then:
 
 ```sh
-npm run generate -w @podpal/tokens   # rewrites tokens.css, tailwind.css and src/mana.ts
+npm run generate -w @podpal/tokens   # rewrites tokens.css, tailwind.css, src/mana.ts and the backend's tokens.json
 npm test -w @podpal/tokens           # fails when a generated file is out of date
 ```
 
-Never edit `tokens.css`, `tailwind.css` or `src/mana.ts` by hand.
+Never edit `tokens.css`, `tailwind.css`, `src/mana.ts` or `tokens.json` by hand.
 
 ## Web (`apps/web`)
 

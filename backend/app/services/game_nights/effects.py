@@ -2,7 +2,9 @@
 
 Nothing here raises into the request that triggered it: a Discord or push outage logs and moves on.
 """
+import asyncio
 import logging
+from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 from typing import Optional
 from zoneinfo import ZoneInfo
@@ -12,12 +14,14 @@ from beanie import PydanticObjectId
 from app.config import settings
 from app.models.analytics import EloHistoryEntry
 from app.models.game_night import GameNight, utcnow
-from app.models.player import Player
+from app.models.match import Match
+from app.models.player import Deck, Player
 from app.models.pod import Pod
 from app.services.discord import cards
 from app.services.discord import client as discord
+from app.services.discord import night_image
 from app.services.game_nights.linking import night_matches
-from app.services.game_nights.wrapup import build_wrapup
+from app.services.game_nights.wrapup import DeckArt, build_wrapup, night_winners
 from app.services.notify import notify
 
 logger = logging.getLogger(__name__)
@@ -58,12 +62,55 @@ async def discord_ids(night: GameNight) -> dict[str, str]:
     return {str(p.id): p.discord_id for p in players}
 
 
-async def wrapup_for(night: GameNight) -> Optional[dict]:
-    matches = await night_matches(night)
+async def deck_art(matches: list[Match]) -> dict[str, DeckArt]:
+    """Commander and art of every deck played in these games, by deck id."""
+    ids = {PydanticObjectId(p.deck_id) for m in matches for p in m.players if PydanticObjectId.is_valid(p.deck_id)}
+    if not ids:
+        return {}
+    return {str(d.id): DeckArt(d.commander, d.commander_image_url)
+            for d in await Deck.find({"_id": {"$in": list(ids)}}).to_list()}
+
+
+async def pictures(player_ids: set[str]) -> dict[str, Optional[str]]:
+    """Each player's picture: their own, then Google's."""
+    oids = [PydanticObjectId(i) for i in player_ids if PydanticObjectId.is_valid(i)]
+    if not oids:
+        return {}
+    return {str(p.id): p.custom_avatar or p.picture for p in await Player.find({"_id": {"$in": oids}}).to_list()}
+
+
+async def wrapup_for(night: GameNight, matches: Optional[list[Match]] = None) -> Optional[dict]:
+    matches = await night_matches(night) if matches is None else matches
     if not matches:
         return None
     entries = await EloHistoryEntry.find({"match_id": {"$in": [str(m.id) for m in matches]}}).to_list()
-    return build_wrapup(night, matches, entries)
+    pics = await pictures({p.player_id for m in matches for p in m.players})
+    return build_wrapup(night, matches, entries, await deck_art(matches), pics)
+
+
+async def stories(nights: list[GameNight]) -> dict[str, dict]:
+    """Per night with games: its winners in play order (the strip of art) and its MVP. Three queries
+    for any number of nights."""
+    if not nights:
+        return {}
+    by_night: defaultdict[str, list[Match]] = defaultdict(list)
+    for m in await Match.find({"game_night_id": {"$in": [str(n.id) for n in nights]}}).to_list():
+        by_night[m.game_night_id].append(m)
+    matches = [m for ms in by_night.values() for m in ms]
+    if not matches:
+        return {}
+    entries = await EloHistoryEntry.find({"match_id": {"$in": [str(m.id) for m in matches]}}).to_list()
+    art = await deck_art(matches)
+    out = {}
+    for night in nights:
+        games = by_night.get(str(night.id))
+        if games:
+            mvp = build_wrapup(night, games, entries, art)["mvp"]
+            out[str(night.id)] = {
+                "winners": night_winners(games, art),
+                "mvp": {"player_id": mvp["player_id"], "player_name": mvp["player_name"]} if mvp else None,
+            }
+    return out
 
 
 async def card_message(night: GameNight) -> dict:
@@ -149,19 +196,40 @@ async def wrap(night: GameNight) -> None:
     await refresh_wrapup(night, wrapup)
 
 
+def day_label(dt: datetime) -> str:
+    """Thursday, Dec 4"""
+    return f"{dt.strftime('%A, %b')} {dt.day}"
+
+
+async def wrapup_picture(night: GameNight, matches: list[Match], wrapup: dict) -> bytes:
+    """The night's card for Discord: the winners' art, the title, the figures and the top three."""
+    winners = night_winners(matches, await deck_art(matches))
+    art = await night_image.fetch_strip([w["commander_image_url"] for w in winners])
+    return await asyncio.to_thread(
+        night_image.render_night_card,
+        when=day_label(local(night.starts_at, await get_pod(night.pod_id))),
+        title=night.title,
+        figures=cards.wrapup_figures(wrapup),
+        rows=cards.wrapup_rows(wrapup),
+        art=art,
+    )
+
+
 async def refresh_wrapup(night: GameNight, wrapup: Optional[dict] = None) -> None:
     """Post the wrap-up, or edit the one already posted (games saved late change it)."""
     if not night.discord_channel_id:
         return
     try:
-        wrapup = wrapup or await wrapup_for(night)
-        if not wrapup:
+        matches = await night_matches(night)
+        if not matches:
             return
-        message = cards.wrapup_card(night, wrapup, await discord_ids(night))
+        wrapup = wrapup or await wrapup_for(night, matches)
+        message = cards.wrapup_message(night)
+        files = [(cards.WRAPUP_FILE, await wrapup_picture(night, matches, wrapup))]
         if night.discord_wrapup_message_id:
-            await discord.edit_message(night.discord_channel_id, night.discord_wrapup_message_id, message)
+            await discord.edit_message(night.discord_channel_id, night.discord_wrapup_message_id, message, files)
         else:
-            posted = await discord.post_message(night.discord_channel_id, message)
+            posted = await discord.post_message(night.discord_channel_id, message, files)
             if posted:
                 await night.set({GameNight.discord_wrapup_message_id: posted["id"]})
     except Exception:

@@ -27,8 +27,11 @@ export function ArtThumb({ src, width, height, className, style, ...rest }: ArtT
 }
 
 export interface ArtHeroProps extends Omit<HTMLAttributes<HTMLElement>, 'title'> {
-  /** Commander art, full bleed under a scrim that fades into the page. */
-  art?: string | null;
+  /**
+   * Commander art, full bleed under a scrim that fades into the page; or several, side by side in
+   * slices of the same width (a night's winners). A missing one leaves its slice plain.
+   */
+  art?: string | null | readonly (string | null | undefined)[];
   /** In px. Default 230. */
   height?: number;
   /** Shows a back button that calls this. */
@@ -53,11 +56,18 @@ export interface ArtHeroProps extends Omit<HTMLAttributes<HTMLElement>, 'title'>
 
 /** The head of a deck, game or player page: art, back and action buttons, and a title block. */
 export function ArtHero({ art, height, onBack, backTo, actions, kicker, title, sub, bleed = true, veiled, className, style, children, ...rest }: ArtHeroProps) {
-  const image = useImage(art);
   const hasBack = onBack != null || backTo != null;
   return (
     <header className={cx('pp-hero', bleed && 'pp-hero--bleed', veiled && 'pp-hero--veiled', className)} style={height != null ? { ...style, height } : style} {...rest}>
-      <div className="pp-hero__art">{image.shown && art ? <FillImage src={art} onError={image.onError} /> : null}</div>
+      {Array.isArray(art) ? (
+        <div className="pp-hero__art pp-hero__art--strip">
+          {art.map((src, index) => (
+            <HeroSlice key={index} src={src} />
+          ))}
+        </div>
+      ) : (
+        <HeroArt src={art as string | null | undefined} />
+      )}
       {hasBack || actions ? (
         <div className="pp-hero__nav">
           {hasBack ? <IconButton icon="back" label="Back" variant="scrim" to={backTo} onClick={onBack} /> : null}
@@ -74,4 +84,14 @@ export function ArtHero({ art, height, onBack, backTo, actions, kicker, title, s
       ) : null}
     </header>
   );
+}
+
+function HeroArt({ src }: { src: string | null | undefined }) {
+  const image = useImage(src);
+  return <div className="pp-hero__art">{image.shown && src ? <FillImage src={src} onError={image.onError} /> : null}</div>;
+}
+
+function HeroSlice({ src }: { src: string | null | undefined }) {
+  const image = useImage(src);
+  return <span className="pp-hero__slice">{image.shown && src ? <FillImage src={src} onError={image.onError} /> : null}</span>;
 }

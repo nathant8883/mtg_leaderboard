@@ -1,6 +1,6 @@
 /**
  * Shared logic for game nights, used by both the web and the native app: the words for when a night
- * is, who is coming, the create/edit form's times, the home card and the wrap-up panels.
+ * is, who is coming, the create/edit form's times and the home card (the night's story is in nightStory.ts).
  *
  * Pure, and reads the API's shapes structurally (web's hand types and the generated client's both fit).
  * Times are shown in the device's timezone; the API sends instants with an offset.
@@ -165,58 +165,6 @@ export function nightTimesToApi(form: NightFormTimes): { starts_at: string; ends
   if (Number.isNaN(start.getTime())) return null;
   const end = new Date(start.getTime() + form.lengthMinutes * 60000);
   return { starts_at: start.toISOString(), ends_at: end.toISOString() };
-}
-
-// ─── Wrap-up ─────────────────────────────────────────────────────
-
-export interface WrapupLike {
-  games: number;
-  table_seconds: number;
-  longest_game?: { seconds: number } | null;
-  fastest_win?: { seconds: number; player_name: string; deck_name: string } | null;
-  mvp?: { player_name: string; wins: number; games: number } | null;
-  most_knockouts?: { player_name: string; count: number } | null;
-  scoops: number;
-  alt_wins: number;
-  went_first_games: number;
-  went_first_wins: number;
-}
-
-export interface WrapupHighlight {
-  key: string;
-  label: string;   // the panel title
-  value: string;   // the big figure or name
-  detail: string;  // the words that go with it
-}
-
-/** The wrap-up's headline panels, in order; ones with nothing to say are left out. */
-export function wrapupHighlights(w: WrapupLike): WrapupHighlight[] {
-  const out: WrapupHighlight[] = [
-    { key: 'games', label: 'Games', value: String(w.games), detail: `${tableTimeLabel(w.table_seconds)} at the table` },
-  ];
-  if (w.mvp) out.push({ key: 'mvp', label: 'MVP', value: w.mvp.player_name, detail: `${w.mvp.wins} of ${w.mvp.games} won` });
-  if (w.most_knockouts) {
-    const n = w.most_knockouts.count;
-    out.push({ key: 'knockouts', label: 'Most knockouts', value: w.most_knockouts.player_name, detail: `${n} knockout${n === 1 ? '' : 's'}` });
-  }
-  if (w.fastest_win) {
-    out.push({ key: 'fastest', label: 'Fastest win', value: tableTimeLabel(w.fastest_win.seconds), detail: `${w.fastest_win.player_name} · ${w.fastest_win.deck_name}` });
-  }
-  if (w.longest_game) out.push({ key: 'longest', label: 'Longest game', value: tableTimeLabel(w.longest_game.seconds), detail: 'one game' });
-  if (w.went_first_games) {
-    out.push({ key: 'first', label: 'Went first', value: `${w.went_first_wins} of ${w.went_first_games}`, detail: 'won going first' });
-  }
-  if (w.scoops) out.push({ key: 'scoops', label: 'Scoops', value: String(w.scoops), detail: `scoop${w.scoops === 1 ? '' : 's'}` });
-  if (w.alt_wins) out.push({ key: 'alt', label: 'Alt wins', value: String(w.alt_wins), detail: `alt win${w.alt_wins === 1 ? '' : 's'}` });
-  return out;
-}
-
-/** "+18" / "−6" / "" for a player's Elo change across the night. */
-export function eloChangeLabel(change: number | null | undefined): string {
-  if (change == null) return '';
-  const rounded = Math.round(change);
-  if (rounded === 0) return '±0';
-  return rounded > 0 ? `+${rounded}` : `−${Math.abs(rounded)}`;
 }
 
 // ─── The Events list ─────────────────────────────────────────────

@@ -18,6 +18,7 @@ dependencies = [
     "dateparser>=1.5.1",
     "pywebpush>=2.5.0",
     "openskill>=6.2.0",
+    "pillow>=13.0.0",
 ]
 
 [project.optional-dependencies]

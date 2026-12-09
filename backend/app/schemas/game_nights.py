@@ -18,6 +18,18 @@ class RsvpResponse(ApiModel):
     updated_at: datetime
 
 
+class WrapupPlayerRef(ApiModel):
+    player_id: str
+    player_name: str
+
+
+class NightWinner(WrapupPlayerRef):
+    """One game's winner, for the night's strip of art."""
+    match_id: str
+    deck_name: str
+    commander_image_url: str | None
+
+
 class GameNightResponse(ApiModel):
     id: str
     pod_id: str
@@ -34,6 +46,8 @@ class GameNightResponse(ApiModel):
     rsvps: list[RsvpResponse]
     my_rsvp: RsvpAnswer | None
     game_count: int
+    winners: list[NightWinner]  # Each game's winner, in the order the games were played
+    mvp: WrapupPlayerRef | None  # The night's winner, once it has games
     discord_url: str | None  # The card in the pod's Discord channel
     cancelled_at: datetime | None
     wrapped_at: datetime | None
@@ -51,11 +65,6 @@ class WrapupFastestWin(WrapupMoment):
     deck_name: str
 
 
-class WrapupPlayerRef(ApiModel):
-    player_id: str
-    player_name: str
-
-
 class WrapupMvp(WrapupPlayerRef):
     wins: int
     games: int
@@ -66,6 +75,7 @@ class WrapupKnockouts(WrapupPlayerRef):
 
 
 class WrapupPlayer(WrapupPlayerRef):
+    avatar: str | None  # Their own picture, then Google's
     games: int
     wins: int
     knockouts: int
@@ -82,6 +92,8 @@ class WrapupDeck(ApiModel):
     colors: list[str]
     games: int
     wins: int
+    commander: str | None
+    commander_image_url: str | None
 
 
 class WrapupTurnout(ApiModel):

@@ -245,6 +245,13 @@ async def run(out_path: str) -> None:
         await call("POST", f"/api/pods/{pod.id}/members/{players[2].id}/demote", alice)
         await call("DELETE", f"/api/matches/{match_ids[-1]}", alice)
         await call("GET", "/api/leaderboard/players", alice)
+        # A game night over the games above, ended and read back (it links them, so it comes after the reads)
+        night = await call("POST", "/api/game-nights/", alice, json={
+            "pod_id": str(pod.id), "title": "Commander at Alice's", "location": "Alice's place",
+            "starts_at": "2026-12-01T10:00:00Z", "ends_at": "2026-12-01T14:00:00Z"})
+        await call("POST", f"/api/game-nights/{night['id']}/end", alice)
+        await call("GET", f"/api/game-nights/{night['id']}", alice)
+        await call("GET", f"/api/game-nights/pod/{pod.id}", alice)
         # Adds a member, so it comes after every read
         await call("POST", "/api/pods/join", root, json={"code": "ktr492"})
 

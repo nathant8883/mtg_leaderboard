@@ -2,6 +2,8 @@
 and a fake Discord that records what the bot sent."""
 import json
 from datetime import date, datetime, timedelta
+from email.parser import BytesParser
+from email.policy import HTTP
 from typing import Optional
 
 import httpx
@@ -83,12 +85,25 @@ class FakeDiscord:
 
     def __init__(self):
         self.calls: list[tuple[str, str, Optional[dict]]] = []
+        self.files: list[dict[str, bytes]] = []  # Each call's uploads by form name ("files[0]"), in step with calls
         self.next_id = 1000
 
     def handler(self, request: httpx.Request) -> httpx.Response:
-        body = json.loads(request.content) if request.content and request.headers.get(
-            "content-type", "").startswith("application/json") else None
+        request.read()
+        kind = request.headers.get("content-type", "")
+        body, files = None, {}
+        if request.content and kind.startswith("application/json"):
+            body = json.loads(request.content)
+        elif kind.startswith("multipart/form-data"):
+            form = BytesParser(policy=HTTP).parsebytes(f"Content-Type: {kind}\r\n\r\n".encode() + request.content)
+            for part in form.iter_parts():
+                name = part.get_param("name", header="content-disposition")
+                if name == "payload_json":
+                    body = json.loads(part.get_payload(decode=True))
+                else:
+                    files[name] = part.get_payload(decode=True)
         self.calls.append((request.method, request.url.path, body))
+        self.files.append(files)
         path = request.url.path
         if path.endswith("/oauth2/token"):
             return httpx.Response(200, json={"access_token": "x", "guild": {"id": "G1", "name": "The Uptons"}})
@@ -105,6 +120,10 @@ class FakeDiscord:
 
     def sent(self, method: str, contains: str = "") -> list[tuple[str, str, Optional[dict]]]:
         return [c for c in self.calls if c[0] == method and contains in c[1]]
+
+    def uploads(self, method: str, contains: str = "") -> list[tuple[str, dict, dict[str, bytes]]]:
+        """Calls that sent files: path, message and the files."""
+        return [(c[1], c[2], f) for c, f in zip(self.calls, self.files) if f and c[0] == method and contains in c[1]]
 
 
 def install_fake_discord(monkeypatch, public_key_hex: str = "") -> FakeDiscord:

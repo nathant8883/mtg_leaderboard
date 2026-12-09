@@ -1,6 +1,7 @@
 """Discord REST calls the bot makes. Every call is a no-op returning None when the bot isn't configured."""
+import json as jsonlib
 import logging
-from typing import Any, Optional
+from typing import Any, Optional, Sequence
 
 import httpx
 
@@ -27,25 +28,36 @@ def _client() -> httpx.AsyncClient:
     )
 
 
-async def _call(method: str, path: str, json: Any = None, bot: bool = True) -> Optional[Any]:
+# A file sent with a message: its name and bytes (a PNG)
+Upload = tuple[str, bytes]
+
+
+async def _call(method: str, path: str, json: Any = None, bot: bool = True,
+                files: Sequence[Upload] = ()) -> Optional[Any]:
     if bot and not configured():
         return None
     async with _client() as c:
         if not bot:
             c.headers.pop("Authorization", None)
-        r = await c.request(method, path, json=json)
+        if files:
+            # Multipart: the message as payload_json, each file as files[n] (its attachments entry has id n)
+            r = await c.request(method, path, data={"payload_json": jsonlib.dumps(json)},
+                                files=[(f"files[{i}]", (name, data, "image/png")) for i, (name, data) in enumerate(files)])
+        else:
+            r = await c.request(method, path, json=json)
     if r.status_code >= 400:
         logger.warning("Discord %s %s failed: %s %s", method, path, r.status_code, r.text[:300])
         return None
     return r.json() if r.content else {}
 
 
-async def post_message(channel_id: str, message: dict) -> Optional[dict]:
-    return await _call("POST", f"/channels/{channel_id}/messages", message)
+async def post_message(channel_id: str, message: dict, files: Sequence[Upload] = ()) -> Optional[dict]:
+    return await _call("POST", f"/channels/{channel_id}/messages", message, files=files)
 
 
-async def edit_message(channel_id: str, message_id: str, message: dict) -> Optional[dict]:
-    return await _call("PATCH", f"/channels/{channel_id}/messages/{message_id}", message)
+async def edit_message(channel_id: str, message_id: str, message: dict, files: Sequence[Upload] = ()) -> Optional[dict]:
+    """With files, the message's `attachments` list is what it keeps: earlier files not in it go."""
+    return await _call("PATCH", f"/channels/{channel_id}/messages/{message_id}", message, files=files)
 
 
 async def guild_text_channels(guild_id: str) -> list[dict]:
