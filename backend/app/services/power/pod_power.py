@@ -20,12 +20,14 @@ from app.services.pod_data import fetch_pod_matches, get_pod, get_pod_decks
 from app.services.power import precons
 from app.services.power.card_roles import roles_for
 from app.services.power.card_salt import salt_for
+from app.services.power.combo_odds import odds_for
+from app.services.power.commander_synergy import list_slug, synergy_tables
 from app.services.power.list_score import list_score
 from app.services.power.ratings import DeckRating, performance, replay, to_power
 from app.services.seasons import SeasonScope, current_season, season_today
 
 DEFAULT_L_REF = 5.0
-ROLE_ROWS = ("fast_mana", "tutors", "interaction", "free_interaction", "draw_engines", "ramp")
+ROLE_ROWS = ("combos", "fast_mana", "tutors", "interaction", "free_interaction", "draw_engines", "ramp")
 SALT_ITEMS = 5
 ALL_TIME = SeasonScope(kind="all")
 
@@ -90,7 +92,13 @@ async def _brackets(lists: list[DeckList]) -> dict[str, dict[str, Any]]:
 
 async def _scores(lists: list[DeckList], brackets: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
     roles = await roles_for(c.oracle_id for dl in lists for c in played(dl.cards) if c.oracle_id)
-    return {dl.deck_id: list_score(dl.cards, roles, brackets.get(dl.deck_id)) for dl in lists}
+    slugs = {dl.deck_id: list_slug(played(dl.cards)) for dl in lists}
+    tables = await synergy_tables(slugs.values())
+    # Stored on each list; simulated (off the event loop) only for a list that has none for its version
+    odds = {dl.deck_id: await odds_for(dl, brackets.get(dl.deck_id), roles) for dl in lists}
+    return {dl.deck_id: list_score(dl.cards, roles, brackets.get(dl.deck_id), tables.get(slugs[dl.deck_id] or ""),
+                                   odds[dl.deck_id])
+            for dl in lists}
 
 
 async def _build(pod_id: str, scope: SeasonScope) -> Optional[PodEntry]:
@@ -162,13 +170,29 @@ async def _entry(pod_id: Optional[str], scope: SeasonScope) -> Optional[PodEntry
 def _components(score: Optional[dict[str, Any]], hidden: bool) -> list[dict[str, Any]]:
     if score is None:
         return []
-    return [{"key": c["key"], "count": c["count"], "cards": [] if hidden else c["cards"]}
+    return [{"key": c["key"], "count": c["count"], "cards": [] if hidden else c["cards"],
+             **({"combo_odds": None if c["value"] is None else round(c["value"], 3)} if c["key"] == "combos" else {})}
             for c in score["components"] if c["key"] in ROLE_ROWS]
 
 
 def _average(score: Optional[dict[str, Any]]) -> Optional[float]:
     curve = next((c for c in score["components"] if c["key"] == "curve"), None) if score else None
     return round(curve["value"], 2) if curve and curve["value"] is not None else None
+
+
+def _synergy(score: Optional[dict[str, Any]]) -> Optional[float]:
+    found = next((c for c in score["components"] if c["key"] == "synergy"), None) if score else None
+    return round(found["value"], 3) if found and found["value"] is not None else None
+
+
+def _mana_base(score: Optional[dict[str, Any]]) -> Optional[dict[str, Any]]:
+    found = next((c for c in score["components"] if c["key"] == "mana"), None) if score else None
+    detail = found and found["detail"]
+    if not detail:
+        return None
+    return {"score": round(detail["score"] * 10, 1), "lands": detail["lands"],
+            "recommended_lands": detail["recommended_lands"], "untapped": detail["untapped"],
+            "sources": detail["sources"]}
 
 
 def salt_sum(cards: list[DeckCard], salts: dict[str, float]) -> float:
@@ -259,6 +283,8 @@ async def deck_power(deck_id: str, viewer: Optional[Player]) -> Optional[dict[st
         "card_count": score["card_count"] if score else None,
         "average_mana_value": _average(score),
         "components": _components(score, hidden),
+        "synergy": _synergy(score),
+        "mana_base": _mana_base(score),
         "salt": None if hidden or deck_list is None else await _salt(
             deck_list, bracket, entry.salt_ranking if in_pod else None, entry),
         "opponents": opponents,

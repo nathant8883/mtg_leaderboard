@@ -1,0 +1,143 @@
+{
+ "header": "Thrasios, Triton Hero // Tymna the Weaver (Commander)",
+ "container": {
+  "json_dict": {
+   "card": {
+    "name": "Thrasios, Triton Hero // Tymna the Weaver",
+    "names": [
+     "Thrasios, Triton Hero",
+     "Tymna the Weaver"
+    ],
+    "num_decks": 11656,
+    "color_identity": [
+     "G",
+     "W",
+     "U",
+     "B"
+    ]
+   },
+   "cardlists": [
+    {
+     "header": "Top Cards",
+     "tag": "topcards",
+     "cardviews": [
+      {
+       "id": "492c2f9a-51e7-4e0f-9899-23bf43ea988b",
+       "name": "Birds of Paradise",
+       "sanitized": "birds-of-paradise",
+       "synergy": 0.4625859633029242,
+       "num_decks": 10647,
+       "potential_decks": 11656
+      },
+      {
+       "id": "9f37c5b6-a59c-45cd-9a99-e9357fe9ea1b",
+       "name": "Rhystic Study",
+       "sanitized": "rhystic-study",
+       "synergy": 0.497332336023911,
+       "num_decks": 10242,
+       "potential_decks": 11656
+      },
+      {
+       "id": "40140991-cffa-4b52-9a25-37e9a8aa9ddd",
+       "name": "Mystic Remora",
+       "sanitized": "mystic-remora",
+       "synergy": 0.6126017377398998,
+       "num_decks": 10239,
+       "potential_decks": 11656
+      }
+     ]
+    },
+    {
+     "header": "Creatures",
+     "tag": "creatures",
+     "cardviews": [
+      {
+       "id": "400382a4-aea2-4827-b06a-1b0b3745908b",
+       "name": "Noble Hierarch",
+       "sanitized": "noble-hierarch",
+       "synergy": 0.5198088298577866,
+       "num_decks": 9273,
+       "potential_decks": 11656
+      },
+      {
+       "id": "726e8b29-13e9-4138-b6a9-d2a0d8188d1c",
+       "name": "Thassa's Oracle",
+       "sanitized": "thassas-oracle",
+       "synergy": 0.6184902383950442,
+       "num_decks": 9248,
+       "potential_decks": 11656
+      },
+      {
+       "id": "22589a81-3ea8-4e78-98c9-c015e7539cf9",
+       "name": "Devoted Druid",
+       "sanitized": "devoted-druid",
+       "synergy": 0.6367701201505214,
+       "num_decks": 8763,
+       "potential_decks": 11656
+      }
+     ]
+    },
+    {
+     "header": "Instants",
+     "tag": "instants",
+     "cardviews": [
+      {
+       "id": "f900eeb7-7c45-44bc-ad3a-0bbe594ecf50",
+       "name": "Flusterstorm",
+       "sanitized": "flusterstorm",
+       "synergy": 0.6317482808417187,
+       "num_decks": 9322,
+       "potential_decks": 11656
+      },
+      {
+       "id": "1c9675fb-1a89-420f-aea8-50e0642f549c",
+       "name": "Enlightened Tutor",
+       "sanitized": "enlightened-tutor",
+       "synergy": 0.5522806828882851,
+       "num_decks": 9197,
+       "potential_decks": 11656
+      },
+      {
+       "id": "1ed4c0bb-b710-44a1-b8bc-6bd11c27b8b8",
+       "name": "Pact of Negation",
+       "sanitized": "pact-of-negation",
+       "synergy": 0.6030793712264819,
+       "num_decks": 8918,
+       "potential_decks": 11656
+      }
+     ]
+    },
+    {
+     "header": "Lands",
+     "tag": "lands",
+     "cardviews": [
+      {
+       "id": "a73297d2-580c-4174-a427-265f6916d09f",
+       "name": "Command Tower",
+       "sanitized": "command-tower",
+       "synergy": 0.04475236455303355,
+       "num_decks": 11274,
+       "potential_decks": 11656
+      },
+      {
+       "id": "6e288374-2b71-4ace-b1d2-a19fee6cb4af",
+       "name": "Polluted Delta",
+       "sanitized": "polluted-delta",
+       "synergy": 0.436918441476673,
+       "num_decks": 10355,
+       "potential_decks": 11656
+      },
+      {
+       "id": "88231c0d-0cc8-44ec-bf95-81d1710ac141",
+       "name": "Misty Rainforest",
+       "sanitized": "misty-rainforest",
+       "synergy": 0.43390703455325463,
+       "num_decks": 10313,
+       "potential_decks": 11656
+      }
+     ]
+    }
+   ]
+  }
+ }
+}

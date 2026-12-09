@@ -6,13 +6,15 @@ export interface PowerDot {
   power: number;
 }
 
-export type PowerComponentKey = 'fast_mana' | 'tutors' | 'interaction' | 'free_interaction' | 'draw_engines' | 'ramp';
+export type PowerComponentKey = 'combos' | 'fast_mana' | 'tutors' | 'interaction' | 'free_interaction' | 'draw_engines' | 'ramp';
 
 export interface PowerComponent {
   key: PowerComponentKey | string;
   count: number;
   /** Empty when the list is hidden from this viewer */
   cards: string[];
+  /** Combos only: the chance a combo is online by turn 6 in a goldfish (natural draws and tutors), 0 to 1 */
+  combo_odds?: number | null;
 }
 
 export interface PowerSaltItem {
@@ -40,6 +42,20 @@ export interface PowerSalt {
   pod: PowerSaltDot[];
 }
 
+/** Whether the list can cast its spells, by Frank Karsten's numbers for 99-card decks */
+export interface PowerManaBase {
+  /** 0 to 10, one decimal */
+  score: number;
+  /** Lands, a spell/land MDFC counting 0.38 */
+  lands: number;
+  /** Karsten's land count for the list's curve and its cheap card draw and ramp */
+  recommended_lands: number;
+  /** Share of the lands that enter untapped, 0 to 1 */
+  untapped: number;
+  /** Average share of the coloured sources its spells want, 0 to 1 */
+  sources: number;
+}
+
 export interface PowerOpponent {
   deck_id: string;
   deck_name: string;
@@ -61,7 +77,7 @@ export interface PowerPrecons {
   scores: number[];
   /** Percent of precons the list scores above, a tie counting half; null with no list */
   beats: number | null;
-  /** The precons' median per Construction row; `curve` is the average mana value */
+  /** The precons' median per Construction row; `curve` is the average mana value, `synergy` a fraction, `mana_base` 0 to 10 */
   counts: Record<string, number>;
 }
 
@@ -98,6 +114,10 @@ export interface DeckPower {
   /** Of the spells, lands and the commander left out; null with no list */
   average_mana_value: number | null;
   components: PowerComponent[];
+  /** EDHREC synergy of the spells with the commander, as a fraction (0.12 is +12%); null when absent */
+  synergy: number | null;
+  /** Null with no list */
+  mana_base: PowerManaBase | null;
   salt: PowerSalt | null;
   opponents: PowerOpponent[];
   cards_hidden: boolean;

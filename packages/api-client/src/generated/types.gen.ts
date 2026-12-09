@@ -954,6 +954,7 @@ export type DeckPower = {
      * List
      */
     list: number | null;
+    mana_base: PowerManaBase | null;
     /**
      * Opponents
      */
@@ -984,6 +985,10 @@ export type DeckPower = {
      */
     results: number | null;
     salt: PowerSalt | null;
+    /**
+     * Synergy
+     */
+    synergy: number | null;
     /**
      * Vs Meta
      */
@@ -4340,6 +4345,10 @@ export type PowerComponent = {
      */
     cards: Array<string>;
     /**
+     * Combo Odds
+     */
+    combo_odds?: number | null;
+    /**
      * Count
      */
     count: number;
@@ -4366,6 +4375,35 @@ export type PowerDot = {
      * Power
      */
     power: number;
+    [key: string]: unknown;
+};
+
+/**
+ * PowerManaBase
+ *
+ * Whether the list can cast its spells, by Frank Karsten's numbers for 99-card decks.
+ */
+export type PowerManaBase = {
+    /**
+     * Lands
+     */
+    lands: number;
+    /**
+     * Recommended Lands
+     */
+    recommended_lands: number;
+    /**
+     * Score
+     */
+    score: number;
+    /**
+     * Sources
+     */
+    sources: number;
+    /**
+     * Untapped
+     */
+    untapped: number;
     [key: string]: unknown;
 };
 

@@ -1,8 +1,10 @@
-"""Outside card data behind deck power: card roles (Scryfall oracle tags) and card salt (EDHREC)."""
+"""Outside card data behind deck power: card roles (Scryfall oracle tags), card salt and commander
+synergy (EDHREC)."""
 from datetime import datetime
 from typing import Optional
 
 from beanie import Document
+from pydantic import BaseModel, Field
 from pymongo import IndexModel
 
 
@@ -23,6 +25,24 @@ class CardSalt(Document):
     class Settings:
         name = "card_salt"
         indexes = [IndexModel([("name_key", 1)], unique=True), [("front_key", 1)]]
+
+
+class SynergyCard(BaseModel):
+    name_key: str  # normalize_card_name of EDHREC's name
+    synergy: float  # EDHREC's synergy as a fraction: 0.25 is +25%
+    front_key: Optional[str] = None  # a double-faced card's front face
+
+
+class CommanderSynergy(Document):
+    """One commander's (or pair's) EDHREC page: the synergy of every card it lists."""
+    slug: str  # the slug asked for: commander_slug() of the deck's commander names
+    found: bool  # False when EDHREC has no page for it
+    cards: list[SynergyCard] = Field(default_factory=list)
+    fetched_at: datetime
+
+    class Settings:
+        name = "commander_synergy"
+        indexes = [IndexModel([("slug", 1)], unique=True)]
 
 
 class DataRefresh(Document):

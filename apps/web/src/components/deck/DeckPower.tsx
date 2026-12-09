@@ -151,6 +151,8 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
             {powerListRows(power, bracket).map((row) => {
               const opens = !power.cards_hidden && row.groups.length > 0;
               const isOpen = opens && open.has(row.key);
+              const explains = row.explain;
+              const itemClass = row.count === 0 ? 'stats-power-item stats-power-item--zero' : 'stats-power-item';
               const count = (
                 <span className="stats-power-count">
                   {row.marked ? <Gem rarity="mythic" /> : null}
@@ -160,13 +162,46 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
               );
               return (
                 <Fragment key={row.key}>
-                  <Row
-                    className={row.count === 0 ? 'stats-power-item stats-power-item--zero' : 'stats-power-item'}
-                    title={row.title}
-                    trailing={count}
-                    onClick={opens ? () => toggle(row.key) : undefined}
-                    aria-expanded={opens ? isOpen : undefined}
-                  />
+                  {opens && explains ? (
+                    // Pictures to open and a meaning to explain (Combos): the value opens the drawer, the rest the pictures
+                    <Row
+                      className={`${itemClass} stats-power-item--split`}
+                      actions={
+                        <>
+                          <button type="button" className="stats-power-tap stats-power-count" onClick={() => setExplain(explains)}>
+                            {row.marked ? <Gem rarity="mythic" /> : null}
+                            {row.value}
+                          </button>
+                          <button
+                            type="button"
+                            className="stats-power-tap stats-power-count"
+                            aria-label={row.title}
+                            aria-expanded={isOpen}
+                            onClick={() => toggle(row.key)}
+                          >
+                            <Icon name="chevron" size={18} className="stats-power-chev" />
+                          </button>
+                        </>
+                      }
+                    >
+                      <button
+                        type="button"
+                        className="stats-power-tap stats-power-item__toggle pp-row__name"
+                        aria-expanded={isOpen}
+                        onClick={() => toggle(row.key)}
+                      >
+                        {row.title}
+                      </button>
+                    </Row>
+                  ) : (
+                    <Row
+                      className={itemClass}
+                      title={row.title}
+                      trailing={count}
+                      onClick={opens ? () => toggle(row.key) : explains ? () => setExplain(explains) : undefined}
+                      aria-expanded={opens ? isOpen : undefined}
+                    />
+                  )}
                   {isOpen
                     ? row.groups.map((names, group) => (
                         <div key={group} className="stats-power-open">

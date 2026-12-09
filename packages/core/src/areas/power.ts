@@ -32,6 +32,12 @@ export function deckTabs(listed: boolean, hidden: boolean): DeckTab[] {
 // Numbers
 // ---------------------------------------------------------------------------------------------
 
+/** "18% by turn 6": the chance a combo is online by turn 6; "–" with no combos or no odds. */
+export function comboOddsText(odds: number | null | undefined, combos: number): string {
+  if (combos <= 0 || odds == null || !Number.isFinite(odds)) return '–';
+  return `${Math.round(odds * 100)}% by turn 6`;
+}
+
 /** One decimal, or "–" when there is none. */
 export function powerText(value: number | null | undefined): string {
   return value == null || !Number.isFinite(value) ? '–' : value.toFixed(1);
@@ -189,7 +195,9 @@ export function preconDivider(rows: readonly { deck: Pick<PowerRankedDeck, 'powe
 // What a metric means: the drawer a tap on it opens
 // ---------------------------------------------------------------------------------------------
 
-export const POWER_EXPLAINER_KEYS = ['composite', 'list', 'pilot', 'expected', 'edge', 'verdict', 'salt', 'salt_verdict'] as const;
+export const POWER_EXPLAINER_KEYS = [
+  'composite', 'list', 'pilot', 'expected', 'edge', 'verdict', 'salt', 'salt_verdict', 'combos', 'synergy', 'mana_base',
+] as const;
 export type PowerExplainerKey = (typeof POWER_EXPLAINER_KEYS)[number];
 
 export interface PowerExplainer {
@@ -225,7 +233,7 @@ export function powerExplainer(key: PowerExplainerKey, power: DeckPower): PowerE
         title: 'Deck list',
         paragraphs: [
           'It scores the list from 1 to 10 on paper, before any games.',
-          'It goes up with Game Changers, fast combos, fast mana, tutors, interaction, card draw, ramp that costs 2 or less, and a low average mana value. Construction shows each of those counts.',
+          'It goes up with Game Changers, combos it can put together by turn 6, fast mana, tutors, interaction, card draw, ramp that costs 2 or less, a low average mana value, synergy with the commander and a mana base that can cast the spells. Construction shows each of them.',
           'The line on the bar is the median of every Commander precon released since 2023, scored the same way.',
         ],
         deck: power.list != null && power.precons?.beats != null
@@ -293,6 +301,53 @@ export function powerExplainer(key: PowerExplainerKey, power: DeckPower): PowerE
           : null,
       };
     }
+    case 'combos': {
+      const combos = power.components.find((c) => c.key === 'combos');
+      const odds = combos?.combo_odds;
+      const n = combos?.count ?? 0;
+      return {
+        title: 'Combos',
+        paragraphs: [
+          'It goldfishes the deck 10,000 times, playing it alone, and counts how often one of its combos is ready by its sixth turn: every piece in hand or cast, and the mana to cast them and set it off.',
+          'Only natural draws and tutors find the pieces. Card draw and the other players are left out, so the real odds are a little higher. The higher they are, the more the combos add to the Deck list score.',
+        ],
+        deck: n === 0
+          ? null
+          : odds == null || !Number.isFinite(odds)
+            ? null
+            : n === 1
+              ? `Its combo is ready by turn 6 in ${Math.round(odds * 100)}% of games.`
+              : `One of its ${n} combos is ready by turn 6 in ${Math.round(odds * 100)}% of games.`,
+      };
+    }
+    case 'synergy': {
+      const precon = power.precons?.counts.synergy;
+      return {
+        title: 'Synergy',
+        paragraphs: [
+          'It shows how much the deck plays the cards that suit its commander. EDHREC gives every card a synergy score for each commander: how much more often that commander\'s decks play it than other decks of the same colours.',
+          'This is the average over the deck\'s spells, leaving out the highest and lowest tenth. A card EDHREC doesn\'t list for the commander counts as 0. More synergy adds a little to the Deck list score.',
+        ],
+        deck: power.synergy == null
+          ? null
+          : precon != null
+            ? `This deck's spells average ${metaText(power.synergy)}, against ${metaText(precon)} for the median precon.`
+            : `This deck's spells average ${metaText(power.synergy)}.`,
+      };
+    }
+    case 'mana_base': {
+      const mana = power.mana_base;
+      return {
+        title: 'Mana base',
+        paragraphs: [
+          'It scores from 0 to 10 whether the deck can cast its spells on time, by Frank Karsten\'s numbers for Commander decks.',
+          'Four tenths of it is the land count, against the lands Karsten recommends for the deck\'s average mana value and its cheap card draw and ramp. Four tenths is coloured sources: the lands, rocks and dorks that make each colour, against what each spell\'s cost needs. The last fifth is how many lands enter untapped.',
+        ],
+        deck: mana
+          ? `It runs ${Math.round(mana.lands)} lands where Karsten recommends ${Math.round(mana.recommended_lands)}, ${percent(mana.untapped, 1)}% of them enter untapped, and its spells have ${percent(mana.sources, 1)}% of the coloured sources they need.`
+          : null,
+      };
+    }
   }
 }
 
@@ -310,6 +365,8 @@ export const POWER_LIST_TITLES = {
   draw_engines: 'Card draw',
   ramp: 'Ramp',
   curve: 'Avg mana value',
+  mana_base: 'Mana base',
+  synergy: 'Synergy',
   mass_land_denial: 'Mass land denial',
   extra_turns: 'Extra turns',
 } as const;
@@ -321,12 +378,15 @@ export interface PowerListRow {
   title: string;
   /** Greys the row at 0 */
   count: number;
-  /** What the row says at the right: the count, or the average mana value "2.6" */
+  /** What the row says at the right: the count, combo odds "18% by turn 6", the average mana value "2.6", the mana
+   *  base "7.4" or synergy "+12%" */
   value: string;
   /** One of the things the deck's bracket rests on */
   marked: boolean;
   /** Card names, one group per strip of pictures (one per combo). Empty when hidden or none. */
   groups: string[][];
+  /** The drawer a tap opens: on the row when it has no pictures, on its value when it has (Combos) */
+  explain: PowerExplainerKey | null;
 }
 
 const FROM_BRACKET = ['game_changers', 'combos', 'mass_land_denial', 'extra_turns'] as const;
@@ -335,7 +395,7 @@ function count(value: number | null | undefined): number {
   return value != null && Number.isFinite(value) && value > 0 ? Math.trunc(value) : 0;
 }
 
-/** The eleven rows of Construction, zero rows included. */
+/** The thirteen rows of Construction, zero rows included. */
 export function powerListRows(power: DeckPower, bracket: DeckBracket | null | undefined): PowerListRow[] {
   const reasons = bracket?.reasons ?? [];
   return (Object.keys(POWER_LIST_TITLES) as PowerListKey[]).map((key) => {
@@ -343,7 +403,22 @@ export function powerListRows(power: DeckPower, bracket: DeckBracket | null | un
       const average = power.average_mana_value;
       const known = average != null && Number.isFinite(average) && average > 0;
       // One decimal, as the Stats tab's mana curve writes it
-      return { key, title: POWER_LIST_TITLES[key], count: known ? average : 0, value: known ? average.toFixed(1) : '–', marked: false, groups: [] };
+      return { key, title: POWER_LIST_TITLES[key], count: known ? average : 0, value: known ? average.toFixed(1) : '–', marked: false, groups: [], explain: null };
+    }
+    if (key === 'mana_base') {
+      const score = power.mana_base?.score;
+      const known = score != null && Number.isFinite(score);
+      // On the 0 to 10 scale of the scores above it
+      return { key, title: POWER_LIST_TITLES[key], count: known ? score : 0, value: powerText(score), marked: false, groups: [], explain: 'mana_base' };
+    }
+    if (key === 'synergy') {
+      const synergy = power.synergy;
+      const known = synergy != null && Number.isFinite(synergy);
+      // A signed percentage, as EDHREC writes synergy; greyed at 0% and when absent
+      return {
+        key, title: POWER_LIST_TITLES[key], count: known ? Math.abs(Math.round(synergy * 100)) : 0, value: metaText(synergy),
+        marked: false, groups: [], explain: 'synergy',
+      };
     }
     let groups: string[][];
     let n: number;
@@ -352,6 +427,10 @@ export function powerListRows(power: DeckPower, bracket: DeckBracket | null | un
       if (bracketKey === 'combos') {
         groups = (bracket?.combos ?? []).map((combo) => [...combo.cards]).filter((cards) => cards.length > 0);
         n = count(bracket?.counts?.combos) || groups.length;
+        const odds = power.components.find((c) => c.key === 'combos')?.combo_odds;
+        const marked = reasons.includes('two_card_combos');
+        // The odds of one being online by turn 6 in place of the count; the strips still open
+        return { key, title: POWER_LIST_TITLES[key], count: n, value: comboOddsText(odds, n), marked, groups, explain: 'combos' };
       } else {
         const names = bracket?.[bracketKey] ?? [];
         groups = names.length > 0 ? [[...names]] : [];
@@ -362,9 +441,8 @@ export function powerListRows(power: DeckPower, bracket: DeckBracket | null | un
       groups = component && component.cards.length > 0 ? [[...component.cards]] : [];
       n = count(component?.count);
     }
-    const marked = reasons.includes(key)
-      || (key === 'combos' && (reasons.includes('two_card_combos') || (reasons.includes('spellbook') && n > 0)));
-    return { key, title: POWER_LIST_TITLES[key], count: n, value: String(n), marked, groups };
+    const marked = reasons.includes(key);
+    return { key, title: POWER_LIST_TITLES[key], count: n, value: String(n), marked, groups, explain: null };
   });
 }
 

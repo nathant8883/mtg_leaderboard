@@ -166,11 +166,12 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
             {powerListRows(power, bracket).map((row) => {
               const opens = !power.cards_hidden && row.groups.length > 0;
               const isOpen = opens && open.has(row.key);
+              const explains = row.explain;
               const zero = row.count === 0;
               return (
                 <View key={row.key}>
                   <Press
-                    onPress={opens ? () => toggle(row.key) : undefined}
+                    onPress={opens ? () => toggle(row.key) : explains ? () => setExplain(explains) : undefined}
                     label={`${row.title}: ${row.value}`}
                     state={opens ? { expanded: isOpen } : undefined}
                     focusRing="inside"
@@ -182,7 +183,14 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
                       {row.title}
                     </Text>
                     {row.marked ? <Gem rarity="mythic" /> : null}
-                    <Text style={[styles.count, zero && styles.zero]}>{row.value}</Text>
+                    {opens && explains ? (
+                      // Pictures to open and a meaning to explain (Combos): the value opens the drawer, the rest the pictures
+                      <Press onPress={() => setExplain(explains)} label={row.value} hitSlop={10}>
+                        <Text style={[styles.count, zero && styles.zero]}>{row.value}</Text>
+                      </Press>
+                    ) : (
+                      <Text style={[styles.count, zero && styles.zero]}>{row.value}</Text>
+                    )}
                     {opens ? (
                       <View style={isOpen ? styles.chevOpen : undefined}>
                         <Icon name="chevron" size={18} color={colors.textTertiary} />

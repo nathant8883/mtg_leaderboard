@@ -1,6 +1,7 @@
 """Card salt from EDHREC's salt ranking (every card, saltiest first), refreshed monthly.
 
-`settings.edhrec_card_salt` off: no request ever goes to EDHREC and nothing stored is read.
+`settings.edhrec_card_salt` off: no request ever goes to EDHREC and nothing stored is read (the
+same switch turns off commander synergy, see commander_synergy.py).
 """
 import logging
 from datetime import datetime, timedelta

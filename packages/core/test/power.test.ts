@@ -18,6 +18,7 @@ import {
   stripDots,
   saltStrip,
   powerExplainer,
+  comboOddsText,
   saltVerdict,
   saltVerdictText,
   POWER_EXPLAINER_KEYS,
@@ -43,6 +44,7 @@ function power(over: Partial<DeckPower> = {}): DeckPower {
       { key: 'draw_engines', count: 5, cards: ['Rhystic Study'] },
       { key: 'ramp', count: 12, cards: ['Arcane Signet'] },
     ],
+    synergy: 0.124, mana_base: { score: 7.4, lands: 36.4, recommended_lands: 38.6, untapped: 0.86, sources: 0.913 },
     salt: null, opponents: [], cards_hidden: false, precons: null,
     ...over,
   };
@@ -72,17 +74,54 @@ describe('deckTabs', () => {
 });
 
 describe('powerListRows', () => {
-  it('gives eleven rows in order with their titles, zero rows kept', () => {
+  it('gives thirteen rows in order with their titles, zero rows kept', () => {
     const rows = powerListRows(power(), bracket());
     expect(rows.map((r) => r.title)).toEqual([
       'Game Changers', 'Combos', 'Fast mana', 'Tutors', 'Interaction', 'Free interaction',
-      'Card draw', 'Ramp', 'Avg mana value', 'Mass land denial', 'Extra turns',
+      'Card draw', 'Ramp', 'Avg mana value', 'Mana base', 'Synergy', 'Mass land denial', 'Extra turns',
     ]);
     expect(rows.map((r) => r.key)).toEqual(Object.keys(POWER_LIST_TITLES));
     const tutors = rows.find((r) => r.key === 'tutors')!;
     expect(tutors.count).toBe(0);
     expect(tutors.value).toBe('0');
     expect(tutors.groups).toEqual([]);
+  });
+  it('writes the mana base on the 0 to 10 scale and opens its drawer', () => {
+    const row = powerListRows(power(), bracket()).find((r) => r.key === 'mana_base')!;
+    expect(row).toMatchObject({ title: 'Mana base', value: '7.4', count: 7.4, marked: false, groups: [], explain: 'mana_base' });
+    const none = powerListRows(power({ mana_base: null }), bracket()).find((r) => r.key === 'mana_base')!;
+    expect(none).toMatchObject({ value: '–', count: 0, explain: 'mana_base' });
+    const empty = powerListRows(power({ mana_base: { score: 0, lands: 20, recommended_lands: 40, untapped: 0.3, sources: 0.5 } }), bracket());
+    expect(empty.find((r) => r.key === 'mana_base')).toMatchObject({ value: '0.0', count: 0 });
+  });
+  it('writes synergy as a signed percentage, greyed at 0% and when absent', () => {
+    const rows = (synergy: number | null) => powerListRows(power({ synergy }), bracket()).find((r) => r.key === 'synergy')!;
+    expect(rows(0.124)).toMatchObject({ title: 'Synergy', value: '+12%', count: 12, groups: [], explain: 'synergy' });
+    expect(rows(-0.031)).toMatchObject({ value: '−3%', count: 3 });
+    expect(rows(0.002)).toMatchObject({ value: '0%', count: 0 });
+    expect(rows(null)).toMatchObject({ value: '–', count: 0, explain: 'synergy' });
+  });
+  it('keeps synergy and the mana base for a hidden list, with nothing to open', () => {
+    const p = power({ cards_hidden: true, components: power().components.map((c) => ({ ...c, cards: [] })) });
+    const rows = powerListRows(p, bracket({ cards_hidden: true }));
+    expect(rows.find((r) => r.key === 'synergy')).toMatchObject({ value: '+12%', groups: [] });
+    expect(rows.find((r) => r.key === 'mana_base')).toMatchObject({ value: '7.4', groups: [] });
+  });
+  it('opens a drawer from combos, synergy and the mana base', () => {
+    const explained = powerListRows(power(), bracket()).filter((r) => r.explain != null).map((r) => r.key);
+    expect(explained).toEqual(['combos', 'mana_base', 'synergy']);
+  });
+  it('writes the combo odds by turn 6 and still opens the combo strips', () => {
+    const odds = (combo_odds: number | null, b = bracket()) =>
+      powerListRows(power({ components: [...power().components, { key: 'combos', count: 1, cards: [], combo_odds }] }), b)
+        .find((r) => r.key === 'combos')!;
+    expect(odds(0.183)).toMatchObject({ value: '18% by turn 6', count: 1, groups: [['A', 'B']], explain: 'combos' });
+    expect(odds(0.004).value).toBe('0% by turn 6');
+    expect(odds(null).value).toBe('–');
+    const none = bracket({ combos: [], counts: { game_changers: 1, extra_turns: 0, mass_land_denial: 0, tutors: 0, combos: 0 } });
+    expect(odds(0, none)).toMatchObject({ value: '–', count: 0, groups: [] });
+    expect(comboOddsText(0.5, 2)).toBe('50% by turn 6');
+    expect(comboOddsText(0.5, 0)).toBe('–');
   });
   it('writes the average mana value as the Stats tab does, with nothing to open', () => {
     const row = powerListRows(power(), bracket()).find((r) => r.key === 'curve')!;
@@ -104,11 +143,8 @@ describe('powerListRows', () => {
     const rows = powerListRows(power(), bracket({ reasons: ['two_card_combos'] }));
     expect(rows.find((r) => r.key === 'combos')!.marked).toBe(true);
   });
-  it("marks Combos for Spellbook's tag only when there are combos", () => {
-    const withCombos = powerListRows(power(), bracket({ reasons: ['spellbook'] }));
-    expect(withCombos.find((r) => r.key === 'combos')!.marked).toBe(true);
-    const none = bracket({ reasons: ['spellbook'], combos: [], counts: { game_changers: 1, extra_turns: 0, mass_land_denial: 0, tutors: 0, combos: 0 } });
-    expect(powerListRows(power(), none).find((r) => r.key === 'combos')!.marked).toBe(false);
+  it('leaves Combos unmarked without two-card combos', () => {
+    expect(powerListRows(power(), bracket({ reasons: [] })).find((r) => r.key === 'combos')!.marked).toBe(false);
   });
   it('keeps counts and drops names for a hidden list', () => {
     const hidden = bracket({
@@ -256,7 +292,9 @@ describe('powerExplainer', () => {
     salt: { top: 2.8, items: [], total: 51.8, rank: 1, ranked_of: 3, pod: [] },
   });
   it('has a title and plain words for every metric', () => {
-    expect(POWER_EXPLAINER_KEYS).toEqual(['composite', 'list', 'pilot', 'expected', 'edge', 'verdict', 'salt', 'salt_verdict']);
+    expect(POWER_EXPLAINER_KEYS).toEqual([
+      'composite', 'list', 'pilot', 'expected', 'edge', 'verdict', 'salt', 'salt_verdict', 'combos', 'synergy', 'mana_base',
+    ]);
     for (const key of POWER_EXPLAINER_KEYS) {
       const explainer = powerExplainer(key, deck);
       expect(explainer.title.length).toBeGreaterThan(0);
@@ -265,6 +303,18 @@ describe('powerExplainer', () => {
     expect(powerExplainer('composite', deck).title).toBe('Composite Power');
     expect(powerExplainer('pilot', deck).title).toBe('Pilot Score');
     expect(powerExplainer('verdict', deck).title).toBe('Overperforming');
+    expect(powerExplainer('synergy', deck).title).toBe('Synergy');
+    expect(powerExplainer('mana_base', deck).title).toBe('Mana base');
+    expect(powerExplainer('combos', deck).title).toBe('Combos');
+  });
+  it('gives the combo odds in the Combos drawer', () => {
+    const withOdds = (count: number, combo_odds: number | null) =>
+      power({ components: [...power().components, { key: 'combos', count, cards: [], combo_odds }] });
+    expect(powerExplainer('combos', withOdds(3, 0.183)).deck).toBe('One of its 3 combos is ready by turn 6 in 18% of games.');
+    expect(powerExplainer('combos', withOdds(1, 0.04)).deck).toBe('Its combo is ready by turn 6 in 4% of games.');
+    expect(powerExplainer('combos', withOdds(0, 0)).deck).toBeNull();
+    expect(powerExplainer('combos', power()).deck).toBeNull();
+    expect(powerExplainer('combos', power()).paragraphs.join(' ')).toContain('goldfishes');
   });
   it("ends with this deck's own numbers", () => {
     expect(powerExplainer('composite', deck).deck).toBe('This deck has a 4.0 list and a 6.3 Pilot Score over 8 games.');
@@ -276,6 +326,15 @@ describe('powerExplainer', () => {
       .toBe("At 20.0, it's 2nd saltiest of the 3 lists in the pod.");
     expect(powerExplainer('salt', power({ salt: { top: 1, items: [], total: 20, rank: null, ranked_of: 0, pod: [] } })).deck)
       .toBe('Its total is 20.0.');
+    expect(powerExplainer('synergy', deck).deck).toBe("This deck's spells average +12%.");
+    expect(powerExplainer('mana_base', deck).deck).toBe(
+      'It runs 36 lands where Karsten recommends 39, 86% of them enter untapped, and its spells have 91% of the coloured sources they need.',
+    );
+  });
+  it('sets synergy against the median precon when there is one', () => {
+    const counts = { interaction: 12, synergy: 0.153, mana_base: 6.2 };
+    const p = power({ synergy: -0.02, precons: { median: 4, low: 3.7, high: 4.9, scores: [4], beats: 50, counts } });
+    expect(powerExplainer('synergy', p).deck).toBe("This deck's spells average −2%, against +15% for the median precon.");
   });
   it('leaves out what a deck does not have yet', () => {
     const fresh = power({ results: null, games: 0, wins: 0, expected_wins: null, vs_meta: null, performance: null, salt: null });
@@ -285,6 +344,8 @@ describe('powerExplainer', () => {
     expect(powerExplainer('composite', fresh).deck).toBe('No games yet, so this is the Deck list score.');
     expect(powerExplainer('composite', power({ list: null })).deck).toBe('No list is linked, so this equals the Pilot Score.');
     expect(powerExplainer('verdict', fresh).title).toBe('Against the Meta');
+    expect(powerExplainer('synergy', power({ synergy: null })).deck).toBeNull();
+    expect(powerExplainer('mana_base', power({ mana_base: null })).deck).toBeNull();
   });
 });
 
