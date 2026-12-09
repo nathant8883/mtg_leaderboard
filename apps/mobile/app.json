@@ -2,7 +2,7 @@
   "expo": {
     "name": "PodPal",
     "slug": "podpal",
-    "version": "0.1.0",
+    "version": "3.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "podpal",
