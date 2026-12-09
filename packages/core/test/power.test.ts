@@ -323,16 +323,6 @@ describe('precons', () => {
     ...over,
   });
 
-  it('gives each Construction row the precon median, the curve to one decimal', () => {
-    const rows = powerListRows(power({ precons: precons({ counts: { ...precons().counts, ramp: 8.5 } }) }), bracket());
-    const by = Object.fromEntries(rows.map((row) => [row.key, row.precon]));
-    expect(by.interaction).toBe('12');
-    expect(by.ramp).toBe('9');
-    expect(by.curve).toBe('3.5');
-    expect(by.game_changers).toBe('0');
-    expect(powerListRows(power(), bracket()).every((row) => row.precon === null)).toBe(true);
-  });
-
   it('places the rankings divider before the first deck under the precon median', () => {
     const rows = [6.2, 5.0, 4.0, 3.1].map((p, i) => ({ deck: { power: p } as PowerRankedDeck, rank: i + 1 }));
     expect(preconDivider(rows, { median: 4.0, low: 3.7, high: 4.9 })).toBe(3);

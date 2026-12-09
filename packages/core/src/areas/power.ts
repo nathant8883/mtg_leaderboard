@@ -327,8 +327,6 @@ export interface PowerListRow {
   marked: boolean;
   /** Card names, one group per strip of pictures (one per combo). Empty when hidden or none. */
   groups: string[][];
-  /** The recent precons' median for the row, written as the row's value is; null without precons */
-  precon: string | null;
 }
 
 const FROM_BRACKET = ['game_changers', 'combos', 'mass_land_denial', 'extra_turns'] as const;
@@ -340,18 +338,12 @@ function count(value: number | null | undefined): number {
 /** The eleven rows of Construction, zero rows included. */
 export function powerListRows(power: DeckPower, bracket: DeckBracket | null | undefined): PowerListRow[] {
   const reasons = bracket?.reasons ?? [];
-  const preconFor = (key: PowerListKey): string | null => {
-    const median = power.precons?.counts[key];
-    if (median == null || !Number.isFinite(median)) return null;
-    return key === 'curve' ? median.toFixed(1) : String(Math.round(median));
-  };
   return (Object.keys(POWER_LIST_TITLES) as PowerListKey[]).map((key) => {
-    const precon = preconFor(key);
     if (key === 'curve') {
       const average = power.average_mana_value;
       const known = average != null && Number.isFinite(average) && average > 0;
       // One decimal, as the Stats tab's mana curve writes it
-      return { key, title: POWER_LIST_TITLES[key], count: known ? average : 0, value: known ? average.toFixed(1) : '–', marked: false, groups: [], precon };
+      return { key, title: POWER_LIST_TITLES[key], count: known ? average : 0, value: known ? average.toFixed(1) : '–', marked: false, groups: [] };
     }
     let groups: string[][];
     let n: number;
@@ -372,7 +364,7 @@ export function powerListRows(power: DeckPower, bracket: DeckBracket | null | un
     }
     const marked = reasons.includes(key)
       || (key === 'combos' && (reasons.includes('two_card_combos') || (reasons.includes('spellbook') && n > 0)));
-    return { key, title: POWER_LIST_TITLES[key], count: n, value: String(n), marked, groups, precon };
+    return { key, title: POWER_LIST_TITLES[key], count: n, value: String(n), marked, groups };
   });
 }
 

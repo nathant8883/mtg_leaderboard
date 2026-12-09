@@ -147,12 +147,6 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
 
       {hasList ? (
         <Section title="Construction" aside={`${power.card_count} cards`}>
-          {precons ? (
-            <div className="stats-power-cols" aria-hidden="true">
-              <span>Deck</span>
-              <span>Precon</span>
-            </div>
-          ) : null}
           <Group>
             {powerListRows(power, bracket).map((row) => {
               const opens = !power.cards_hidden && row.groups.length > 0;
@@ -160,13 +154,8 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
               const count = (
                 <span className="stats-power-count">
                   {row.marked ? <Gem rarity="mythic" /> : null}
-                  <span className="stats-power-count__deck">{row.value}</span>
-                  {precons ? <span className="stats-power-count__precon">{row.precon ?? '–'}</span> : null}
-                  {opens ? (
-                    <Icon name="chevron" size={18} className="stats-power-chev" />
-                  ) : precons ? (
-                    <i className="stats-power-chev-space" />
-                  ) : null}
+                  {row.value}
+                  {opens ? <Icon name="chevron" size={18} className="stats-power-chev" /> : null}
                 </span>
               );
               return (

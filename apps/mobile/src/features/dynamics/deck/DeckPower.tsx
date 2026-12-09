@@ -162,16 +162,6 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
 
       {hasList ? (
         <Section title="Construction" aside={`${power.card_count} cards`}>
-          {precons ? (
-            <View style={styles.cols} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-              <Text variant="caption" color="textTertiary" style={styles.col}>
-                Deck
-              </Text>
-              <Text variant="caption" color="textTertiary" style={styles.col}>
-                Precon
-              </Text>
-            </View>
-          ) : null}
           <Group>
             {powerListRows(power, bracket).map((row) => {
               const opens = !power.cards_hidden && row.groups.length > 0;
@@ -181,7 +171,7 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
                 <View key={row.key}>
                   <Press
                     onPress={opens ? () => toggle(row.key) : undefined}
-                    label={precons ? `${row.title}: ${row.value}, precon ${row.precon ?? '–'}` : `${row.title}: ${row.value}`}
+                    label={`${row.title}: ${row.value}`}
                     state={opens ? { expanded: isOpen } : undefined}
                     focusRing="inside"
                     scale={1}
@@ -192,14 +182,11 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
                       {row.title}
                     </Text>
                     {row.marked ? <Gem rarity="mythic" /> : null}
-                    <Text style={[styles.count, precons && styles.col, zero && styles.zero]}>{row.value}</Text>
-                    {precons ? <Text style={[styles.count, styles.col, styles.zero]}>{row.precon ?? '–'}</Text> : null}
+                    <Text style={[styles.count, zero && styles.zero]}>{row.value}</Text>
                     {opens ? (
                       <View style={isOpen ? styles.chevOpen : undefined}>
                         <Icon name="chevron" size={18} color={colors.textTertiary} />
                       </View>
-                    ) : precons ? (
-                      <View style={styles.chevSpace} />
                     ) : null}
                   </Press>
                   {isOpen
@@ -346,11 +333,6 @@ const useStyles = makeStyles(({ colors, radius, space, type }) => ({
   itemTitle: { flex: 1, fontFamily: type.title.fontFamily, fontSize: 16, lineHeight: 22, color: colors.textPrimary },
   count: { minWidth: 22, textAlign: 'right', fontFamily: type.statM.fontFamily, fontSize: 18, lineHeight: 20, fontVariant: ['tabular-nums'], color: colors.textPrimary },
   zero: { color: colors.textTertiary },
-  // The precons' median beside the deck's count, under a Deck / Precon head
-  col: { minWidth: 32, textAlign: 'right' },
-  chevSpace: { width: 18 },
-  // The row's padding, the 18 chevron and its 8 gap
-  cols: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, paddingRight: space[4] + 26, paddingBottom: 8 },
   chevOpen: { transform: [{ rotate: '180deg' }] },
   open: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: space[4], paddingBottom: 14 },
   saltTop: { fontFamily: type.statM.fontFamily, fontSize: 20, lineHeight: 22, color: colors.textPrimary },
