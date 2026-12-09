@@ -288,7 +288,7 @@ Nathan asked for a baseline: score real precons and let a deck be seen against t
 
 **What Nathan decided:**
 - The baseline is the precons from 2023 on: 92 decks, median 4.0.
-- The Power tab gets an Against Precons section, and the rankings get precon markers.
+- The Power tab marks the precon median on its bars (first a separate Against Precons section, which Nathan dropped), and the rankings get precon markers.
 - There's no "Built from" row (matching a deck to the precon it started as).
 - The mass-land-denial false positives are fixed on this branch.
 - The UI is built to the text sketch, since Milo has no mock for it.
@@ -307,14 +307,14 @@ Nathan asked for a baseline: score real precons and let a deck be seen against t
 
 **The service:** `services/power/precons.py` (`PRECONS_SINCE = "2023-01-01"`)
 - The baseline holds the sorted scores, the median, the 10th and 90th percentiles (`low` and `high`), and the median per Construction row (`curve` is the average mana value).
-- `DeckPower.precons` is `{median, low, high, scores, beats, counts}`, or null with no list. `beats` is the percent of precons below the list, with a tie counting half.
+- `DeckPower.precons` is `{median, low, high, scores, beats, counts}`, or null with no baseline. `beats` is the percent of precons below the list, with a tie counting half (null with no list).
 - `PowerRankings.precons` is `{median, low, high}`.
 
-**Power tab:** Against Precons comes after Against the Meta.
-- At the right of the head is the verdict: "Above precons" past the 90th percentile, "Below precons" under the 10th, and "Precon level" between. It's grey, and a tap explains it.
-- The Deck list score (48px) sits at the left and "Precon median" at the right. Each opens its explainer.
-- The strip shows every precon as a grey dot and this list as the orange dot.
+**Power tab** (changed 2026-12-09: Nathan didn't want a separate Against Precons section):
+- The Deck list and Pilot Score bars in Against the Meta carry a vertical line at the precon median, with "Precons" over the first one.
+- The Deck list drawer ends with "This list scores higher than N% of those precons."
 - Construction gets a Deck / Precon column head, and every row shows the precons' median beside the deck's count.
+- `DeckPower.precons` comes with every deck when the baseline is there. `beats` is null with no list.
 
 **Rankings:**
 - A tick on the strip marks the precon median.

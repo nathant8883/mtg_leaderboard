@@ -999,7 +999,34 @@
     font: var(--type-label);
     color: var(--color-text-secondary);
   }
+  .stats-power-meter__track {
+    display: block;
+    position: relative;
+  }
+  /* Where a recent precon sits: a line across the bar, its word over the first one */
+  .stats-power-meters--marked {
+    padding-top: 16px;
+  }
+  .stats-power-meter__mark {
+    position: absolute;
+    top: -5px;
+    width: 2px;
+    height: 16px;
+    margin-left: -1px;
+    border-radius: 1px;
+    background: var(--color-text-secondary);
+  }
+  .stats-power-meter__mark small {
+    position: absolute;
+    bottom: calc(100% + 3px);
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    font: var(--type-caption);
+    color: var(--color-text-tertiary);
+  }
   .stats-power-meter__bar {
+    display: block;
     height: 6px;
     border-radius: 3px;
     background: var(--color-bg-raised);

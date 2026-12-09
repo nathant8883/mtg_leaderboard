@@ -4375,13 +4375,13 @@ export type PowerPreconMark = {
 /**
  * PowerPrecons
  *
- * The list against recent Commander precons, scored the same way.
+ * Recent Commander precons, scored the same way as a list.
  */
 export type PowerPrecons = {
     /**
      * Beats
      */
-    beats: number;
+    beats: number | null;
     /**
      * Counts
      */

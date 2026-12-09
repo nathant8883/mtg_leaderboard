@@ -48,12 +48,12 @@ class PowerOpponent(ApiModel):
 
 
 class PowerPrecons(ApiModel):
-    """The list against recent Commander precons, scored the same way."""
+    """Recent Commander precons, scored the same way as a list."""
     median: float
     low: float  # 10th percentile of the precons' list scores
     high: float  # 90th percentile
     scores: List[float]  # every precon's list score, lowest first, for the strip
-    beats: int  # percent of precons the list scores above; a tie counts half
+    beats: Optional[int]  # percent of precons the list scores above, a tie counting half; null with no list
     counts: Dict[str, float]  # the precons' median per Construction row; "curve" is the average mana value
 
 
@@ -81,7 +81,7 @@ class DeckPower(ApiModel):
     salt: Optional[PowerSalt]
     opponents: List[PowerOpponent]
     cards_hidden: bool
-    precons: Optional[PowerPrecons]  # null with no list
+    precons: Optional[PowerPrecons]  # null without a precon baseline
 
 
 class PowerSeason(ApiModel):

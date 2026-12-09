@@ -9,9 +9,6 @@ import {
   powerListRows,
   powerRank,
   powerText,
-  preconDots,
-  preconVerdict,
-  preconVerdictText,
   saltStrip,
   saltVerdict,
   saltVerdictText,
@@ -69,8 +66,7 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
   const saltLine = power.salt ? saltStrip(power.salt, deckId) : null;
   const saltRank = power.salt ? powerRank(power.salt.rank) : null;
   const saltWord = saltVerdictText(saltVerdict(power.salt));
-  const precons = power.list != null ? power.precons : null;
-  const preconWord = preconVerdictText(preconVerdict(power));
+  const precons = power.precons;
 
   // A deck outside the viewer's pod (or a viewer with none) still gets its own dot
   const dots: PowerDot[] =
@@ -147,9 +143,9 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
           ) : undefined
         }
       >
-        <View style={styles.meters}>
-          <PowerMeter label="Deck list" value={power.list} onPress={() => setExplain('list')} />
-          <PowerMeter label="Pilot Score" value={power.results} onPress={() => setExplain('pilot')} />
+        <View style={[styles.meters, precons && styles.metersMarked]}>
+          <PowerMeter label="Deck list" value={power.list} mark={precons?.median} markLabel="Precons" onPress={() => setExplain('list')} />
+          <PowerMeter label="Pilot Score" value={power.results} mark={precons?.median} onPress={() => setExplain('pilot')} />
         </View>
         <Figures
           style={styles.figures}
@@ -159,42 +155,6 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
           })}
         />
       </Section>
-
-      {precons ? (
-        <Section
-          title="Against Precons"
-          aside={
-            preconWord ? (
-              <Press onPress={() => setExplain('precon_verdict')} label={preconWord} hitSlop={10}>
-                <Text variant="label" color="textSecondary">
-                  {preconWord}
-                </Text>
-              </Press>
-            ) : undefined
-          }
-        >
-          <View style={[styles.score, styles.saltScore]}>
-            <Press onPress={() => setExplain('list')} label={`Deck list ${powerText(power.list)}`} scale={0.98}>
-              <Text style={[styles.scoreValue, styles.saltValue]}>{powerText(power.list)}</Text>
-              <Text variant="label" color="textSecondary" style={styles.scoreWord}>
-                Deck list
-              </Text>
-            </Press>
-            <Press
-              onPress={() => setExplain('precons')}
-              label={`Precon median ${powerText(precons.median)}`}
-              style={styles.rank}
-              pressedStyle={styles.pressed}
-            >
-              <Text style={styles.rankText}>{powerText(precons.median)}</Text>
-              <Text variant="label" color="textSecondary" style={styles.rankWord}>
-                Precon median
-              </Text>
-            </Press>
-          </View>
-          <PowerStrip dots={preconDots(power, deckId)} deckId={deckId} viewerId={null} />
-        </Section>
-      ) : null}
 
       {linkCard}
 
@@ -377,6 +337,8 @@ const useStyles = makeStyles(({ colors, radius, space, type }) => ({
   rankWord: { marginTop: 8 },
   pressed: { opacity: 0.7 },
   meters: { gap: 12 },
+  // Room for the word over the precon line
+  metersMarked: { paddingTop: 16 },
   figures: { marginTop: 22 },
   cta: { gap: 12, alignItems: 'flex-start', marginTop: 26, padding: 20, borderRadius: radius.sm, backgroundColor: colors.bgSurface },
   item: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50, paddingHorizontal: space[4] },

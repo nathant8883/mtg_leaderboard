@@ -7909,11 +7909,18 @@
       },
       "PowerPrecons": {
         "additionalProperties": true,
-        "description": "The list against recent Commander precons, scored the same way.",
+        "description": "Recent Commander precons, scored the same way as a list.",
         "properties": {
           "beats": {
-            "title": "Beats",
-            "type": "integer"
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Beats"
           },
           "counts": {
             "additionalProperties": {

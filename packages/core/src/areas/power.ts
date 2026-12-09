@@ -174,32 +174,8 @@ export function saltVerdictText(verdict: SaltVerdict | null | undefined): string
 }
 
 // ---------------------------------------------------------------------------------------------
-// Against precons: the list set against recent Commander precons
+// Precons: where recent Commander precons sit on the 1 to 10 scale
 // ---------------------------------------------------------------------------------------------
-
-export type PreconVerdict = 'above' | 'below' | 'even';
-
-const PRECON_VERDICT_WORDS: Record<PreconVerdict, string> = { above: 'Above precons', below: 'Below precons', even: 'Precon level' };
-
-/** Above precons past their 90th percentile, below under their 10th, precon level between; null with no list. */
-export function preconVerdict(power: DeckPower): PreconVerdict | null {
-  const precons = power.precons;
-  if (!precons || power.list == null || !Number.isFinite(power.list)) return null;
-  return power.list > precons.high ? 'above' : power.list < precons.low ? 'below' : 'even';
-}
-
-export function preconVerdictText(verdict: PreconVerdict | null | undefined): string | null {
-  return verdict ? PRECON_VERDICT_WORDS[verdict] : null;
-}
-
-/** Every precon as a dot, with this list's dot last; empty with no list. */
-export function preconDots(power: DeckPower, deckId: string): PowerDot[] {
-  if (!power.precons || power.list == null) return [];
-  return [
-    ...power.precons.scores.map((score, i) => ({ deck_id: `precon-${i}`, player_id: '', power: score })),
-    { deck_id: deckId, player_id: '', power: power.list },
-  ];
-}
 
 /** Where the precon divider goes among the rankings' rows: before the first deck under the precon
  *  median (the end when none is); -1 with no rows or no precons. */
@@ -213,7 +189,7 @@ export function preconDivider(rows: readonly { deck: Pick<PowerRankedDeck, 'powe
 // What a metric means: the drawer a tap on it opens
 // ---------------------------------------------------------------------------------------------
 
-export const POWER_EXPLAINER_KEYS = ['composite', 'list', 'pilot', 'expected', 'edge', 'verdict', 'salt', 'salt_verdict', 'precons', 'precon_verdict'] as const;
+export const POWER_EXPLAINER_KEYS = ['composite', 'list', 'pilot', 'expected', 'edge', 'verdict', 'salt', 'salt_verdict'] as const;
 export type PowerExplainerKey = (typeof POWER_EXPLAINER_KEYS)[number];
 
 export interface PowerExplainer {
@@ -250,8 +226,11 @@ export function powerExplainer(key: PowerExplainerKey, power: DeckPower): PowerE
         paragraphs: [
           'It scores the list from 1 to 10 on paper, before any games.',
           'It goes up with Game Changers, fast combos, fast mana, tutors, interaction, card draw, ramp that costs 2 or less, and a low average mana value. Construction shows each of those counts.',
+          'The line on the bar is the median of every Commander precon released since 2023, scored the same way.',
         ],
-        deck: null,
+        deck: power.list != null && power.precons?.beats != null
+          ? `This list scores higher than ${power.precons.beats}% of those precons.`
+          : null,
       };
     case 'pilot':
       return {
@@ -311,29 +290,6 @@ export function powerExplainer(key: PowerExplainerKey, power: DeckPower): PowerE
         ],
         deck: pod && power.salt?.total != null
           ? `The pod's lists average ${powerText(pod.mean)}, and this one is at ${powerText(power.salt.total)}.`
-          : null,
-      };
-    }
-    case 'precons': {
-      const precons = power.precons;
-      return {
-        title: 'Precon median',
-        paragraphs: [
-          `Every Commander precon released since 2023${precons ? `, ${precons.scores.length} decks,` : ''} scored the same way as this list. Half of them score below this number.`,
-          'The dots are the precons. The orange one is this list.',
-        ],
-        deck: precons && power.list != null ? `This list scores higher than ${precons.beats}% of them.` : null,
-      };
-    }
-    case 'precon_verdict': {
-      const precons = power.precons;
-      return {
-        title: preconVerdictText(preconVerdict(power)) ?? 'Against Precons',
-        paragraphs: [
-          'Above precons means the list scores higher than 9 in 10 recent precons. Below precons means lower than 9 in 10, and Precon level is anywhere between.',
-        ],
-        deck: precons && power.list != null
-          ? `Most precons score ${powerText(precons.low)} to ${powerText(precons.high)}, and this list is ${powerText(power.list)}.`
           : null,
       };
     }
