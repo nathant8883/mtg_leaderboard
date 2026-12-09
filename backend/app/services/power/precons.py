@@ -25,7 +25,8 @@ class Baseline:
     median: float
     low: float  # 10th percentile: below it a list is weaker than nearly every precon
     high: float  # 90th percentile: above it a list is stronger than nearly every precon
-    counts: dict[str, float] = field(default_factory=dict)  # median per Construction row
+    # median per Construction row; "curve" the average mana value, "synergy" a fraction, "mana_base" 0–10
+    counts: dict[str, float] = field(default_factory=dict)
 
 
 def build(decks: list[dict[str, Any]], since: str = PRECONS_SINCE) -> Optional[Baseline]:
@@ -38,6 +39,10 @@ def build(decks: list[dict[str, Any]], since: str = PRECONS_SINCE) -> Optional[B
     curves = [d["average_mana_value"] for d in kept if d.get("average_mana_value") is not None]
     if curves:
         counts["curve"] = round(float(median(curves)), 2)
+    for key, digits in (("synergy", 3), ("mana_base", 1)):
+        known = [d[key] for d in kept if d.get(key) is not None]
+        if known:
+            counts[key] = round(float(median(known)), digits)
     return Baseline(scores=scores, median=round(float(median(scores)), 1), low=round(tenths[0], 1),
                     high=round(tenths[-1], 1), counts=counts)
 

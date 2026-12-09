@@ -1726,6 +1726,16 @@
             ],
             "title": "List"
           },
+          "mana_base": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PowerManaBase"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "opponents": {
             "items": {
               "$ref": "#/components/schemas/PowerOpponent"
@@ -1813,6 +1823,17 @@
               }
             ]
           },
+          "synergy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Synergy"
+          },
           "vs_meta": {
             "anyOf": [
               {
@@ -1844,6 +1865,8 @@
           "card_count",
           "average_mana_value",
           "components",
+          "synergy",
+          "mana_base",
           "salt",
           "opponents",
           "cards_hidden",
@@ -7886,6 +7909,17 @@
             "title": "Cards",
             "type": "array"
           },
+          "combo_odds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Combo Odds"
+          },
           "count": {
             "title": "Count",
             "type": "integer"
@@ -7925,6 +7959,41 @@
           "power"
         ],
         "title": "PowerDot",
+        "type": "object"
+      },
+      "PowerManaBase": {
+        "additionalProperties": true,
+        "description": "Whether the list can cast its spells, by Frank Karsten's numbers for 99-card decks.",
+        "properties": {
+          "lands": {
+            "title": "Lands",
+            "type": "number"
+          },
+          "recommended_lands": {
+            "title": "Recommended Lands",
+            "type": "number"
+          },
+          "score": {
+            "title": "Score",
+            "type": "number"
+          },
+          "sources": {
+            "title": "Sources",
+            "type": "number"
+          },
+          "untapped": {
+            "title": "Untapped",
+            "type": "number"
+          }
+        },
+        "required": [
+          "score",
+          "lands",
+          "recommended_lands",
+          "untapped",
+          "sources"
+        ],
+        "title": "PowerManaBase",
         "type": "object"
       },
       "PowerOpponent": {
@@ -10450,7 +10519,7 @@
   "info": {
     "description": "API for tracking MTG Commander games and leaderboards",
     "title": "Pod Pal API",
-    "version": "3.3.1"
+    "version": "3.3.3"
   },
   "openapi": "3.1.0",
   "paths": {

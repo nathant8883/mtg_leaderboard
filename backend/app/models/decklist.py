@@ -55,6 +55,8 @@ class DeckList(Document):
     source_auto_bracket: Optional[int] = None  # the source's own computed bracket (Moxfield)
     bracket: Optional[dict[str, Any]] = None  # our estimate, for `bracket_version`
     bracket_version: Optional[int] = None
+    combo_odds: Optional[float] = None  # chance of a combo online by turn 6 (services/power/combo_odds.py)
+    combo_odds_key: Optional[str] = None  # combo_odds.odds_key() it was worked out under
     cards: list[DeckCard] = Field(default_factory=list)
     version: int = 1
     linked_at: datetime = Field(default_factory=datetime.utcnow)

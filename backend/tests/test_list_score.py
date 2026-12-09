@@ -2,8 +2,10 @@
 import pytest
 
 from app.models.decklist import DeckCard
-from app.services.decklists.common import make_card
-from app.services.power.list_score import FAST_MANA, list_score
+from app.services.decklists.common import make_card, normalize_card_name
+from app.services.power.list_score import (COMBO_WEIGHT, FAST_MANA, LIST_BASE, MANA_WEIGHT, MAX_SCORE, SYNERGY_FULL,
+                                           SYNERGY_WEIGHT, list_score)
+from app.services.power.mana_base import mana_base
 
 FAST_NAMES = sorted(FAST_MANA)
 
@@ -54,41 +56,53 @@ def component(result, key):
     return next(c for c in result["components"] if c["key"] == key)
 
 
+def on_theme(cards, synergy):
+    """Every main-deck card at the same EDHREC synergy."""
+    return {normalize_card_name(c.name): synergy for c in cards if c.board == "mainboard"}
+
+
+def scored(synergy, odds, **kw):
+    cards, roles, bracket = deck(**kw)
+    return list_score(cards, roles, bracket, on_theme(cards, synergy), odds)
+
+
 def test_precon_band():
-    result = list_score(*deck(tutors=1, interaction=8, draw=3, ramp=10, mv=3.17, lands=37))
+    # A precon: on-theme (precons sit at +38% on EDHREC), no combo
+    result = scored(0.38, 0.0, tutors=1, interaction=8, draw=3, ramp=10, mv=3.17, lands=37)
     assert 3.5 <= result["score"] <= 4.5
 
 
 def test_upgraded_b3_band():
-    result = list_score(*deck(gc=2, fast=1, tutors=3, interaction=12, draw=5, ramp=12, combos=[combo(3)], mv=3.11))
-    assert 5.5 <= result["score"] <= 6.5
+    result = scored(0.15, 0.1, gc=2, fast=1, tutors=3, interaction=12, draw=5, ramp=12, combos=[combo(3)], mv=3.11)
+    assert 5.0 <= result["score"] <= 6.0
 
 
 def test_optimized_b4_band():
-    result = list_score(*deck(gc=6, fast=3, tutors=6, free=3, interaction=15, draw=6, ramp=14, combos=[combo(4)],
-                              mv=3.04, lands=35))
+    result = scored(0.1, 0.4, gc=6, fast=3, tutors=6, free=3, interaction=15, draw=6, ramp=14, combos=[combo(4)],
+                    mv=3.04, lands=35)
     assert 7.5 <= result["score"] <= 8.5
 
 
 def test_cedh_band():
-    result = list_score(*deck(gc=12, fast=8, tutors=10, free=6, interaction=18, draw=6, ramp=18, combos=[combo(5)],
-                              mv=2.2, lands=28))
+    result = scored(0.05, 0.8, gc=12, fast=8, tutors=10, free=6, interaction=18, draw=6, ramp=18, combos=[combo(5)],
+                    mv=2.2, lands=28)
     assert result["score"] >= 9.5
 
 
 def test_score_never_passes_ten():
-    result = list_score(*deck(gc=20, fast=10, tutors=20, free=10, interaction=20, draw=10, ramp=20, combos=[combo(5)]))
+    result = scored(0.5, 1.0, gc=20, fast=10, tutors=20, free=10, interaction=20, draw=10, ramp=20, combos=[combo(5)])
     assert result["score"] == 10.0
 
 
 def test_components_in_order_with_counts_points_and_cards():
-    result = list_score(*deck(gc=2, tutors=1, combos=[combo(3), combo(5, two_card=False)]))
+    result = list_score(*deck(gc=2, tutors=1, combos=[combo(3), combo(5, two_card=False)]), combo_odds=0.3)
     assert [c["key"] for c in result["components"]] == [
         "game_changers", "combos", "fast_mana", "tutors", "interaction", "free_interaction", "draw_engines", "ramp",
-        "curve"]
+        "curve", "synergy", "mana"]
     assert component(result, "game_changers")["cards"] == ["gc 0", "gc 1"]
     assert component(result, "combos")["count"] == 2 and component(result, "combos")["cards"] == []
-    assert component(result, "combos")["points"] == pytest.approx(1.25 * 5 / 5 * 0.8)
+    assert component(result, "combos")["value"] == 0.3
+    assert component(result, "combos")["points"] == pytest.approx(COMBO_WEIGHT * 0.3)
     assert component(result, "tutors")["points"] == pytest.approx(0.75 / 8)
     assert result["card_count"] == 100
 
@@ -115,11 +129,17 @@ def test_untagged_card_falls_back_to_tutor_text():
     assert component(result, "tutors")["cards"] == ["New Tutor"]
 
 
-def test_old_cached_combo_without_speed_uses_3():
-    cards, roles, bracket = deck()
-    bracket["combos"] = [{"cards": ["A", "B"], "two_card": True}]
-    result = list_score(cards, roles, bracket)
-    assert component(result, "combos")["points"] == pytest.approx(1.25 * 3 / 5)
+def test_combos_score_their_odds():
+    cards, roles, bracket = deck(combos=[combo(5)])
+    assert component(list_score(cards, roles, bracket, combo_odds=1.0), "combos")["points"] == pytest.approx(COMBO_WEIGHT)
+    assert component(list_score(cards, roles, bracket, combo_odds=0.18), "combos")["points"] == pytest.approx(
+        COMBO_WEIGHT * 0.18)
+    # Odds not worked out yet: the combos score nothing until they are
+    waiting = component(list_score(cards, roles, bracket), "combos")
+    assert waiting["value"] is None and waiting["points"] == 0 and waiting["count"] == 1
+    # No combos: odds of 0 whatever is passed
+    none = component(list_score(*deck(), combo_odds=0.5), "combos")
+    assert none["value"] == 0 and none["points"] == 0
 
 
 def test_no_bracket_means_no_combo_points():
@@ -127,7 +147,8 @@ def test_no_bracket_means_no_combo_points():
     result = list_score(cards, roles, None)
     assert component(result, "combos")["count"] == 0
     assert component(result, "combos")["points"] == 0
-    assert result["score"] == round(2.5 + 0.75 * 2 / 8 + component(result, "curve")["points"], 1)
+    assert result["score"] == round(LIST_BASE + 0.75 * 2 / 8 + component(result, "curve")["points"]
+                                    + component(result, "mana")["points"], 1)
 
 
 def test_sideboard_and_maybeboard_ignored():
@@ -138,7 +159,7 @@ def test_sideboard_and_maybeboard_ignored():
     cards[2].name = "Mana Vault"
     result = list_score(cards, {"oid-t": {"tutor"}}, None)
     assert result["card_count"] == 1
-    assert result["score"] == 2.5  # the base, nothing counted
+    assert result["score"] == round(LIST_BASE, 1)  # the base, nothing counted
     assert all(c["count"] == 0 for c in result["components"])
 
 
@@ -180,3 +201,46 @@ def test_ramp_costing_three_or_more_does_not_count():
              _card("Mana Vault", "oid-v", mana_value=1), _card("Gilded Lotus", "oid-g", mana_value=5)]
     roles = {"oid-a": {"ramp"}, "oid-k": {"ramp"}, "oid-g": {"ramp"}}
     assert component(list_score(cards, roles, None), "ramp")["cards"] == ["Arcane Signet", "Mana Vault"]
+
+
+def test_synergy_scores_from_zero_to_full():
+    cards, roles, bracket = deck(interaction=10)
+    names = [c.name for c in cards if c.board == "mainboard" and not c.type_line]
+    flat = lambda value: {normalize_card_name(n): value for n in names}  # noqa: E731
+    full = component(list_score(cards, roles, bracket, flat(SYNERGY_FULL)), "synergy")
+    assert full["value"] == pytest.approx(SYNERGY_FULL) and full["points"] == pytest.approx(SYNERGY_WEIGHT)
+    half = component(list_score(cards, roles, bracket, flat(SYNERGY_FULL / 2)), "synergy")
+    assert half["points"] == pytest.approx(SYNERGY_WEIGHT / 2)
+    assert component(list_score(cards, roles, bracket, flat(SYNERGY_FULL * 3)), "synergy")["points"] == pytest.approx(
+        SYNERGY_WEIGHT)
+    assert component(list_score(cards, roles, bracket, flat(-0.2)), "synergy")["points"] == 0
+    # A page that lists none of the deck: every spell at 0, no points
+    unknown = component(list_score(cards, roles, bracket, {}), "synergy")
+    assert unknown["value"] == 0 and unknown["points"] == 0
+
+
+def test_absent_synergy_scores_as_an_unknown_card():
+    cards, roles, bracket = deck(interaction=10)
+    absent = list_score(cards, roles, bracket)
+    assert component(absent, "synergy") == {"key": "synergy", "count": 0, "value": None, "points": 0.0, "cards": []}
+    assert absent["score"] == list_score(cards, roles, bracket, {})["score"]
+
+
+def test_mana_base_points_follow_the_mana_base():
+    cards, roles, bracket = deck(interaction=10, lands=36)
+    mana = component(list_score(cards, roles, bracket), "mana")
+    assert mana["value"] == pytest.approx(mana_base(cards)["score"])
+    assert mana["points"] == pytest.approx(MANA_WEIGHT * mana["value"])
+    assert mana["detail"]["lands"] == 36
+    starved = component(list_score(*deck(interaction=10, lands=20)), "mana")
+    assert starved["points"] < mana["points"]
+    no_lands = component(list_score(*deck(lands=0)), "mana")
+    assert no_lands["value"] is None and no_lands["points"] == 0
+
+
+def test_score_adds_synergy_and_mana_base():
+    cards, roles, bracket = deck(tutors=2, interaction=10)
+    on_theme = {normalize_card_name(f"interaction {i}"): 0.9 for i in range(10)}
+    result = list_score(cards, roles, bracket, on_theme)
+    assert result["score"] == round(min(MAX_SCORE, LIST_BASE + sum(c["points"] for c in result["components"])), 1)
+    assert component(result, "synergy")["points"] > 0 and component(result, "mana")["points"] > 0

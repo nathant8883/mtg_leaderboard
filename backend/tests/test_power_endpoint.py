@@ -8,16 +8,20 @@ from app.models.decklist import DeckList
 from app.models.match import Match, MatchPlayer
 from app.models.player import Deck, Player
 from app.models.pod import Pod
-from app.models.power_data import CardRoles, CardSalt
+from app.models.power_data import CardRoles, CardSalt, CommanderSynergy
 from app.services.decklists import bracket as bracket_service
 from app.services.decklists.common import make_card, normalize_card_name
-from app.services.power import pod_power
+from app.services.power import combo_odds, commander_synergy, pod_power
 from tests.conftest import auth, make_player
 
 TODAY = date(2026, 12, 8)  # Season 1
 IN_SEASON = date(2026, 11, 10)
 EARLIER = date(2026, 9, 10)  # Founder's Season
 SECRET = "Zzyzx, Hidden Sentinel"
+# EDHREC's commander pages: Strong Commander's lists two of its spells; no other commander has one
+PAGES = {"strong-commander": {"container": {"json_dict": {"cardlists": [{"cardviews": [
+    {"name": "Thassa's Oracle", "synergy": 0.6}, {"name": "Demonic Consultation", "synergy": 0.5},
+    {"name": "Strong Commander", "synergy": 0.9}]}]}}}}
 
 
 @pytest.fixture(autouse=True)
@@ -38,6 +42,11 @@ def setup(monkeypatch):
         return {"bracketTag": "C", "cards": [], "combos": []}
 
     monkeypatch.setattr(bracket_service, "fetch_spellbook", fake_spellbook)
+
+    async def fake_edhrec(slug, client):
+        return PAGES.get(slug)
+
+    monkeypatch.setattr(commander_synergy, "fetch_page", fake_edhrec)
     pod_power.clear()
     yield calls
     pod_power.clear()
@@ -146,7 +155,7 @@ async def test_power_for_deck_with_list_and_games(client):
     assert p["ranked_of"] == 5 and len(p["pod"]) == 5
     assert {d["deck_id"] for d in p["pod"]} == {s["A"], s["B"], s["C"], s["D"], s["E"]}
     assert [c["key"] for c in p["components"]] == [
-        "fast_mana", "tutors", "interaction", "free_interaction", "draw_engines", "ramp"]
+        "combos", "fast_mana", "tutors", "interaction", "free_interaction", "draw_engines", "ramp"]
     assert next(c for c in p["components"] if c["key"] == "fast_mana")["cards"] == ["Mana Vault"]
     opponents = {o["deck_id"]: o for o in p["opponents"]}
     assert opponents[s["E"]]["games"] == 10 and opponents[s["E"]]["wins"] == 5 and opponents[s["E"]]["their_wins"] == 2
@@ -324,11 +333,28 @@ async def test_scheduler_clears_cache_when_data_changes(monkeypatch):
     monkeypatch.setattr(scheduler, "refresh_stale_brackets", nothing)
     monkeypatch.setattr(scheduler, "refresh_salt_if_due", unchanged)
     monkeypatch.setattr(scheduler, "refresh_roles_if_due", unchanged)
+    monkeypatch.setattr(scheduler, "refresh_synergy_if_due", unchanged)
+    monkeypatch.setattr(scheduler, "refresh_stale_combo_odds", nothing)
     pod_power._cache[("pod", "all")] = "entry"
     await scheduler.wake()
     assert ("pod", "all") in pod_power._cache
 
     monkeypatch.setattr(scheduler, "refresh_roles_if_due", changed)
+    await scheduler.wake()
+    assert pod_power._cache == {}
+
+    monkeypatch.setattr(scheduler, "refresh_roles_if_due", unchanged)
+    monkeypatch.setattr(scheduler, "refresh_synergy_if_due", changed)
+    pod_power._cache[("pod", "all")] = "entry"
+    await scheduler.wake()
+    assert pod_power._cache == {}
+
+    async def one():
+        return 1
+
+    monkeypatch.setattr(scheduler, "refresh_synergy_if_due", unchanged)
+    monkeypatch.setattr(scheduler, "refresh_stale_combo_odds", one)
+    pod_power._cache[("pod", "all")] = "entry"
     await scheduler.wake()
     assert pod_power._cache == {}
 
@@ -352,7 +378,12 @@ async def test_list_change_reaches_power_before_the_bracket_is_opened(client):
     pod_power.clear()
 
     after = await power(client, D, s["bob"])
-    assert after["list"] > before["list"]
+
+    def combos_of(p):
+        return next(c for c in p["components"] if c["key"] == "combos")["count"]
+
+    # The new combo reaches power at once (twelve cards and no lands: never online, so odds of 0)
+    assert combos_of(before) == 0 and combos_of(after) == 1
     assert bracket_of_d(await rankings(client, s["bob"])) == 4
 
 
@@ -468,3 +499,78 @@ async def test_precons_mark_every_deck_and_the_rankings(client):
     assert nolist["beats"] is None and nolist["median"] == strong["median"]
     mark = (await rankings(client, s["alice"]))["precons"]
     assert mark == {"median": strong["median"], "low": strong["low"], "high": strong["high"]}
+
+
+@pytest.mark.asyncio
+async def test_synergy_and_mana_base_travel_with_the_list(client):
+    s = await seed()
+    p = await power(client, s["A"], s["alice"])
+    # Eleven spells: Thassa's Oracle +60%, Demonic Consultation +50%, nine unknown at 0; a tenth of
+    # eleven rounds down to one left out at each end (one 0 and the +60%)
+    assert p["synergy"] == pytest.approx(0.5 / 9, abs=0.001)
+    assert p["mana_base"] is None  # no lands in the list
+    assert (await power(client, s["B"], s["alice"]))["synergy"] is None  # EDHREC has no page for it
+    assert (await CommanderSynergy.find_one(CommanderSynergy.slug == "modest-commander")).found is False
+
+
+@pytest.mark.asyncio
+async def test_mana_base_from_the_list(client):
+    s = await seed()
+    listed = await DeckList.find_one(DeckList.deck_id == s["B"])
+    for c in listed.cards:
+        c.mana_cost, c.mana_value = ("{2}{G}", 3) if c.board != "commander" else ("{4}{G}", 5)
+    listed.cards.append(card("Forest", type_line="Basic Land — Forest", produced_mana=["G"]))
+    listed.cards[-1].quantity = 30
+    listed.cards.append(card("Gate", type_line="Land", produced_mana=["G"], oracle_text="This land enters tapped."))
+    listed.cards[-1].quantity = 10
+    await listed.save()
+    pod_power.clear()
+    mana = (await power(client, s["B"], s["alice"]))["mana_base"]
+    # 40 lands where Karsten wants 31.42 + 3.13 × 3 = 40.8; 30 of 40 untapped (75%); every spell castable
+    assert mana == {"score": pytest.approx(10 * (0.4 + 0.4 + 0.2 * (0.75 - 0.4) / 0.48), abs=0.06),
+                    "lands": 40.0, "recommended_lands": 40.8, "untapped": 0.75, "sources": 1.0}
+
+
+@pytest.mark.asyncio
+async def test_synergy_off_leaves_it_out(client, monkeypatch):
+    s = await seed()
+    monkeypatch.setattr(settings, "edhrec_card_salt", False)
+
+    async def no_edhrec(slug, client):
+        pytest.fail("EDHREC was asked with the setting off")
+
+    monkeypatch.setattr(commander_synergy, "fetch_page", no_edhrec)
+    assert (await power(client, s["A"], s["alice"]))["synergy"] is None
+
+
+@pytest.mark.asyncio
+async def test_combo_odds_travel_on_the_combos_component(client):
+    s = await seed()
+    p = await power(client, s["A"], s["alice"])
+    combos = next(c for c in p["components"] if c["key"] == "combos")
+    # Thassa's Oracle and Demonic Consultation with one tutor in a list of twelve cards: no lands,
+    # so never castable; the count still comes from the bracket
+    assert combos["count"] == 1 and combos["combo_odds"] == 0 and combos["cards"] == []
+    assert all(c["combo_odds"] is None for c in p["components"] if c["key"] != "combos")
+    listed = await DeckList.find_one(DeckList.deck_id == s["A"])
+    assert listed.combo_odds == 0 and listed.combo_odds_key == combo_odds.odds_key(listed)
+    modest = next(c for c in (await power(client, s["B"], s["alice"]))["components"] if c["key"] == "combos")
+    assert modest["count"] == 0 and modest["combo_odds"] == 0
+
+
+@pytest.mark.asyncio
+async def test_a_rebuild_with_stored_odds_never_simulates(client, monkeypatch):
+    s = await seed()
+    first = await rankings(client, s["alice"])  # works out and stores every list's odds once
+    for dl in await DeckList.find_all().to_list():
+        assert combo_odds.is_current(dl)
+
+    def no_simulation(*args, **kw):
+        pytest.fail("the combo simulation ran for a list with current odds")
+
+    monkeypatch.setattr(combo_odds, "simulate", no_simulation)
+    pod_power.clear()
+    assert await rankings(client, s["alice"]) == first
+    pod_power.clear()
+    await power(client, s["A"], s["alice"])
+    await power(client, s["A"])  # outside the pod: scored on its own

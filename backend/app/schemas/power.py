@@ -14,6 +14,8 @@ class PowerComponent(ApiModel):
     key: str
     count: int
     cards: List[str]
+    # combos only: the chance of a combo online by turn 6 (a goldfish floor), 0 to 1; null on the others
+    combo_odds: Optional[float] = None
 
 
 class PowerSaltItem(ApiModel):
@@ -37,6 +39,15 @@ class PowerSalt(ApiModel):
     pod: List[PowerSaltDot]  # every list in the pod, for the strip
 
 
+class PowerManaBase(ApiModel):
+    """Whether the list can cast its spells, by Frank Karsten's numbers for 99-card decks."""
+    score: float  # 0 to 10, one decimal
+    lands: float  # lands, a spell/land MDFC counting 0.38
+    recommended_lands: float  # Karsten's land count for the list's curve and cheap draw and ramp
+    untapped: float  # share of lands that enter untapped, 0 to 1
+    sources: float  # average share of the coloured sources its spells want, 0 to 1
+
+
 class PowerOpponent(ApiModel):
     deck_id: str
     deck_name: str
@@ -54,7 +65,8 @@ class PowerPrecons(ApiModel):
     high: float  # 90th percentile
     scores: List[float]  # every precon's list score, lowest first, for the strip
     beats: Optional[int]  # percent of precons the list scores above, a tie counting half; null with no list
-    counts: Dict[str, float]  # the precons' median per Construction row; "curve" is the average mana value
+    counts: Dict[str, float]  # the precons' median per Construction row; "curve" is the average mana value,
+    # "synergy" a fraction and "mana_base" 0 to 10
 
 
 class PowerPreconMark(ApiModel):
@@ -78,6 +90,8 @@ class DeckPower(ApiModel):
     card_count: Optional[int]
     average_mana_value: Optional[float]  # of the spells, lands and commander left out; null with no list
     components: List[PowerComponent]
+    synergy: Optional[float]  # EDHREC synergy of the spells with the commander, a fraction (0.12 is +12%); null when absent
+    mana_base: Optional[PowerManaBase]  # null with no list
     salt: Optional[PowerSalt]
     opponents: List[PowerOpponent]
     cards_hidden: bool
