@@ -213,3 +213,36 @@ def test_parse_when_and_length():
     assert parse_length("4") == 240
     assert parse_length("90") == 90
     assert parse_length("") is None
+
+
+
+async def test_games_in_overtime_count_when_someone_from_the_night_plays(client):
+    t = await make_table("Camden", "Aaron", "Mark", "Kyler", "Lee", "Max")
+    start = utcnow() - timedelta(hours=7)
+    night = await create_night(client, t[0], t.pod, start, hours=3)  # Camden made it: going
+    await save_game(client, t, 1, start + timedelta(minutes=10), seats=[1, 2, 5])  # Aaron, Mark, Max walk in
+
+    with_mark = await save_game(client, t, 3, start + timedelta(hours=4), seats=[2, 3, 4])
+    strangers = await save_game(client, t, 3, start + timedelta(hours=4), seats=[3, 4])
+    too_late = await save_game(client, t, 0, start + timedelta(hours=6, minutes=10), seats=[0, 1, 2])
+    assert with_mark["game_night_id"] == night["id"]
+    assert strangers["game_night_id"] is None  # Kyler and Lee weren't part of the night
+    assert too_late["game_night_id"] is None
+
+
+async def test_overtime_is_picked_up_when_a_night_is_made_afterwards(client):
+    t = await make_table("Camden", "Aaron", "Mark")
+    start = utcnow() - timedelta(hours=7)
+    early = await save_game(client, t, 0, start + timedelta(minutes=20))
+    late = await save_game(client, t, 1, start + timedelta(hours=3, minutes=30))
+    night = await create_night(client, t[1], t.pod, start, hours=3)
+    assert {g["id"] for g in night["games"]} == {early["id"], late["id"]}
+
+
+async def test_a_night_ended_by_hand_has_no_overtime(client):
+    t = await make_table("Camden", "Aaron", "Mark")
+    tonight = await create_night(client, t[0], t.pod, utcnow() - timedelta(hours=1), hours=3)
+    r = await client.post(f"/api/game-nights/{tonight['id']}/end", headers=auth(t[0]))
+    assert r.json()["status"] == "wrapped"
+    after = await save_game(client, t, 0, utcnow() + timedelta(minutes=5))
+    assert after["game_night_id"] is None

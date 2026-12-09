@@ -20,14 +20,13 @@ from app.models.pod import Pod
 from app.services.discord import cards
 from app.services.discord import client as discord
 from app.services.discord import night_image
-from app.services.game_nights.linking import night_matches
+from app.services.game_nights.linking import WRAP_AFTER, night_matches
 from app.services.game_nights.wrapup import DeckArt, build_wrapup, night_winners
 from app.services.notify import notify
 
 logger = logging.getLogger(__name__)
 
 REMIND_BEFORE = timedelta(hours=2)
-WRAP_AFTER = timedelta(hours=1)
 
 
 def night_path(night: GameNight) -> str:
