@@ -1,5 +1,5 @@
 import { isAhead } from '@podpal/core';
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 
 import { EventCard } from '../components/events/EventCard';
 import { NightCard } from '../components/nights/NightCard';
@@ -8,9 +8,12 @@ import { NoPodPlaceholder } from '../components/NoPodPlaceholder';
 import { useAuth } from '../contexts/AuthContext';
 import { usePod } from '../contexts/PodContext';
 import { routes } from '../routes';
+import { usePodDecks, usePodEvents } from '../hooks/usePodData';
 import type { Deck, TournamentEvent } from '../services/api';
-import { deckApi, eventApi } from '../services/api';
 import { Button, EmptyState, Icon, IconButton, Loading, Row, Sheet, TopBar } from '../ui';
+
+const NO_EVENTS: TournamentEvent[] = [];
+const NO_DECKS: Deck[] = [];
 
 /** When an event or a night happened, for putting them in one list. */
 function eventTime(event: TournamentEvent): number {
@@ -25,48 +28,19 @@ function eventTime(event: TournamentEvent): number {
 export function EventsList() {
   const { currentPlayer, isGuest } = useAuth();
   const { currentPod, loading: podLoading } = usePod();
-  const [events, setEvents] = useState<TournamentEvent[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [decks, setDecks] = useState<Deck[]>([]);
   const [choosing, setChoosing] = useState(false);
 
   const podId = currentPod?.id;
   const canCreate = !isGuest && Boolean(currentPod);
   const { nights, failed: nightsFailed } = useNights(isGuest ? null : podId);
 
-  const load = useCallback(async () => {
-    if (!podId) {
-      setEvents([]);
-      return;
-    }
-    try {
-      setFailed(false);
-      setEvents(await eventApi.getByPod(podId));
-    } catch (err) {
-      console.error('Error loading events:', err);
-      setFailed(true);
-    }
-  }, [podId]);
-
-  useEffect(() => {
-    setEvents(null);
-    load();
-  }, [load]);
+  const eventsQuery = usePodEvents(podId);
+  const events: TournamentEvent[] | null = podId ? (eventsQuery.data ?? null) : NO_EVENTS;
+  const failed = Boolean(podId) && eventsQuery.data === undefined && eventsQuery.isError && !eventsQuery.isFetching;
+  const load = () => void eventsQuery.refetch();
 
   // The pod's decks stand in on the card of an event nobody has brought a deck to yet
-  useEffect(() => {
-    if (!podId) return;
-    let stale = false;
-    deckApi
-      .getAll()
-      .then((data) => {
-        if (!stale) setDecks(data);
-      })
-      .catch((err) => console.error('Error loading decks:', err));
-    return () => {
-      stale = true;
-    };
-  }, [podId]);
+  const decks = usePodDecks(podId).data ?? NO_DECKS;
 
   const fallbackArt = useMemo(() => {
     const artOf = new Map<string, string>();

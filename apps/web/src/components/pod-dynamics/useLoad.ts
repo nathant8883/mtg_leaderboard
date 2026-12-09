@@ -1,4 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useCallback, useId } from 'react';
+
+import { usePod } from '../../contexts/PodContext';
+import { PRIVATE, podKey } from '../../services/queryCache';
 
 export interface Loaded<T> {
   /** Null until the request has answered, and after it failed with nothing kept. */
@@ -9,46 +13,40 @@ export interface Loaded<T> {
   retry: () => void;
 }
 
-// Answers kept for the life of the page, so going back to a tab shows what it had at once
-const kept = new Map<string, unknown>();
+export interface LoadOptions {
+  /** False keeps the answer in memory only, never on the device (decklists). */
+  onDevice?: boolean;
+}
 
 /**
- * Runs a request when its inputs change and again on `retry`. An answer that arrives after the
- * inputs changed again is dropped.
+ * Runs a request when its inputs change and again on `retry`.
  *
- * With a `name`, the last answer for the same name and inputs is kept and shown straight away
- * the next time, while the request runs again behind it and replaces it when it answers.
+ * With a `name`, the answer is kept in the app's saved data under the current pod, the name and
+ * the inputs: it shows straight away the next time, even after a restart, while the request runs
+ * again behind it and replaces it when it answers. Without one, nothing is kept.
  */
-export function useLoad<T>(load: () => Promise<T>, inputs: readonly unknown[], name?: string): Loaded<T> {
-  const key = name ? `${name}|${JSON.stringify(inputs)}` : null;
-  const [state, setState] = useState<{ data: T | null; loading: boolean; failed: boolean }>(() => {
-    const cached = key && kept.has(key) ? (kept.get(key) as T) : null;
-    return { data: cached, loading: cached === null, failed: false };
+export function useLoad<T>(load: () => Promise<T>, inputs: readonly unknown[], name?: string, options: LoadOptions = {}): Loaded<T> {
+  const { currentPod } = usePod();
+  const instance = useId();
+  const kept = Boolean(name);
+  const query = useQuery({
+    queryKey: kept ? podKey(currentPod?.id, 'load', name, ...inputs) : ['load', instance, ...inputs],
+    queryFn: load,
+    meta: kept && options.onDevice !== false ? undefined : PRIVATE,
+    ...(kept ? {} : { gcTime: 0 }),
   });
-  const [attempt, setAttempt] = useState(0);
 
-  useEffect(() => {
-    let stale = false;
-    const cached = key && kept.has(key) ? (kept.get(key) as T) : null;
-    setState(cached !== null ? { data: cached, loading: false, failed: false } : { data: null, loading: true, failed: false });
-    load().then(
-      (data) => {
-        if (key) kept.set(key, data);
-        if (!stale) setState({ data, loading: false, failed: false });
-      },
-      (error) => {
-        console.error('Error loading:', error);
-        // A kept answer stays on screen when asking again fails
-        if (!stale && cached === null) setState({ data: null, loading: false, failed: true });
-      },
-    );
-    return () => {
-      stale = true;
-    };
-    // The caller names what the request depends on
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key ?? JSON.stringify(inputs), attempt]);
+  const { refetch } = query;
+  const retry = useCallback(() => {
+    void refetch();
+  }, [refetch]);
 
-  const retry = useCallback(() => setAttempt((count) => count + 1), []);
-  return { ...state, retry };
+  const has = query.data !== undefined;
+  return {
+    data: has ? (query.data as T) : null,
+    loading: !has && (query.isPending || query.isFetching),
+    // A kept answer stays on screen when asking again fails
+    failed: !has && query.isError && !query.isFetching,
+    retry,
+  };
 }

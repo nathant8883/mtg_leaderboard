@@ -1,9 +1,11 @@
 import type { HomeSeat } from '@podpal/core';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useQueries } from '@tanstack/react-query';
+import { useEffect, useMemo, useState } from 'react';
 
 import type { DashboardStats, DeckLeaderboardEntry, Match, MatchPlayer, PlayerLeaderboardEntry, SeasonParam, TournamentEvent } from '../../services/api';
 import { eventApi, leaderboardApi, matchApi } from '../../services/api';
 import offlineQueue from '../../services/offlineQueue';
+import { podKey } from '../../services/queryCache';
 
 /** A seat as `/matches/recent` answers it: the match's seat plus the art and the Elo change. */
 export type HomeGameSeat = MatchPlayer & Pick<HomeSeat, 'commander_image_url' | 'elo_change'>;
@@ -29,75 +31,57 @@ const GAMES = 4;
 
 const EMPTY: HomeData = { stats: null, players: [], decks: [], games: [], events: [] };
 
-/*
- * What home last showed for a pod and season, kept for as long as the app is open: coming back
- * to home draws at once and then refreshes, and a pod already seen still shows offline.
- */
-const seen = new Map<string, HomeData>();
-
-const settled = <T,>(result: PromiseSettledResult<T>): T | undefined => (result.status === 'fulfilled' ? result.value : undefined);
+/** The keys of what home shows; the pod's events are the Events tab's too. */
+export const homeKeys = {
+  stats: (podId: string | null, season: SeasonParam) => podKey(podId, 'stats', season),
+  players: (podId: string | null, season: SeasonParam) => podKey(podId, 'standings', season),
+  decks: (podId: string | null, season: SeasonParam) => podKey(podId, 'deck-standings', season),
+  games: (podId: string | null) => podKey(podId, 'recent-games', GAMES),
+  events: (podId: string | null) => podKey(podId, 'events'),
+};
 
 /**
- * Home's data for a pod and a season scope. Loads when either changes (the pod context only
- * names a new pod once the server has switched to it) and again when a game is saved or
- * synced (`refreshMatches`).
+ * Home's data for a pod and a season scope, from the saved data at once and the server behind
+ * it. Asked for again when either changes, and when anything is saved (services/queryCache).
  */
 export function useHomeData(playerId: string | null, podId: string | null, season: SeasonParam) {
-  const key = playerId && podId ? `${playerId}|${podId}|${season}` : null;
-  const [state, setState] = useState<{ key: string | null; data: HomeData; status: HomeStatus }>(() => ({
-    key,
-    data: (key && seen.get(key)) || EMPTY,
-    status: !key || seen.has(key) ? 'ready' : 'loading',
-  }));
-  const latest = useRef(0);
+  const enabled = Boolean(playerId && podId);
+  const results = useQueries({
+    queries: [
+      { queryKey: homeKeys.stats(podId, season), queryFn: () => leaderboardApi.getStats(season), enabled },
+      { queryKey: homeKeys.players(podId, season), queryFn: () => leaderboardApi.getPlayerLeaderboard(season), enabled },
+      { queryKey: homeKeys.decks(podId, season), queryFn: () => leaderboardApi.getDeckLeaderboard(season), enabled },
+      { queryKey: homeKeys.games(podId), queryFn: () => matchApi.getRecent(GAMES) as Promise<HomeGame[]>, enabled },
+      { queryKey: homeKeys.events(podId), queryFn: () => eventApi.getByPod(podId!), enabled },
+    ],
+  });
+  const [stats, players, decks, games, events] = results;
 
-  const load = useCallback(async () => {
-    const request = ++latest.current;
-    if (!key || !podId) {
-      setState({ key, data: EMPTY, status: 'ready' });
-      return;
-    }
-    const before = seen.get(key);
-    setState({ key, data: before ?? EMPTY, status: before ? 'ready' : 'loading' });
+  const data = useMemo<HomeData>(
+    () =>
+      enabled
+        ? {
+            stats: stats.data ?? null,
+            players: players.data ?? [],
+            decks: decks.data ?? [],
+            games: games.data ?? [],
+            events: events.data ?? [],
+          }
+        : EMPTY,
+    [enabled, stats.data, players.data, decks.data, games.data, events.data],
+  );
 
-    const [stats, players, decks, games, events] = await Promise.allSettled([
-      leaderboardApi.getStats(season),
-      leaderboardApi.getPlayerLeaderboard(season),
-      leaderboardApi.getDeckLeaderboard(season),
-      matchApi.getRecent(GAMES) as Promise<HomeGame[]>,
-      eventApi.getByPod(podId),
-    ]);
-    if (request !== latest.current) return;
-
-    const results = [stats, players, decks, games, events];
-    if (results.every((result) => result.status === 'rejected')) {
-      results.forEach((result) => console.error('Error loading home:', (result as PromiseRejectedResult).reason));
-      setState({ key, data: before ?? EMPTY, status: before ? 'ready' : 'failed' });
-      return;
-    }
-    const data: HomeData = {
-      stats: settled(stats) ?? before?.stats ?? null,
-      players: settled(players) ?? before?.players ?? [],
-      decks: settled(decks) ?? before?.decks ?? [],
-      games: settled(games) ?? before?.games ?? [],
-      events: settled(events) ?? before?.events ?? [],
-    };
-    seen.set(key, data);
-    setState({ key, data, status: 'ready' });
-  }, [key, podId, season]);
-
-  useEffect(() => {
-    load();
-    window.addEventListener('refreshMatches', load);
-    return () => window.removeEventListener('refreshMatches', load);
-  }, [load]);
-
-  // Between a change of pod or season and the effect that loads it, show what that one last had
-  if (state.key !== key) {
-    const before = key ? seen.get(key) : undefined;
-    return { data: before ?? EMPTY, status: (!key || before ? 'ready' : 'loading') as HomeStatus, reload: load };
+  let status: HomeStatus = 'ready';
+  if (enabled && results.every((result) => result.data === undefined)) {
+    if (results.every((result) => result.isError && !result.isFetching)) status = 'failed';
+    else if (results.some((result) => result.isPending || result.isFetching)) status = 'loading';
   }
-  return { data: state.data, status: state.status, reload: load };
+
+  const reload = () => {
+    results.forEach((result) => void result.refetch());
+  };
+
+  return { data, status, reload };
 }
 
 /** A game saved on this device and not on the server yet. */

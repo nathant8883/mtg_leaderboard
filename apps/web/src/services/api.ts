@@ -1,6 +1,7 @@
 import axios from 'axios';
 import type { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { authService } from './auth';
+import { dataChanged } from './queryCache';
 import type { CreateMatchRequest, DeckPower, GameSave, Match, MatchPlayer, PowerRankings, RecordedGame, SeasonAwardType, SeasonBadgeRef } from '@podpal/core';
 
 export type { CreateMatchRequest, Match, MatchPlayer, SeasonAwardType, SeasonBadgeRef };
@@ -48,6 +49,18 @@ api.interceptors.response.use(
     return api(original);
   }
 );
+
+// Writes that change nothing the app keeps: the live tracker's autosave, push targets, and the
+// pod switch (PodContext moves the cache over itself)
+const KEEPS_NOTHING = [/\/game-state\/?$/, /^\/?push\//, /^\/?auth\/switch-pod/];
+
+// Anything saved to the server: what the app keeps is stale and screens on view ask again
+api.interceptors.response.use((response) => {
+  const method = (response.config.method ?? 'get').toLowerCase();
+  const url = response.config.url ?? '';
+  if (method !== 'get' && method !== 'head' && !KEEPS_NOTHING.some((pattern) => pattern.test(url))) dataChanged();
+  return response;
+});
 
 // Player Types
 export interface Player {

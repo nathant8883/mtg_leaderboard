@@ -1,8 +1,11 @@
 import { playerGames, shortDate, toLocalDateString, type ProfileGame } from '@podpal/core';
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
 
+import { usePod } from '../../contexts/PodContext';
 import { routes } from '../../routes';
 import { matchApi } from '../../services/api';
+import { podKey } from '../../services/queryCache';
 import { ArtThumb, Button, EloDelta, EmptyState, Group, LoadFailed, Loading, Row } from '../../ui';
 
 interface ProfileGamesProps {
@@ -11,35 +14,15 @@ interface ProfileGamesProps {
 
 /** A player's recent games: the deck they played, how it went, the day and what it did to their Elo. */
 export function ProfileGames({ playerId }: ProfileGamesProps) {
-  const [games, setGames] = useState<ProfileGame[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-
-  useEffect(() => {
-    let stale = false;
-    const load = () =>
-      matchApi
-        .getAll()
-        .then((matches) => {
-          if (stale) return;
-          setGames(playerGames(matches, playerId));
-          setFailed(false);
-        })
-        .catch((err) => {
-          console.error('Error loading games:', err);
-          if (stale) return;
-          setGames((before) => before ?? []);
-          setFailed(true);
-        });
-    load();
-    window.addEventListener('refreshMatches', load);
-    window.addEventListener('podSwitched', load);
-    return () => {
-      stale = true;
-      window.removeEventListener('refreshMatches', load);
-      window.removeEventListener('podSwitched', load);
-    };
-  }, [playerId, attempt]);
+  const { currentPod } = usePod();
+  const query = useQuery({ queryKey: podKey(currentPod?.id, 'matches', 'recent-50'), queryFn: () => matchApi.getAll() });
+  const matches = query.data;
+  const games = useMemo<ProfileGame[] | null>(() => {
+    if (matches) return playerGames(matches, playerId);
+    return query.isError && !query.isFetching ? [] : null;
+  }, [matches, playerId, query.isError, query.isFetching]);
+  const failed = query.isError;
+  const retry = () => void query.refetch();
 
   if (games == null) {
     return (
@@ -47,7 +30,7 @@ export function ProfileGames({ playerId }: ProfileGamesProps) {
     );
   }
 
-  if (games.length === 0 && failed) return <LoadFailed onRetry={() => setAttempt((count) => count + 1)} />;
+  if (games.length === 0 && failed) return <LoadFailed onRetry={retry} />;
 
   if (games.length === 0) {
     return (

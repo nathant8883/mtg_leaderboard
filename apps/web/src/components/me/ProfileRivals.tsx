@@ -1,9 +1,13 @@
 import { rivals, type Rival } from '@podpal/core';
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
 
+import { usePod } from '../../contexts/PodContext';
 import { useSeason } from '../../contexts/SeasonContext';
+import { usePodPlayers } from '../../hooks/usePodData';
 import { routes } from '../../routes';
-import { playerApi, podDynamicsApi, type Player } from '../../services/api';
+import { podDynamicsApi } from '../../services/api';
+import { podKey } from '../../services/queryCache';
 import { avatarSrc, Button, EmptyState, Group, LoadFailed, Loading, RivalRow } from '../../ui';
 
 interface ProfileRivalsProps {
@@ -15,55 +19,26 @@ interface ProfileRivalsProps {
 /** A player against everyone they have shared a table with: one row each, with the record. */
 export function ProfileRivals({ playerId }: ProfileRivalsProps) {
   const { selected: season } = useSeason();
-  const [list, setList] = useState<Rival[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  const [attempt, setAttempt] = useState(0);
-  const [faces, setFaces] = useState<Record<string, string | null>>({});
-
-  useEffect(() => {
-    let stale = false;
-    const load = () =>
-      podDynamicsApi
-        .getMatchups(season)
-        .then((data) => {
-          if (stale) return;
-          setList(rivals(data, playerId));
-          setFailed(false);
-        })
-        .catch((err) => {
-          console.error('Error loading matchups:', err);
-          if (stale) return;
-          setList((before) => before ?? []);
-          setFailed(true);
-        });
-    load();
-    window.addEventListener('podSwitched', load);
-    return () => {
-      stale = true;
-      window.removeEventListener('podSwitched', load);
-    };
-  }, [playerId, season, attempt]);
+  const { currentPod } = usePod();
+  const podId = currentPod?.id;
+  const query = useQuery({ queryKey: podKey(podId, 'matchups', season), queryFn: () => podDynamicsApi.getMatchups(season) });
+  const matchups = query.data;
+  const list = useMemo<Rival[] | null>(() => {
+    if (matchups) return rivals(matchups, playerId);
+    return query.isError && !query.isFetching ? [] : null;
+  }, [matchups, playerId, query.isError, query.isFetching]);
+  const failed = query.isError;
+  const retry = () => void query.refetch();
 
   // The matchups carry names only: photos come from the pod's players
-  useEffect(() => {
-    let stale = false;
-    playerApi
-      .getAll()
-      .then((players: Player[]) => {
-        if (stale) return;
-        const photos: Record<string, string | null> = {};
-        for (const player of players) {
-          if (player.id) photos[player.id] = avatarSrc(player.custom_avatar, player.picture);
-        }
-        setFaces(photos);
-      })
-      .catch(() => {
-        // Initials stand in
-      });
-    return () => {
-      stale = true;
-    };
-  }, []);
+  const players = usePodPlayers(podId).data;
+  const faces = useMemo(() => {
+    const photos: Record<string, string | null> = {};
+    for (const player of players ?? []) {
+      if (player.id) photos[player.id] = avatarSrc(player.custom_avatar, player.picture);
+    }
+    return photos;
+  }, [players]);
 
   if (list == null) {
     return (
@@ -71,7 +46,7 @@ export function ProfileRivals({ playerId }: ProfileRivalsProps) {
     );
   }
 
-  if (list.length === 0 && failed) return <LoadFailed onRetry={() => setAttempt((count) => count + 1)} />;
+  if (list.length === 0 && failed) return <LoadFailed onRetry={retry} />;
 
   if (list.length === 0) {
     return (
