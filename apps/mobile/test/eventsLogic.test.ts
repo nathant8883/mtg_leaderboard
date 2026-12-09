@@ -1,4 +1,4 @@
-import type { EventPodAssignment, EventResponse, EventRound, EventStandingsEntry } from '@podpal/api-client';
+import type { EventPodAssignment, EventResponse, EventRound } from '@podpal/api-client';
 import { createInitialGameState, gameReducer, type PlayerSlot } from '@podpal/core';
 import { describe, expect, it } from 'vitest';
 
@@ -13,16 +13,11 @@ import {
   myPod,
   organizerStep,
   podWinner,
-  rankDeltas,
-  recordLabel,
   roundDelta,
   roundsLabel,
-  sortStandings,
   startConflictMessage,
-  standingsBeforeRound,
   startingLifeFor,
   targetPlayerCount,
-  topMover,
 } from '@/features/events/eventLogic';
 import { buildLiveGameState, eliminationCount, pushDelay } from '@/features/events/match/liveState';
 import {
@@ -40,15 +35,6 @@ const pod = (index: number, ids: string[], status: EventPodAssignment['match_sta
   match_id: null,
   live_game_state: null,
   player_decks: {},
-});
-
-const standing = (id: string, total: number, roundPoints: number[], wins = 0): EventStandingsEntry => ({
-  player_id: id,
-  player_name: id.toUpperCase(),
-  total_points: total,
-  round_points: roundPoints,
-  wins,
-  kills: 0,
 });
 
 function event(overrides: Partial<EventResponse> = {}): EventResponse {
@@ -156,22 +142,6 @@ describe('standings and rounds', () => {
     expect(organizerStep(event())).toBe('waiting');
     expect(myPod(e, 'c')?.pod_index).toBe(0);
     expect(myPod(e, 'zz')).toBeUndefined();
-  });
-
-  it('sorts standings and shows draft records', () => {
-    expect(sortStandings([standing('a', 1, [1]), standing('b', 3, [3])]).map((s) => s.player_id)).toEqual(['b', 'a']);
-    expect(recordLabel(standing('a', 2, [1, 0, 1], 2))).toBe('2-1');
-  });
-
-  it('rewinds standings to before a round and measures rank moves', () => {
-    const after = [standing('a', 3, [1, 2]), standing('b', 4, [4, 0]), standing('c', 6, [1, 5])];
-    const before = standingsBeforeRound(after, 2);
-    expect(before.map((s) => s.total_points)).toEqual([1, 4, 1]);
-    expect(before[0].round_points).toEqual([1]);
-    const deltas = rankDeltas(before, after);
-    expect(deltas).toEqual({ c: 2, b: -1, a: -1 });
-    expect(topMover(deltas)).toBe('c');
-    expect(topMover({ a: 0 })).toBeNull();
   });
 });
 

@@ -7,7 +7,6 @@ import type {
   EventPodAssignment,
   EventResponse,
   EventRound,
-  EventStandingsEntry,
 } from '@podpal/api-client';
 
 export type EventType = 'tournament' | 'draft';
@@ -88,21 +87,6 @@ export function playerName(event: Pick<EventResponse, 'players'>, playerId: stri
   return event.players.find((p) => p.player_id === playerId)?.player_name ?? 'Unknown';
 }
 
-/** "Pod 1" for tournaments, "Match 1" for drafts' 1v1 pairings */
-export function tableLabel(event: Pick<EventResponse, 'event_type'>, podIndex: number): string {
-  return `${isDraft(event) ? 'Match' : 'Pod'} ${podIndex + 1}`;
-}
-
-/** Highest points first (stable for ties, as on web) */
-export function sortStandings(standings: readonly EventStandingsEntry[]): EventStandingsEntry[] {
-  return [...standings].sort((a, b) => b.total_points - a.total_points);
-}
-
-/** Draft record: wins and losses over the rounds played */
-export function recordLabel(entry: Pick<EventStandingsEntry, 'wins' | 'round_points'>): string {
-  return `${entry.wins}-${entry.round_points.length - entry.wins}`;
-}
-
 export function currentRound(event: Pick<EventResponse, 'rounds' | 'current_round'>): EventRound | undefined {
   return event.rounds.find((r) => r.round_number === event.current_round);
 }
@@ -154,52 +138,6 @@ export function myPod(
 ): EventPodAssignment | undefined {
   if (!playerId) return undefined;
   return currentRound(event)?.pods.find((p) => p.player_ids.includes(playerId));
-}
-
-/**
- * Standings as they were before a round's points were added: subtract each
- * player's points for that round. Feeds the reseed/closing rank shifts.
- */
-export function standingsBeforeRound(
-  standings: readonly EventStandingsEntry[],
-  roundNumber: number,
-): EventStandingsEntry[] {
-  return standings.map((entry) => {
-    const points = entry.round_points[roundNumber - 1] ?? 0;
-    return {
-      ...entry,
-      total_points: entry.total_points - points,
-      round_points: entry.round_points.slice(0, roundNumber - 1),
-    };
-  });
-}
-
-/** Rank change per player between two standings (positive = moved up) */
-export function rankDeltas(
-  previous: readonly EventStandingsEntry[],
-  next: readonly EventStandingsEntry[],
-): Record<string, number> {
-  const before = sortStandings(previous).map((s) => s.player_id);
-  const after = sortStandings(next).map((s) => s.player_id);
-  const deltas: Record<string, number> = {};
-  after.forEach((id, newIdx) => {
-    const oldIdx = before.indexOf(id);
-    if (oldIdx >= 0) deltas[id] = oldIdx - newIdx;
-  });
-  return deltas;
-}
-
-/** The player who moved furthest (either way), or null when nobody moved */
-export function topMover(deltas: Record<string, number>): string | null {
-  let best: string | null = null;
-  let max = 0;
-  for (const [id, delta] of Object.entries(deltas)) {
-    if (Math.abs(delta) > max) {
-      max = Math.abs(delta);
-      best = id;
-    }
-  }
-  return best;
 }
 
 /** The web live (TV) view of an event, on the same origin as the API */
