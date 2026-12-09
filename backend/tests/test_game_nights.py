@@ -171,14 +171,19 @@ async def test_loop_reminds_once_and_wraps_once(client, monkeypatch):
     await scheduler.tick(start + timedelta(hours=4, minutes=2))
     stored = await GameNight.get(night["id"])
     assert stored.wrapped_at and stored.discord_wrapup_message_id
-    wrapups = [c for c in fake.sent("POST", "/channels/C1/messages") if c[2].get("embeds", [{}])[0].get(
-        "title", "").endswith("Wrap-up")]
+    wrapups = fake.uploads("POST", "/channels/C1/messages")
     assert len(wrapups) == 1
+    _, message, files = wrapups[0]
+    assert message["attachments"] == [{"id": 0, "filename": "night.png", "description": night["title"]}]
+    assert message["embeds"] == [] and message["components"][0]["components"][0]["label"] == "Open in Pod Pal"
+    assert files["files[0]"].startswith(b"\x89PNG")
 
-    # A game saved late still counts, and the posted wrap-up is edited to match
+    # A game saved late still counts, and the posted wrap-up is edited to match: the same message, a new picture
     await save_game(client, t, 1, start + timedelta(minutes=90))
-    edits = fake.sent("PATCH", f"/messages/{stored.discord_wrapup_message_id}")
-    assert edits and "2 games" in edits[-1][2]["embeds"][0]["description"]
+    edits = fake.uploads("PATCH", f"/messages/{stored.discord_wrapup_message_id}")
+    assert edits and edits[-1][1]["attachments"][0]["filename"] == "night.png"
+    assert edits[-1][2]["files[0]"].startswith(b"\x89PNG") and edits[-1][2]["files[0]"] != files["files[0]"]
+    assert len(fake.uploads("POST", "/channels/C1/messages")) == 1
 
 
 async def test_rsvp_in_app_edits_the_discord_card(client, monkeypatch):

@@ -2,6 +2,7 @@
 
 Nothing here raises into the request that triggered it: a Discord or push outage logs and moves on.
 """
+import asyncio
 import logging
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
@@ -18,6 +19,7 @@ from app.models.player import Deck, Player
 from app.models.pod import Pod
 from app.services.discord import cards
 from app.services.discord import client as discord
+from app.services.discord import night_image
 from app.services.game_nights.linking import night_matches
 from app.services.game_nights.wrapup import DeckArt, build_wrapup, night_winners
 from app.services.notify import notify
@@ -194,19 +196,40 @@ async def wrap(night: GameNight) -> None:
     await refresh_wrapup(night, wrapup)
 
 
+def day_label(dt: datetime) -> str:
+    """Thursday, Dec 4"""
+    return f"{dt.strftime('%A, %b')} {dt.day}"
+
+
+async def wrapup_picture(night: GameNight, matches: list[Match], wrapup: dict) -> bytes:
+    """The night's card for Discord: the winners' art, the title, the figures and the top three."""
+    winners = night_winners(matches, await deck_art(matches))
+    art = await night_image.fetch_strip([w["commander_image_url"] for w in winners])
+    return await asyncio.to_thread(
+        night_image.render_night_card,
+        when=day_label(local(night.starts_at, await get_pod(night.pod_id))),
+        title=night.title,
+        figures=cards.wrapup_figures(wrapup),
+        rows=cards.wrapup_rows(wrapup),
+        art=art,
+    )
+
+
 async def refresh_wrapup(night: GameNight, wrapup: Optional[dict] = None) -> None:
     """Post the wrap-up, or edit the one already posted (games saved late change it)."""
     if not night.discord_channel_id:
         return
     try:
-        wrapup = wrapup or await wrapup_for(night)
-        if not wrapup:
+        matches = await night_matches(night)
+        if not matches:
             return
-        message = cards.wrapup_card(night, wrapup, await discord_ids(night))
+        wrapup = wrapup or await wrapup_for(night, matches)
+        message = cards.wrapup_message(night)
+        files = [(cards.WRAPUP_FILE, await wrapup_picture(night, matches, wrapup))]
         if night.discord_wrapup_message_id:
-            await discord.edit_message(night.discord_channel_id, night.discord_wrapup_message_id, message)
+            await discord.edit_message(night.discord_channel_id, night.discord_wrapup_message_id, message, files)
         else:
-            posted = await discord.post_message(night.discord_channel_id, message)
+            posted = await discord.post_message(night.discord_channel_id, message, files)
             if posted:
                 await night.set({GameNight.discord_wrapup_message_id: posted["id"]})
     except Exception:
