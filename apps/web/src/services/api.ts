@@ -634,7 +634,7 @@ export const deckApi = {
   },
 };
 
-// Linked decklists (Moxfield / ManaBox / Archidekt / Archidekt)
+// Linked decklists (Moxfield / ManaBox / Archidekt)
 export interface DecklistCard {
   name: string;
   name_key: string;
@@ -690,7 +690,7 @@ export interface DeckBracket {
   counts: Record<BracketCardKey, number>;
   cards_hidden: boolean;
   spellbook: boolean;
-  source: 'moxfield' | 'manabox' | 'archidekt' | 'archidekt';
+  source: 'moxfield' | 'manabox' | 'archidekt';
   source_bracket?: number | null;
   source_auto_bracket?: number | null;
 }
@@ -703,7 +703,7 @@ export interface DecklistChange {
 
 export interface Decklist {
   deck_id: string;
-  source: 'moxfield' | 'manabox' | 'archidekt' | 'archidekt';
+  source: 'moxfield' | 'manabox' | 'archidekt';
   url: string;
   source_name?: string | null;
   visibility: 'shown' | 'hidden';
@@ -722,7 +722,7 @@ export interface Decklist {
 export interface DecklistVersion {
   number: number;
   created_at: string;
-  source: 'moxfield' | 'manabox' | 'archidekt' | 'archidekt';
+  source: 'moxfield' | 'manabox' | 'archidekt';
   url: string;
   card_count: number;
   added: DecklistChange[];

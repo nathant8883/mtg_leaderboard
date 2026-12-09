@@ -2088,6 +2088,14 @@
     cursor: default;
     transform: none;
   }
+  .pp-tabbar__hand rect {
+    fill: currentColor;
+    stroke: var(--color-accent);
+    stroke-width: 1.6;
+  }
+  .pp-tabbar__disc:disabled .pp-tabbar__hand rect {
+    stroke: var(--color-bg-raised);
+  }
 
   /* ---------- Shell: the column every page sits in ---------- */
 

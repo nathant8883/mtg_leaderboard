@@ -9,6 +9,19 @@ export type TabKey = 'pod' | 'stats' | 'events' | 'me';
 /** Everything in the bar: the destinations and the disc. */
 export type TabBarKey = TabKey | 'play';
 
+/** The Play mark (Milo's): three cards fanned like a hand, each edged in the disc's colour so they read apart. */
+const HAND = [-26, 0, 26];
+
+function HandOfCards() {
+  return (
+    <svg className="pp-tabbar__hand" viewBox="0 0 32 32" width={38} height={38} aria-hidden="true">
+      {HAND.map((angle) => (
+        <rect key={angle} x={-5.6} y={-23} width={11.2} height={15.5} rx={1.8} transform={`translate(16 33) rotate(${angle})`} />
+      ))}
+    </svg>
+  );
+}
+
 const TABS: { key: TabKey; label: string; icon: IconName }[] = [
   { key: 'pod', label: 'Pod', icon: 'home' },
   { key: 'stats', label: 'Stats', icon: 'stats' },
@@ -94,7 +107,7 @@ export function TabBar({
           aria-current={active === 'play' ? 'page' : undefined}
           className="pp-tabbar__disc"
         >
-          <Icon name="d20" size={28} />
+          <HandOfCards />
         </Pressable>
       </div>
       {TABS.slice(2).map(tab)}

@@ -1,5 +1,6 @@
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg, { Rect } from 'react-native-svg';
 
 import { makeStyles, useTheme } from '@/theme';
 import { Icon, type IconName } from '@/ui/Icon';
@@ -26,6 +27,30 @@ const DISC_RING = 6;
 const DISC_RISE = 24;
 
 /** The bar's height on a device with this bottom inset, for padding a screen that sits behind it. */
+/** The Play mark (Milo's): three cards fanned like a hand, each edged in the disc's colour so they read apart. */
+const HAND = [-26, 0, 26];
+
+function HandOfCards({ color, edge }: { color: string; edge: string }) {
+  return (
+    <Svg width={38} height={38} viewBox="0 0 32 32">
+      {HAND.map((angle) => (
+        <Rect
+          key={angle}
+          x={-5.6}
+          y={-23}
+          width={11.2}
+          height={15.5}
+          rx={1.8}
+          transform={`translate(16 33) rotate(${angle})`}
+          fill={color}
+          stroke={edge}
+          strokeWidth={1.6}
+        />
+      ))}
+    </Svg>
+  );
+}
+
 export function tabBarHeight(tabBar: number, bottomInset: number): number {
   return tabBar - HOME_INDICATOR + bottomInset;
 }
@@ -50,7 +75,7 @@ export interface TabBarProps {
 }
 
 /**
- * The bottom bar: Pod, Stats, the raised orange disc with the d20, Events, Me. It only
+ * The bottom bar: Pod, Stats, the raised orange disc with a hand of cards, Events, Me. It only
  * draws and reports taps; `RouterTabBar` wires it to expo-router's tabs. The disc stands
  * above the bar's top edge and the bar overlaps the screen above it by that much.
  */
@@ -114,7 +139,10 @@ export function TabBar({ active, onSelect, onLongPress, onPlay, counts, hide, pl
             style={[styles.disc, playDisabled && styles.discDisabled]}
             testID="tab-play"
           >
-            <Icon name="d20" size={28} color={playDisabled ? colors.textTertiary : colors.textInverse} />
+            <HandOfCards
+              color={playDisabled ? colors.textTertiary : colors.textInverse}
+              edge={playDisabled ? colors.bgRaised : colors.accent}
+            />
           </Press>
         </View>
       </View>
