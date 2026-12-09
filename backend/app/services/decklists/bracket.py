@@ -29,7 +29,7 @@ _EXTRA_TURN = re.compile(r"extra turn", re.I)
 _GIFTED_TURN = re.compile(r"gift an extra turn(?: \([^)]*\))?", re.I)
 
 # Bumped when the rules change, so saved estimates are worked out again.
-RULES_VERSION = 3
+RULES_VERSION = 4
 # Spellbook's bracketTag: Exhibition, Core, Oddball, Powerful, Spicy, Ruthless. "B" (a banned
 # card is present) hides the real tag, so the combos' own tags stand in for it.
 TAG_BRACKET = {"E": 1, "C": 2, "O": 2, "P": 3, "S": 3, "R": 4}
@@ -38,9 +38,13 @@ TAG_BRACKET = {"E": 1, "C": 2, "O": 2, "P": 3, "S": 3, "R": 4}
 # (Game Changers, combos, tutors...). Off: they see the counts only.
 HIDDEN_LIST_SHOWS_BRACKET_CARDS = False
 BRACKET_CARD_KEYS = ("game_changers", "extra_turns", "mass_land_denial", "tutors", "combos")
+# Lands in general: a wipe that spares lands ("all nonland permanents", "except for … lands"), a land
+# that sacrifices its owner's own lands, or one land kept tapped is not mass land denial.
 _MLD = re.compile(
-    r"(destroy|exile) all (?:nonbasic )?lands|(destroy|exile) all (?:permanents|nonland|artifacts, creatures, and lands)"
-    r"|sacrifices? (?:all|half|\w+) lands|lands? (?:don't|doesn't) untap", re.I)
+    r"(?:destroy|exile) all (?:nonbasic )?lands"
+    r"|(?:destroy|exile) all (?:permanents|artifacts, creatures, and lands)(?![^.]*except[^.]*lands)"
+    r"|\beach (?:player|opponent) sacrifices (?:all|half|a third of|\w+) (?:the )?(?:\w+ )?lands"
+    r"|\blands don't untap", re.I)
 
 
 def is_tutor(card: DeckCard) -> bool:
