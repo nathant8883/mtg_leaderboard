@@ -61,10 +61,11 @@ export async function registerPushIfAllowed(): Promise<void> {
   await register();
 }
 
-/** Whether the Settings switch is on. */
+/** Whether the Settings switch is on: allowed, not switched off, and this device registered. */
 export async function pushIsOn(): Promise<boolean> {
   if (!pushAvailable) return false;
   if ((await Storage.getItemAsync(ENABLED_KEY)) === '0') return false;
+  if (!(await Storage.getItemAsync(TOKEN_KEY))) return false;
   return (await Notifications.getPermissionsAsync()).granted;
 }
 
