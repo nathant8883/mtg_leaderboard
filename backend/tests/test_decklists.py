@@ -378,7 +378,7 @@ def test_refresh_stale_brackets_recomputes_old_rules(monkeypatch):
         assert await bracket_service.refresh_stale_brackets() == 1
 
         saved = await DeckList.find_one(DeckList.deck_id == str(deck.id))
-        assert saved.bracket["rules"] == 3
+        assert saved.bracket["rules"] == bracket_service.RULES_VERSION
         assert await bracket_service.refresh_stale_brackets() == 0
 
     run(check, monkeypatch)

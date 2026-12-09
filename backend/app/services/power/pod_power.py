@@ -17,6 +17,7 @@ from app.services.decklists.access import can_view
 from app.services.decklists.bracket import bracket_for
 from app.services.decklists.stats import played
 from app.services.pod_data import fetch_pod_matches, get_pod, get_pod_decks
+from app.services.power import precons
 from app.services.power.card_roles import roles_for
 from app.services.power.card_salt import salt_for
 from app.services.power.list_score import list_score
@@ -262,13 +263,14 @@ async def deck_power(deck_id: str, viewer: Optional[Player]) -> Optional[dict[st
             deck_list, bracket, entry.salt_ranking if in_pod else None, entry),
         "opponents": opponents,
         "cards_hidden": hidden,
+        "precons": precons.against(list_value),
     }
 
 
 async def pod_rankings(viewer: Optional[Player], scope: SeasonScope) -> dict[str, Any]:
     season = current_season(season_today())
     out: dict[str, Any] = {"current_season": {"number": season.number, "label": season.label} if season else None,
-                           "decks": []}
+                           "decks": [], "precons": precons.marker()}
     entry = await _entry(viewer.current_pod_id if viewer else None, scope)
     if entry is None:
         return out

@@ -1057,6 +1057,30 @@
   .stats-power-item--zero .stats-power-count {
     color: var(--color-text-tertiary);
   }
+  /* The precons' median beside the deck's count, under a Deck / Precon head */
+  .stats-power-count__deck,
+  .stats-power-count__precon {
+    min-width: 32px;
+    text-align: right;
+  }
+  .stats-power-count__precon {
+    color: var(--color-text-tertiary);
+  }
+  .stats-power-chev-space {
+    width: 18px;
+  }
+  .stats-power-cols {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 0 42px 8px 0; /* the row's 16px padding, the 18px chevron and its 8px gap */
+    font: var(--type-caption);
+    color: var(--color-text-tertiary);
+  }
+  .stats-power-cols > span {
+    min-width: 32px;
+    text-align: right;
+  }
   .stats-power-chev {
     color: var(--color-text-tertiary);
     transition: transform 160ms ease;
@@ -1122,5 +1146,39 @@
   }
   .stats-power-row--from {
     background: var(--color-accent-soft);
+  }
+  /* Where a recent precon sits: a tick on the strip and a divider among the rows */
+  .stats-power-strip > b {
+    position: absolute;
+    top: 4px;
+    width: 2px;
+    height: 22px;
+    margin-left: -1px;
+    border-radius: 1px;
+    background: var(--color-text-secondary);
+  }
+  .stats-power-precon-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 16px;
+    font: var(--type-label);
+    color: var(--color-text-secondary);
+  }
+  .stats-power-precon-row::before,
+  .stats-power-precon-row::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--color-line-strong);
+  }
+  .stats-power-precon-row::before {
+    flex: 0 0 12px;
+  }
+  .stats-power-precon-row b {
+    font: 700 18px/1 var(--font-ui);
+    font-stretch: 80%;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--color-text-secondary);
   }
 }

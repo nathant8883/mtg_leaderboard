@@ -9,6 +9,9 @@ import {
   powerListRows,
   powerRank,
   powerText,
+  preconDots,
+  preconVerdict,
+  preconVerdictText,
   saltStrip,
   saltVerdict,
   saltVerdictText,
@@ -66,6 +69,8 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
   const saltLine = power.salt ? saltStrip(power.salt, deckId) : null;
   const saltRank = power.salt ? powerRank(power.salt.rank) : null;
   const saltWord = saltVerdictText(saltVerdict(power.salt));
+  const precons = power.list != null ? power.precons : null;
+  const preconWord = preconVerdictText(preconVerdict(power));
 
   // A deck outside the viewer's pod (or a viewer with none) still gets its own dot
   const dots: PowerDot[] =
@@ -155,12 +160,58 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
         />
       </Section>
 
+      {precons ? (
+        <Section
+          title="Against Precons"
+          aside={
+            preconWord ? (
+              <Press onPress={() => setExplain('precon_verdict')} label={preconWord} hitSlop={10}>
+                <Text variant="label" color="textSecondary">
+                  {preconWord}
+                </Text>
+              </Press>
+            ) : undefined
+          }
+        >
+          <View style={[styles.score, styles.saltScore]}>
+            <Press onPress={() => setExplain('list')} label={`Deck list ${powerText(power.list)}`} scale={0.98}>
+              <Text style={[styles.scoreValue, styles.saltValue]}>{powerText(power.list)}</Text>
+              <Text variant="label" color="textSecondary" style={styles.scoreWord}>
+                Deck list
+              </Text>
+            </Press>
+            <Press
+              onPress={() => setExplain('precons')}
+              label={`Precon median ${powerText(precons.median)}`}
+              style={styles.rank}
+              pressedStyle={styles.pressed}
+            >
+              <Text style={styles.rankText}>{powerText(precons.median)}</Text>
+              <Text variant="label" color="textSecondary" style={styles.rankWord}>
+                Precon median
+              </Text>
+            </Press>
+          </View>
+          <PowerStrip dots={preconDots(power, deckId)} deckId={deckId} viewerId={null} />
+        </Section>
+      ) : null}
+
       {linkCard}
 
       {bracket ? <BracketGauge bracket={bracket} sourceUrl={sourceUrl} /> : null}
 
       {hasList ? (
         <Section title="Construction" aside={`${power.card_count} cards`}>
+          {precons ? (
+            <View style={styles.cols} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+              <Text variant="caption" color="textTertiary" style={styles.col}>
+                Deck
+              </Text>
+              <Text variant="caption" color="textTertiary" style={styles.col}>
+                Precon
+              </Text>
+            </View>
+          ) : null}
           <Group>
             {powerListRows(power, bracket).map((row) => {
               const opens = !power.cards_hidden && row.groups.length > 0;
@@ -170,7 +221,7 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
                 <View key={row.key}>
                   <Press
                     onPress={opens ? () => toggle(row.key) : undefined}
-                    label={`${row.title}: ${row.value}`}
+                    label={precons ? `${row.title}: ${row.value}, precon ${row.precon ?? '–'}` : `${row.title}: ${row.value}`}
                     state={opens ? { expanded: isOpen } : undefined}
                     focusRing="inside"
                     scale={1}
@@ -181,11 +232,14 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
                       {row.title}
                     </Text>
                     {row.marked ? <Gem rarity="mythic" /> : null}
-                    <Text style={[styles.count, zero && styles.zero]}>{row.value}</Text>
+                    <Text style={[styles.count, precons && styles.col, zero && styles.zero]}>{row.value}</Text>
+                    {precons ? <Text style={[styles.count, styles.col, styles.zero]}>{row.precon ?? '–'}</Text> : null}
                     {opens ? (
                       <View style={isOpen ? styles.chevOpen : undefined}>
                         <Icon name="chevron" size={18} color={colors.textTertiary} />
                       </View>
+                    ) : precons ? (
+                      <View style={styles.chevSpace} />
                     ) : null}
                   </Press>
                   {isOpen
@@ -330,6 +384,11 @@ const useStyles = makeStyles(({ colors, radius, space, type }) => ({
   itemTitle: { flex: 1, fontFamily: type.title.fontFamily, fontSize: 16, lineHeight: 22, color: colors.textPrimary },
   count: { minWidth: 22, textAlign: 'right', fontFamily: type.statM.fontFamily, fontSize: 18, lineHeight: 20, fontVariant: ['tabular-nums'], color: colors.textPrimary },
   zero: { color: colors.textTertiary },
+  // The precons' median beside the deck's count, under a Deck / Precon head
+  col: { minWidth: 32, textAlign: 'right' },
+  chevSpace: { width: 18 },
+  // The row's padding, the 18 chevron and its 8 gap
+  cols: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, paddingRight: space[4] + 26, paddingBottom: 8 },
   chevOpen: { transform: [{ rotate: '180deg' }] },
   open: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: space[4], paddingBottom: 14 },
   saltTop: { fontFamily: type.statM.fontFamily, fontSize: 20, lineHeight: 22, color: colors.textPrimary },

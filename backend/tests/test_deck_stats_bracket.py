@@ -196,7 +196,44 @@ def test_combo_keeps_speed_salt_lock():
     assert combo["lock"] is False
 
 
-def test_rules_version_is_3():
+def test_rules_version_is_4():
     from app.services.decklists.bracket import RULES_VERSION
-    assert RULES_VERSION == 3
-    assert estimate([card("Forest", qty=99)], None)["rules"] == 3
+    assert RULES_VERSION == 4
+    assert estimate([card("Forest", qty=99)], None)["rules"] == 4
+
+
+MASS_LAND_DENIAL = {
+    "Armageddon": "Destroy all lands.",
+    "Ruination": "Destroy all nonbasic lands.",
+    "Jokulhaups": "Destroy all artifacts, creatures, and lands. They can't be regenerated.",
+    "Wildfire": "Each player sacrifices four lands. Wildfire deals 4 damage to each creature.",
+    "Back to Basics": "Nonbasic lands don't untap during their controllers' untap steps.",
+    "Apocalypse": "Exile all permanents. You discard your hand.",
+}
+# Wipes that spare lands, a land that eats its owner's own lands, and a one-land tap-down (all in precons)
+NOT_MASS_LAND_DENIAL = {
+    "Boompile": "{T}: Flip a coin. If you win the flip, destroy all nonland permanents.",
+    "Crisis of Conscience": "Choose one —\n• Destroy all tokens.\n• Destroy all nonland, nontoken permanents.",
+    "Planar Outburst": "Destroy all nonland creatures.\nAwaken 4—{5}{W}{W}{W}",
+    "Perilous Vault": "{5}, {T}, Exile this artifact: Exile all nonland permanents.",
+    "Scourglass": "{T}, Sacrifice this artifact: Destroy all permanents except for artifacts and lands. "
+                  "Activate only during your upkeep.",
+    "Lotus Field": "Hexproof\nThis land enters tapped.\nWhen this land enters, sacrifice two lands.\n"
+                   "{T}: Add three mana of any one color.",
+    "Tectonic Hellion": "Haste\nWhenever this creature attacks, each player who controls the most lands "
+                        "sacrifices two lands of their choice.",
+    "Vorinclex, Voice of Hunger": "Trample\nWhenever an opponent taps a land for mana, that land doesn't untap "
+                                  "during its controller's next untap step.",
+}
+
+
+def test_mass_land_denial_reads_oracle_text():
+    for name, text in MASS_LAND_DENIAL.items():
+        assert estimate([card(name, oracle_text=text)], None)["mass_land_denial"] == [name], name
+
+
+def test_wipes_that_spare_lands_are_not_mass_land_denial():
+    for name, text in NOT_MASS_LAND_DENIAL.items():
+        result = estimate([card(name, oracle_text=text)], None)
+        assert result["mass_land_denial"] == [], name
+        assert result["bracket"] == 2, name

@@ -1,5 +1,5 @@
 """Response models for deck power and the pod's power rankings."""
-from typing import List, Literal, Optional
+from typing import Dict, List, Literal, Optional
 
 from app.schemas.base import ApiModel
 
@@ -47,6 +47,22 @@ class PowerOpponent(ApiModel):
     their_wins: int
 
 
+class PowerPrecons(ApiModel):
+    """The list against recent Commander precons, scored the same way."""
+    median: float
+    low: float  # 10th percentile of the precons' list scores
+    high: float  # 90th percentile
+    scores: List[float]  # every precon's list score, lowest first, for the strip
+    beats: int  # percent of precons the list scores above; a tie counts half
+    counts: Dict[str, float]  # the precons' median per Construction row; "curve" is the average mana value
+
+
+class PowerPreconMark(ApiModel):
+    median: float
+    low: float
+    high: float
+
+
 class DeckPower(ApiModel):
     power: Optional[float]
     list: Optional[float]  # no default: a class attribute named `list` would shadow the builtin below
@@ -65,6 +81,7 @@ class DeckPower(ApiModel):
     salt: Optional[PowerSalt]
     opponents: List[PowerOpponent]
     cards_hidden: bool
+    precons: Optional[PowerPrecons]  # null with no list
 
 
 class PowerSeason(ApiModel):
@@ -86,3 +103,4 @@ class PowerRankedDeck(ApiModel):
 class PowerRankings(ApiModel):
     current_season: Optional[PowerSeason]
     decks: List[PowerRankedDeck]
+    precons: Optional[PowerPreconMark]  # where a recent precon's list scores

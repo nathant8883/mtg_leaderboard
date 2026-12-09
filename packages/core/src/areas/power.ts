@@ -2,7 +2,16 @@
  * Deck power: the Power tab on a deck and the pod's Power rankings.
  */
 import type { DeckBracket } from '../types/decklist';
-import type { DeckPower, PowerDot, PowerOpponent, PowerPerformance, PowerRankedDeck, PowerSalt, PowerSaltItem } from '../types/power';
+import type {
+  DeckPower,
+  PowerDot,
+  PowerOpponent,
+  PowerPerformance,
+  PowerPreconMark,
+  PowerRankedDeck,
+  PowerSalt,
+  PowerSaltItem,
+} from '../types/power';
 import { ordinal, rarityForPlace, type Rarity } from '../utils/rarity';
 
 // ---------------------------------------------------------------------------------------------
@@ -99,6 +108,12 @@ export interface StripAxis {
 
 export const POWER_AXIS: StripAxis = { min: 1, max: 10, labels: ['1', '5', '10'] };
 
+/** A value's place along the line in percent, clamped to its ends. */
+export function stripLeft(value: number, axis: StripAxis = POWER_AXIS): number {
+  const span = axis.max - axis.min || 1;
+  return Math.min(100, Math.max(0, ((value - axis.min) / span) * 100));
+}
+
 /** Each dot's place along the line in percent; this deck's dot comes last so it draws on top. */
 export function stripDots(
   dots: readonly PowerDot[],
@@ -106,8 +121,7 @@ export function stripDots(
   viewerId: string | null,
   axis: StripAxis = POWER_AXIS,
 ): { left: number; kind: StripDotKind }[] {
-  const span = axis.max - axis.min || 1;
-  const place = (value: number) => Math.min(100, Math.max(0, ((value - axis.min) / span) * 100));
+  const place = (value: number) => stripLeft(value, axis);
   const others = dots
     .filter((dot) => dot.deck_id !== deckId)
     .map((dot) => ({ left: place(dot.power), kind: (viewerId && dot.player_id === viewerId ? 'mine' : 'other') as StripDotKind }));
@@ -160,10 +174,46 @@ export function saltVerdictText(verdict: SaltVerdict | null | undefined): string
 }
 
 // ---------------------------------------------------------------------------------------------
+// Against precons: the list set against recent Commander precons
+// ---------------------------------------------------------------------------------------------
+
+export type PreconVerdict = 'above' | 'below' | 'even';
+
+const PRECON_VERDICT_WORDS: Record<PreconVerdict, string> = { above: 'Above precons', below: 'Below precons', even: 'Precon level' };
+
+/** Above precons past their 90th percentile, below under their 10th, precon level between; null with no list. */
+export function preconVerdict(power: DeckPower): PreconVerdict | null {
+  const precons = power.precons;
+  if (!precons || power.list == null || !Number.isFinite(power.list)) return null;
+  return power.list > precons.high ? 'above' : power.list < precons.low ? 'below' : 'even';
+}
+
+export function preconVerdictText(verdict: PreconVerdict | null | undefined): string | null {
+  return verdict ? PRECON_VERDICT_WORDS[verdict] : null;
+}
+
+/** Every precon as a dot, with this list's dot last; empty with no list. */
+export function preconDots(power: DeckPower, deckId: string): PowerDot[] {
+  if (!power.precons || power.list == null) return [];
+  return [
+    ...power.precons.scores.map((score, i) => ({ deck_id: `precon-${i}`, player_id: '', power: score })),
+    { deck_id: deckId, player_id: '', power: power.list },
+  ];
+}
+
+/** Where the precon divider goes among the rankings' rows: before the first deck under the precon
+ *  median (the end when none is); -1 with no rows or no precons. */
+export function preconDivider(rows: readonly { deck: Pick<PowerRankedDeck, 'power'> }[], mark: PowerPreconMark | null | undefined): number {
+  if (!mark || rows.length === 0) return -1;
+  const under = rows.findIndex(({ deck }) => deck.power < mark.median);
+  return under === -1 ? rows.length : under;
+}
+
+// ---------------------------------------------------------------------------------------------
 // What a metric means: the drawer a tap on it opens
 // ---------------------------------------------------------------------------------------------
 
-export const POWER_EXPLAINER_KEYS = ['composite', 'list', 'pilot', 'expected', 'edge', 'verdict', 'salt', 'salt_verdict'] as const;
+export const POWER_EXPLAINER_KEYS = ['composite', 'list', 'pilot', 'expected', 'edge', 'verdict', 'salt', 'salt_verdict', 'precons', 'precon_verdict'] as const;
 export type PowerExplainerKey = (typeof POWER_EXPLAINER_KEYS)[number];
 
 export interface PowerExplainer {
@@ -264,6 +314,29 @@ export function powerExplainer(key: PowerExplainerKey, power: DeckPower): PowerE
           : null,
       };
     }
+    case 'precons': {
+      const precons = power.precons;
+      return {
+        title: 'Precon median',
+        paragraphs: [
+          `Every Commander precon released since 2023${precons ? `, ${precons.scores.length} decks,` : ''} scored the same way as this list. Half of them score below this number.`,
+          'The dots are the precons. The orange one is this list.',
+        ],
+        deck: precons && power.list != null ? `This list scores higher than ${precons.beats}% of them.` : null,
+      };
+    }
+    case 'precon_verdict': {
+      const precons = power.precons;
+      return {
+        title: preconVerdictText(preconVerdict(power)) ?? 'Against Precons',
+        paragraphs: [
+          'Above precons means the list scores higher than 9 in 10 recent precons. Below precons means lower than 9 in 10, and Precon level is anywhere between.',
+        ],
+        deck: precons && power.list != null
+          ? `Most precons score ${powerText(precons.low)} to ${powerText(precons.high)}, and this list is ${powerText(power.list)}.`
+          : null,
+      };
+    }
   }
 }
 
@@ -298,6 +371,8 @@ export interface PowerListRow {
   marked: boolean;
   /** Card names, one group per strip of pictures (one per combo). Empty when hidden or none. */
   groups: string[][];
+  /** The recent precons' median for the row, written as the row's value is; null without precons */
+  precon: string | null;
 }
 
 const FROM_BRACKET = ['game_changers', 'combos', 'mass_land_denial', 'extra_turns'] as const;
@@ -309,12 +384,18 @@ function count(value: number | null | undefined): number {
 /** The eleven rows of Construction, zero rows included. */
 export function powerListRows(power: DeckPower, bracket: DeckBracket | null | undefined): PowerListRow[] {
   const reasons = bracket?.reasons ?? [];
+  const preconFor = (key: PowerListKey): string | null => {
+    const median = power.precons?.counts[key];
+    if (median == null || !Number.isFinite(median)) return null;
+    return key === 'curve' ? median.toFixed(1) : String(Math.round(median));
+  };
   return (Object.keys(POWER_LIST_TITLES) as PowerListKey[]).map((key) => {
+    const precon = preconFor(key);
     if (key === 'curve') {
       const average = power.average_mana_value;
       const known = average != null && Number.isFinite(average) && average > 0;
       // One decimal, as the Stats tab's mana curve writes it
-      return { key, title: POWER_LIST_TITLES[key], count: known ? average : 0, value: known ? average.toFixed(1) : '–', marked: false, groups: [] };
+      return { key, title: POWER_LIST_TITLES[key], count: known ? average : 0, value: known ? average.toFixed(1) : '–', marked: false, groups: [], precon };
     }
     let groups: string[][];
     let n: number;
@@ -335,7 +416,7 @@ export function powerListRows(power: DeckPower, bracket: DeckBracket | null | un
     }
     const marked = reasons.includes(key)
       || (key === 'combos' && (reasons.includes('two_card_combos') || (reasons.includes('spellbook') && n > 0)));
-    return { key, title: POWER_LIST_TITLES[key], count: n, value: String(n), marked, groups };
+    return { key, title: POWER_LIST_TITLES[key], count: n, value: String(n), marked, groups, precon };
   });
 }
 
