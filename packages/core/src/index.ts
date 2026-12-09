@@ -30,6 +30,9 @@ export * from './motion/easing';
 export * from './motion/pulseTimeline';
 export * from './motion/loadingKnot';
 
+// Saved API data
+export * from './cache/queryCache';
+
 // Profile
 export * from './profile/badges';
 
