@@ -21,6 +21,7 @@ class Pod(Document):
     discord_channel_id: Optional[str] = None  # Channel game nights are posted in
     discord_channel_name: Optional[str] = None
     timezone: Optional[str] = None  # IANA zone for reading times typed in Discord; None = settings.season_timezone
+    plus: bool = False  # Pod Pal Plus: the tier Plus features are built behind; only a superuser sets it
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
     @field_validator('custom_image')
