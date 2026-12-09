@@ -43,7 +43,7 @@ export interface DeckTileProps extends PressTarget {
   colors?: ManaColors;
   /** The commander's name: its initial is the no-art letter. Default: the deck's name. */
   commander?: string;
-  /** 0 to 100. Null or undefined draws a dash. */
+  /** 0 to 100. Null draws a dash; left out altogether, the record is the figure (a night's decks). */
   winRate?: number | null;
   wins?: number;
   losses?: number;
@@ -158,8 +158,14 @@ export function DeckTile({
             </Text>
           ) : null}
           <View style={styles.record}>
-            <Text style={styles.rate}>{rate}</Text>
-            <Text style={styles.recordText}>{record}</Text>
+            {winRate === undefined ? (
+              <Text style={styles.rate}>{record}</Text>
+            ) : (
+              <>
+                <Text style={styles.rate}>{rate}</Text>
+                <Text style={styles.recordText}>{record}</Text>
+              </>
+            )}
           </View>
         </View>
         <IdentityBar colors={deckColors} flush style={styles.identity} />

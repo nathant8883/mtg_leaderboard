@@ -537,6 +537,16 @@ export function KitGallery({ pulseAt }: KitGalleryProps) {
             sub="Death Taxes Twice"
           />
         </View>
+        <View style={styles.gapTop}>
+          <ArtHero
+            art={[ART.xenagos, ART.teysa, ART.yuriko, null, ART.marath]}
+            height={236}
+            onBack={nothing}
+            actions={<IconButton icon="share" label="Share" variant="scrim" onPress={nothing} />}
+            kicker={<Text variant="label" color="textSecondary">Thursday, Dec 4 · Jess&apos;s place</Text>}
+            title="Commander at Jess's"
+          />
+        </View>
         <Section title="How it went">
           <Text variant="bodyS" color="textSecondary">
             Section

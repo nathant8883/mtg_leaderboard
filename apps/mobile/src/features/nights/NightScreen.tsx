@@ -1,26 +1,42 @@
 /**
  * A game night: when and where, who hosts, the player's own answer and everyone's, the Discord
- * post, the games played in it and, once it has games, the wrap-up. Any pod member edits,
+ * post, the games played in it and, once it has games, the awards and each player's night. Once
+ * it is over the page is the night's story: the winners' strip, the figures, the night on the
+ * clock, the awards, the players, the decks, the games and the turnout. Any pod member edits,
  * ends or cancels it from the menu.
  */
 import type { GameNightDetail, RsvpResponse } from '@podpal/api-client';
-import { eventPlayerPhoto, nightWhen, RSVP_ANSWERS, RSVP_LABELS, rsvpGroups, type RsvpAnswer } from '@podpal/core';
+import {
+  eventPlayerPhoto,
+  nightFigures,
+  nightKicker,
+  nightStrip,
+  nightWhen,
+  RSVP_ANSWERS,
+  RSVP_LABELS,
+  rsvpGroups,
+  showsStory,
+  type RsvpAnswer,
+} from '@podpal/core';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Linking, View } from 'react-native';
+import { Linking, Share, View } from 'react-native';
 
 import { apiErrorMessage } from '@/features/manage/apiError';
-import { NightWrapup } from '@/features/nights/NightWrapup';
+import { NightAwards, NightClock, NightDecks, NightGames, NightPlayers, NightTurnout } from '@/features/nights/NightStory';
 import { NightMissingError, useNight, useNightMutations } from '@/features/nights/queries';
 import { GameRow } from '@/features/stats/MatchCard';
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
 import { useAuth } from '@/lib/auth/AuthProvider';
+import { API_URL } from '@/lib/config';
 import { makeStyles, useTheme } from '@/theme';
 import {
+  ArtHero,
   Avatar,
   Button,
   Chip,
   EmptyState,
+  Figures,
   Group,
   Icon,
   IconButton,
@@ -162,6 +178,84 @@ function NightPage({ night, refreshing, onRefresh }: { night: GameNightDetail; r
 
   const today = new Date();
   const discordUrl = night.discord_url;
+  const story = showsStory(night);
+
+  const share = () => {
+    // The link goes in `message` alone: iOS would show `url` and `message` twice
+    Share.share({ message: `${API_URL}/events/nights/${night.id}` }, { subject: night.title }).catch(() => {});
+  };
+
+  const menu = (
+    <Sheet
+      open={menuOpen}
+      onClose={() => setMenuOpen(false)}
+      label="Night"
+      title={menuFace === 'cancel' ? `Cancel ${night.title}?` : undefined}
+    >
+      {menuFace === 'actions' ? (
+        <Group plain>
+          <Row flush plain leading={<Icon name="edit" size={20} />} title="Edit" onPress={edit} />
+          {canEnd ? <Row flush plain leading={<Icon name="flag" size={20} />} title="End night" onPress={end} disabled={busy} /> : null}
+          {night.status !== 'wrapped' ? (
+            <Row flush plain leading={<Icon name="close" size={20} />} title="Cancel night" onPress={() => setMenuFace('cancel')} />
+          ) : null}
+          {story && discordUrl ? (
+            <Row
+              flush
+              plain
+              leading={<Icon name="link" size={20} />}
+              title="Open in Discord"
+              onPress={() => {
+                setMenuOpen(false);
+                void Linking.openURL(discordUrl);
+              }}
+            />
+          ) : null}
+        </Group>
+      ) : (
+        <SheetActions stacked>
+          <Button variant="danger" block onPress={cancel} loading={mutations.cancel.isPending} disabled={busy}>
+            Cancel night
+          </Button>
+          <Button variant="secondary" block onPress={() => setMenuOpen(false)} disabled={busy}>
+            Keep night
+          </Button>
+        </SheetActions>
+      )}
+    </Sheet>
+  );
+
+  if (story) {
+    return (
+      <Screen edges={['left', 'right']} refreshing={refreshing} onRefresh={onRefresh}>
+        <ArtHero
+          art={nightStrip(night)}
+          height={236}
+          onBack={goBack}
+          actions={
+            <>
+              <IconButton icon="share" label="Share" variant="scrim" onPress={share} />
+              <IconButton icon="more" label="More" variant="scrim" onPress={openMenu} />
+            </>
+          }
+          kicker={
+            <Text variant="label" color="textSecondary" numberOfLines={1}>
+              {nightKicker(night)}
+            </Text>
+          }
+          title={night.title}
+        />
+        <Figures style={styles.figures} items={nightFigures(night)} />
+        <NightClock night={night} />
+        <NightAwards night={night} myId={myId} />
+        <NightPlayers night={night} myId={myId} />
+        <NightDecks night={night} />
+        <NightGames night={night} />
+        <NightTurnout night={night} />
+        {menu}
+      </Screen>
+    );
+  }
 
   return (
     <Screen refreshing={refreshing} onRefresh={onRefresh}>
@@ -220,7 +314,12 @@ function NightPage({ night, refreshing, onRefresh }: { night: GameNightDetail; r
         ) : null,
       )}
 
-      {night.wrapup ? <NightWrapup wrapup={night.wrapup} photoOf={photoOf} myId={myId} /> : null}
+      {night.wrapup ? (
+        <>
+          <NightAwards night={night} myId={myId} />
+          <NightPlayers night={night} myId={myId} />
+        </>
+      ) : null}
 
       {night.games.length > 0 ? (
         <Section title="Games">
@@ -232,31 +331,7 @@ function NightPage({ night, refreshing, onRefresh }: { night: GameNightDetail; r
         </Section>
       ) : null}
 
-      <Sheet
-        open={menuOpen}
-        onClose={() => setMenuOpen(false)}
-        label="Night"
-        title={menuFace === 'cancel' ? `Cancel ${night.title}?` : undefined}
-      >
-        {menuFace === 'actions' ? (
-          <Group plain>
-            <Row flush plain leading={<Icon name="edit" size={20} />} title="Edit" onPress={edit} />
-            {canEnd ? <Row flush plain leading={<Icon name="flag" size={20} />} title="End night" onPress={end} disabled={busy} /> : null}
-            {night.status !== 'wrapped' ? (
-              <Row flush plain leading={<Icon name="close" size={20} />} title="Cancel night" onPress={() => setMenuFace('cancel')} />
-            ) : null}
-          </Group>
-        ) : (
-          <SheetActions stacked>
-            <Button variant="danger" block onPress={cancel} loading={mutations.cancel.isPending} disabled={busy}>
-              Cancel night
-            </Button>
-            <Button variant="secondary" block onPress={() => setMenuOpen(false)} disabled={busy}>
-              Keep night
-            </Button>
-          </SheetActions>
-        )}
-      </Sheet>
+      {menu}
     </Screen>
   );
 }
@@ -268,4 +343,5 @@ const useStyles = makeStyles(({ space }) => ({
   notes: { marginTop: space[4] },
   discord: { marginTop: space[4] },
   rsvp: { marginTop: space[6] },
+  figures: { marginTop: space[4] },
 }));

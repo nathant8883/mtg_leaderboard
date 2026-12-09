@@ -90,7 +90,8 @@ export function ArtThumb({ src, width = 44, height = width, muted, label, style,
 }
 
 export interface ArtHeroProps {
-  art?: string | null;
+  /** Commander art; or several, side by side in slices of the same width (a night's winners). A missing one leaves its slice plain. */
+  art?: string | null | readonly (string | null | undefined)[];
   /** Height below the status bar's safe area. Default 230; the deck page uses 300. */
   height?: number;
   position?: ArtPosition;
@@ -131,7 +132,16 @@ export function ArtHero({ art, height = 230, position, onBack, backLabel = 'Back
   const scrim = `linear-gradient(180deg, ${alpha(artShade, 0.35)} 0%, ${alpha(artShade, 0)} 30%, ${alpha(artShade, 0.2)} 55%, ${colors.bgCanvas} 100%)`;
   return (
     <View style={[{ height: full }, bleed && styles.bleed, style]}>
-      <Art src={art} position={position ?? { top: '25%', left: '50%' }} scrim={scrim} style={StyleSheet.absoluteFill} />
+      {Array.isArray(art) ? (
+        <View style={[StyleSheet.absoluteFill, styles.strip]}>
+          {art.map((src, index) => (
+            <Art key={index} src={src} position={position ?? { top: '22%', left: '50%' }} style={styles.slice} />
+          ))}
+          <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundImage: scrim }]} />
+        </View>
+      ) : (
+        <Art src={art as string | null | undefined} position={position ?? { top: '25%', left: '50%' }} scrim={scrim} style={StyleSheet.absoluteFill} />
+      )}
       {onBack || actions ? (
         <View style={[styles.heroNav, { top: Math.max(insets.top, space[2]) }]}>
           {onBack ? <IconButton icon="back" label={backLabel} variant="scrim" onPress={onBack} /> : <View />}
@@ -164,6 +174,8 @@ const useStyles = makeStyles(({ colors, space }) => ({
   veil: { backgroundColor: alpha(artVeil, 0.62) },
   thumb: { borderRadius: 6, flexShrink: 0 },
   bleed: { marginHorizontal: -space.gutter },
+  strip: { flexDirection: 'row', gap: 2, backgroundColor: colors.bgCanvas },
+  slice: { flex: 1 },
   heroNav: {
     position: 'absolute',
     left: space[3],
