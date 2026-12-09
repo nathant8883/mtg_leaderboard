@@ -50,7 +50,7 @@ export interface PowerOpponent {
   their_wins: number;
 }
 
-/** The list against recent Commander precons (2023 on), scored the same way */
+/** Recent Commander precons (2023 on), scored the same way as a list */
 export interface PowerPrecons {
   median: number;
   /** 10th percentile of the precons' list scores */
@@ -59,8 +59,8 @@ export interface PowerPrecons {
   high: number;
   /** Every precon's list score, lowest first */
   scores: number[];
-  /** Percent of precons the list scores above; a tie counts half */
-  beats: number;
+  /** Percent of precons the list scores above, a tie counting half; null with no list */
+  beats: number | null;
   /** The precons' median per Construction row; `curve` is the average mana value */
   counts: Record<string, number>;
 }
@@ -101,7 +101,7 @@ export interface DeckPower {
   salt: PowerSalt | null;
   opponents: PowerOpponent[];
   cards_hidden: boolean;
-  /** Null with no list */
+  /** Null when the server has no precon baseline */
   precons: PowerPrecons | null;
 }
 

@@ -9,9 +9,6 @@ import {
   powerListRows,
   powerRank,
   powerText,
-  preconDots,
-  preconVerdict,
-  preconVerdictText,
   saltStrip,
   saltVerdict,
   saltVerdictText,
@@ -63,8 +60,7 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
   const saltLine = power.salt ? saltStrip(power.salt, deckId) : null;
   const saltRank = power.salt ? powerRank(power.salt.rank) : null;
   const saltWord = saltVerdictText(saltVerdict(power.salt));
-  const precons = power.list != null ? power.precons : null;
-  const preconWord = preconVerdictText(preconVerdict(power));
+  const precons = power.precons;
 
   // A deck outside the viewer's pod (or a viewer with none) still gets its own dot
   const dots: PowerDot[] =
@@ -132,9 +128,9 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
           ) : undefined
         }
       >
-        <div className="stats-power-meters">
-          <PowerMeter label="Deck list" value={power.list} onClick={() => setExplain('list')} />
-          <PowerMeter label="Pilot Score" value={power.results} onClick={() => setExplain('pilot')} />
+        <div className={precons ? 'stats-power-meters stats-power-meters--marked' : 'stats-power-meters'}>
+          <PowerMeter label="Deck list" value={power.list} mark={precons?.median} markLabel="Precons" onClick={() => setExplain('list')} />
+          <PowerMeter label="Pilot Score" value={power.results} mark={precons?.median} onClick={() => setExplain('pilot')} />
         </div>
         <Figures
           className="mt-[22px]"
@@ -144,31 +140,6 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
           })}
         />
       </Section>
-
-      {precons ? (
-        <Section
-          title="Against Precons"
-          aside={
-            preconWord ? (
-              <button type="button" className="stats-power-tap stats-power-verdict" onClick={() => setExplain('precon_verdict')}>
-                {preconWord}
-              </button>
-            ) : undefined
-          }
-        >
-          <div className="stats-power-score stats-power-score--salt">
-            <button type="button" className="stats-power-score__value stats-power-tap" onClick={() => setExplain('list')}>
-              <b>{powerText(power.list)}</b>
-              <span>Deck list</span>
-            </button>
-            <button type="button" className="stats-power-rank stats-power-tap" onClick={() => setExplain('precons')}>
-              <b>{powerText(precons.median)}</b>
-              <span>Precon median</span>
-            </button>
-          </div>
-          <PowerStrip dots={preconDots(power, deckId)} deckId={deckId} viewerId={null} />
-        </Section>
-      ) : null}
 
       {linkCard}
 

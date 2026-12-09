@@ -459,11 +459,12 @@ async def test_salt_outside_a_pod_has_a_total_and_no_rank(client):
 
 
 @pytest.mark.asyncio
-async def test_precons_need_a_list_and_mark_the_rankings(client):
+async def test_precons_mark_every_deck_and_the_rankings(client):
     s = await seed()
     strong = (await power(client, s["A"], s["alice"]))["precons"]
     modest = (await power(client, s["B"], s["alice"]))["precons"]
     assert strong["beats"] > modest["beats"]
-    assert (await power(client, s["E"], s["alice"]))["precons"] is None  # no list
+    nolist = (await power(client, s["E"], s["alice"]))["precons"]
+    assert nolist["beats"] is None and nolist["median"] == strong["median"]
     mark = (await rankings(client, s["alice"]))["precons"]
     assert mark == {"median": strong["median"], "low": strong["low"], "high": strong["high"]}

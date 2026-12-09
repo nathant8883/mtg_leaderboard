@@ -33,9 +33,10 @@ def test_beats_counts_a_tie_as_half():
     assert precons.beats(9.0, base) == 100
 
 
-def test_against_is_null_without_a_list():
+def test_against_has_no_beats_without_a_list():
     base = precons.build([deck(3.0), deck(5.0)])
-    assert precons.against(None, base) is None
+    assert precons.against(None, base)["beats"] is None
+    assert precons.against(None, base)["median"] == 4.0
     against = precons.against(6.2, base)
     assert against["beats"] == 100 and against["scores"] == [3.0, 5.0]
     assert set(against) == {"median", "low", "high", "scores", "beats", "counts"}

@@ -2,7 +2,7 @@
 
 `precons.json` beside this file is written by `scripts/precon_scores.py` (MTGJSON's lists,
 Scryfall's cards, Spellbook's brackets). The Power tab sets a deck's list against these decks,
-and the rankings mark where a precon sits.
+and its bars and the rankings mark where a precon sits.
 """
 import json
 from dataclasses import dataclass, field
@@ -57,12 +57,12 @@ def beats(score: float, base: Baseline) -> int:
 
 
 def against(list_score: Optional[float], base: Optional[Baseline] = None) -> Optional[dict[str, Any]]:
-    """The Power tab's Against Precons; null without a list."""
+    """The precons for the Power tab: the median marks its bars; `beats` is null without a list."""
     base = base or baseline()
-    if list_score is None or base is None:
+    if base is None:
         return None
     return {"median": base.median, "low": base.low, "high": base.high, "scores": list(base.scores),
-            "beats": beats(list_score, base), "counts": dict(base.counts)}
+            "beats": beats(list_score, base) if list_score is not None else None, "counts": dict(base.counts)}
 
 
 def marker(base: Optional[Baseline] = None) -> Optional[dict[str, Any]]:
