@@ -4,8 +4,9 @@ import { playerApi, deckApi, eventApi, type Player, type Deck, type DraftDeck } 
 import type { PlayerSlot, LayoutType } from '../../pages/MatchTracker';
 import { seatGeometry, seatRotation, type Facing } from '@podpal/core';
 import { SmashPlayerSelect, SmashDeckSelect } from './smash-select';
-import { seatPanel, seatScreen, seatTable } from './seatLayout';
+import { seatPanel, seatTable } from './seatLayout';
 import { getCachedPodMemberIds } from '../../contexts/PodContext';
+import { usePortraitForm } from '../../hooks/useOrientationLock';
 import { Button, Input, ManaPips, SheetActions, TextField, showToast } from '../../ui';
 
 const DRAFT_COLORS = ['W', 'U', 'B', 'R', 'G'] as const;
@@ -494,43 +495,50 @@ function PlayerAssignment({ playerCount, players: initialPlayers, layout, facing
         />
       )}
 
-      {/* A guest's name, turned to the seat it is for */}
-      {selectionPhase.type === 'guest-name' && (() => {
-        const screen = seatScreen(getRotationForPosition(selectionPhase.position));
-        return (
-          <div className={`play-dialog ${screen.host}`}>
-            <div className={`play-dialog__turn ${screen.content.className}`} style={screen.content.style}>
-              <form
-                className="play-dialog__card"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  handleGuestCreate(selectionPhase.position);
-                }}
-              >
-                <h2>Guest</h2>
-                <TextField
-                  label="Name"
-                  value={guestName}
-                  onChange={(e) => setGuestName(e.target.value)}
-                  autoFocus
-                  autoComplete="off"
-                />
-                <SheetActions>
-                  <Button
-                    variant="secondary"
-                    onClick={() => setSelectionPhase({ type: 'player-select', position: selectionPhase.position })}
-                  >
-                    Back
-                  </Button>
-                  <Button type="submit" disabled={!guestName.trim() || creatingGuest}>
-                    Continue
-                  </Button>
-                </SheetActions>
-              </form>
-            </div>
-          </div>
-        );
-      })()}
+      {/* A guest's name, typed with the phone upright */}
+      {selectionPhase.type === 'guest-name' && (
+        <GuestForm
+          name={guestName}
+          onName={setGuestName}
+          busy={creatingGuest}
+          onSubmit={() => handleGuestCreate(selectionPhase.position)}
+          onBack={() => setSelectionPhase({ type: 'player-select', position: selectionPhase.position })}
+        />
+      )}
+    </div>
+  );
+}
+
+function GuestForm({ name, onName, busy, onSubmit, onBack }: {
+  name: string;
+  onName: (name: string) => void;
+  busy: boolean;
+  onSubmit: () => void;
+  onBack: () => void;
+}) {
+  usePortraitForm();
+  return (
+    <div className="play-dialog">
+      <div className="play-dialog__turn">
+        <form
+          className="play-dialog__card"
+          onSubmit={(e) => {
+            e.preventDefault();
+            onSubmit();
+          }}
+        >
+          <h2>Guest</h2>
+          <TextField label="Name" value={name} onChange={(e) => onName(e.target.value)} autoFocus autoComplete="off" />
+          <SheetActions>
+            <Button variant="secondary" onClick={onBack}>
+              Back
+            </Button>
+            <Button type="submit" disabled={!name.trim() || busy}>
+              Continue
+            </Button>
+          </SheetActions>
+        </form>
+      </div>
     </div>
   );
 }

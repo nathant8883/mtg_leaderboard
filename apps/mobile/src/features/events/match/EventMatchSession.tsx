@@ -36,7 +36,7 @@ import { ActiveGame } from '@/features/tracker/game/ActiveGame';
 import { colors as liveGameColors } from '@/features/tracker/liveGameTheme';
 import { emptySlot, finishGame, startGame } from '@/features/tracker/matchState';
 import { HttpStatusError, unwrap } from '@/features/tracker/queue/queueHttp';
-import { useLandscape } from '@/features/tracker/TrackerSession';
+import { useLandscape } from '@/features/tracker/orientation';
 import { WinnerStep } from '@/features/tracker/winner/WinnerStep';
 import { makeStyles } from '@/theme';
 import { Button, Loading, Text } from '@/ui';

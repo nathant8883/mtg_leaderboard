@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
 
+/** Tracker pages holding landscape now. A quick add going back to landscape does so only while one is. */
+let landscapeHolds = 0;
+
+const canLock = () => 'orientation' in screen && typeof screen.orientation.lock === 'function';
+
 /**
  * Hook to lock screen orientation to landscape using the Screen Orientation API
  *
@@ -57,10 +62,12 @@ export function useOrientationLock(playing = false) {
     };
 
     // Lock orientation on mount
+    landscapeHolds += 1;
     lockOrientation();
 
     // Unlock on unmount
     return () => {
+      landscapeHolds -= 1;
       unlockOrientation();
     };
   }, []);
@@ -80,4 +87,22 @@ export function useOrientationLock(playing = false) {
   }, [playing]);
 
   return status;
+}
+
+/**
+ * While a quick add is open (a guest's name, a quick deck) the phone is held upright for typing:
+ * locked to portrait where the browser allows it (the installed app on Android), and wherever it
+ * doesn't, turning the phone upright shows the form instead of the "Rotate your phone" cover
+ * (`play-typing` on the root, styles/play.css). Back to landscape when it closes.
+ */
+export function usePortraitForm() {
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add('play-typing');
+    if (canLock()) screen.orientation.lock('portrait').catch(() => {});
+    return () => {
+      root.classList.remove('play-typing');
+      if (landscapeHolds > 0 && canLock()) screen.orientation.lock('landscape').catch(() => {});
+    };
+  }, []);
 }

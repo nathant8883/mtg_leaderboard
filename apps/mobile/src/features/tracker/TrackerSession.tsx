@@ -11,7 +11,6 @@ import {
   type PlayerSlot,
 } from '@podpal/core';
 import { useKeepAwake } from 'expo-keep-awake';
-import * as ScreenOrientation from 'expo-screen-orientation';
 import { StatusBar } from 'expo-status-bar';
 import { useCallback, useEffect, useState } from 'react';
 import { BackHandler, View } from 'react-native';
@@ -19,6 +18,7 @@ import { BackHandler, View } from 'react-native';
 import { AssignmentStep } from '@/features/tracker/assign/AssignmentStep';
 import { ActiveGame } from '@/features/tracker/game/ActiveGame';
 import { colors as liveGameColors } from '@/features/tracker/liveGameTheme';
+import { useLandscape } from '@/features/tracker/orientation';
 import {
   finishGame,
   newMatchState,
@@ -35,42 +35,6 @@ import { makeStyles } from '@/theme';
 import { showToast } from '@/ui';
 
 export type TrackerMode = 'new' | 'quick' | 'resume';
-
-/**
- * Landscape while mounted, portrait again on the way out (event matches use it too). While
- * `playing` (the live game is on screen) it holds the landscape side the phone is on, so tipping
- * the phone over doesn't spin the table round.
- */
-export function useLandscape(playing = false) {
-  // Declared first so that on the way out its cleanup runs before the portrait lock below
-  useEffect(() => {
-    if (!playing) return;
-    let cancelled = false;
-    ScreenOrientation.getOrientationAsync()
-      .then((now) => {
-        if (cancelled) return;
-        const side =
-          now === ScreenOrientation.Orientation.LANDSCAPE_LEFT
-            ? ScreenOrientation.OrientationLock.LANDSCAPE_LEFT
-            : now === ScreenOrientation.Orientation.LANDSCAPE_RIGHT
-              ? ScreenOrientation.OrientationLock.LANDSCAPE_RIGHT
-              : null;
-        if (side !== null) return ScreenOrientation.lockAsync(side);
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-      ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
-    };
-  }, [playing]);
-
-  useEffect(() => {
-    ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => {});
-    return () => {
-      ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(() => {});
-    };
-  }, []);
-}
 
 export function TrackerSession({ mode, onClose }: { mode: TrackerMode; onClose: () => void }) {
   useKeepAwake();

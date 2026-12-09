@@ -230,7 +230,6 @@ export function AssignmentStep({
 
       {phase.type === 'guest' && (
         <GuestNameForm
-          rotation={rotationOf(table, phase.position)}
           onBack={() => setPhase({ type: 'player', position: phase.position })}
           onCreated={(guest) =>
             setSlot({

@@ -156,6 +156,7 @@ export function SetupStep({
                 placeholderTextColor={other ? colors.textInverse : colors.textSecondary}
                 selectionColor={other ? colors.textInverse : colors.accent}
                 keyboardType="number-pad"
+                disableFullscreenUI
                 inputMode="numeric"
                 returnKeyType="done"
                 maxLength={3}
