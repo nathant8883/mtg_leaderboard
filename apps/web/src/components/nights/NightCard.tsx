@@ -1,9 +1,10 @@
-import { eventDateBlock, isAhead, nightFormTimes, nightWhen, RSVP_LABELS, rsvpGroups } from '@podpal/core';
+import { eventDateBlock, isAhead, nightCardLine, nightFormTimes, nightStrip, nightWhen, RSVP_LABELS, rsvpGroups, showsStory } from '@podpal/core';
 import { Link } from 'react-router-dom';
 
 import { routes } from '../../routes';
 import type { GameNight } from '../../services/api';
-import { AvatarStack, Chip, LiveDot } from '../../ui';
+import { AvatarStack, Chip, Icon, LiveDot } from '../../ui';
+import { EventArt } from '../events/EventArt';
 
 export interface NightCardProps {
   night: GameNight;
@@ -13,8 +14,9 @@ export interface NightCardProps {
 }
 
 /**
- * A game night as a card: the date, the title, when, and who is going; a past one says how many
- * games were played. The live mark while it is on, otherwise my answer.
+ * A game night as a card: the date, the title, when, and who is going. Once it is over and has
+ * games, the winners' strip of art across the top and its winner. The live mark while it is on,
+ * otherwise my answer.
  */
 export function NightCard({ night, myId, className }: NightCardProps) {
   const date = eventDateBlock(nightFormTimes(night).date);
@@ -22,9 +24,20 @@ export function NightCard({ night, myId, className }: NightCardProps) {
   const ahead = isAhead(night);
   const going = rsvpGroups(night.rsvps).going;
   const games = night.game_count;
+  const story = showsStory(night) && night.winners.length > 0;
+  const winner = nightCardLine(night);
 
   return (
     <Link to={routes.night(night.id)} className={className ? `games-event ${className}` : 'games-event'}>
+      {story ? (
+        <span className="nights-strip" aria-hidden="true">
+          {nightStrip(night).map((src, index) => (
+            <span key={index}>
+              <EventArt src={src} />
+            </span>
+          ))}
+        </span>
+      ) : null}
       <span className="games-event__body">
         {date ? (
           <span className="games-event__date">
@@ -34,8 +47,13 @@ export function NightCard({ night, myId, className }: NightCardProps) {
         ) : null}
         <span className="games-event__main">
           <span className="games-event__name">{night.title}</span>
-          <span className="nights-card__when">{ahead ? `${when.day} · ${when.range}` : when.range}</span>
-          {night.status === 'cancelled' ? (
+          {story ? null : <span className="nights-card__when">{ahead ? `${when.day} · ${when.range}` : when.range}</span>}
+          {story ? (
+            <span className="games-event__champion nights-card__winner">
+              {winner.winner ? <Icon name="crown" size={15} title="Winner" /> : null}
+              {winner.line}
+            </span>
+          ) : night.status === 'cancelled' ? (
             <span className="games-event__state">Cancelled</span>
           ) : ahead ? (
             going.length > 0 ? (

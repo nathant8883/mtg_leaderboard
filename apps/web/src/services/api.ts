@@ -1617,11 +1617,23 @@ export interface GameNight {
   rsvps: NightRsvp[];
   my_rsvp: RsvpAnswer | null;
   game_count: number;
+  /** Each game's winner, in the order the games were played (the night's strip of art). */
+  winners: NightWinner[];
+  /** The night's winner, once it has games. */
+  mvp: { player_id: string; player_name: string } | null;
   /** The night's card in the pod's Discord channel. */
   discord_url: string | null;
   cancelled_at: string | null;
   wrapped_at: string | null;
   created_at: string;
+}
+
+export interface NightWinner {
+  match_id: string;
+  player_id: string;
+  player_name: string;
+  deck_name: string;
+  commander_image_url: string | null;
 }
 
 export interface WrapupMoment {
@@ -1638,6 +1650,8 @@ export interface WrapupFastestWin extends WrapupMoment {
 export interface WrapupPlayer {
   player_id: string;
   player_name: string;
+  /** Their own picture, then Google's. */
+  avatar: string | null;
   games: number;
   wins: number;
   knockouts: number;
@@ -1654,6 +1668,8 @@ export interface WrapupDeck {
   colors: string[];
   games: number;
   wins: number;
+  commander: string | null;
+  commander_image_url: string | null;
 }
 
 export interface Wrapup {

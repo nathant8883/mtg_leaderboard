@@ -11,6 +11,14 @@
     text-overflow: ellipsis;
   }
 
+  /* A past night's winner and games, under its title. */
+  .nights-card__winner {
+    min-width: 0;
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
   /* The form's date and start, side by side. */
   .nights-form__when {
     display: grid;
@@ -26,37 +34,183 @@
     overflow-wrap: anywhere;
   }
 
-  /* The wrap-up's headline panels, two to a row. */
-  .nights-panels {
+  /* ---------- A night once it is over: its story ---------- */
+
+  /* The night on the clock: games as blocks along an axis of hours; games at two tables at once take two rows. */
+  .nights-clock {
+    position: relative;
+    height: calc(var(--nights-lanes, 1) * (var(--nights-lane-h) + 4px) + 38px);
+    margin-top: var(--space-1);
+  }
+  .nights-clock__axis {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 29px;
+    height: 1px;
+    background: var(--color-line-subtle);
+  }
+  .nights-clock__tick {
+    position: absolute;
+    bottom: 10px;
+    transform: translateX(-50%);
+    font: 600 11px/1 var(--font-ui);
+    color: var(--color-text-tertiary);
+    white-space: nowrap;
+  }
+  .nights-clock__tick::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: -10px;
+    width: 1px;
+    height: 5px;
+    background: var(--color-line-strong);
+  }
+  .nights-clock__game {
+    position: absolute;
+    top: calc(4px + var(--nights-lane, 0) * (var(--nights-lane-h) + 4px));
+    height: var(--nights-lane-h);
+    border-radius: 7px;
+    overflow: hidden;
+    background: var(--color-bg-raised);
+  }
+  .nights-clock__art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+  }
+  .nights-clock__game::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(180deg, transparent 30%, color-mix(in srgb, var(--color-bg-canvas) 85%, transparent));
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+  }
+  .nights-clock__game--longest::after {
+    box-shadow: inset 0 0 0 1.5px var(--color-accent);
+  }
+  .nights-clock__game > b {
+    position: absolute;
+    left: 6px;
+    bottom: 5px;
+    z-index: 1;
+    font: 700 12px/1 var(--font-ui);
+    color: var(--color-text-primary);
+    white-space: nowrap;
+  }
+
+  /* MVP across the top, the other awards two to a row; an odd one out takes the row. */
+  .nights-awards {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-2);
+    gap: 10px;
     margin-top: var(--space-5);
   }
-  .nights-panel {
+  .nights-award {
     display: flex;
     flex-direction: column;
-    gap: 2px;
     min-width: 0;
-    padding: var(--space-3) 14px;
-    border-radius: var(--radius-md);
+    min-height: 92px;
+    padding: 13px 14px 14px;
+    border-radius: var(--radius-sm);
     background: var(--color-bg-surface);
     box-shadow: var(--elevation-1);
   }
-  .nights-panel__label {
-    font: var(--type-label);
+  .nights-award--wide {
+    grid-column: span 2;
+  }
+  .nights-award--mvp {
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    min-height: 0;
+    padding: 14px;
+  }
+  .nights-award__who {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .nights-award__label {
+    font: 600 12px/1 var(--font-ui);
     color: var(--color-text-tertiary);
   }
-  .nights-panel__value {
+  .nights-award__value {
+    margin-top: auto;
+    padding-top: var(--space-2);
     font: var(--type-display-m);
     font-variant-numeric: lining-nums;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .nights-panel__detail {
+  .nights-award--mvp .nights-award__value {
+    padding-top: 2px;
+  }
+  .nights-award__detail {
+    margin-top: 6px;
+    font: 500 13px/16px var(--font-ui);
+    color: var(--color-text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* A player's Elo change on the night, larger than the kit's. */
+  .nights-elo {
+    font: 700 17px/1 var(--font-ui);
+    font-stretch: var(--font-stretch-condensed);
+  }
+
+  /* A game's start and how long it ran, at the end of its row. */
+  .nights-when {
+    flex: none;
+    text-align: right;
+    font: 600 14px/1 var(--font-ui);
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  .nights-when > span {
+    display: block;
+    margin-top: 5px;
+    font: 500 12px/1 var(--font-ui);
+    color: var(--color-text-tertiary);
+  }
+
+  /* No-shows and walk-ins: the names at the end of the row, onto more lines when they need them. */
+  .nights-names {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 65%;
+    text-align: right;
     font: var(--type-body-s);
     color: var(--color-text-secondary);
     overflow-wrap: anywhere;
+  }
+
+  /* The night's card in Events: the winners' strip over the date and the title. */
+  .nights-strip {
+    display: flex;
+    gap: 2px;
+    height: 92px;
+    background: var(--color-bg-canvas);
+  }
+  .nights-strip > span {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    background: var(--color-bg-raised);
+  }
+  .nights-strip img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 22%;
   }
 }

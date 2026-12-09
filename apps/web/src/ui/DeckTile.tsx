@@ -21,7 +21,7 @@ export interface DeckTileProps extends PressTarget, Omit<HTMLAttributes<HTMLElem
   colors?: ManaColors;
   /** The commander's name: its initial is the no-art letter. Default: the deck's name. */
   commander?: string | null;
-  /** Win rate as a percentage, 0 to 100. Null or missing shows a dash. */
+  /** Win rate as a percentage, 0 to 100. Null shows a dash; left out with a record given, the record is the figure. */
   winRate?: number | null;
   /** Wins, for the record. */
   wins?: number | null;
@@ -89,11 +89,20 @@ export function DeckTile({ name, sub, art, colors, commander, winRate, wins, los
         <span className="pp-tile__name">{name}</span>
         {sub != null ? <span className="pp-tile__sub">{sub}</span> : null}
         <span className="pp-tile__rec">
-          <span className="pp-tile__rate">
-            {percent(winRate)}
-            <span className="pp-sr"> win rate</span>
-          </span>
-          {hasRecord ? (
+          {winRate === undefined && hasRecord ? (
+            <span className="pp-tile__rate">
+              {wins ?? 0}
+              {'–'}
+              {losses ?? 0}
+              <span className="pp-sr"> record</span>
+            </span>
+          ) : (
+            <span className="pp-tile__rate">
+              {percent(winRate)}
+              <span className="pp-sr"> win rate</span>
+            </span>
+          )}
+          {hasRecord && winRate !== undefined ? (
             <span>
               {wins ?? 0}
               {'–'}
