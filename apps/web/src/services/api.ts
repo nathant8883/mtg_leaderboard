@@ -986,6 +986,7 @@ export interface Pod {
   member_count?: number;
   is_admin?: boolean;
   is_creator?: boolean;
+  plus?: boolean;
   created_at?: string;
 }
 
@@ -1045,8 +1046,8 @@ export const podApi = {
     return response.data;
   },
 
-  update: async (id: string, name?: string, description?: string, custom_image?: string): Promise<Pod> => {
-    const response = await api.put(`/pods/${id}`, { name, description, custom_image });
+  update: async (id: string, name?: string, description?: string, custom_image?: string, plus?: boolean): Promise<Pod> => {
+    const response = await api.put(`/pods/${id}`, { name, description, custom_image, plus });
     return response.data;
   },
 

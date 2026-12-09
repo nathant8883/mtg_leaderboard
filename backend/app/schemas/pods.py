@@ -17,6 +17,7 @@ class PodSummary(ApiModel):
     member_count: int
     is_admin: bool
     is_creator: bool
+    plus: bool
     created_at: datetime
 
 
@@ -29,6 +30,7 @@ class PodResponse(ApiModel):
     creator_id: str
     admin_ids: list[str]
     member_ids: list[str]
+    plus: bool
     created_at: datetime
 
 
@@ -40,6 +42,7 @@ class PodDetail(ApiModel):
     admin_ids: list[str]
     member_ids: list[str]
     member_count: int
+    plus: bool
     created_at: datetime
 
 

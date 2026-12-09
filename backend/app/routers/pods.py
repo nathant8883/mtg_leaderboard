@@ -70,6 +70,7 @@ async def get_user_pods(current_player: Player = Depends(get_current_player)):
             "member_count": len(pod.member_ids),
             "is_admin": player_id_str in pod.admin_ids or current_player.is_superuser,
             "is_creator": pod.creator_id == player_id_str,
+            "plus": pod.plus,
             "created_at": pod.created_at
         }
         for pod in pods
@@ -110,6 +111,7 @@ async def create_pod(
         "creator_id": pod.creator_id,
         "admin_ids": pod.admin_ids,
         "member_ids": pod.member_ids,
+        "plus": pod.plus,
         "created_at": pod.created_at
     }
 
@@ -141,15 +143,17 @@ async def get_pod(
         "admin_ids": pod.admin_ids,
         "member_ids": pod.member_ids,
         "member_count": len(pod.member_ids),
+        "plus": pod.plus,
         "created_at": pod.created_at
     }
 
 
 class UpdatePodRequest(BaseModel):
-    """Pod fields to change; omitted fields are left alone. Empty custom_image removes it."""
+    """Pod fields to change; omitted fields are left alone. Empty custom_image removes it. Only a superuser sets plus."""
     name: Optional[str] = None
     description: Optional[str] = None
     custom_image: Optional[str] = None
+    plus: Optional[bool] = None
 
     @field_validator("custom_image")
     @classmethod
@@ -193,8 +197,18 @@ async def update_pod(
             detail="Pod admin access required"
         )
 
+    # Pod Pal Plus is a superuser's to switch, not a pod admin's
+    plus = request.plus if request is not None else None
+    if plus is not None and not current_player.is_superuser:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Superuser access required"
+        )
+
     # Update fields
     update_data = {}
+    if plus is not None:
+        update_data[Pod.plus] = plus
     if name is not None:
         update_data[Pod.name] = name
     if description is not None:
@@ -216,6 +230,7 @@ async def update_pod(
         "creator_id": pod.creator_id,
         "admin_ids": pod.admin_ids,
         "member_ids": pod.member_ids,
+        "plus": pod.plus,
         "created_at": pod.created_at
     }
 

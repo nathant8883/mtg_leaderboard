@@ -1,6 +1,6 @@
 /**
  * A pod, from Admin's Pods: its picture and name, its players, games and seasons, who is an
- * admin (a tap on the tag changes it), Invite, and delete.
+ * admin (a tap on the tag changes it), Invite, Pod Pal Plus (superusers), and delete.
  */
 import { podsDeletePod, type PodMember, type PodSummary } from '@podpal/api-client';
 import { podsGetPodMembersOptions } from '@podpal/api-client/query';
@@ -10,14 +10,14 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { useAdminTotals, useMyPods } from '@/features/admin/adminData';
-import { AddRow, DangerRow, NavBar, PhotoChoices, PhotoPencil, TagChip } from '@/features/admin/parts';
+import { AddRow, DangerRow, LeadIcon, NavBar, PhotoChoices, PhotoPencil, TagChip } from '@/features/admin/parts';
 import { holdDelete } from '@/features/admin/pendingDeletes';
 import { apiErrorMessage } from '@/features/manage/apiError';
 import { pickPodImage } from '@/features/manage/pickImage';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { useMemberMutations, useUpdatePod } from '@/features/manage/pods/podMutations';
 import { makeStyles } from '@/theme';
-import { Avatar, avatarSrc, EmptyState, Figures, Group, Knot, LoadFailed, Loading, Press, Row, Screen, Section, showToast, TextField } from '@/ui';
+import { Avatar, avatarSrc, EmptyState, Figures, Group, Knot, LoadFailed, Loading, Press, Row, Screen, Section, showToast, Switch, TextField } from '@/ui';
 
 function leave() {
   if (router.canGoBack()) router.back();
@@ -56,6 +56,7 @@ function PodEditor({ pod }: { pod: PodSummary }) {
   const [choosing, setChoosing] = useState(false);
   // Admin tags changed here, by player, until Save
   const [admins, setAdmins] = useState<Record<string, boolean>>({});
+  const [plus, setPlus] = useState(Boolean(pod.plus));
   const [saving, setSaving] = useState(false);
 
   const podTotals = totals.data?.pods[pod.id];
@@ -79,6 +80,7 @@ function PodEditor({ pod }: { pod: PodSummary }) {
         ...(name.trim() !== pod.name ? { name: name.trim() } : {}),
         // An empty picture takes the pod's away
         ...(picture !== (pod.custom_image ?? '') ? { custom_image: picture } : {}),
+        ...(plus !== Boolean(pod.plus) ? { plus } : {}),
       };
       if (Object.keys(body).length > 0) await update.mutateAsync({ path: { pod_id: pod.id }, body });
       for (const member of members.data ?? []) {
@@ -171,6 +173,14 @@ function PodEditor({ pod }: { pod: PodSummary }) {
         )}
       </Section>
 
+      {me?.is_superuser ? (
+        <Group style={styles.group}>
+          <Row leading={<LeadIcon name="star" width={28} />}>
+            <Switch label="Pod Pal Plus" checked={plus} onChange={setPlus} disabled={saving} />
+          </Row>
+        </Group>
+      ) : null}
+
       {pod.is_creator || me?.is_superuser ? (
         <DangerRow onPress={remove} style={styles.delete}>
           Delete pod
@@ -186,5 +196,6 @@ const useStyles = makeStyles(({ space }) => ({
   name: { flex: 1 },
   figures: { marginTop: 22 },
   section: { marginTop: space[6] },
+  group: { marginTop: 22 },
   delete: { marginTop: 22 },
 }));

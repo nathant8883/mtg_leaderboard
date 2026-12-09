@@ -7925,7 +7925,8 @@
     "is_admin": true,
     "is_creator": true,
     "member_count": 5,
-    "name": "Friday Night"
+    "name": "Friday Night",
+    "plus": false
    }
   ],
   "req": "GET /api/pods/ as Alice",
@@ -7949,7 +7950,8 @@
     "<id8>",
     "<id12>"
    ],
-   "name": "Friday Night"
+   "name": "Friday Night",
+   "plus": false
   },
   "req": "GET /api/pods/<id9> as Alice",
   "status": 200

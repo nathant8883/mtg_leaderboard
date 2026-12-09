@@ -56,6 +56,13 @@ async def load_pod_for_member(pod_id: str, player: Player) -> Pod:
     return pod
 
 
+def require_plus(pod: Pod) -> Pod:
+    """The gate for Plus-only endpoints: the pod, if it is on Pod Pal Plus."""
+    if not pod.plus:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Pod Pal Plus required")
+    return pod
+
+
 async def load_night(night_id: str, player: Player) -> tuple[GameNight, Pod]:
     night = await GameNight.get(PydanticObjectId(night_id)) if PydanticObjectId.is_valid(night_id) else None
     if not night:

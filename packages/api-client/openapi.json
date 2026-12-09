@@ -7125,6 +7125,10 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "plus": {
+            "title": "Plus",
+            "type": "boolean"
           }
         },
         "required": [
@@ -7135,6 +7139,7 @@
           "admin_ids",
           "member_ids",
           "member_count",
+          "plus",
           "created_at"
         ],
         "title": "PodDetail",
@@ -7602,6 +7607,10 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "plus": {
+            "title": "Plus",
+            "type": "boolean"
           }
         },
         "required": [
@@ -7612,6 +7621,7 @@
           "creator_id",
           "admin_ids",
           "member_ids",
+          "plus",
           "created_at"
         ],
         "title": "PodResponse",
@@ -7695,6 +7705,10 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "plus": {
+            "title": "Plus",
+            "type": "boolean"
           }
         },
         "required": [
@@ -7706,6 +7720,7 @@
           "member_count",
           "is_admin",
           "is_creator",
+          "plus",
           "created_at"
         ],
         "title": "PodSummary",
@@ -9784,7 +9799,7 @@
         "type": "object"
       },
       "UpdatePodRequest": {
-        "description": "Pod fields to change; omitted fields are left alone. Empty custom_image removes it.",
+        "description": "Pod fields to change; omitted fields are left alone. Empty custom_image removes it. Only a superuser sets plus.",
         "properties": {
           "custom_image": {
             "anyOf": [
@@ -9818,6 +9833,17 @@
               }
             ],
             "title": "Name"
+          },
+          "plus": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Plus"
           }
         },
         "title": "UpdatePodRequest",
@@ -10289,7 +10315,7 @@
   "info": {
     "description": "API for tracking MTG Commander games and leaderboards",
     "title": "Pod Pal API",
-    "version": "3.3.0"
+    "version": "3.3.1"
   },
   "openapi": "3.1.0",
   "paths": {

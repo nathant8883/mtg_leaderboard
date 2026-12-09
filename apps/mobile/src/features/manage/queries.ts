@@ -27,8 +27,8 @@ export const DECK_ENDPOINTS = [
   'leaderboardGetDeckLeaderboard',
 ] as const;
 
-/** Everything about pods and their membership */
-export const POD_ENDPOINTS = ['podsGetUserPods', 'podsGetPod', 'podsGetPodMembers', 'podsGetPendingInvites'] as const;
+/** Everything about pods and their membership, and Admin's list of them */
+export const POD_ENDPOINTS = ['podsGetUserPods', 'podsGetPod', 'podsGetPodMembers', 'podsGetPendingInvites', 'adminGetAdminPods'] as const;
 
 /** Pending quick decks and pod invites, for tab badges and banners */
 export function usePendingCounts() {

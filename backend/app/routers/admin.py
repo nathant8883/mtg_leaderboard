@@ -61,6 +61,7 @@ async def get_admin_pods(current_player: Player = Depends(get_current_player)):
             "member_count": len(pod.member_ids),
             "is_admin": True,
             "is_creator": pod.creator_id == me,
+            "plus": pod.plus,
             "created_at": pod.created_at,
         }
         for pod in await admin_pods(current_player)
