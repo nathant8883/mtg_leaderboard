@@ -1,4 +1,4 @@
-import { bracketTag, identityColors, initial } from '@podpal/core';
+import { bracketTag, identityColors, initial, powerText } from '@podpal/core';
 import type { HTMLAttributes, ReactNode } from 'react';
 
 import { PlaceChip } from './Chip';
@@ -33,6 +33,8 @@ export interface DeckTileProps extends PressTarget, Omit<HTMLAttributes<HTMLElem
   listed?: boolean;
   /** The list's bracket, 1 to 5, shown in the chip as B3. Implies `listed`. */
   bracket?: number | null;
+  /** The deck's power, 1 to 10, shown in the chip with a bolt in place of the list and bracket. */
+  power?: number | null;
   /** The larger name of the profile grid. */
   large?: boolean;
   /**
@@ -52,7 +54,7 @@ function percent(rate: number | null | undefined): string {
 }
 
 /** A deck as a card: 63:88 with card corners, its art under a scrim, its record and its colours. */
-export function DeckTile({ name, sub, art, colors, commander, winRate, wins, losses, place, listed, bracket, large, off, corner, className, ...rest }: DeckTileProps) {
+export function DeckTile({ name, sub, art, colors, commander, winRate, wins, losses, place, listed, bracket, power, large, off, corner, className, ...rest }: DeckTileProps) {
   const image = useImage(art);
   const hasRecord = wins != null || losses != null;
   const tag = bracketTag(bracket);
@@ -79,7 +81,12 @@ export function DeckTile({ name, sub, art, colors, commander, winRate, wins, los
       )}
       <span className="pp-tile__scrim" />
       {place != null ? <PlaceChip place={place} className="pp-tile__place" /> : null}
-      {showListed ? (
+      {power != null ? (
+        <span className="pp-tile__listed" data-theme="night">
+          <Icon name="bolt" size={12} title="Power" />
+          {powerText(power)}
+        </span>
+      ) : showListed ? (
         <span className="pp-tile__listed" data-theme="night">
           <Icon name="list" size={12} title={tag ? 'Bracket' : 'List'} />
           {tag || null}

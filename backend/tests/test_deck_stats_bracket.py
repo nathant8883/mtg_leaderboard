@@ -73,7 +73,7 @@ def test_bracket_names_the_cards_and_ignores_the_maybeboard():
     }
     cards = [
         card("Kiki-Jiki, Mirror Breaker", "commander"),
-        card("Zealous Conscripts"),
+        card("Zealous Conscripts", mana_value=5),
         card("Demonic Tutor", game_changer=True),
         card("Time Warp", oracle_text="Target player takes an extra turn after this one."),
         card("Armageddon", "maybeboard", oracle_text="Destroy all lands."),
@@ -160,28 +160,38 @@ def test_tutors_no_longer_raise_bracket():
     assert len(result["tutors"]) == 5
 
 
-def test_spellbook_tag_raises_bracket():
+def test_spellbook_grade_no_longer_sets_the_bracket():
     result = estimate([card("Forest", qty=99)], {"bracketTag": "R", "cards": [], "combos": []})
-    assert result["bracket"] == 4
-    assert "spellbook" in result["reasons"]
+    assert result["bracket"] == 2 and result["reasons"] == []
 
 
-def test_spellbook_tag_lower_than_rules_keeps_rules():
-    cards = [card(f"GC {i}", game_changer=True) for i in range(4)]
-    result = estimate(cards, {"bracketTag": "P", "cards": [], "combos": []})
-    assert result["bracket"] == 4
-    assert "spellbook" not in result["reasons"]
+def test_early_two_card_combo_is_bracket_four():
+    cards = [card("Kibo", "commander"), card("Thassa's Oracle", mana_value=2), card("Demonic Consultation", mana_value=1)]
+    result = estimate(cards, {"cards": [], "combos": [_two_card_entry(manaValueNeeded=0)]})
+    assert result["bracket"] == 4 and result["combos"][0]["early"] is True
+    assert result["reasons"] == ["two_card_combos"]
 
 
-def test_exhibition_tag_floors_at_two():
-    result = estimate([card("Forest", qty=99)], {"bracketTag": "E", "cards": [], "combos": []})
-    assert result["bracket"] == 2
+def test_commander_combo_with_dear_pieces_is_bracket_three():
+    # Marneus Calgar + Ashnod's Altar + Pitiless Plunderer: Spellbook's Ruthless, but 7 mana of pieces to draw
+    cards = [card("Marneus Calgar", "commander", mana_value=6), card("Ashnod's Altar", mana_value=3),
+             card("Pitiless Plunderer", mana_value=4)]
+    entry = {"relevant": True, "definitelyTwoCard": True,
+             "combo": {"uses": [{"card": {"name": n}} for n in ("Marneus Calgar", "Ashnod's Altar", "Pitiless Plunderer")],
+                       "produces": [{"feature": {"name": "Infinite death triggers"}}], "manaValueNeeded": 0, "bracketTag": "R"}}
+    result = estimate(cards, {"bracketTag": "R", "cards": [], "combos": [entry]})
+    assert result["bracket"] == 3 and result["combos"][0]["early"] is False
 
 
-def test_banned_tag_falls_back_to_combo_tags():
-    spellbook = {"bracketTag": "B", "cards": [], "combos": [_two_card_entry(bracketTag="R")]}
-    result = estimate([card("Forest", qty=99)], spellbook)
-    assert result["bracket"] == 4
+def test_running_cost_counts_toward_early():
+    cards = [card("Kibo", "commander"), card("Piece A", mana_value=2), card("Piece B", mana_value=1)]
+    entry = _two_card_entry("Piece A", "Piece B", manaValueNeeded=2)
+    assert estimate(cards, {"cards": [], "combos": [entry]})["bracket"] == 3
+
+
+def test_unknown_piece_cost_is_not_early():
+    cards = [card("Kibo", "commander"), card("Thassa's Oracle"), card("Demonic Consultation", mana_value=1)]
+    assert estimate(cards, {"cards": [], "combos": [_two_card_entry()]})["bracket"] == 3
 
 
 def test_combo_keeps_speed_salt_lock():
@@ -196,10 +206,10 @@ def test_combo_keeps_speed_salt_lock():
     assert combo["lock"] is False
 
 
-def test_rules_version_is_4():
+def test_rules_version_is_5():
     from app.services.decklists.bracket import RULES_VERSION
-    assert RULES_VERSION == 4
-    assert estimate([card("Forest", qty=99)], None)["rules"] == 4
+    assert RULES_VERSION == 5
+    assert estimate([card("Forest", qty=99)], None)["rules"] == 5
 
 
 MASS_LAND_DENIAL = {

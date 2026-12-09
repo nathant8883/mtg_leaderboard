@@ -1,11 +1,11 @@
-/** What the me screens ask for and share: brackets, Elo lines, badges, an event's standings, the pod's name and tier. */
+/** What the me screens ask for and share: deck power, Elo lines, badges, an event's standings, the pod's name and tier. */
 import type { EventPlacement, SeasonAwardWithPod } from '@podpal/api-client';
 import {
-  decklistsGetBracketOptions,
   eventsGetEventOptions,
   playersGetPlayerEventPlacementsOptions,
   podDynamicsGetEloHistoryOptions,
   podsGetUserPodsOptions,
+  powerGetPowerRankingsOptions,
   seasonsGetAwardsOptions,
 } from '@podpal/api-client/query';
 import { buildBadges, eloSeries, podHasPlus, type EventStandingLine, type ProfileBadge } from '@podpal/core';
@@ -16,20 +16,10 @@ import { useAuth } from '@/lib/auth/AuthProvider';
 
 const LONG = 10 * 60_000;
 
-/**
- * The bracket of each deck that has a list, by deck id: one request per deck, kept. A deck is
- * missing until its bracket is known.
- */
-export function useBrackets(deckIds: readonly string[]): Record<string, number> {
-  const results = useQueries({
-    queries: deckIds.map((deckId) => ({ ...decklistsGetBracketOptions({ path: { deck_id: deckId } }), staleTime: LONG, retry: false })),
-  });
-  const known: Record<string, number> = {};
-  results.forEach((result, index) => {
-    const bracket = (result.data as { bracket?: unknown } | undefined)?.bracket;
-    if (typeof bracket === 'number') known[deckIds[index]] = bracket;
-  });
-  return known;
+/** Each of the pod's decks' power, by deck id, as the power rankings give it (all time). */
+export function useDeckPowers(): Record<string, number> {
+  const rankings = useQuery(powerGetPowerRankingsOptions({ query: { season: 'all' } }));
+  return useMemo(() => Object.fromEntries((rankings.data?.decks ?? []).map((deck) => [deck.deck_id, deck.power])), [rankings.data]);
 }
 
 /** The Elo line of each listed player for a season, by player id: one request per player, kept. */

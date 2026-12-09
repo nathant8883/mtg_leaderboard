@@ -5,7 +5,6 @@ import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 
 import DeckForm from '../components/DeckForm';
 import { DECK_PARAM, ME_TABS, NEW_DECK, meAddress, type MeTab } from '../components/me/addresses';
-import { useBrackets } from '../components/me/caches';
 import { ProfileBadges } from '../components/me/ProfileBadges';
 import { ProfileGames } from '../components/me/ProfileGames';
 import { ProfileRivals } from '../components/me/ProfileRivals';
@@ -17,7 +16,7 @@ import { usePendingDecks } from '../contexts/PendingDecksContext';
 import { usePod } from '../contexts/PodContext';
 import { useSeason } from '../contexts/SeasonContext';
 import { routes, tabFrom } from '../routes';
-import { deckApi, playerApi, podDynamicsApi, type Deck, type DeckMatchCounts, type PlayerDeckStats, type PlayerDetail } from '../services/api';
+import { deckApi, playerApi, podDynamicsApi, powerApi, type Deck, type DeckMatchCounts, type PlayerDeckStats, type PlayerDetail } from '../services/api';
 import { podKey } from '../services/queryCache';
 import { AddDeckTile, Avatar, DeckGrid, DeckTile, Figures, IconButton, Segmented, TopBar, avatarSrc, showToast } from '../ui';
 import { NotFound } from './NotFound';
@@ -78,8 +77,15 @@ function Profile() {
   const allTimeElo = eloQuery.data && eloQuery.data.games_rated > 0 ? eloQuery.data.current_elo : null;
 
   const decks = useMemo(() => detail?.decks ?? [], [detail]);
-  const listed = useMemo(() => decks.filter((deck) => deck.has_deck_stats).map((deck) => deck.deck_id), [decks]);
-  const brackets = useBrackets(listed, listStamp);
+  const powerQuery = useQuery({
+    queryKey: podKey(podId, 'power-rankings', 'all', listStamp),
+    queryFn: () => powerApi.rankings('all'),
+    staleTime: 0,
+  });
+  const powers = useMemo(
+    () => Object.fromEntries((powerQuery.data?.decks ?? []).map((deck) => [deck.deck_id, deck.power])),
+    [powerQuery.data],
+  );
 
   // The deck sheet is opened by the address: ?deck=new adds, ?deck=<id> edits one of yours
   const editingStats = deckParam && deckParam !== NEW_DECK ? (decks.find((deck) => deck.deck_id === deckParam) ?? null) : null;
@@ -100,7 +106,7 @@ function Profile() {
   // Back to where the sheet was opened from; opened cold, to the profile under it
   const closeDeckSheet = () => (location.key === 'default' ? navigate(here(), { replace: true }) : navigate(-1));
 
-  // The decks first, so a deck that lost its list is no longer asked for its bracket
+  // The decks first, then their power again
   const decksChanged = async () => {
     await load();
     setListStamp((stamp) => stamp + 1);
@@ -188,7 +194,7 @@ function Profile() {
                   winRate={winRateOf(deck.wins, deck.games_played)}
                   wins={deck.wins}
                   losses={deck.losses}
-                  bracket={brackets[deck.deck_id]}
+                  power={powers[deck.deck_id]}
                   off={deck.disabled ? 'Disabled' : undefined}
                   to={routes.deck(deck.deck_id)}
                   corner={<IconButton icon="edit" label={`Edit ${deck.deck_name}`} variant="scrim" size="s" iconSize={16} to={here({ deck: deck.deck_id })} />}

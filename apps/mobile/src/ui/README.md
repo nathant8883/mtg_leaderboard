@@ -152,7 +152,7 @@ The names and props follow the web kit (`apps/web/src/ui`) wherever the platform
 
 ## Deck tile
 
-**`DeckTile`**: a deck as a card: 63:88, card corners, art under the scrim, name, record, identity bar. `name`, `sub` (commander or owner), `art`, `colors`, `commander` (its initial is the no-art letter), `winRate` (0 to 100; null draws a dash), `wins`, `losses` (with no `winRate` at all, the record is the tile's figure: a night's decks), `place` (gem and number on the art), `listed` (the list chip), `bracket` (1 to 5, drawn as B3 by `bracketTag` in `@podpal/core`; implies `listed`), `large` (the profile grid's bigger name), `off` (the deck is switched off: drawn faded with this word on the art, such as "Disabled"; it can still be pressed), `width` (outside a grid or rail); `PressTarget`.
+**`DeckTile`**: a deck as a card: 63:88, card corners, art under the scrim, name, record, identity bar. `name`, `sub` (commander or owner), `art`, `colors`, `commander` (its initial is the no-art letter), `winRate` (0 to 100; null draws a dash), `wins`, `losses` (with no `winRate` at all, the record is the tile's figure: a night's decks), `place` (gem and number on the art), `listed` (the list chip), `bracket` (1 to 5, drawn as B3 by `bracketTag` in `@podpal/core`; implies `listed`), `power` (1 to 10, drawn with a bolt in the chip's place), `large` (the profile grid's bigger name), `off` (the deck is switched off: drawn faded with this word on the art, such as "Disabled"; it can still be pressed), `width` (outside a grid or rail); `PressTarget`.
 
 ```tsx
 <DeckTile name="Ninja Tax" sub="Yuriko, the Tiger's Shadow" art={deck.commander_image_url} colors={deck.colors}
