@@ -11,7 +11,7 @@ import { useServiceWorkerUpdate } from '../hooks/useServiceWorkerUpdate';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { routes, shellPlace } from '../routes';
 import type { CreateMatchRequest, Deck, Player } from '../services/api';
-import { deckApi, playerApi } from '../services/api';
+import { usePodDecks, usePodPlayers } from '../hooks/usePodData';
 import offlineQueue from '../services/offlineQueue';
 import { Banner, TabBar, showToast, type TabBarKey } from '../ui';
 import InstallPrompt from './InstallPrompt';
@@ -20,6 +20,9 @@ import MatchForm from './MatchForm';
 import { PageTransition } from './PageTransition';
 import SeasonRecapPrompt from './SeasonRecapPrompt';
 import SyncQueue from './SyncQueue';
+
+const NO_PLAYERS: Player[] = [];
+const NO_DECKS: Deck[] = [];
 
 const games = (count: number) => `${count} ${count === 1 ? 'game' : 'games'}`;
 
@@ -46,8 +49,6 @@ export function MainLayout() {
 
   const [showMatchForm, setShowMatchForm] = useState(false);
   const [showSyncQueue, setShowSyncQueue] = useState(false);
-  const [players, setPlayers] = useState<Player[]>([]);
-  const [decks, setDecks] = useState<Deck[]>([]);
   const [unsynced, setUnsynced] = useState(0);
 
   const signedIn = !isGuest && !!currentPlayer && !currentPlayer.is_guest;
@@ -66,19 +67,8 @@ export function MainLayout() {
   }, []);
 
   // The people and decks the record form chooses from; they belong to the current pod
-  useEffect(() => {
-    let stale = false;
-    Promise.all([playerApi.getAll(), deckApi.getAll()])
-      .then(([playersData, decksData]) => {
-        if (stale) return;
-        setPlayers(playersData);
-        setDecks(decksData);
-      })
-      .catch((err) => console.error('Error loading data:', err));
-    return () => {
-      stale = true;
-    };
-  }, [currentPod?.id]);
+  const players = usePodPlayers(currentPod?.id).data ?? NO_PLAYERS;
+  const decks = usePodDecks(currentPod?.id).data ?? NO_DECKS;
 
   // The queue is local, so its count is polled
   useEffect(() => {

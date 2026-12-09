@@ -28,7 +28,7 @@ function ChangeLine({ change, added }: { change: DecklistChange; added: boolean 
 
 /** The list's versions, newest first, each opening to what it added and removed. */
 export function DeckHistory({ deckId, version }: DeckHistoryProps) {
-  const { data: versions, loading, failed, retry } = useLoad(() => decklistApi.versions(deckId), [deckId, version], 'deck-history');
+  const { data: versions, loading, failed, retry } = useLoad(() => decklistApi.versions(deckId), [deckId, version], 'deck-history', { onDevice: false });
   // Undefined until a version is chosen: the newest starts open
   const [chosen, setChosen] = useState<number | null | undefined>(undefined);
 

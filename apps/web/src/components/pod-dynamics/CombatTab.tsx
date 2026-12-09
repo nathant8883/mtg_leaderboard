@@ -1,9 +1,11 @@
 import { statsKnockoutTargets, statsKnockouts, type StatsKnockoutTarget } from '@podpal/core';
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useMemo } from 'react';
 
 import { usePod } from '../../contexts/PodContext';
 import { useSeason } from '../../contexts/SeasonContext';
 import { podDynamicsApi } from '../../services/api';
+import { podKey } from '../../services/queryCache';
 import { Avatar, Group, LoadFailed, Loading, Row } from '../../ui';
 import { podGamesSince } from './games';
 import { NoGames } from './shared';
@@ -23,21 +25,8 @@ export function CombatTab({ playerId }: CombatTabProps) {
   // "Mostly" is counted from the games themselves and fills in when they arrive
   const start = season === 'all' ? null : (selectedSeason?.start ?? null);
   const end = season === 'all' ? null : (selectedSeason?.end ?? null);
-  const [targets, setTargets] = useState<Record<string, StatsKnockoutTarget>>({});
-  useEffect(() => {
-    let stale = false;
-    setTargets({});
-    podGamesSince(start)
-      .then((games) => {
-        if (!stale) setTargets(statsKnockoutTargets(games, { start, end }));
-      })
-      .catch((error) => {
-        console.error('Error loading games:', error);
-      });
-    return () => {
-      stale = true;
-    };
-  }, [start, end, podId]);
+  const games = useQuery({ queryKey: podKey(podId, 'games-since', start), queryFn: () => podGamesSince(start) }).data;
+  const targets = useMemo<Record<string, StatsKnockoutTarget>>(() => (games ? statsKnockoutTargets(games, { start, end }) : {}), [games, start, end]);
 
   if (loading) return <Loading className="min-h-0 py-10" />;
   if (failed || !data) return <LoadFailed onRetry={retry} className="mt-[18px]" />;

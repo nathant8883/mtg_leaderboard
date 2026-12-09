@@ -1,7 +1,8 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import type { ReactNode } from 'react';
-import { authService } from '../services/auth';
+import { authService, GUEST_MODE_KEY } from '../services/auth';
 import type { TokenPair } from '../services/auth';
+import { setCacheOwner } from '../services/queryCache';
 
 interface Player {
   id: string;
@@ -33,17 +34,38 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const GUEST_MODE_KEY = 'mtg_guest_mode';
-
 type AuthCheckResult = {
   player: Player | null;
   isAuthFailure: boolean; // true if 401, false if network error
 };
 
+/** How the app opens, read once: a saved player opens at once, signed in. */
+interface Start {
+  player: Player | null;
+  isGuest: boolean;
+  /** Waiting on /auth/me before anything shows: tokens but no saved player */
+  checking: boolean;
+}
+
+function readStart(): Start {
+  if (localStorage.getItem(GUEST_MODE_KEY) === 'true') return { player: null, isGuest: true, checking: false };
+  const token = authService.getToken();
+  const saved = authService.getStartingPlayer<Player>();
+  if (token && saved) return { player: saved, isGuest: false, checking: false };
+  if (!navigator.onLine) {
+    // Offline at startup with nobody saved - automatically enable guest mode
+    console.log('App started offline - enabling guest mode automatically');
+    localStorage.setItem(GUEST_MODE_KEY, 'true');
+    return { player: null, isGuest: true, checking: false };
+  }
+  return { player: null, isGuest: false, checking: Boolean(token) };
+}
+
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [currentPlayer, setCurrentPlayer] = useState<Player | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [isGuest, setIsGuest] = useState(false);
+  const [start] = useState(readStart);
+  const [currentPlayer, setCurrentPlayer] = useState<Player | null>(start.player);
+  const [loading, setLoading] = useState(start.checking);
+  const [isGuest, setIsGuest] = useState(start.isGuest);
 
   const fetchCurrentPlayer = async (token: string, retryCount = 0): Promise<AuthCheckResult> => {
     try {
@@ -88,17 +110,41 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     }
   };
 
+  /** The server's answer for the signed-in player: shown, and saved for the next start. */
+  const showPlayer = (player: Player) => {
+    // Another player's saved data goes before theirs can show
+    setCacheOwner(player.id);
+    authService.savePlayer(player);
+    setCurrentPlayer(player);
+  };
+
+  /** The session is gone (401): tokens, the saved player and the saved data go; guest mode, as at startup. */
+  const sessionEnded = () => {
+    console.log('Token expired or invalid - clearing and switching to guest mode');
+    authService.clearTokens();
+    setCacheOwner(null);
+    localStorage.setItem(GUEST_MODE_KEY, 'true');
+    setCurrentPlayer(null);
+    setIsGuest(true);
+  };
+
   const login = async (tokens: TokenPair) => {
     authService.setTokens(tokens);
     localStorage.removeItem(GUEST_MODE_KEY); // Clear guest mode on login
     setIsGuest(false);
     const { player } = await fetchCurrentPlayer(tokens.access_token);
-    setCurrentPlayer(player);
+    if (player) {
+      showPlayer(player);
+    } else {
+      setCacheOwner(null);
+      setCurrentPlayer(null);
+    }
   };
 
   const loginAsGuest = () => {
     localStorage.setItem(GUEST_MODE_KEY, 'true');
     authService.clearTokens(); // Clear any existing tokens
+    setCacheOwner(null);
     setIsGuest(true);
     setCurrentPlayer(null);
   };
@@ -106,6 +152,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const logout = () => {
     authService.clearTokens();
     localStorage.removeItem(GUEST_MODE_KEY);
+    setCacheOwner(null);
     setCurrentPlayer(null);
     setIsGuest(false);
   };
@@ -113,50 +160,43 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const refreshPlayer = async () => {
     const token = authService.getToken();
     if (token && !isGuest) {
-      const { player } = await fetchCurrentPlayer(token);
-      setCurrentPlayer(player);
+      const { player, isAuthFailure } = await fetchCurrentPlayer(token);
+      if (player) showPlayer(player);
+      else if (isAuthFailure) sessionEnded();
+      // A network error keeps the player shown
     }
   };
 
-  // Initialize auth state on mount
+  // Check the session on mount: behind the saved player, or before anything shows without one
   useEffect(() => {
-    const initAuth = async () => {
-      const guestMode = localStorage.getItem(GUEST_MODE_KEY);
-      const token = authService.getToken();
-      const isOnline = navigator.onLine;
+    if (start.isGuest) return;
+    const token = authService.getToken();
+    if (!token) return;
+    let stale = false;
 
-      if (guestMode === 'true') {
-        // User is in guest mode
-        setIsGuest(true);
-        setCurrentPlayer(null);
-      } else if (!isOnline) {
-        // User is offline at startup - automatically enable guest mode
-        console.log('App started offline - enabling guest mode automatically');
+    const check = async () => {
+      const { player, isAuthFailure } = await fetchCurrentPlayer(token);
+      if (stale) return;
+      if (player) {
+        showPlayer(player);
+      } else if (isAuthFailure) {
+        sessionEnded();
+      } else if (!start.player) {
+        // Network error with nobody saved - keep token but switch to guest mode temporarily
+        console.log('Network error during auth check - keeping token and enabling guest mode temporarily');
         localStorage.setItem(GUEST_MODE_KEY, 'true');
         setIsGuest(true);
-        setCurrentPlayer(null);
-      } else if (token) {
-        // User has a token and is online - verify it
-        const { player, isAuthFailure } = await fetchCurrentPlayer(token);
-        if (player) {
-          setCurrentPlayer(player);
-        } else if (isAuthFailure) {
-          // Token is actually invalid/expired (401) - clear it and switch to guest mode
-          console.log('Token expired or invalid - clearing and switching to guest mode');
-          authService.clearTokens();
-          localStorage.setItem(GUEST_MODE_KEY, 'true');
-          setIsGuest(true);
-        } else {
-          // Network error - keep token but switch to guest mode temporarily
-          console.log('Network error during auth check - keeping token and enabling guest mode temporarily');
-          localStorage.setItem(GUEST_MODE_KEY, 'true');
-          setIsGuest(true);
-        }
       }
+      // A network error behind a saved player keeps them signed in on what the device has
       setLoading(false);
     };
 
-    initAuth();
+    check();
+    return () => {
+      stale = true;
+    };
+    // Once, at startup
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (

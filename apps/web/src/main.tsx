@@ -35,6 +35,7 @@ import { DeckPage } from './pages/DeckPage.tsx'
 import { PowerRankings } from './pages/PowerRankings.tsx'
 import { SeasonRecap } from './pages/SeasonRecap.tsx'
 import { AuthProvider, useAuth } from './contexts/AuthContext.tsx'
+import { CacheProvider } from './components/CacheProvider.tsx'
 import { PodProvider } from './contexts/PodContext.tsx'
 import { SeasonProvider } from './contexts/SeasonContext.tsx'
 import { PendingDecksProvider } from './contexts/PendingDecksContext.tsx'
@@ -62,6 +63,7 @@ const PlayerRoute = () => {
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider>
+    <CacheProvider>
     <BrowserRouter>
       <AuthProvider>
         <PodProvider>
@@ -143,6 +145,7 @@ createRoot(document.getElementById('root')!).render(
         </PodProvider>
       </AuthProvider>
     </BrowserRouter>
+    </CacheProvider>
     </ThemeProvider>
   </StrictMode>,
 )

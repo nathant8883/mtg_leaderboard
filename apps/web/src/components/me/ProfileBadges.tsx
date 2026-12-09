@@ -1,5 +1,6 @@
 import { badgeDestination, badgeSheetFigures, buildBadges, type ProfileBadge } from '@podpal/core';
-import { useEffect, useMemo, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { useAuth } from '../../contexts/AuthContext';
@@ -7,47 +8,29 @@ import { usePod } from '../../contexts/PodContext';
 import { useSeason } from '../../contexts/SeasonContext';
 import { routes } from '../../routes';
 import { playerApi, seasonApi, type EventPlacement, type SeasonAward } from '../../services/api';
+import { podKey } from '../../services/queryCache';
 import { Award, AwardCoin, BadgeShelf, Figures, Group, Row, Section, Sheet, badgeCoinProps } from '../../ui';
 import { useEventStandings } from './caches';
+
+const NO_AWARDS: SeasonAward[] = [];
+const NO_PLACEMENTS: EventPlacement[] = [];
 
 /** A player's badges: every pod's season awards, and their placings in this pod's events. */
 function useBadges(playerId: string | undefined): ProfileBadge[] {
   const { currentPod } = usePod();
-  const [awards, setAwards] = useState<SeasonAward[]>([]);
-  const [placements, setPlacements] = useState<EventPlacement[]>([]);
   const podId = currentPod?.id;
+  const awards = useQuery({
+    queryKey: podKey(podId, 'season-awards', playerId),
+    queryFn: () => seasonApi.getAwards({ player_id: playerId }),
+    enabled: Boolean(playerId),
+  }).data;
+  const placements = useQuery({
+    queryKey: podKey(podId, 'event-placements', playerId),
+    queryFn: () => playerApi.getEventPlacements(playerId!, podId),
+    enabled: Boolean(playerId),
+  }).data;
 
-  useEffect(() => {
-    if (!playerId) return;
-    let stale = false;
-    setAwards([]);
-    seasonApi
-      .getAwards({ player_id: playerId })
-      .then((data) => {
-        if (!stale) setAwards(data);
-      })
-      .catch((err) => console.error('Error loading season awards:', err));
-    return () => {
-      stale = true;
-    };
-  }, [playerId]);
-
-  useEffect(() => {
-    if (!playerId) return;
-    let stale = false;
-    setPlacements([]);
-    playerApi
-      .getEventPlacements(playerId, podId)
-      .then((data) => {
-        if (!stale) setPlacements(data);
-      })
-      .catch((err) => console.error('Error loading event placements:', err));
-    return () => {
-      stale = true;
-    };
-  }, [playerId, podId]);
-
-  return useMemo(() => buildBadges(awards, placements), [awards, placements]);
+  return useMemo(() => buildBadges(awards ?? NO_AWARDS, placements ?? NO_PLACEMENTS), [awards, placements]);
 }
 
 interface BadgeSheetProps {

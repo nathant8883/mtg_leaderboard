@@ -8,9 +8,10 @@ import LandscapePrompt from '../components/LandscapePrompt';
 import ExitConfirmModal from '../components/match-tracker/ExitConfirmModal';
 import { useAuth } from '../contexts/AuthContext';
 import { usePod, getCachedPodMemberIds } from '../contexts/PodContext';
-import { playerApi, deckApi, Player, Deck } from '../services/api';
+import { Player, Deck } from '../services/api';
 import offlineQueue from '../services/offlineQueue';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
+import { usePodDecks, usePodPlayers } from '../hooks/usePodData';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { useOrientationLock } from '../hooks/useOrientationLock';
 import { routes } from '../routes';
@@ -107,35 +108,22 @@ function MatchTracker() {
     }
   }, [matchState]);
 
-  // Load players and decks - SW cache will serve if available
-  // Re-runs on pod switch to pick up new pod-scoped data
+  // Players and decks from the app's saved data at once, the server's behind them
+  // (a new pod has its own key, so a switch reloads them)
+  const playersData = usePodPlayers(currentPod?.id).data;
+  const decksData = usePodDecks(currentPod?.id).data;
   useEffect(() => {
-    const loadData = async () => {
-      try {
-        const [playersData, decksData] = await Promise.all([
-          playerApi.getAll(),
-          deckApi.getAll(),
-        ]);
-
-        // Client-side pod filter: safety net against stale/unscoped cached data
-        const cachedMemberIds = getCachedPodMemberIds();
-        if (cachedMemberIds && !isGuest) {
-          setPlayers(playersData.filter(p => p.id && cachedMemberIds.includes(p.id)));
-          setDecks(decksData.filter(d => d.player_id && cachedMemberIds.includes(d.player_id)));
-        } else {
-          setPlayers(playersData);
-          setDecks(decksData);
-        }
-      } catch (error) {
-        console.error('[MatchTracker] Failed to load data:', error);
-      }
-    };
-    loadData();
-
-    const handlePodSwitch = () => loadData();
-    window.addEventListener('podSwitched', handlePodSwitch);
-    return () => window.removeEventListener('podSwitched', handlePodSwitch);
-  }, [isGuest]);
+    if (!playersData || !decksData) return;
+    // Client-side pod filter: safety net against stale/unscoped cached data
+    const cachedMemberIds = getCachedPodMemberIds();
+    if (cachedMemberIds && !isGuest) {
+      setPlayers(playersData.filter(p => p.id && cachedMemberIds.includes(p.id)));
+      setDecks(decksData.filter(d => d.player_id && cachedMemberIds.includes(d.player_id)));
+    } else {
+      setPlayers(playersData);
+      setDecks(decksData);
+    }
+  }, [playersData, decksData, isGuest]);
 
   const handleGameConfig = (playerCount: number, startingLife: number, facing: Facing, quickPlay?: boolean) => {
     // In quick play mode, skip assignment and auto-generate players

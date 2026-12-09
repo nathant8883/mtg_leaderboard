@@ -1,6 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { seasonApi, type Season, type SeasonParam } from '../services/api';
+import { podKey } from '../services/queryCache';
 import { useAuth } from './AuthContext';
 import { usePod } from './PodContext';
 
@@ -22,6 +24,8 @@ const SeasonContext = createContext<SeasonContextType | undefined>(undefined);
 // sessionStorage, not localStorage: every new visit starts on the current season
 const SELECTED_SEASON_KEY = 'mtg_selected_season';
 
+const NO_SEASONS: Season[] = [];
+
 const readStoredSelection = (): SeasonParam => {
   try {
     const raw = sessionStorage.getItem(SELECTED_SEASON_KEY);
@@ -36,29 +40,23 @@ const readStoredSelection = (): SeasonParam => {
 export const SeasonProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const { currentPlayer, isGuest } = useAuth();
   const { currentPod } = usePod();
-  const [seasons, setSeasons] = useState<Season[]>([]);
-  const [currentSeason, setCurrentSeason] = useState<Season | null>(null);
   const [selected, setSelectedState] = useState<SeasonParam>(readStoredSelection);
-  const [loading, setLoading] = useState(true);
+
+  // Per pod (finalization status is per pod); saved, so the season line draws at once
+  const query = useQuery({
+    queryKey: podKey(currentPod?.id, 'seasons'),
+    queryFn: () => seasonApi.list(),
+    enabled: Boolean(currentPlayer || isGuest),
+  });
+  const seasons = query.data?.seasons ?? NO_SEASONS;
+  const currentSeason = query.data?.current ?? null;
+  // Done once the first answer is in, or failed
+  const loading = query.data === undefined && !query.isError;
+  const { refetch } = query;
 
   const refresh = useCallback(async () => {
-    try {
-      const data = await seasonApi.list();
-      setSeasons(data.seasons);
-      setCurrentSeason(data.current);
-    } catch (error) {
-      console.error('Error loading seasons:', error);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  // Reload on login and pod switch (finalization status is per pod)
-  useEffect(() => {
-    if (currentPlayer || isGuest) {
-      refresh();
-    }
-  }, [currentPlayer?.id, isGuest, currentPod?.id, refresh]);
+    await refetch();
+  }, [refetch]);
 
   const setSelected = useCallback((value: SeasonParam) => {
     // Picking the current season by number is the same as "current"

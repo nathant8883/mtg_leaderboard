@@ -1,5 +1,7 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useEffect, useCallback } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { deckApi, type PendingQuickDeck } from '../services/api';
+import { meKey } from '../services/queryCache';
 import { useAuth } from './AuthContext';
 
 interface PendingDecksContextType {
@@ -22,33 +24,22 @@ interface PendingDecksProviderProps {
   children: React.ReactNode;
 }
 
+const NONE: PendingQuickDeck[] = [];
+
 export const PendingDecksProvider: React.FC<PendingDecksProviderProps> = ({ children }) => {
   const { currentPlayer } = useAuth();
-  const [pendingDecks, setPendingDecks] = useState<PendingQuickDeck[]>([]);
-  const [loading, setLoading] = useState(false);
+  const query = useQuery({
+    queryKey: meKey(currentPlayer?.id, 'pending-decks'),
+    queryFn: () => deckApi.getPending(),
+    enabled: Boolean(currentPlayer),
+  });
+  const pendingDecks = (currentPlayer && query.data) || NONE;
+  const { refetch } = query;
 
   const loadPendingDecks = useCallback(async () => {
-    if (!currentPlayer) {
-      setPendingDecks([]);
-      return;
-    }
-
-    try {
-      setLoading(true);
-      const decks = await deckApi.getPending();
-      setPendingDecks(decks);
-    } catch (err) {
-      console.error('Error loading pending decks:', err);
-      setPendingDecks([]);
-    } finally {
-      setLoading(false);
-    }
-  }, [currentPlayer]);
-
-  // Load pending decks when user logs in or changes
-  useEffect(() => {
-    loadPendingDecks();
-  }, [loadPendingDecks]);
+    if (!currentPlayer) return;
+    await refetch();
+  }, [currentPlayer, refetch]);
 
   // Listen for custom events that indicate decks may have changed
   useEffect(() => {
@@ -70,7 +61,7 @@ export const PendingDecksProvider: React.FC<PendingDecksProviderProps> = ({ chil
       value={{
         pendingCount: pendingDecks.length,
         pendingDecks,
-        loading,
+        loading: Boolean(currentPlayer) && query.isFetching,
         refresh: loadPendingDecks,
       }}
     >

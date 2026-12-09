@@ -4,6 +4,10 @@
 
 const TOKEN_KEY = 'mtg_auth_token';
 const REFRESH_TOKEN_KEY = 'mtg_refresh_token';
+// The signed-in player as /auth/me last answered, so the app opens without waiting for it
+const SAVED_PLAYER_KEY = 'mtg_saved_player';
+// Playing without an account
+export const GUEST_MODE_KEY = 'mtg_guest_mode';
 
 export interface TokenPair {
   access_token: string;
@@ -108,10 +112,39 @@ export const authService = {
   },
 
   /**
-   * Remove all tokens
+   * Remove all tokens, and the saved player with them
    */
   clearTokens: (): void => {
     localStorage.removeItem(TOKEN_KEY);
     localStorage.removeItem(REFRESH_TOKEN_KEY);
+    localStorage.removeItem(SAVED_PLAYER_KEY);
+  },
+
+  /**
+   * The player /auth/me last answered for the stored tokens, or null
+   */
+  getSavedPlayer: <T extends { id: string }>(): T | null => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SAVED_PLAYER_KEY) ?? 'null') as T | null;
+      return saved && typeof saved.id === 'string' ? saved : null;
+    } catch {
+      return null;
+    }
+  },
+
+  /**
+   * The player the app opens as: the saved one, while there are tokens and guest mode is off
+   */
+  getStartingPlayer: <T extends { id: string }>(): T | null => {
+    if (localStorage.getItem(GUEST_MODE_KEY) === 'true' || !localStorage.getItem(TOKEN_KEY)) return null;
+    return authService.getSavedPlayer<T>();
+  },
+
+  savePlayer: (player: { id: string }): void => {
+    try {
+      localStorage.setItem(SAVED_PLAYER_KEY, JSON.stringify(player));
+    } catch {
+      // Storage full or unavailable: the app waits for /auth/me next time
+    }
   },
 };

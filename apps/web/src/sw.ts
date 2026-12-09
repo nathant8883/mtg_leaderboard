@@ -10,7 +10,7 @@ import { setCacheNameDetails } from 'workbox-core';
 import { ExpirationPlugin } from 'workbox-expiration';
 import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute, type PrecacheEntry } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
-import { NetworkOnly, StaleWhileRevalidate } from 'workbox-strategies';
+import { NetworkFirst, NetworkOnly } from 'workbox-strategies';
 
 import { APP_VERSION } from './version';
 
@@ -37,9 +37,11 @@ registerRoute(({ url }) => url.pathname.startsWith('/api/auth'), new NetworkOnly
 // Decklists: always fresh, and never kept on the device (hidden lists are owner-only)
 registerRoute(({ url }) => /^\/api\/decks\/[^/]+\/decklist/.test(url.pathname), new NetworkOnly(), 'GET');
 
+// Players and decks: the server's answer whenever there is one, so the app's own saved data
+// (services/queryCache) is refreshed with what is current; the copy kept here answers offline
 registerRoute(
   ({ url }) => url.pathname.startsWith('/api/players'),
-  new StaleWhileRevalidate({
+  new NetworkFirst({
     cacheName: 'api-players-cache',
     plugins: [new ExpirationPlugin({ maxEntries: 50, maxAgeSeconds: 60 * 60 * 24 }), new CacheableResponsePlugin({ statuses: [0, 200] })],
   }),
@@ -48,7 +50,7 @@ registerRoute(
 
 registerRoute(
   ({ url }) => url.pathname.startsWith('/api/decks'),
-  new StaleWhileRevalidate({
+  new NetworkFirst({
     cacheName: 'api-decks-cache',
     plugins: [new ExpirationPlugin({ maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 }), new CacheableResponsePlugin({ statuses: [0, 200] })],
   }),

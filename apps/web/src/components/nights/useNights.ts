@@ -1,34 +1,24 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useCallback } from 'react';
 
 import { gameNightApi, type GameNight } from '../../services/api';
+import { podKey } from '../../services/queryCache';
+
+const NONE: GameNight[] = [];
 
 /** A pod's game nights as the API lists them (upcoming and live first). Null while they load. */
 export function useNights(podId: string | null | undefined) {
-  const [nights, setNights] = useState<GameNight[] | null>(null);
-  const [failed, setFailed] = useState(false);
-  // The latest request wins: a pod switched mid-load does not show the old pod's nights
-  const latest = useRef(0);
+  const query = useQuery({
+    queryKey: podKey(podId, 'nights'),
+    queryFn: () => gameNightApi.getByPod(podId!),
+    enabled: Boolean(podId),
+  });
+  const { refetch } = query;
+  const reload = useCallback(async () => {
+    await refetch();
+  }, [refetch]);
 
-  const load = useCallback(async () => {
-    const ask = ++latest.current;
-    if (!podId) {
-      setNights([]);
-      return;
-    }
-    try {
-      setFailed(false);
-      const answer = await gameNightApi.getByPod(podId);
-      if (ask === latest.current) setNights(answer);
-    } catch (err) {
-      console.error('Error loading game nights:', err);
-      if (ask === latest.current) setFailed(true);
-    }
-  }, [podId]);
+  const nights: GameNight[] | null = podId ? (query.data ?? null) : NONE;
 
-  useEffect(() => {
-    setNights(null);
-    load();
-  }, [load]);
-
-  return { nights, failed, reload: load };
+  return { nights, failed: Boolean(podId) && query.data === undefined && query.isError && !query.isFetching, reload };
 }

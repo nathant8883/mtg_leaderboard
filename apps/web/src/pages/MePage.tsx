@@ -1,4 +1,5 @@
 import { profileFavorites, profileFigures, winRateOf } from '@podpal/core';
+import { useQuery } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 
@@ -17,6 +18,7 @@ import { usePod } from '../contexts/PodContext';
 import { useSeason } from '../contexts/SeasonContext';
 import { routes, tabFrom } from '../routes';
 import { deckApi, playerApi, podDynamicsApi, type Deck, type DeckMatchCounts, type PlayerDeckStats, type PlayerDetail } from '../services/api';
+import { podKey } from '../services/queryCache';
 import { AddDeckTile, Avatar, DeckGrid, DeckTile, Figures, IconButton, Segmented, TopBar, avatarSrc, showToast } from '../ui';
 import { NotFound } from './NotFound';
 import { FavoriteFigures } from '../components/FavoriteFigures';
@@ -43,58 +45,37 @@ function Profile() {
   const { currentPod, loading: podLoading } = usePod();
   const { selected: season } = useSeason();
   const pending = usePendingDecks();
-  const [detail, setDetail] = useState<PlayerDetail | null>(null);
-  const [allTimeElo, setAllTimeElo] = useState<number | null>(null);
-  // Games each deck has ever played: the figures on the page are the season's
-  const [everPlayed, setEverPlayed] = useState<DeckMatchCounts | null>(null);
   const [listStamp, setListStamp] = useState(0);
   const [editingProfile, setEditingProfile] = useState(false);
 
   const playerId = currentPlayer!.id;
+  const podId = currentPod?.id;
   const tab = tabFrom(location.search, ME_TABS);
   const deckParam = new URLSearchParams(location.search).get(DECK_PARAM);
 
-  const load = useCallback(async () => {
-    deckApi
-      .getMatchCounts()
-      .then(setEverPlayed)
-      .catch(() => {
-        // Unknown: no deck is offered for deletion
-      });
-    try {
-      setDetail(await playerApi.getDetail(playerId, season));
-    } catch (err) {
-      console.error('Error loading profile:', err);
-    }
-  }, [playerId, season]);
+  const detailQuery = useQuery({
+    queryKey: podKey(podId, 'player', playerId, 'detail', season),
+    queryFn: () => playerApi.getDetail(playerId, season),
+  });
+  const detail: PlayerDetail | null = detailQuery.data ?? null;
+  // Games each deck has ever played: the figures on the page are the season's. Unknown: no deck is offered for deletion
+  const countsQuery = useQuery({ queryKey: podKey(podId, 'deck-match-counts'), queryFn: () => deckApi.getMatchCounts() });
+  const everPlayed: DeckMatchCounts | null = countsQuery.data ?? null;
 
-  useEffect(() => {
-    load();
-    window.addEventListener('podSwitched', load);
-    window.addEventListener('refreshMatches', load);
-    return () => {
-      window.removeEventListener('podSwitched', load);
-      window.removeEventListener('refreshMatches', load);
-    };
-  }, [load]);
+  const { refetch: refetchDetail } = detailQuery;
+  const { refetch: refetchCounts } = countsQuery;
+  const load = useCallback(async () => {
+    await Promise.all([refetchCounts(), refetchDetail()]);
+  }, [refetchCounts, refetchDetail]);
 
   // Outside a season the figures are all time, and so is the Elo
   const seasonal = detail?.season != null;
-  useEffect(() => {
-    if (!detail || seasonal) return;
-    let stale = false;
-    podDynamicsApi
-      .getEloHistory(playerId, 'all')
-      .then((history) => {
-        if (!stale) setAllTimeElo(history.games_rated > 0 ? history.current_elo : null);
-      })
-      .catch(() => {
-        if (!stale) setAllTimeElo(null);
-      });
-    return () => {
-      stale = true;
-    };
-  }, [detail, seasonal, playerId]);
+  const eloQuery = useQuery({
+    queryKey: podKey(podId, 'elo-history', playerId, 'all'),
+    queryFn: () => podDynamicsApi.getEloHistory(playerId, 'all'),
+    enabled: detail != null && !seasonal,
+  });
+  const allTimeElo = eloQuery.data && eloQuery.data.games_rated > 0 ? eloQuery.data.current_elo : null;
 
   const decks = useMemo(() => detail?.decks ?? [], [detail]);
   const listed = useMemo(() => decks.filter((deck) => deck.has_deck_stats).map((deck) => deck.deck_id), [decks]);
@@ -104,7 +85,8 @@ function Profile() {
   const editingStats = deckParam && deckParam !== NEW_DECK ? (decks.find((deck) => deck.deck_id === deckParam) ?? null) : null;
   const editing = useMemo(() => (editingStats ? asDeck(editingStats, playerId) : null), [editingStats, playerId]);
   const sheetOpen = deckParam === NEW_DECK || editing != null;
-  const unknownDeck = deckParam != null && deckParam !== NEW_DECK && detail != null && editing == null;
+  // Judged on the server's answer, not a saved one that may predate the deck
+  const unknownDeck = deckParam != null && deckParam !== NEW_DECK && detail != null && !detailQuery.isFetching && editing == null;
 
   const here = useCallback((next: { tab?: MeTab; deck?: string } = {}) => meAddress({ tab, ...next }), [tab]);
 
