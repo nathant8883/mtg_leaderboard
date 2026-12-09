@@ -15,6 +15,7 @@ from app.routers.matches import serialize_matches
 from app.schemas.game_nights import GameNightDetail, GameNightResponse
 from app.services.game_nights import effects
 from app.services.game_nights.linking import night_matches, relink_night
+from app.services.game_nights.wrapup import night_winners
 
 router = APIRouter()
 
@@ -87,8 +88,10 @@ def discord_url(night: GameNight, pod: Pod) -> Optional[str]:
     return None
 
 
-def serialize(night: GameNight, pod: Pod, me: Player, game_count: int, pics: dict[str, Optional[str]]) -> dict:
+def serialize(night: GameNight, pod: Pod, me: Player, game_count: int, pics: dict[str, Optional[str]],
+              story: Optional[dict] = None) -> dict:
     mine = night.rsvp_for(player_id=str(me.id))
+    story = story or {}
     return {
         "id": str(night.id),
         "pod_id": night.pod_id,
@@ -112,6 +115,8 @@ def serialize(night: GameNight, pod: Pod, me: Player, game_count: int, pics: dic
         } for r in night.rsvps],
         "my_rsvp": mine.answer if mine else None,
         "game_count": game_count,
+        "winners": story.get("winners", []),
+        "mvp": story.get("mvp"),
         "discord_url": discord_url(night, pod),
         "cancelled_at": utc(night.cancelled_at),
         "wrapped_at": utc(night.wrapped_at),
@@ -121,9 +126,15 @@ def serialize(night: GameNight, pod: Pod, me: Player, game_count: int, pics: dic
 
 async def detail(night: GameNight, pod: Pod, me: Player) -> dict:
     matches = await night_matches(night)
-    data = serialize(night, pod, me, len(matches), await avatars([night]))
+    wrapup = await effects.wrapup_for(night, matches) if matches else None
+    story = {
+        "winners": night_winners(matches, await effects.deck_art(matches)),
+        "mvp": {"player_id": wrapup["mvp"]["player_id"], "player_name": wrapup["mvp"]["player_name"]}
+        if wrapup and wrapup["mvp"] else None,
+    }
+    data = serialize(night, pod, me, len(matches), await avatars([night]), story)
     data["games"] = await serialize_matches(list(reversed(matches)))
-    data["wrapup"] = await effects.wrapup_for(night) if matches else None
+    data["wrapup"] = wrapup
     return data
 
 
@@ -180,10 +191,12 @@ async def list_nights(pod_id: str, current_player: Player = Depends(get_current_
     nights = await GameNight.find(GameNight.pod_id == pod_id).to_list()
     game_counts = await counts(nights) if nights else {}
     pics = await avatars(nights)
+    told = await effects.stories(nights)
     ahead = sorted((n for n in nights if n.status() in ("upcoming", "live")), key=lambda n: n.starts_at)
     past = sorted((n for n in nights if n.status() not in ("upcoming", "live")), key=lambda n: n.starts_at,
                   reverse=True)
-    return [serialize(n, pod, current_player, game_counts.get(str(n.id), 0), pics) for n in ahead + past]
+    return [serialize(n, pod, current_player, game_counts.get(str(n.id), 0), pics, told.get(str(n.id)))
+            for n in ahead + past]
 
 
 @router.get("/{night_id}", response_model=GameNightDetail)

@@ -4154,6 +4154,16 @@
             ],
             "title": "Location"
           },
+          "mvp": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WrapupPlayerRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "my_rsvp": {
             "anyOf": [
               {
@@ -4212,6 +4222,13 @@
             "title": "Title",
             "type": "string"
           },
+          "winners": {
+            "items": {
+              "$ref": "#/components/schemas/NightWinner"
+            },
+            "title": "Winners",
+            "type": "array"
+          },
           "wrapped_at": {
             "anyOf": [
               {
@@ -4251,6 +4268,8 @@
           "rsvps",
           "my_rsvp",
           "game_count",
+          "winners",
+          "mvp",
           "discord_url",
           "cancelled_at",
           "wrapped_at",
@@ -4357,6 +4376,16 @@
             ],
             "title": "Location"
           },
+          "mvp": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WrapupPlayerRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "my_rsvp": {
             "anyOf": [
               {
@@ -4415,6 +4444,13 @@
             "title": "Title",
             "type": "string"
           },
+          "winners": {
+            "items": {
+              "$ref": "#/components/schemas/NightWinner"
+            },
+            "title": "Winners",
+            "type": "array"
+          },
           "wrapped_at": {
             "anyOf": [
               {
@@ -4444,6 +4480,8 @@
           "rsvps",
           "my_rsvp",
           "game_count",
+          "winners",
+          "mvp",
           "discord_url",
           "cancelled_at",
           "wrapped_at",
@@ -5872,6 +5910,48 @@
           }
         },
         "title": "NightUpdate",
+        "type": "object"
+      },
+      "NightWinner": {
+        "additionalProperties": true,
+        "description": "One game's winner, for the night's strip of art.",
+        "properties": {
+          "commander_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commander Image Url"
+          },
+          "deck_name": {
+            "title": "Deck Name",
+            "type": "string"
+          },
+          "match_id": {
+            "title": "Match Id",
+            "type": "string"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "string"
+          },
+          "player_name": {
+            "title": "Player Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "player_id",
+          "player_name",
+          "match_id",
+          "deck_name",
+          "commander_image_url"
+        ],
+        "title": "NightWinner",
         "type": "object"
       },
       "OrganizerActiveEvent": {
@@ -9907,6 +9987,28 @@
             "title": "Colors",
             "type": "array"
           },
+          "commander": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commander"
+          },
+          "commander_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commander Image Url"
+          },
           "deck_id": {
             "title": "Deck Id",
             "type": "string"
@@ -9939,7 +10041,9 @@
           "player_name",
           "colors",
           "games",
-          "wins"
+          "wins",
+          "commander",
+          "commander_image_url"
         ],
         "title": "WrapupDeck",
         "type": "object"
@@ -10053,6 +10157,17 @@
       "WrapupPlayer": {
         "additionalProperties": true,
         "properties": {
+          "avatar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar"
+          },
           "elo_change": {
             "anyOf": [
               {
@@ -10096,6 +10211,7 @@
         "required": [
           "player_id",
           "player_name",
+          "avatar",
           "games",
           "wins",
           "knockouts",
@@ -10104,6 +10220,25 @@
           "elo_change"
         ],
         "title": "WrapupPlayer",
+        "type": "object"
+      },
+      "WrapupPlayerRef": {
+        "additionalProperties": true,
+        "properties": {
+          "player_id": {
+            "title": "Player Id",
+            "type": "string"
+          },
+          "player_name": {
+            "title": "Player Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "player_id",
+          "player_name"
+        ],
+        "title": "WrapupPlayerRef",
         "type": "object"
       },
       "WrapupResponse": {
@@ -10289,7 +10424,7 @@
   "info": {
     "description": "API for tracking MTG Commander games and leaderboards",
     "title": "Pod Pal API",
-    "version": "3.3.0"
+    "version": "3.3.1"
   },
   "openapi": "3.1.0",
   "paths": {
