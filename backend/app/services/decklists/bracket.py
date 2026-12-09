@@ -29,10 +29,12 @@ _EXTRA_TURN = re.compile(r"extra turn", re.I)
 _GIFTED_TURN = re.compile(r"gift an extra turn(?: \([^)]*\))?", re.I)
 
 # Bumped when the rules change, so saved estimates are worked out again.
-RULES_VERSION = 4
-# Spellbook's bracketTag: Exhibition, Core, Oddball, Powerful, Spicy, Ruthless. "B" (a banned
-# card is present) hides the real tag, so the combos' own tags stand in for it.
-TAG_BRACKET = {"E": 1, "C": 2, "O": 2, "P": 3, "S": 3, "R": 4}
+RULES_VERSION = 5
+# WotC's Bracket 3 allows no "early-game" two-card infinite combo and doesn't say what early is.
+# Ours: the pieces you have to draw (the commander is free) plus the mana to run it, by turn 4.
+# Spellbook's own grade counts only the mana to run it, which calls a combo early however much
+# its pieces cost; we keep its combo list and leave its grade out.
+EARLY_COMBO_MANA = 4
 
 # Whether players who can't open a hidden list still see the cards behind its bracket
 # (Game Changers, combos, tutors...). Off: they see the counts only.
@@ -100,6 +102,11 @@ def estimate(cards: list[DeckCard], spellbook: Optional[dict] = None) -> dict[st
     extra_turns = [c for c in deck if gives_extra_turn(c, flagged(c, "extraTurn"))]
     mass_land_denial = [c for c in deck if flagged(c, "massLandDenial") or _MLD.search(c.oracle_text or "")]
     tutors = [c for c in deck if is_tutor(c)]
+    commanders = {c.name.lower() for c in deck if c.board == "commander"}
+    costs = {c.name.lower(): c.mana_value for c in deck}
+    costs.update({c.name.split(" // ")[0].lower(): c.mana_value for c in deck})
+    for combo in combos:
+        combo["early"] = combo["two_card"] and _assembly(combo, commanders, costs) <= EARLY_COMBO_MANA
     two_card = [c for c in combos if c["two_card"]]
 
     bracket = 2
@@ -111,7 +118,7 @@ def estimate(cards: list[DeckCard], spellbook: Optional[dict] = None) -> dict[st
         bracket = 4
         reasons.append("mass_land_denial")
     if two_card:
-        bracket = max(bracket, 3)
+        bracket = max(bracket, 4 if any(c["early"] for c in two_card) else 3)
         reasons.append("two_card_combos")
     if 1 <= len(game_changers) <= 3:
         bracket = max(bracket, 3)
@@ -119,10 +126,6 @@ def estimate(cards: list[DeckCard], spellbook: Optional[dict] = None) -> dict[st
     if len(extra_turns) > 1:
         bracket = max(bracket, 3)
         reasons.append("extra_turns")
-    tag_number = _tag_number(spellbook, combos)
-    if tag_number > bracket:
-        bracket = tag_number
-        reasons.append("spellbook")
     return {
         "bracket": bracket,
         "reasons": sorted(set(reasons)),
@@ -136,12 +139,17 @@ def estimate(cards: list[DeckCard], spellbook: Optional[dict] = None) -> dict[st
     }
 
 
-def _tag_number(spellbook: Optional[dict], combos: list[dict[str, Any]]) -> int:
-    """Spellbook's bracket as a number, 0 when it gives none."""
-    tag = (spellbook or {}).get("bracketTag")
-    if tag == "B":
-        return max((TAG_BRACKET.get(c["bracket_tag"], 0) for c in combos), default=0)
-    return TAG_BRACKET.get(tag, 0)
+def _assembly(combo: dict[str, Any], commanders: set[str], costs: dict[str, Optional[float]]) -> float:
+    """Mana to put the combo's drawn pieces out and run it once. Unknown costs read as never early."""
+    total = combo.get("mana_value_needed") or 0
+    for name in combo["cards"]:
+        if name.lower() in commanders:
+            continue
+        cost = costs.get(name.lower())
+        if cost is None:
+            return float("inf")
+        total += cost
+    return total
 
 
 async def fetch_spellbook(cards: list[DeckCard], client: httpx.AsyncClient) -> Optional[dict]:

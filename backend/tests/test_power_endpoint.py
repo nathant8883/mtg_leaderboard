@@ -347,7 +347,7 @@ async def test_list_change_reaches_power_before_the_bracket_is_opened(client):
     assert bracket_of_d(await rankings(client, s["bob"])) == 2
     # The owner's list changes (as a refresh saves it): new cards, a new version, the cache cleared
     dl = await DeckList.find_one(DeckList.deck_id == D)
-    await dl.set({DeckList.cards: [c.model_copy() for c in dl.cards] + [card("Thassa's Oracle"), card("Demonic Consultation")],
+    await dl.set({DeckList.cards: [c.model_copy() for c in dl.cards] + [card("Thassa's Oracle", mana_value=2), card("Demonic Consultation", mana_value=1)],
                   DeckList.version: dl.version + 1})
     pod_power.clear()
 
