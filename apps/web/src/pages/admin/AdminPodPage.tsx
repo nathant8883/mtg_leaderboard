@@ -8,11 +8,11 @@ import { useAuth } from '../../contexts/AuthContext';
 import { usePod } from '../../contexts/PodContext';
 import { routes } from '../../routes';
 import { podApi, type Pod, type PodMember } from '../../services/api';
-import { Avatar, avatarSrc, Button, EmptyState, Figures, Group, Icon, IconButton, Knot, LoadFailed, Loading, Row, Section, showToast, TextField } from '../../ui';
+import { Avatar, avatarSrc, Button, EmptyState, Figures, Group, Icon, IconButton, Knot, LoadFailed, Loading, Row, Section, showToast, Switch, TextField } from '../../ui';
 import { isHidden, useAdmin } from './adminStore';
 import { AdminNavbar, PhotoField } from './parts';
 
-/** A pod: picture and name, players, games and seasons, who is an admin, Invite, Delete pod. */
+/** A pod: picture and name, players, games and seasons, who is an admin, Invite, Pod Pal Plus (superusers), Delete pod. */
 export function AdminPodPage() {
   const { podId } = useParams<{ podId: string }>();
   const back = useBack(routes.admin('pods'));
@@ -47,10 +47,12 @@ function PodEditor({ pod, back }: { pod: Pod; back: () => void }) {
   const [inviting, setInviting] = useState(false);
   // Admin tags changed here, by player, until Save
   const [admins, setAdmins] = useState<Record<string, boolean>>({});
+  const [plus, setPlus] = useState(Boolean(pod.plus));
   const id = pod.id!;
   // Its creator's to delete, or a superuser's
   const { currentPlayer } = useAuth();
-  const canDelete = pod.is_creator || Boolean(currentPlayer?.is_superuser);
+  const superuser = Boolean(currentPlayer?.is_superuser);
+  const canDelete = pod.is_creator || superuser;
 
 
   const members: PodMember[] | undefined = data.members?.[id];
@@ -63,7 +65,10 @@ function PodEditor({ pod, back }: { pod: Pod; back: () => void }) {
     if (!trimmed || saving) return;
     setSaving(true);
     try {
-      if (trimmed !== pod.name || picture !== null) await podApi.update(id, trimmed !== pod.name ? trimmed : undefined, undefined, picture ?? undefined);
+      const plusChanged = plus !== Boolean(pod.plus);
+      if (trimmed !== pod.name || picture !== null || plusChanged) {
+        await podApi.update(id, trimmed !== pod.name ? trimmed : undefined, undefined, picture ?? undefined, plusChanged ? plus : undefined);
+      }
       const changed = (members ?? []).filter((member) => admins[member.player_id] !== undefined && admins[member.player_id] !== member.is_admin);
       for (const member of changed) {
         if (admins[member.player_id]) await podApi.promoteToAdmin(id, member.player_id);
@@ -71,7 +76,7 @@ function PodEditor({ pod, back }: { pod: Pod; back: () => void }) {
       }
       patch((now) => ({
         ...now,
-        pods: now.pods?.map((one) => (one.id === id ? { ...one, name: trimmed, custom_image: picture === null ? one.custom_image : picture || undefined } : one)),
+        pods: now.pods?.map((one) => (one.id === id ? { ...one, name: trimmed, custom_image: picture === null ? one.custom_image : picture || undefined, plus } : one)),
         members: {
           ...now.members,
           [id]: (now.members?.[id] ?? []).map((one) => (admins[one.player_id] !== undefined ? { ...one, is_admin: admins[one.player_id] } : one)),
@@ -161,6 +166,14 @@ function PodEditor({ pod, back }: { pod: Pod; back: () => void }) {
           />
         </Group>
       </Section>
+
+      {superuser && (
+        <Group className="mt-[22px]">
+          <Row className="admin-setting" leading={<Icon name="star" size={20} className="admin-lead admin-lead--wide" />}>
+            <Switch label="Pod Pal Plus" checked={plus} onChange={setPlus} disabled={saving} className="admin-switch" />
+          </Row>
+        </Group>
+      )}
 
       {canDelete && (
         <button
