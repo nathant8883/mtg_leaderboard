@@ -8,6 +8,7 @@ from app.services.decklists.sync import refresh_due
 from app.services.power import pod_power
 from app.services.power.card_roles import refresh_roles_if_due
 from app.services.power.card_salt import refresh_salt_if_due
+from app.services.power.commander_synergy import refresh_synergy_if_due
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +38,12 @@ async def wake() -> None:
         raise
     except Exception:
         logger.exception("Card salt refresh failed")
+    try:
+        changed |= bool(await refresh_synergy_if_due())
+    except asyncio.CancelledError:
+        raise
+    except Exception:
+        logger.exception("Commander synergy refresh failed")
     try:
         saved = await refresh_stale_brackets()
         if saved:
