@@ -25,8 +25,8 @@ configureApiClient({
   onUpgradeRequired: () => upgradeRequiredListener?.(),
 });
 
-/** How long cached API data survives on disk, so screens (and seat assignment) work offline */
-export const CACHE_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
+/** How long cached API data survives on disk, so screens (and seat assignment) work offline and open at once after weeks away */
+export const CACHE_MAX_AGE = 30 * 24 * 60 * 60 * 1000;
 
 export const queryClient = new QueryClient({
   defaultOptions: {

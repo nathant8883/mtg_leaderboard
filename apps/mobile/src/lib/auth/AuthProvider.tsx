@@ -75,7 +75,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
       const cached = await Storage.getItemAsync(PLAYER_CACHE_KEY);
-      if (cached) setPlayer(JSON.parse(cached));
+      if (cached) {
+        // Open on the saved profile and the saved data; the server's answer comes in behind it
+        setPlayer(JSON.parse(cached));
+        setStatus('signedIn');
+      }
       try {
         if (!(await loadPlayer())) {
           await resetLocal();
