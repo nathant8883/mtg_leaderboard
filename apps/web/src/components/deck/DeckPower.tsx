@@ -9,6 +9,9 @@ import {
   powerListRows,
   powerRank,
   powerText,
+  preconDots,
+  preconVerdict,
+  preconVerdictText,
   saltStrip,
   saltVerdict,
   saltVerdictText,
@@ -60,6 +63,8 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
   const saltLine = power.salt ? saltStrip(power.salt, deckId) : null;
   const saltRank = power.salt ? powerRank(power.salt.rank) : null;
   const saltWord = saltVerdictText(saltVerdict(power.salt));
+  const precons = power.list != null ? power.precons : null;
+  const preconWord = preconVerdictText(preconVerdict(power));
 
   // A deck outside the viewer's pod (or a viewer with none) still gets its own dot
   const dots: PowerDot[] =
@@ -140,12 +145,43 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
         />
       </Section>
 
+      {precons ? (
+        <Section
+          title="Against Precons"
+          aside={
+            preconWord ? (
+              <button type="button" className="stats-power-tap stats-power-verdict" onClick={() => setExplain('precon_verdict')}>
+                {preconWord}
+              </button>
+            ) : undefined
+          }
+        >
+          <div className="stats-power-score stats-power-score--salt">
+            <button type="button" className="stats-power-score__value stats-power-tap" onClick={() => setExplain('list')}>
+              <b>{powerText(power.list)}</b>
+              <span>Deck list</span>
+            </button>
+            <button type="button" className="stats-power-rank stats-power-tap" onClick={() => setExplain('precons')}>
+              <b>{powerText(precons.median)}</b>
+              <span>Precon median</span>
+            </button>
+          </div>
+          <PowerStrip dots={preconDots(power, deckId)} deckId={deckId} viewerId={null} />
+        </Section>
+      ) : null}
+
       {linkCard}
 
       {bracket ? <BracketGauge bracket={bracket} sourceUrl={sourceUrl} /> : null}
 
       {hasList ? (
         <Section title="Construction" aside={`${power.card_count} cards`}>
+          {precons ? (
+            <div className="stats-power-cols" aria-hidden="true">
+              <span>Deck</span>
+              <span>Precon</span>
+            </div>
+          ) : null}
           <Group>
             {powerListRows(power, bracket).map((row) => {
               const opens = !power.cards_hidden && row.groups.length > 0;
@@ -153,8 +189,13 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
               const count = (
                 <span className="stats-power-count">
                   {row.marked ? <Gem rarity="mythic" /> : null}
-                  {row.value}
-                  {opens ? <Icon name="chevron" size={18} className="stats-power-chev" /> : null}
+                  <span className="stats-power-count__deck">{row.value}</span>
+                  {precons ? <span className="stats-power-count__precon">{row.precon ?? '–'}</span> : null}
+                  {opens ? (
+                    <Icon name="chevron" size={18} className="stats-power-chev" />
+                  ) : precons ? (
+                    <i className="stats-power-chev-space" />
+                  ) : null}
                 </span>
               );
               return (

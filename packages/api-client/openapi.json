@@ -1767,6 +1767,16 @@
             ],
             "title": "Power"
           },
+          "precons": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PowerPrecons"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "rank": {
             "anyOf": [
               {
@@ -1836,7 +1846,8 @@
           "components",
           "salt",
           "opponents",
-          "cards_hidden"
+          "cards_hidden",
+          "precons"
         ],
         "title": "DeckPower",
         "type": "object"
@@ -7872,6 +7883,76 @@
         "title": "PowerOpponent",
         "type": "object"
       },
+      "PowerPreconMark": {
+        "additionalProperties": true,
+        "properties": {
+          "high": {
+            "title": "High",
+            "type": "number"
+          },
+          "low": {
+            "title": "Low",
+            "type": "number"
+          },
+          "median": {
+            "title": "Median",
+            "type": "number"
+          }
+        },
+        "required": [
+          "median",
+          "low",
+          "high"
+        ],
+        "title": "PowerPreconMark",
+        "type": "object"
+      },
+      "PowerPrecons": {
+        "additionalProperties": true,
+        "description": "The list against recent Commander precons, scored the same way.",
+        "properties": {
+          "beats": {
+            "title": "Beats",
+            "type": "integer"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "title": "Counts",
+            "type": "object"
+          },
+          "high": {
+            "title": "High",
+            "type": "number"
+          },
+          "low": {
+            "title": "Low",
+            "type": "number"
+          },
+          "median": {
+            "title": "Median",
+            "type": "number"
+          },
+          "scores": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Scores",
+            "type": "array"
+          }
+        },
+        "required": [
+          "median",
+          "low",
+          "high",
+          "scores",
+          "beats",
+          "counts"
+        ],
+        "title": "PowerPrecons",
+        "type": "object"
+      },
       "PowerRankedDeck": {
         "additionalProperties": true,
         "properties": {
@@ -7954,11 +8035,22 @@
             },
             "title": "Decks",
             "type": "array"
+          },
+          "precons": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PowerPreconMark"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
           "current_season",
-          "decks"
+          "decks",
+          "precons"
         ],
         "title": "PowerRankings",
         "type": "object"

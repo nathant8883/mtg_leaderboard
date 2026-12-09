@@ -283,6 +283,49 @@ Both endpoints use the viewer's `current_pod_id` (`get_optional_player`). The se
   - The rank on a deck's Power tab.
   - A plain "Power" row with a chevron at the top of Stats › Decks, above "Deck tiers".
 
+## Against Precons (added 2026-12-09, branch `precon-scores`)
+Nathan asked for a baseline: score real precons and let a deck be seen against them.
+
+**What Nathan decided:**
+- The baseline is the precons from 2023 on: 92 decks, median 4.0.
+- The Power tab gets an Against Precons section, and the rankings get precon markers.
+- There's no "Built from" row (matching a deck to the precon it started as).
+- The mass-land-denial false positives are fixed on this branch.
+- The UI is built to the text sketch, since Milo has no mock for it.
+
+**The data:**
+- `backend/scripts/precon_scores.py` takes every Commander precon from MTGJSON (`DeckList.json`, then one file per deck), skipping Collector's Editions.
+- Each deck's cards are filled in from Scryfall, its bracket comes from Spellbook, and roles come from the oracle tags. It is then scored by `list_score`.
+- The script writes `backend/app/services/power/precons.json`: name, set, release date, commanders, score, bracket, average mana value, and the Construction counts.
+- Pulls are cached per deck, and a deck with a failed Scryfall or Spellbook call is skipped and not cached. Pulls are spaced 3 seconds apart: the first run at 0.2 s got 429s from both services, and those requests share the homeserver's IP with prod.
+- Re-run it when new precons release, or after the list score or the bracket rules change.
+
+**Calibration:**
+- All 186 precons score a median of 3.9, with the middle 80% at 3.6–4.5 and a range of 3.2–5.5. This confirms the precon band of 3.5–4.5 in §4.
+- From 2023 on, the median is 4.0 and the middle 80% is 3.7–4.9.
+- A typical recent precon has 12 interaction, 6 card draw, 8 cheap ramp and an average mana value of 3.5, with no Game Changers, fast mana or tutors.
+
+**The service:** `services/power/precons.py` (`PRECONS_SINCE = "2023-01-01"`)
+- The baseline holds the sorted scores, the median, the 10th and 90th percentiles (`low` and `high`), and the median per Construction row (`curve` is the average mana value).
+- `DeckPower.precons` is `{median, low, high, scores, beats, counts}`, or null with no list. `beats` is the percent of precons below the list, with a tie counting half.
+- `PowerRankings.precons` is `{median, low, high}`.
+
+**Power tab:** Against Precons comes after Against the Meta.
+- At the right of the head is the verdict: "Above precons" past the 90th percentile, "Below precons" under the 10th, and "Precon level" between. It's grey, and a tap explains it.
+- The Deck list score (48px) sits at the left and "Precon median" at the right. Each opens its explainer.
+- The strip shows every precon as a grey dot and this list as the orange dot.
+- Construction gets a Deck / Precon column head, and every row shows the precons' median beside the deck's count.
+
+**Rankings:**
+- A tick on the strip marks the precon median.
+- A "Precon {median}" divider row sits before the first deck under the median, or at the end. It follows the active chip.
+
+**Bracket rules v4 (`RULES_VERSION` 4):** our mass-land-denial text check now needs the effect to reach lands generally.
+- "Destroy/exile all nonland …" wipes, Scourglass ("except for artifacts and lands"), Lotus Field (sacrificing its own controller's lands) and Vorinclex, Voice of Hunger (one land kept tapped) no longer count.
+- Armageddon, Ruination, Jokulhaups, Wildfire, Back to Basics and Apocalypse still do.
+- Spellbook's own flag is unchanged.
+- Precons at Bracket 4 went from 26 of 186 to 8. Recent precons now read 73 × B2, 17 × B3, 2 × B4.
+
 ## Not in this build
 - A matchmaking screen.
 - Power on deck tiles or in the leaderboard.

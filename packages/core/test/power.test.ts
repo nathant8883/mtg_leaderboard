@@ -22,6 +22,12 @@ import {
   saltVerdictText,
   POWER_EXPLAINER_KEYS,
   POWER_AXIS,
+  preconVerdict,
+  preconVerdictText,
+  preconDots,
+  preconDivider,
+  stripLeft,
+  type PowerPrecons,
   type PowerSalt,
   type DeckBracket,
   type DeckPower,
@@ -40,7 +46,7 @@ function power(over: Partial<DeckPower> = {}): DeckPower {
       { key: 'draw_engines', count: 5, cards: ['Rhystic Study'] },
       { key: 'ramp', count: 12, cards: ['Arcane Signet'] },
     ],
-    salt: null, opponents: [], cards_hidden: false,
+    salt: null, opponents: [], cards_hidden: false, precons: null,
     ...over,
   };
 }
@@ -253,7 +259,7 @@ describe('powerExplainer', () => {
     salt: { top: 2.8, items: [], total: 51.8, rank: 1, ranked_of: 3, pod: [] },
   });
   it('has a title and plain words for every metric', () => {
-    expect(POWER_EXPLAINER_KEYS).toEqual(['composite', 'list', 'pilot', 'expected', 'edge', 'verdict', 'salt', 'salt_verdict']);
+    expect(POWER_EXPLAINER_KEYS).toEqual(['composite', 'list', 'pilot', 'expected', 'edge', 'verdict', 'salt', 'salt_verdict', 'precons', 'precon_verdict']);
     for (const key of POWER_EXPLAINER_KEYS) {
       const explainer = powerExplainer(key, deck);
       expect(explainer.title.length).toBeGreaterThan(0);
@@ -309,5 +315,67 @@ describe('saltVerdict', () => {
     const deck = power({ salt: salt(51.8, [51.8, 30, 20]) });
     expect(powerExplainer('salt_verdict', deck).title).toBe('Above the pod');
     expect(powerExplainer('salt_verdict', deck).deck).toBe("The pod's lists average 33.9, and this one is at 51.8.");
+  });
+});
+
+describe('against precons', () => {
+  const precons = (over: Partial<PowerPrecons> = {}): PowerPrecons => ({
+    median: 4.0, low: 3.7, high: 4.9, scores: [3.3, 3.8, 4.0, 4.2, 5.5], beats: 97,
+    counts: { game_changers: 0, combos: 0, fast_mana: 0, tutors: 0, interaction: 12, free_interaction: 0,
+      draw_engines: 6, ramp: 8, mass_land_denial: 0, extra_turns: 0, curve: 3.5 },
+    ...over,
+  });
+
+  it('is above precons past their 90th percentile, below under their 10th, precon level between', () => {
+    expect(preconVerdict(power({ list: 6.1, precons: precons() }))).toBe('above');
+    expect(preconVerdict(power({ list: 4.9, precons: precons() }))).toBe('even');
+    expect(preconVerdict(power({ list: 3.7, precons: precons() }))).toBe('even');
+    expect(preconVerdict(power({ list: 3.2, precons: precons() }))).toBe('below');
+    expect(preconVerdict(power({ list: null, precons: null }))).toBeNull();
+    expect(preconVerdictText('above')).toBe('Above precons');
+    expect(preconVerdictText('even')).toBe('Precon level');
+    expect(preconVerdictText('below')).toBe('Below precons');
+  });
+
+  it('puts every precon on the strip with this list last', () => {
+    const dots = preconDots(power({ list: 6.1, precons: precons() }), 'me');
+    expect(dots).toHaveLength(6);
+    expect(dots.at(-1)).toEqual({ deck_id: 'me', player_id: '', power: 6.1 });
+    expect(stripDots(dots, 'me', null).at(-1)?.kind).toBe('deck');
+    expect(preconDots(power({ precons: null }), 'me')).toEqual([]);
+  });
+
+  it('gives each Construction row the precon median, the curve to one decimal', () => {
+    const rows = powerListRows(power({ precons: precons({ counts: { ...precons().counts, ramp: 8.5 } }) }), bracket());
+    const by = Object.fromEntries(rows.map((row) => [row.key, row.precon]));
+    expect(by.interaction).toBe('12');
+    expect(by.ramp).toBe('9');
+    expect(by.curve).toBe('3.5');
+    expect(by.game_changers).toBe('0');
+    expect(powerListRows(power(), bracket()).every((row) => row.precon === null)).toBe(true);
+  });
+
+  it('places the rankings divider before the first deck under the precon median', () => {
+    const rows = [6.2, 5.0, 4.0, 3.1].map((p, i) => ({ deck: { power: p } as PowerRankedDeck, rank: i + 1 }));
+    expect(preconDivider(rows, { median: 4.0, low: 3.7, high: 4.9 })).toBe(3);
+    expect(preconDivider(rows, { median: 7.0, low: 3.7, high: 4.9 })).toBe(0);
+    expect(preconDivider(rows, { median: 2.0, low: 1.7, high: 2.9 })).toBe(4);
+    expect(preconDivider(rows, null)).toBe(-1);
+    expect(preconDivider([], { median: 4.0, low: 3.7, high: 4.9 })).toBe(-1);
+  });
+
+  it('places a mark on the strip as a dot would sit', () => {
+    expect(stripLeft(1)).toBe(0);
+    expect(stripLeft(5.5)).toBe(50);
+    expect(stripLeft(12)).toBe(100);
+  });
+
+  it('explains the median and the verdict with this list\'s numbers', () => {
+    const deck = power({ list: 6.1, precons: precons() });
+    expect(powerExplainer('precons', deck).title).toBe('Precon median');
+    expect(powerExplainer('precons', deck).deck).toBe('This list scores higher than 97% of them.');
+    expect(powerExplainer('precon_verdict', deck).title).toBe('Above precons');
+    expect(powerExplainer('precon_verdict', deck).deck).toBe('Most precons score 3.7 to 4.9, and this list is 6.1.');
+    expect(powerExplainer('precons', power()).deck).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
-import { filterRankings, powerFilters, powerText, type PowerFilter } from '@podpal/core';
-import { useState } from 'react';
+import { filterRankings, powerFilters, powerText, preconDivider, type PowerFilter } from '@podpal/core';
+import { Fragment, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { useBack } from '../components/events/useBack';
@@ -30,6 +30,13 @@ export function PowerRankings() {
   // A bracket chip that the season's decks no longer have falls back to every deck
   const active: PowerFilter = filters.some((f) => f.value === filter) ? filter : 'all';
   const rows = data ? filterRankings(data.decks, active, viewerId) : [];
+  const divider = preconDivider(rows, data?.precons);
+  const preconRow = data?.precons ? (
+    <div className="stats-power-precon-row">
+      <span>Precon</span>
+      <b>{powerText(data.precons.median)}</b>
+    </div>
+  ) : null;
 
   return (
     <>
@@ -61,25 +68,29 @@ export function PowerRankings() {
                 dots={rows.map(({ deck }) => ({ deck_id: deck.deck_id, player_id: deck.player_id, power: deck.power }))}
                 viewerId={viewerId}
                 rank
+                mark={data.precons?.median}
               />
               <Group className="mt-5">
-                {rows.map(({ deck, rank }) => (
-                  <Row
-                    key={deck.deck_id}
-                    className={deck.deck_id === from ? 'stats-power-row--from' : undefined}
-                    rank={rank}
-                    leading={<ArtThumb src={deck.commander_image_url} width={56} />}
-                    title={deck.deck_name}
-                    sub={
-                      <>
-                        {deck.player_name}
-                        {deck.bracket != null ? <span className="stats-power-tag">B{deck.bracket}</span> : null}
-                      </>
-                    }
-                    trailing={<Elo value={powerText(deck.power)} />}
-                    to={routes.deck(deck.deck_id, 'power')}
-                  />
+                {rows.map(({ deck, rank }, index) => (
+                  <Fragment key={deck.deck_id}>
+                    {index === divider ? preconRow : null}
+                    <Row
+                      className={deck.deck_id === from ? 'stats-power-row--from' : undefined}
+                      rank={rank}
+                      leading={<ArtThumb src={deck.commander_image_url} width={56} />}
+                      title={deck.deck_name}
+                      sub={
+                        <>
+                          {deck.player_name}
+                          {deck.bracket != null ? <span className="stats-power-tag">B{deck.bracket}</span> : null}
+                        </>
+                      }
+                      trailing={<Elo value={powerText(deck.power)} />}
+                      to={routes.deck(deck.deck_id, 'power')}
+                    />
+                  </Fragment>
                 ))}
+                {divider === rows.length ? preconRow : null}
               </Group>
             </>
           )}

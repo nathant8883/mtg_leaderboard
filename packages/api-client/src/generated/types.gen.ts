@@ -970,6 +970,7 @@ export type DeckPower = {
      * Power
      */
     power: number | null;
+    precons: PowerPrecons | null;
     /**
      * Rank
      */
@@ -4353,6 +4354,60 @@ export type PowerOpponent = {
 };
 
 /**
+ * PowerPreconMark
+ */
+export type PowerPreconMark = {
+    /**
+     * High
+     */
+    high: number;
+    /**
+     * Low
+     */
+    low: number;
+    /**
+     * Median
+     */
+    median: number;
+    [key: string]: unknown;
+};
+
+/**
+ * PowerPrecons
+ *
+ * The list against recent Commander precons, scored the same way.
+ */
+export type PowerPrecons = {
+    /**
+     * Beats
+     */
+    beats: number;
+    /**
+     * Counts
+     */
+    counts: {
+        [key: string]: number;
+    };
+    /**
+     * High
+     */
+    high: number;
+    /**
+     * Low
+     */
+    low: number;
+    /**
+     * Median
+     */
+    median: number;
+    /**
+     * Scores
+     */
+    scores: Array<number>;
+    [key: string]: unknown;
+};
+
+/**
  * PowerRankedDeck
  */
 export type PowerRankedDeck = {
@@ -4400,6 +4455,7 @@ export type PowerRankings = {
      * Decks
      */
     decks: Array<PowerRankedDeck>;
+    precons: PowerPreconMark | null;
     [key: string]: unknown;
 };
 

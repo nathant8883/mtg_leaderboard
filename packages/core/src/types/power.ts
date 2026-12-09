@@ -50,6 +50,28 @@ export interface PowerOpponent {
   their_wins: number;
 }
 
+/** The list against recent Commander precons (2023 on), scored the same way */
+export interface PowerPrecons {
+  median: number;
+  /** 10th percentile of the precons' list scores */
+  low: number;
+  /** 90th percentile */
+  high: number;
+  /** Every precon's list score, lowest first */
+  scores: number[];
+  /** Percent of precons the list scores above; a tie counts half */
+  beats: number;
+  /** The precons' median per Construction row; `curve` is the average mana value */
+  counts: Record<string, number>;
+}
+
+/** Where a recent precon's list scores, for the rankings */
+export interface PowerPreconMark {
+  median: number;
+  low: number;
+  high: number;
+}
+
 /** `GET /power/decks/{id}`: always all-time */
 export type PowerPerformance = 'over' | 'under' | 'even';
 
@@ -79,6 +101,8 @@ export interface DeckPower {
   salt: PowerSalt | null;
   opponents: PowerOpponent[];
   cards_hidden: boolean;
+  /** Null with no list */
+  precons: PowerPrecons | null;
 }
 
 export interface PowerSeason {
@@ -101,4 +125,5 @@ export interface PowerRankedDeck {
 export interface PowerRankings {
   current_season: PowerSeason | null;
   decks: PowerRankedDeck[];
+  precons: PowerPreconMark | null;
 }

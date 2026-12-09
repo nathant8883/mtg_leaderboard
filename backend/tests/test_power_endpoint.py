@@ -154,6 +154,11 @@ async def test_power_for_deck_with_list_and_games(client):
     assert opponents[s["C"]]["commander_image_url"] == "https://img/Hidden.jpg"
     assert [o["games"] for o in p["opponents"]] == sorted((o["games"] for o in p["opponents"]), reverse=True)
     assert p["cards_hidden"] is False
+    precons = p["precons"]
+    assert precons["low"] <= precons["median"] <= precons["high"]
+    assert precons["scores"] == sorted(precons["scores"]) and len(precons["scores"]) >= 80
+    assert 0 <= precons["beats"] <= 100
+    assert precons["counts"]["interaction"] > 0 and "curve" in precons["counts"]
 
 
 @pytest.mark.asyncio
@@ -451,3 +456,14 @@ async def test_salt_outside_a_pod_has_a_total_and_no_rank(client):
     s = await seed()
     salt = (await power(client, s["A"]))["salt"]
     assert salt["total"] == 4.7 and salt["rank"] is None and salt["ranked_of"] == 0 and salt["pod"] == []
+
+
+@pytest.mark.asyncio
+async def test_precons_need_a_list_and_mark_the_rankings(client):
+    s = await seed()
+    strong = (await power(client, s["A"], s["alice"]))["precons"]
+    modest = (await power(client, s["B"], s["alice"]))["precons"]
+    assert strong["beats"] > modest["beats"]
+    assert (await power(client, s["E"], s["alice"]))["precons"] is None  # no list
+    mark = (await rankings(client, s["alice"]))["precons"]
+    assert mark == {"median": strong["median"], "low": strong["low"], "high": strong["high"]}

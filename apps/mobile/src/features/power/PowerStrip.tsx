@@ -1,4 +1,4 @@
-import { POWER_AXIS, stripDots, type PowerDot, type StripAxis, type StripDotKind } from '@podpal/core';
+import { POWER_AXIS, stripDots, stripLeft, type PowerDot, type StripAxis, type StripDotKind } from '@podpal/core';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { makeStyles, useTheme } from '@/theme';
@@ -13,10 +13,12 @@ interface PowerStripProps {
   rank?: boolean;
   /** Default: power, 1 to 10. */
   axis?: StripAxis;
+  /** A tick at this value: where a recent precon sits. */
+  mark?: number | null;
 }
 
 /** Every ranked deck as a dot on a line: power 1 to 10, or the given scale. */
-export function PowerStrip({ dots, deckId = null, viewerId, rank = false, axis = POWER_AXIS }: PowerStripProps) {
+export function PowerStrip({ dots, deckId = null, viewerId, rank = false, axis = POWER_AXIS, mark = null }: PowerStripProps) {
   const styles = useStyles();
   const { colors } = useTheme();
   const look: Record<StripDotKind, StyleProp<ViewStyle>> = {
@@ -28,6 +30,7 @@ export function PowerStrip({ dots, deckId = null, viewerId, rank = false, axis =
     <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <View style={styles.strip}>
         <View style={styles.line} />
+        {mark != null ? <View style={[styles.mark, { left: `${stripLeft(mark, axis)}%` }]} /> : null}
         {stripDots(dots, deckId, viewerId, axis).map((dot, index) => (
           <View key={index} style={[look[dot.kind], { left: `${dot.left}%` }]} />
         ))}
@@ -50,6 +53,7 @@ const MINE = 14;
 const useStyles = makeStyles(({ colors, type }) => ({
   strip: { height: 30, marginTop: 22 },
   line: { position: 'absolute', left: 0, right: 0, top: 14, height: 2, borderRadius: 1, backgroundColor: colors.lineSubtle },
+  mark: { position: 'absolute', top: 4, width: 2, height: 22, marginLeft: -1, borderRadius: 1, backgroundColor: colors.textSecondary },
   dot: { position: 'absolute', top: 15 - DOT / 2, width: DOT, height: DOT, marginLeft: -DOT / 2, borderRadius: DOT / 2, backgroundColor: colors.lineStrong },
   // The ring is the canvas, so the dot stands clear of the line and its neighbours
   deck: { top: 15 - DECK / 2 - 3, width: DECK + 6, height: DECK + 6, marginLeft: -(DECK + 6) / 2, borderRadius: (DECK + 6) / 2, borderWidth: 3 },
