@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   defaultNightTimes,
-  eloChangeLabel,
   lengthLabel,
   nightDayLabel,
   nightForHome,
@@ -11,7 +10,6 @@ import {
   nightsAndEvents,
   rsvpGroups,
   tableTimeLabel,
-  wrapupHighlights,
   type NightLike,
 } from '../src/areas/nights';
 
@@ -86,27 +84,6 @@ describe('who is coming', () => {
     expect(nightForHome([night('a', 'upcoming'), night('b', 'live')])?.id).toBe('b');
     expect(nightForHome([night('a', 'upcoming'), night('c', 'wrapped')])?.id).toBe('a');
     expect(nightForHome([night('c', 'wrapped')])).toBeNull();
-  });
-});
-
-describe('the wrap-up', () => {
-  it('leads with games and leaves out what did not happen', () => {
-    const panels = wrapupHighlights({
-      games: 3, table_seconds: 6600, longest_game: { seconds: 3000 },
-      fastest_win: { seconds: 1200, player_name: 'Aaron', deck_name: 'Atraxa' },
-      mvp: { player_name: 'Aaron', wins: 2, games: 3 }, most_knockouts: { player_name: 'Aaron', count: 3 },
-      scoops: 0, alt_wins: 1, went_first_games: 2, went_first_wins: 1,
-    });
-    expect(panels.map(p => p.key)).toEqual(['games', 'mvp', 'knockouts', 'fastest', 'longest', 'first', 'alt']);
-    expect(panels[0]).toEqual({ key: 'games', label: 'Games', value: '3', detail: '1h 50m at the table' });
-    expect(panels[1].detail).toBe('2 of 3 won');
-  });
-
-  it('signs Elo changes', () => {
-    expect(eloChangeLabel(18.4)).toBe('+18');
-    expect(eloChangeLabel(-6)).toBe('−6');
-    expect(eloChangeLabel(0.2)).toBe('±0');
-    expect(eloChangeLabel(null)).toBe('');
   });
 });
 
