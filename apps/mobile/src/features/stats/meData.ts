@@ -1,4 +1,4 @@
-/** What the me screens ask for and share: brackets, Elo lines, badges, an event's standings, the pod's name. */
+/** What the me screens ask for and share: brackets, Elo lines, badges, an event's standings, the pod's name and tier. */
 import type { EventPlacement, SeasonAwardWithPod } from '@podpal/api-client';
 import {
   decklistsGetBracketOptions,
@@ -8,7 +8,7 @@ import {
   podsGetUserPodsOptions,
   seasonsGetAwardsOptions,
 } from '@podpal/api-client/query';
-import { buildBadges, eloSeries, type EventStandingLine, type ProfileBadge } from '@podpal/core';
+import { buildBadges, eloSeries, podHasPlus, type EventStandingLine, type ProfileBadge } from '@podpal/core';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
@@ -89,4 +89,9 @@ export function useCurrentPod() {
   const pods = useQuery({ ...podsGetUserPodsOptions(), enabled: !!podId });
   const pod = podId ? ((pods.data ?? []).find((entry) => entry.id === podId) ?? null) : null;
   return { podId, pod };
+}
+
+/** Whether the current pod is on Pod Pal Plus: the gate for Plus features. */
+export function usePlus(): boolean {
+  return podHasPlus(useCurrentPod().pod);
 }
