@@ -36,6 +36,9 @@ export * from './cache/queryCache';
 // Profile
 export * from './profile/badges';
 
+// Pods
+export * from './pod/plus';
+
 // Decklists
 export * from './decklist/playedCards';
 export * from './decklist/sections';
