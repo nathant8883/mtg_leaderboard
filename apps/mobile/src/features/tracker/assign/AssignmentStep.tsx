@@ -1,16 +1,22 @@
-/** Seat assignment: the table as the game will have it, a seat at a time */
-import { tableSlots, type Facing, type PlayerSlot } from '@podpal/core';
+/** Seat assignment: the table as the game will have it, a seat at a time, as the web's PlayerAssignment draws it */
+import { getSeatColor, tableSlots, type Facing, type PlayerSlot } from '@podpal/core';
+import { Image } from 'expo-image';
+import { X } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 
-import { Knot } from '@/features/launch/Knot';
 import { usePodData, type Deck, type Player } from '@/features/tracker/assign/podData';
 import { DeckPicker, GuestNameForm, PlayerPicker } from '@/features/tracker/assign/Pickers';
-import { SeatTable } from '@/features/tracker/assign/SeatTable';
+import { CenterButton } from '@/features/tracker/components/CenterButton';
+import { FILL } from '@/features/tracker/components/primitives';
+import { BackMenu, useRadialMenu } from '@/features/tracker/components/RadialMenu';
+import { TableGrid } from '@/features/tracker/components/TableGrid';
 import { rotationOf, tableLayout } from '@/features/tracker/layout';
-import { Edge, Tap } from '@/features/tracker/parts';
-import { makeStyles, useTheme } from '@/theme';
-import { Icon, IconButton, Text } from '@/ui';
+import { colors, spacing } from '@/features/tracker/liveGameTheme';
+import { useReducedMotion } from '@/features/tracker/parts';
+
+const KNOT = require('@/assets/images/knot.png');
 
 /** A deck that comes with the player instead of being picked (event draft decks) */
 export type FixedDeck = Pick<PlayerSlot, 'deckId' | 'deckName' | 'commanderName' | 'commanderImageUrl'>;
@@ -32,8 +38,6 @@ type Phase =
   | { type: 'guest'; position: number }
   | { type: 'deck'; position: number; player: Player };
 
-const HUB = 68;
-
 export function AssignmentStep({
   playerCount,
   facing = 'across',
@@ -51,8 +55,9 @@ export function AssignmentStep({
   onBack: () => void;
   event?: AssignmentEventOptions;
 }) {
-  const styles = useStyles();
-  const { colors, radius } = useTheme();
+  const reduced = useReducedMotion();
+  const menu = useRadialMenu();
+  const menuShown = menu.state === 'open' || menu.state === 'closing';
   // Every slot the table has for this facing, whatever it was handed
   const [slots, setSlots] = useState(() => tableSlots(playerCount, facing, initialPlayers));
   const [phase, setPhase] = useState<Phase>({ type: 'grid' });
@@ -124,64 +129,89 @@ export function AssignmentStep({
 
   return (
     <View style={styles.screen}>
-      <SeatTable
+      <TableGrid
         table={table}
-        renderSeat={({ position }) => {
+        gap={spacing.md}
+        renderSeat={({ position, rotation }) => {
           const slot = slots[position - 1];
+          // Facing across, the web turns each line of a far seat round where it stands, so the
+          // lines run from the middle of the table out: the same here
+          const flipped = table.facing === 'across' && rotation === 180;
           const taken = !!slot.playerId;
           const off = !taken && ready;
+          const seat = getSeatColor(position);
           return (
-            <Tap
-              onPress={() => openSlot(position)}
-              disabled={off}
-              accessibilityLabel={taken ? slot.playerName : `Seat ${position}`}
-              accessibilityState={{ disabled: off }}
-              style={[styles.seat, taken && styles.seatTaken, off && styles.seatOff]}
+            <Animated.View
+              style={styles.fill}
+              entering={reduced ? undefined : FadeInDown.duration(400).delay((position - 1) * 100)}
             >
-              <Edge radius={radius.md} />
-              {taken ? (
-                <>
-                  <Text style={styles.name} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
-                    {slot.playerName}
-                  </Text>
-                  <Text variant="bodyS" color="textSecondary" numberOfLines={1}>
-                    {slot.isGuest ? 'Guest' : slot.deckName}
-                  </Text>
-                  {slot.borrowedFromPlayerName ? (
-                    <Text variant="caption" color="textTertiary" numberOfLines={1}>
-                      Borrowed from {slot.borrowedFromPlayerName}
-                    </Text>
-                  ) : null}
-                </>
-              ) : (
-                <>
-                  <Icon name="plus" size={28} color={colors.textSecondary} />
-                  <Text variant="label" color="textSecondary" style={styles.add}>
-                    Add player
-                  </Text>
-                </>
-              )}
-            </Tap>
+              <Pressable
+                onPress={() => openSlot(position)}
+                disabled={off}
+                accessibilityRole="button"
+                accessibilityLabel={taken ? slot.playerName : `Seat ${position}`}
+                accessibilityState={{ disabled: off }}
+                style={({ pressed }) => [
+                  styles.slot,
+                  { backgroundImage: `radial-gradient(circle at top left, ${seat.primary} 0%, ${seat.mid} 50%, ${seat.dark} 100%)` },
+                  !taken && styles.empty,
+                  off && styles.off,
+                  pressed && styles.pressed,
+                ]}
+              >
+                {!taken && <View style={[styles.shade, off && styles.shadeOff]} pointerEvents="none" />}
+                <View style={[styles.content, flipped && styles.flipped]} pointerEvents="none">
+                  {taken ? (
+                    <>
+                      <Text style={styles.name} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6}>
+                        {slot.playerName}
+                      </Text>
+                      <Text style={styles.deck} numberOfLines={1}>
+                        {slot.isGuest ? 'Guest' : slot.deckName}
+                      </Text>
+                      {slot.borrowedFromPlayerName ? (
+                        <Text style={styles.borrowed} numberOfLines={1}>
+                          Borrowed from {slot.borrowedFromPlayerName}
+                        </Text>
+                      ) : null}
+                    </>
+                  ) : (
+                    <>
+                      <Text style={styles.plus}>+</Text>
+                      <Text style={styles.add}>Tap to add player</Text>
+                    </>
+                  )}
+                </View>
+              </Pressable>
+            </Animated.View>
           );
         }}
       />
 
-      {/* The middle of the table: back to New game, and GO once every seat is taken */}
-      <View style={styles.hub} pointerEvents="box-none">
-        <View style={styles.back}>
-          <IconButton icon="back" label="Back" size="s" onPress={onBack} style={styles.backButton} />
-        </View>
+      <BackMenu
+        state={menu.state}
+        onDismiss={menu.close}
+        onBack={() => {
+          menu.close();
+          onBack();
+        }}
+      />
+
+      {/* The knot opens the menu; once every seat is taken it is GO */}
+      <CenterButton
+        label={ready ? 'Start game' : menuShown ? 'Close menu' : 'Menu'}
+        tone={ready ? 'ready' : 'default'}
+        turn={menu.turn}
+        onPress={ready ? () => onComplete(slots) : menu.toggle}
+      >
         {ready ? (
-          <Tap onPress={() => onComplete(slots)} accessibilityLabel="Start game" style={[styles.disc, styles.go]}>
-            <Text style={styles.goWord}>GO</Text>
-          </Tap>
+          <Text style={styles.go}>GO</Text>
+        ) : menuShown ? (
+          <X color={colors.text} size={32} />
         ) : (
-          <View style={styles.disc}>
-            <Edge radius={radius.full} strong />
-            <Knot size={46} />
-          </View>
+          <Image source={KNOT} style={styles.knot} contentFit="contain" />
         )}
-      </View>
+      </CenterButton>
 
       {phase.type === 'player' && (
         <PlayerPicker
@@ -236,45 +266,58 @@ export function AssignmentStep({
   );
 }
 
-const useStyles = makeStyles(({ colors, radius, space, type }) => ({
-  screen: { flex: 1, backgroundColor: colors.bgSunken },
-  seat: {
+// The web's .player-slot (index.css): its seat's gradient, darkened while the seat is empty
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#000' },
+  fill: { flex: 1 },
+  slot: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 2,
-    padding: space[4],
+    padding: 20,
     overflow: 'hidden',
-    borderRadius: radius.md,
-    backgroundColor: colors.bgSurface,
+    borderRadius: 16,
   },
-  seatTaken: { backgroundColor: colors.bgRaised },
-  seatOff: { opacity: 0.38 },
-  name: { maxWidth: '100%', fontFamily: type.displayM.fontFamily, fontSize: 26, lineHeight: 30, color: colors.textPrimary },
-  add: { marginTop: space[1] },
-  hub: { position: 'absolute', top: '50%', left: '50%', width: HUB, height: HUB, marginTop: -HUB / 2, marginLeft: -HUB / 2, zIndex: 5 },
-  // Beside the disc, ringed in the table's colour so it reads as its own button
-  back: {
-    position: 'absolute',
-    right: HUB + space[2],
-    top: (HUB - 36 - 6) / 2,
-    padding: 3,
-    borderRadius: radius.full,
-    backgroundColor: colors.bgSunken,
+  empty: { opacity: 0.5 },
+  off: { opacity: 0.2 },
+  pressed: { transform: [{ scale: 0.98 }], filter: [{ brightness: 1.15 }] },
+  shade: { ...FILL, backgroundColor: 'rgba(0, 0, 0, 0.5)' },
+  shadeOff: { backgroundColor: 'rgba(0, 0, 0, 0.8)' },
+  content: { width: '100%', alignItems: 'center' },
+  flipped: { flexDirection: 'column-reverse' },
+  name: {
+    maxWidth: '100%',
+    marginBottom: 4,
+    color: colors.text,
+    fontSize: 26,
+    lineHeight: 39,
+    fontWeight: '800',
+    textShadowColor: 'rgba(0, 0, 0, 0.4)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 6,
   },
-  backButton: { borderRadius: radius.full },
-  disc: {
-    width: HUB,
-    height: HUB,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: radius.full,
-    backgroundColor: colors.bgRaised,
-    // The table's own colour round it, so the disc sits in a notch of every seat it touches
-    outlineWidth: 4,
-    outlineStyle: 'solid',
-    outlineColor: colors.bgSunken,
+  deck: {
+    maxWidth: '100%',
+    color: colors.text,
+    opacity: 0.85,
+    fontSize: 13,
+    lineHeight: 19.5,
+    textShadowColor: 'rgba(0, 0, 0, 0.4)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
   },
-  go: { backgroundColor: colors.accent },
-  goWord: { fontFamily: type.life.fontFamily, fontSize: 24, lineHeight: 28, letterSpacing: 0.5, color: colors.textInverse },
-}));
+  borrowed: { maxWidth: '100%', color: 'rgba(251, 191, 36, 0.8)', fontSize: 10, lineHeight: 15 },
+  plus: { marginBottom: 8, color: colors.text, opacity: 0.8, fontSize: 48, lineHeight: 48 },
+  add: { color: colors.text, opacity: 0.9, fontSize: 14, lineHeight: 20, fontWeight: '600' },
+  knot: { width: 56, height: 56 },
+  go: {
+    color: colors.text,
+    fontSize: 32,
+    lineHeight: 40,
+    fontWeight: '900',
+    letterSpacing: 2,
+    textShadowColor: 'rgba(0, 0, 0, 0.5)',
+    textShadowOffset: { width: 0, height: 2 },
+    textShadowRadius: 8,
+  },
+});

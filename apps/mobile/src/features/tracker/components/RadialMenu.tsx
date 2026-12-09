@@ -4,11 +4,12 @@
  * Re-roll bottom right), over a dimmed table. Sizes, colours and timings are the web's
  * (apps/web/src/index.css, "RADIAL MENU STYLES").
  */
-import { Clock, Dices } from 'lucide-react-native';
-import { useEffect, type ReactNode } from 'react';
+import { ArrowLeft, Clock, Dices } from 'lucide-react-native';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 
+import { TableCentre } from '@/features/tracker/components/TableGrid';
 import { formatDuration } from '@/features/tracker/layout';
 
 /** The web's open and close: the button spins, then the pills come out; closing, they go in */
@@ -101,28 +102,85 @@ export function RadialMenu({
   onExitGame: () => void;
   onReroll: () => void;
 }) {
+  return (
+    <MenuFrame state={state} onDismiss={onDismiss}>
+      <Pill index={0} state={state} background={DARK} label={`Time ${formatDuration(seconds)}`}>
+        <Clock color="#FFFFFF" size={14} style={styles.clockIcon} />
+        <Text style={[styles.pillText, styles.tabular]}>{formatDuration(seconds)}</Text>
+      </Pill>
+      <Pill index={1} state={state} background={PURPLE} label="End game" onPress={onEndGame}>
+        <Text style={styles.pillText}>End game</Text>
+      </Pill>
+      <Pill index={2} state={state} background={PURPLE} label="Exit game" onPress={onExitGame}>
+        <Text style={styles.pillText}>Exit game</Text>
+      </Pill>
+      <Pill index={3} state={state} background={GOLD} label="Re-roll" onPress={onReroll}>
+        <Dices color="#1a1b1e" size={16} />
+        <Text style={[styles.pillText, styles.rerollText]}>Re-roll</Text>
+      </Pill>
+    </MenuFrame>
+  );
+}
+
+/** The dimmed table, and the pills' place: the middle of the table, wherever the screen's insets put it */
+function MenuFrame({ state, onDismiss, children }: { state: MenuState; onDismiss: () => void; children: ReactNode }) {
   if (state === 'closed' || state === 'spinning') return null;
   return (
     <>
       <Pressable style={styles.backdrop} onPress={onDismiss} accessibilityLabel="Close menu" />
-      <View style={styles.centre} pointerEvents="box-none">
-        <Pill index={0} state={state} background={DARK} label={`Time ${formatDuration(seconds)}`}>
-          <Clock color="#FFFFFF" size={14} style={styles.clockIcon} />
-          <Text style={[styles.pillText, styles.tabular]}>{formatDuration(seconds)}</Text>
-        </Pill>
-        <Pill index={1} state={state} background={PURPLE} label="End game" onPress={onEndGame}>
-          <Text style={styles.pillText}>End game</Text>
-        </Pill>
-        <Pill index={2} state={state} background={PURPLE} label="Exit game" onPress={onExitGame}>
-          <Text style={styles.pillText}>Exit game</Text>
-        </Pill>
-        <Pill index={3} state={state} background={GOLD} label="Re-roll" onPress={onReroll}>
-          <Dices color="#1a1b1e" size={16} />
-          <Text style={[styles.pillText, styles.rerollText]}>Re-roll</Text>
-        </Pill>
-      </View>
+      <TableCentre style={styles.layer}>
+        <View style={styles.centre} pointerEvents="box-none">
+          {children}
+        </View>
+      </TableCentre>
     </>
   );
+}
+
+/** Seat assignment's menu, as the web has it: one pill, Back, where the clock is in the live game */
+export function BackMenu({ state, onDismiss, onBack }: { state: MenuState; onDismiss: () => void; onBack: () => void }) {
+  return (
+    <MenuFrame state={state} onDismiss={onDismiss}>
+      <Pill index={0} state={state} background={PURPLE} label="Back" onPress={onBack}>
+        <ArrowLeft color="#FFFFFF" size={16} />
+        <Text style={styles.pillText}>Back</Text>
+      </Pill>
+    </MenuFrame>
+  );
+}
+
+/**
+ * The menu's open and close, as the live game runs them: a tap spins the button, then the
+ * pills come out; a tap on the button or the table puts them away.
+ */
+export function useRadialMenu(): { state: MenuState; toggle: () => void; close: () => void; turn: SharedValue<number> } {
+  const [state, setState] = useState<MenuState>('closed');
+  const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
+  const later = useCallback((fn: () => void, ms: number) => {
+    const t = setTimeout(() => {
+      timers.current.delete(t);
+      fn();
+    }, ms);
+    timers.current.add(t);
+  }, []);
+  useEffect(() => {
+    const pending = timers.current;
+    return () => pending.forEach(clearTimeout);
+  }, []);
+  const close = useCallback(() => {
+    setState((s) => (s === 'closed' ? s : 'closing'));
+    later(() => setState((s) => (s === 'closing' ? 'closed' : s)), MENU_CLOSE_MS);
+  }, [later]);
+  const toggle = useCallback(() => {
+    if (state === 'closed') {
+      setState('spinning');
+      later(() => setState((s) => (s === 'spinning' ? 'open' : s)), MENU_SPIN_MS);
+    } else if (state === 'open') {
+      close();
+    }
+  }, [state, later, close]);
+  const turn = useMenuSpin(state);
+  return { state, toggle, close, turn };
 }
 
 /** The centre button's spin as the menu opens: one turn over MENU_SPIN_MS */
@@ -141,7 +199,8 @@ export function useMenuSpin(state: MenuState): SharedValue<number> {
 
 const styles = StyleSheet.create({
   backdrop: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0, 0, 0, 0.5)', zIndex: 18 },
-  centre: { position: 'absolute', top: '50%', left: '50%', width: 0, height: 0, zIndex: 19, alignItems: 'center', justifyContent: 'center' },
+  layer: { zIndex: 19 },
+  centre: { position: 'absolute', top: '50%', left: '50%', width: 0, height: 0, alignItems: 'center', justifyContent: 'center' },
   // Wide enough that a label never wraps; the pill itself is only as wide as its label
   pillPlace: { position: 'absolute', width: 200, alignItems: 'center' },
   pill: {
