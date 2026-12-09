@@ -3,7 +3,7 @@ import { isSideways, type SeatRotation } from '@podpal/core';
 import { nightColors, scrims } from '@podpal/tokens';
 import { Image } from 'expo-image';
 import { createContext, useContext, type ReactNode } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, SlideInRight } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -75,6 +75,39 @@ export function PickerScreen({
         )}
       </View>
     </Animated.View>
+  );
+}
+
+/**
+ * A quick add (a guest's name, a quick deck) as a plain screen held upright, whichever seat it
+ * is for: the phone is turned for typing (usePortrait), so it is never turned to the seat.
+ */
+export function FormScreen({ title, onBack, children }: { title: string; onBack: () => void; children: ReactNode }) {
+  const styles = useStyles();
+  const { space } = useTheme();
+  const insets = useSafeAreaInsets();
+  useHardwareBack(onBack);
+  return (
+    <View style={styles.screen}>
+      <KeyboardAvoidingView behavior="padding" style={styles.fill}>
+        <View style={[styles.head, { height: 56 + insets.top, paddingTop: insets.top, paddingLeft: insets.left + space[3], paddingRight: insets.right + space[3] }]}>
+          <IconButton icon="back" label="Back" variant="plain" onPress={onBack} />
+          <Text variant="displayS" align="center" numberOfLines={1} accessibilityRole="header" style={styles.title}>
+            {title}
+          </Text>
+          <View style={styles.spacer} />
+        </View>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={[
+            styles.form,
+            { paddingLeft: insets.left + space[5], paddingRight: insets.right + space[5], paddingBottom: insets.bottom + space[5] },
+          ]}
+        >
+          {children}
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </View>
   );
 }
 
@@ -197,6 +230,7 @@ const useStyles = makeStyles(({ colors, radius, size, space, type }) => ({
   },
   title: { flex: 1, minWidth: 0 },
   spacer: { width: size.touch },
+  form: { gap: space[4], paddingTop: space[3] },
   grid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: space[3], padding: space[3] },
   message: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: space[3], padding: space[4] },
   taken: { opacity: 0.38 },

@@ -1,8 +1,8 @@
 /** Player, guest, deck, borrow and quick-deck pickers for one seat */
 import type { CommanderCard } from '@podpal/api-client';
 import type { PlayerSlot, SeatRotation } from '@podpal/core';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { ActivityIndicator, View, type TextInput } from 'react-native';
 
 import {
   createGuest,
@@ -15,15 +15,17 @@ import {
 import {
   ActionTile,
   DeckTile,
+  FormScreen,
   PickerLoading,
   PickerMessage,
   PickerScreen,
   PlayerTile,
   TileGrid,
 } from '@/features/tracker/assign/pickerParts';
-import { Answers, Dialog, Tap } from '@/features/tracker/parts';
+import { usePortrait } from '@/features/tracker/orientation';
+import { Answers, Tap } from '@/features/tracker/parts';
 import { makeStyles, useTheme } from '@/theme';
-import { ArtThumb, Button, EmptyState, Input, ManaPips, Text, TextField } from '@/ui';
+import { ArtThumb, Button, EmptyState, ManaPips, Text, TextField } from '@/ui';
 
 interface SeatProps {
   seat: number;
@@ -99,20 +101,26 @@ export function PlayerPicker({
   );
 }
 
+/** A guest's name, typed with the phone upright */
 export function GuestNameForm({
-  rotation,
   onCreated,
   onBack,
 }: {
-  rotation: SeatRotation;
   onCreated: (guest: { id: string; name: string }) => void;
   onBack: () => void;
 }) {
   const styles = useStyles();
+  const { ready, leave } = usePortrait();
+  const field = useRef<ComponentRef<typeof TextInput>>(null);
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
+  useEffect(() => {
+    if (ready) field.current?.focus();
+  }, [ready]);
+
+  const back = () => leave(onBack);
   const submit = async () => {
     const trimmed = name.trim();
     if (!trimmed || busy) return;
@@ -120,7 +128,7 @@ export function GuestNameForm({
     setError('');
     try {
       const guest = await createGuest(trimmed);
-      onCreated({ id: guest.id, name: guest.name });
+      leave(() => onCreated({ id: guest.id, name: guest.name }));
     } catch (e) {
       setError(errorMessage(e, "Couldn't add the guest"));
       setBusy(false);
@@ -128,29 +136,27 @@ export function GuestNameForm({
   };
 
   return (
-    <Dialog rotation={rotation} onDismiss={onBack}>
-      <Text variant="displayM" accessibilityRole="header">
-        Guest
-      </Text>
+    <FormScreen title="Guest" onBack={back}>
       <TextField
+        ref={field}
         label="Name"
         value={name}
         onChangeText={setName}
         error={error || null}
-        autoFocus
         autoCorrect={false}
+        disableFullscreenUI
         returnKeyType="done"
         onSubmitEditing={() => void submit()}
       />
       <Answers>
-        <Button variant="secondary" onPress={onBack} style={styles.grow}>
+        <Button variant="secondary" onPress={back} style={styles.grow}>
           Back
         </Button>
         <Button onPress={() => void submit()} disabled={!name.trim() || busy} style={styles.grow}>
           Continue
         </Button>
       </Answers>
-    </Dialog>
+    </FormScreen>
   );
 }
 
@@ -234,7 +240,6 @@ export function DeckPicker({
       </PickerScreen>
       {mode === 'quick' && (
         <QuickDeckForm
-          rotation={rotation}
           player={player}
           onCreated={(deck) => {
             onDeckCreated(deck);
@@ -309,19 +314,20 @@ function BorrowPicker({
 
 const SEARCH_DEBOUNCE_MS = 300;
 
+/** A deck made on the spot: its name and commander, typed with the phone upright */
 function QuickDeckForm({
-  rotation,
   player,
   onCreated,
   onCancel,
 }: {
-  rotation: SeatRotation;
   player: { id: string; name: string };
   onCreated: (deck: Deck) => void;
   onCancel: () => void;
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
+  const { ready, leave } = usePortrait();
+  const field = useRef<ComponentRef<typeof TextInput>>(null);
   const [name, setName] = useState('');
   const [query, setQuery] = useState('');
   const [commander, setCommander] = useState<CommanderCard | null>(null);
@@ -352,12 +358,18 @@ function QuickDeckForm({
     };
   }, [query, commander]);
 
+  useEffect(() => {
+    if (ready) field.current?.focus();
+  }, [ready]);
+
+  const cancel = () => leave(onCancel);
   const submit = async () => {
     if (!name.trim() || !query.trim() || busy) return;
     setBusy(true);
     setError('');
     try {
-      onCreated(await createQuickDeck(player.id, name.trim(), (commander?.name ?? query).trim()));
+      const deck = await createQuickDeck(player.id, name.trim(), (commander?.name ?? query).trim());
+      leave(() => onCreated(deck));
     } catch (e) {
       setError(errorMessage(e, "Couldn't create the deck"));
       setBusy(false);
@@ -367,26 +379,27 @@ function QuickDeckForm({
   const showResults = !commander && query.trim().length >= 2;
 
   return (
-    <Dialog rotation={rotation} onDismiss={onCancel} wide>
-      <Text variant="title" numberOfLines={1} accessibilityRole="header">
-        Deck for {player.name}
-      </Text>
-      <View style={styles.row}>
-        <Input value={name} onChangeText={setName} placeholder="Deck name" accessibilityLabel="Deck name" autoFocus style={styles.grow} />
-        <Input
-          value={query}
-          onChangeText={(text) => {
-            setQuery(text);
-            setCommander(null);
-          }}
-          placeholder="Commander"
-          accessibilityLabel="Commander"
-          autoCorrect={false}
-          style={styles.grow}
-        />
-      </View>
+    <FormScreen title={`Deck for ${player.name}`} onBack={cancel}>
+      <TextField
+        ref={field}
+        label="Deck name"
+        value={name}
+        onChangeText={setName}
+        disableFullscreenUI
+        returnKeyType="next"
+      />
+      <TextField
+        label="Commander"
+        value={query}
+        onChangeText={(text) => {
+          setQuery(text);
+          setCommander(null);
+        }}
+        autoCorrect={false}
+        disableFullscreenUI
+      />
       {showResults && (
-        <ScrollView style={styles.results} keyboardShouldPersistTaps="handled">
+        <View>
           {searching && results.length === 0 ? <ActivityIndicator color={colors.textSecondary} /> : null}
           {results.map((card) => (
             <Tap
@@ -406,7 +419,7 @@ function QuickDeckForm({
               <ManaPips colors={card.color_identity} size={12} />
             </Tap>
           ))}
-        </ScrollView>
+        </View>
       )}
       {error ? (
         <Text variant="bodyS" color="signalLoss" accessibilityRole="alert">
@@ -414,22 +427,20 @@ function QuickDeckForm({
         </Text>
       ) : null}
       <Answers>
-        <Button variant="secondary" onPress={onCancel} style={styles.grow}>
+        <Button variant="secondary" onPress={cancel} style={styles.grow}>
           Cancel
         </Button>
         <Button onPress={() => void submit()} disabled={!name.trim() || !query.trim() || busy} style={styles.grow}>
           Create
         </Button>
       </Answers>
-    </Dialog>
+    </FormScreen>
   );
 }
 
 const useStyles = makeStyles(({ space }) => ({
   row: { flexDirection: 'row', gap: space[2] },
-  // minWidth: a field in a row gives way in a form turned to a short side
   grow: { flex: 1, minWidth: 0 },
-  results: { maxHeight: 160 },
   result: { flexDirection: 'row', alignItems: 'center', gap: space[3], paddingVertical: space[1], paddingHorizontal: space[2] },
   resultName: { flex: 1, minWidth: 0 },
 }));

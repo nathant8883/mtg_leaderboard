@@ -2,6 +2,7 @@ import { useState, useEffect, type FormEvent } from 'react';
 import { deckApi, type Deck } from '../services/api';
 import { ArtThumb, Button, Field, IconButton, Input, ManaPips, SheetActions, TextField } from '../ui';
 import CommanderAutocomplete from './CommanderAutocomplete';
+import { usePortraitForm } from '../hooks/useOrientationLock';
 
 // Detect if we're in landscape mobile mode
 // Most phones in landscape are under 1000px wide, tablets can be larger
@@ -15,7 +16,7 @@ interface QuickDeckFormProps {
   onCancel: () => void;
 }
 
-/** A deck made on the spot for a player at the table: a name and a commander. */
+/** A deck made on the spot for a player at the table: a name and a commander, typed with the phone upright. */
 function QuickDeckForm({ targetPlayerId, targetPlayerName, onSubmit, onCancel }: QuickDeckFormProps) {
   const [name, setName] = useState('');
   const [commander, setCommander] = useState('');
@@ -24,6 +25,8 @@ function QuickDeckForm({ targetPlayerId, targetPlayerName, onSubmit, onCancel }:
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [isLandscape, setIsLandscape] = useState(isLandscapeMobile);
+  // Typed with the phone upright where it can be turned (see usePortraitForm)
+  usePortraitForm();
 
   // Update landscape state on resize/orientation change
   useEffect(() => {

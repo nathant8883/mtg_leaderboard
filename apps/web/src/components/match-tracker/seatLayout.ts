@@ -12,7 +12,6 @@ import {
   type SeatGeometry,
   type SeatHub,
   type SeatRotation,
-  type SeatSlot,
 } from '@podpal/core';
 
 /**
@@ -78,21 +77,6 @@ export function seatPanel(table: SeatTable, seat: PlacedSeat): { className: stri
       ...(box ? { width: box.height, height: box.width } : null),
       ['--seat-turn' as string]: `${seat.rotation}deg`,
     },
-  };
-}
-
-/**
- * One seat of seat assignment: its place in the table and how far it is turned, at any facing
- * (across included, which seat assignment lays out from the geometry like the others).
- * The table is `.play-table` (styles/play.css), a size container whose gap is --seat-gap.
- * A sideways seat is sized the other way round and then turned, as in `seatPanel`.
- */
-export function seatTile(geometry: SeatGeometry, slot: SeatSlot): CSSProperties {
-  const box = isSideways(slot.rotation) ? seatCssBox(geometry, slot, TABLE) : null;
-  return {
-    ...seatGridArea(slot),
-    ...(box ? { width: box.height, height: box.width, placeSelf: 'center' } : null),
-    rotate: `${slot.rotation}deg`,
   };
 }
 

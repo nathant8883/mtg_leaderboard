@@ -628,3 +628,24 @@ describe('seatFrameDelta: a movement as the seated player sees it', () => {
     expect([0, 180, 90, -90].map((r) => sideways(r as 0 | 180 | 90 | -90))).toEqual([true, true, false, false]);
   });
 });
+
+describe('the middle of the table', () => {
+  // The centre button sits in the middle of the table's own box (TableCentre on native, the
+  // fixed 50% of .floating-menu-btn-wrapper on the web), the point seatHub measures from.
+  // That is only right while the middle of every table is in a gap between seats.
+  it('falls between seats at every size and facing', () => {
+    const W = 1000;
+    const H = 400;
+    const GAP = 12;
+    for (const facing of FACINGS) {
+      for (let n = 2; n <= 6; n++) {
+        const geometry = seatGeometry(n, facing);
+        const rects = seatRects(geometry.columns, geometry.slots, W, H, GAP);
+        const covering = rects.filter(
+          (r) => r.x < W / 2 && W / 2 < r.x + r.width && r.y < H / 2 && H / 2 < r.y + r.height,
+        );
+        expect(covering, `${facing} ${n}`).toEqual([]);
+      }
+    }
+  });
+});
