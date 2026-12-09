@@ -1,14 +1,14 @@
 ---
-description: Deploy MTG Leaderboard to homeserver via SSH
+description: Release the server and website on podpal.app (run on the homeserver)
 ---
 
-Run the deployment script to update the homeserver:
+This box is production. Release main as it stands in ~/mtg_leaderboard:
 
 ```bash
-./deploy.sh
+tools/launch/release.sh
 ```
 
-This will:
-1. Pull the latest code from GitHub
-2. Rebuild and restart Docker containers
-3. Deploy all changes to production
+It backs up the database, rebuilds the backend and web containers, checks the versions they
+serve and pushes main. `tools/launch/release.sh <branch>` fast-forwards main to a branch first;
+`--no-push` leaves main unpushed. Undo with `tools/launch/rollback.sh` (`--restore-db` also puts
+the database back).

@@ -102,3 +102,17 @@ with `--force-with-lease` when you want GitHub back too.
 
 An iOS OAuth client (send me its client ID; `GOOGLE_IOS_URL_SCHEME` is that ID reversed), an APNs key through
 EAS for push, and an App Store Connect listing. The same screenshots and text work with small changes.
+
+## After launch
+
+- **CI** (`.github/workflows/ci.yml`) runs on every push to main and every pull request: backend tests,
+  the API contract snapshot, core, token and phone tests, typecheck, web and phone lint, the generated
+  client and the web build.
+- **Server and website**: `tools/launch/release.sh` (or `--bump` to raise the patch versions first). It
+  backs up the database, rebuilds, checks the served versions and pushes. `/deploy` and `/bump_deploy`
+  run it. Undo with `tools/launch/rollback.sh`.
+- **Phone apps, code-only fixes**: `eas update --channel production --message "…"` from `apps/mobile`.
+  Phones pick it up on their next launch or two. Only builds with the same app version
+  (`apps/mobile/app.json` `version`) take it.
+- **Phone apps, native changes** (a new native package, app.json plugins, permissions): raise
+  `version` in `apps/mobile/app.json`, make a store build and submit it.
