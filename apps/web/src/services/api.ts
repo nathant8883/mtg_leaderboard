@@ -2,6 +2,7 @@ import axios from 'axios';
 import type { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { authService } from './auth';
 import { dataChanged } from './queryCache';
+import { accessTokenExpired } from '@podpal/core';
 import type { CreateMatchRequest, DeckPower, GameSave, Match, MatchPlayer, PowerRankings, RecordedGame, SeasonAwardType, SeasonBadgeRef } from '@podpal/core';
 
 export type { CreateMatchRequest, Match, MatchPlayer, SeasonAwardType, SeasonBadgeRef };
@@ -13,10 +14,17 @@ const api = axios.create({
   },
 });
 
-// Add JWT token to all requests
+// Add JWT token to all requests, renewed first when it has expired (offline, the old one goes)
 api.interceptors.request.use(
-  (config) => {
-    const token = authService.getToken();
+  async (config) => {
+    let token = authService.getToken();
+    if (token && accessTokenExpired(token)) {
+      try {
+        token = await authService.refreshAccessToken();
+      } catch {
+        // No connection: the request goes with what we have
+      }
+    }
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }

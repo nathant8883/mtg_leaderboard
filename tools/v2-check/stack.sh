@@ -15,6 +15,7 @@
 #
 # Environment:
 #   SEED_TODAY        YYYY-MM-DD. Seeds as of that day and makes the backend treat it as today.
+#   ACCESS_TOKEN_MINUTES  How long a sign-in lasts before it must be renewed (the backend default is 60).
 #   V2_STATE_DIR      where pids, logs and generated config live (default /tmp/podpal-v2-check)
 #   V2_BACKEND_PORT, V2_WEB_PORT, V2_NATIVE_PORT, V2_DATABASE, V2_MONGODB_URL   override the slot's defaults
 set -euo pipefail
@@ -147,6 +148,7 @@ EOF
     "CORS_ORIGINS=[$web_origins,$native_origins]" "FRONTEND_URL=http://127.0.0.1:$WEB_PORT"
   )
   [[ -n "${SEED_TODAY:-}" ]] && backend_env+=("SEASON_TODAY_OVERRIDE=$SEED_TODAY")
+  [[ -n "${ACCESS_TOKEN_MINUTES:-}" ]] && backend_env+=("ACCESS_TOKEN_MINUTES=$ACCESS_TOKEN_MINUTES")
   launch "$DIR" backend "$DIR" env "${backend_env[@]}" \
     uv run --quiet --project "$worktree/backend" uvicorn app.main:app \
     --app-dir "$worktree/backend" --host 127.0.0.1 --port "$BACKEND_PORT"

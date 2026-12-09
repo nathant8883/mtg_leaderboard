@@ -2,6 +2,7 @@
  * Token storage and refresh. Tokens live in the OS keychain/keystore via
  * SecureStore; the access token is also cached in memory for every request.
  */
+import { accessTokenExpired } from '@podpal/core';
 import * as SecureStore from 'expo-secure-store';
 
 import { API_URL } from '@/lib/config';
@@ -23,7 +24,15 @@ export async function loadSession(): Promise<boolean> {
   return (await SecureStore.getItemAsync(REFRESH_KEY)) !== null;
 }
 
-export function getAccessToken(): string | null {
+/** The token for a request, renewed first when it has expired (offline, the old one goes) */
+export async function getAccessToken(): Promise<string | null> {
+  if (accessToken && accessTokenExpired(accessToken)) {
+    try {
+      return await refreshAccessToken();
+    } catch {
+      // No connection: the request goes with what we have
+    }
+  }
   return accessToken;
 }
 

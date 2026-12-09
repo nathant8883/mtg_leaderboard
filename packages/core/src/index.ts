@@ -52,6 +52,7 @@ export * from './utils/manaColors';
 export * from './utils/identity';
 export * from './utils/initial';
 export * from './utils/setColors';
+export * from './utils/accessToken';
 
 // One module per screen area; each area team owns its own file
 export * from './areas/home';
