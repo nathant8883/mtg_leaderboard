@@ -536,135 +536,6 @@
     height: 20px;
   }
 
-  /* ---------- The shuffle as an event starts ---------- */
-
-  .games-shuffle {
-    position: fixed;
-    inset: 0;
-    z-index: 3000;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding: var(--gutter);
-    overflow: hidden;
-    background: var(--color-bg-canvas);
-  }
-  .games-shuffle__title {
-    margin-bottom: var(--space-8);
-    font: var(--type-display-m);
-    text-align: center;
-  }
-  .games-shuffle__title--pulse {
-    animation: games-pulse 1.2s ease-in-out infinite;
-  }
-  .games-shuffle__stage {
-    width: 100%;
-    max-width: 480px;
-  }
-  .games-shuffle__grid {
-    display: grid;
-    gap: var(--space-4);
-    justify-items: center;
-  }
-  .games-shuffle__bounce {
-    animation: games-shuffle-bounce 0.5s ease-in-out infinite alternate;
-  }
-  .games-shuffle__pods {
-    display: grid;
-    gap: var(--space-5);
-  }
-  .games-shuffle__pod {
-    padding: var(--space-4);
-    border-radius: var(--radius-md);
-    opacity: 0.5;
-    transition:
-      opacity var(--motion-slow) var(--ease-standard),
-      background-color var(--motion-slow) var(--ease-standard);
-    animation: games-rise 0.6s var(--ease-standard) backwards;
-  }
-  .games-shuffle__pod--in {
-    opacity: 1;
-    background: var(--color-bg-surface);
-    box-shadow: var(--elevation-1);
-  }
-  .games-shuffle__pod-name {
-    display: block;
-    margin-bottom: var(--space-3);
-    font: var(--type-label);
-    color: var(--color-text-secondary);
-    opacity: 0;
-    transition: opacity var(--motion-slow) var(--ease-standard);
-  }
-  .games-shuffle__pod--in .games-shuffle__pod-name {
-    opacity: 1;
-  }
-  .games-shuffle__seats {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: var(--space-4);
-  }
-  .games-shuffle__player {
-    display: grid;
-    justify-items: center;
-    gap: 6px;
-  }
-  .games-shuffle__name {
-    max-width: 80px;
-    font: 500 12px/16px var(--font-ui);
-    text-align: center;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  @keyframes games-shuffle-bounce {
-    0% {
-      transform: translateY(0) scale(1) rotate(0deg);
-      opacity: 1;
-    }
-    20% {
-      transform: translateY(-12px) scale(1.08) rotate(-4deg);
-      opacity: 0.75;
-    }
-    40% {
-      transform: translateY(6px) scale(0.92) rotate(3deg);
-      opacity: 1;
-    }
-    60% {
-      transform: translateY(-9px) scale(1.04) rotate(-2deg);
-      opacity: 0.85;
-    }
-    80% {
-      transform: translateY(4px) scale(0.97) rotate(1deg);
-      opacity: 1;
-    }
-    100% {
-      transform: translateY(-3px) scale(1.01) rotate(-1deg);
-      opacity: 0.9;
-    }
-  }
-  @keyframes games-pulse {
-    50% {
-      opacity: 0.6;
-    }
-  }
-  @keyframes games-rise {
-    from {
-      opacity: 0;
-      transform: translateY(12px);
-    }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .games-shuffle__title--pulse,
-    .games-shuffle__bounce,
-    .games-shuffle__pod {
-      animation: none;
-    }
-  }
-
   /* ---------- The live view: an event on a TV ---------- */
 
   .games-tv {
@@ -825,6 +696,11 @@
   .games-tv-waiting {
     animation: games-pulse 2s ease-in-out infinite;
   }
+  @keyframes games-pulse {
+    50% {
+      opacity: 0.6;
+    }
+  }
   @keyframes games-tv-mana {
     0%,
     10%,
@@ -836,245 +712,394 @@
     }
   }
 
-  /* ---------- The live view's cinematics ---------- */
-
-  .games-cine-headline {
-    font-size: clamp(40px, 5.5vw, 72px);
-    line-height: 1.05;
+  @media (prefers-reduced-motion: reduce) {
+    .games-tv-mana,
+    .games-tv-waiting {
+      animation: none;
+    }
   }
 
-  /* A thin line that sweeps down the screen. */
-  .games-cine-scan {
-    position: absolute;
+  /* ---------- The event's scenes: every player is a card ---------- */
+
+  /* Over the whole screen. Its stage is the TV's 1280 by 720 scaled to fit, or the phone's column;
+     everything on it is placed by the frame (sceneClock.ts), so the sizes here are the stage's own. */
+  .games-scene-screen {
+    position: fixed;
     inset: 0;
-    z-index: 50;
+    z-index: 3000;
     overflow: hidden;
-    pointer-events: none;
+    background: var(--color-bg-canvas);
+    color: var(--color-text-primary);
+    font-family: var(--font-ui);
   }
-  .games-cine-scan::after {
-    content: '';
+  .games-scene {
+    position: absolute;
+    overflow: hidden;
+    transform-origin: 0 0;
+  }
+
+  /* The event's name: big in the middle as it starts, then in the corner */
+  .games-scene-head {
+    position: absolute;
+    left: 0;
+    top: 0;
+    z-index: 80;
+    white-space: nowrap;
+  }
+  .games-scene-head__name {
+    /* Room under the line for the letters that hang below it, which the cut-off would clip */
+    margin-bottom: -0.15em;
+    padding-bottom: 0.15em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-family: var(--font-display);
+    font-weight: 700;
+    line-height: 1;
+  }
+  .games-scene-head__sub {
+    font-weight: 500;
+    line-height: 1;
+    color: var(--color-text-secondary);
+  }
+  .games-scene-head__rule {
     position: absolute;
     left: 0;
     right: 0;
     height: 2px;
     background: var(--color-accent);
-    opacity: 0.5;
-    animation: games-cine-scan 3s linear infinite;
-  }
-  @keyframes games-cine-scan {
-    from {
-      transform: translateY(-100vh);
-    }
-    to {
-      transform: translateY(100vh);
-    }
   }
 
-  /* Everyone on a ring that turns. */
-  .games-cine-orbit {
-    position: relative;
-    animation: games-cine-spin 4s linear infinite;
-  }
-  .games-cine-orbit__seat {
+  /* The rounds: done, being played, still to come */
+  .games-scene-dots {
     position: absolute;
-    top: 50%;
-    left: 50%;
+    z-index: 80;
+    display: flex;
+    align-items: center;
   }
-  @keyframes games-cine-spin {
-    to {
-      transform: rotate(360deg);
-    }
+  .games-scene-dots i {
+    width: var(--games-scene-dot);
+    height: var(--games-scene-dot);
+    border-radius: var(--radius-full);
+    background: var(--color-line-strong);
+  }
+  .games-scene-dots i.done {
+    background: var(--color-text-secondary);
+  }
+  .games-scene-dots i.now {
+    background: var(--color-accent);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-accent) 18%, transparent);
+  }
+  .games-scene-dots span {
+    margin-left: 8px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--color-text-primary);
   }
 
-  /* The headline tears for a moment as it lands: two offset copies of its words, clipped to bands. */
-  .games-cine-glitch {
-    position: relative;
-    display: inline-block;
-    color: var(--color-accent);
+  /* A pod's place on the table, its name over it */
+  .games-scene-pod {
+    position: absolute;
+    border-radius: var(--radius-sheet);
+    background: color-mix(in srgb, var(--color-text-primary) 2.5%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-text-primary) 7%, transparent);
   }
-  .games-cine-glitch::before,
-  .games-cine-glitch::after {
-    content: attr(data-text);
+  .games-scene-pod span {
+    position: absolute;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    color: var(--color-text-secondary);
+  }
+
+  /* A player's card, 116 by 162: turned by rotateY, face down at 180 */
+  .games-scene-card {
+    --games-scene-card-shadow: 0 10px 24px color-mix(in srgb, var(--color-bg-sunken) 75%, transparent);
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 116px;
+    height: 162px;
+    perspective: 700px;
+    will-change: transform, opacity;
+  }
+  .games-scene-card__flip {
     position: absolute;
     inset: 0;
-    z-index: -1;
-    pointer-events: none;
+    transform-style: preserve-3d;
   }
-  .games-cine-glitch::before {
-    color: var(--color-signal-loss);
-    animation: games-cine-glitch 2s infinite linear;
-  }
-  .games-cine-glitch::after {
-    color: var(--color-mana-u);
-    animation: games-cine-glitch-back 2s infinite linear;
-  }
-  @keyframes games-cine-glitch {
-    0% {
-      clip-path: inset(0 0 100% 0);
-      transform: translate(0);
-    }
-    10% {
-      clip-path: inset(40% 0 30% 0);
-      transform: translate(-2px, 1px);
-    }
-    20% {
-      clip-path: inset(10% 0 60% 0);
-      transform: translate(2px, -1px);
-    }
-    30% {
-      clip-path: inset(70% 0 5% 0);
-      transform: translate(-1px, 2px);
-    }
-    40% {
-      clip-path: inset(20% 0 50% 0);
-      transform: translate(1px, -2px);
-    }
-    50%,
-    100% {
-      clip-path: inset(0 0 0 0);
-      transform: translate(0);
-    }
-  }
-  @keyframes games-cine-glitch-back {
-    0% {
-      clip-path: inset(0 0 100% 0);
-      transform: translate(0);
-    }
-    10% {
-      clip-path: inset(60% 0 10% 0);
-      transform: translate(2px, -1px);
-    }
-    20% {
-      clip-path: inset(5% 0 70% 0);
-      transform: translate(-2px, 1px);
-    }
-    30% {
-      clip-path: inset(50% 0 20% 0);
-      transform: translate(1px, -2px);
-    }
-    40% {
-      clip-path: inset(30% 0 40% 0);
-      transform: translate(-1px, 2px);
-    }
-    50%,
-    100% {
-      clip-path: inset(0 0 0 0);
-      transform: translate(0);
-    }
-  }
-
-  .games-cine-dot--current {
-    animation: games-pulse 2s infinite;
-  }
-
-  /* A player's seed, on the corner of their face. */
-  .games-cine-seed {
+  .games-scene-card__face {
     position: absolute;
-    top: -4px;
-    right: -4px;
-    display: grid;
-    place-items: center;
-    width: 20px;
-    height: 20px;
-    border-radius: var(--radius-full);
-    background: var(--color-accent);
-    color: var(--color-text-inverse);
-    font: 700 10px/1 var(--font-ui);
-    font-variant-numeric: tabular-nums lining-nums;
-  }
-  .games-cine-pod {
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 40%, transparent);
-  }
-  /* The standings row of whoever moved the most. */
-  .games-cine-row--mover {
-    background: var(--color-accent-soft);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 40%, transparent);
-  }
-
-  .games-cine-badge {
-    display: grid;
-    place-items: center;
-    border-radius: var(--radius-full);
-  }
-  .games-cine-badge--gain {
-    background: color-mix(in srgb, var(--color-signal-gain) 15%, transparent);
-    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-signal-gain) 40%, transparent);
-    color: var(--color-signal-gain);
-  }
-  .games-cine-badge--accent {
-    background: var(--color-accent-soft);
-    box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--color-accent) 40%, transparent);
-    color: var(--color-accent);
-  }
-  /* The crown on the champion's face. */
-  .games-cine-crown {
-    position: absolute;
-    top: -12px;
-    right: -12px;
-    display: grid;
-    place-items: center;
-    width: 56px;
-    height: 56px;
-    border-radius: var(--radius-full);
-    background: var(--color-accent);
-    box-shadow: 0 0 0 4px var(--color-bg-canvas);
-    color: var(--color-text-inverse);
-  }
-
-  .games-cine-pill {
-    padding: var(--space-5) var(--space-12);
-    border-radius: var(--radius-full);
-  }
-  .games-cine-pill--ready {
-    background: color-mix(in srgb, var(--color-signal-gain) 10%, transparent);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-signal-gain) 40%, transparent);
-    color: var(--color-signal-gain);
-    animation: games-pulse 2s infinite;
-  }
-  .games-cine-pill--final {
-    background: var(--color-accent-soft);
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 40%, transparent);
-    color: var(--color-accent);
-    animation: games-pulse 2s infinite;
-  }
-
-  /* The blocks of the closing podium, in the rarity colour of their place. */
-  .games-cine-plinth {
-    --games-plinth: var(--color-rarity-uncommon);
-    display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    width: 128px;
-    padding-top: var(--space-4);
-    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
-    background: color-mix(in srgb, var(--games-plinth) 12%, transparent);
-    box-shadow:
-      inset 0 3px 0 var(--games-plinth),
-      inset 1px 0 0 color-mix(in srgb, var(--games-plinth) 40%, transparent),
-      inset -1px 0 0 color-mix(in srgb, var(--games-plinth) 40%, transparent);
+    inset: 0;
     overflow: hidden;
+    border-radius: var(--radius-sm);
+    backface-visibility: hidden;
   }
-  .games-cine-plinth--1 {
-    --games-plinth: var(--color-rarity-mythic);
+  .games-scene-card__front {
+    background: var(--color-bg-surface);
+    box-shadow:
+      var(--games-scene-card-shadow),
+      inset 0 0 0 1px color-mix(in srgb, var(--color-text-primary) 12%, transparent);
   }
-  .games-cine-plinth--2 {
-    --games-plinth: var(--color-rarity-rare);
+  /* Without the commander's art the card is plain */
+  .games-scene-card__art {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 112px;
+    background: var(--color-bg-raised);
+  }
+  .games-scene-card__img,
+  .games-scene-art__img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: 50% 30%;
+  }
+  .games-scene-card__seed {
+    position: absolute;
+    left: 7px;
+    top: 7px;
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--color-bg-canvas) 82%, transparent);
+    font: 700 14px/1 var(--font-display);
+    color: var(--color-text-primary);
+  }
+  .games-scene-card__plate {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 50px;
+    padding: 8px 9px 0;
+    background: var(--color-bg-surface);
+    box-shadow: 0 -1px 0 color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+  }
+  .games-scene-card__plate b {
+    display: block;
+    overflow: hidden;
+    font: 700 15px/1.15 var(--font-display);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--color-text-primary);
+  }
+  .games-scene-card__plate span {
+    display: block;
+    margin-top: 3px;
+    overflow: hidden;
+    font: 500 9.5px/1.15 var(--font-ui);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--color-text-secondary);
+  }
+  .games-scene-card__back {
+    transform: rotateY(180deg);
+    background: var(--color-bg-raised);
+    box-shadow:
+      var(--games-scene-card-shadow),
+      inset 0 0 0 1px color-mix(in srgb, var(--color-text-primary) 10%, transparent),
+      inset 0 0 0 6px var(--color-bg-sunken),
+      inset 0 0 0 7px color-mix(in srgb, var(--color-accent) 45%, transparent);
+  }
+  .games-scene-card__coin {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin: -24px 0 0 -24px;
+    border-radius: var(--radius-full);
+    background: var(--color-bg-sunken);
+    box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--color-accent) 70%, transparent);
+  }
+  /* On the podium, face up: the place's rarity colour round the card */
+  .games-scene-card--ringed[data-ring='mythic'] .games-scene-card__front {
+    box-shadow:
+      0 0 0 2px var(--color-rarity-mythic),
+      0 0 34px color-mix(in srgb, var(--color-rarity-mythic) 50%, transparent),
+      var(--games-scene-card-shadow);
+  }
+  .games-scene-card--ringed[data-ring='rare'] .games-scene-card__front {
+    box-shadow:
+      0 0 0 2px var(--color-rarity-rare),
+      var(--games-scene-card-shadow);
+  }
+  .games-scene-card--ringed[data-ring='uncommon'] .games-scene-card__front {
+    box-shadow:
+      0 0 0 2px var(--color-rarity-uncommon),
+      var(--games-scene-card-shadow);
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    .games-tv-mana,
-    .games-tv-waiting,
-    .games-cine-scan::after,
-    .games-cine-orbit,
-    .games-cine-dot--current,
-    .games-cine-pill--ready,
-    .games-cine-pill--final {
-      animation: none;
-    }
-    .games-cine-scan,
-    .games-cine-glitch::before,
-    .games-cine-glitch::after {
-      display: none;
-    }
+  /* The standings between rounds: rows 44 high, placed and scaled by the frame */
+  .games-scene-board {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+  }
+  .games-scene-board h3 {
+    position: absolute;
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 700;
+    line-height: 1;
+  }
+  .games-scene-row {
+    position: absolute;
+    left: 0;
+    top: 0;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 0 16px;
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-surface);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-text-primary) 5%, transparent);
+    transform-origin: 0 0;
+  }
+  /* The biggest climber */
+  .games-scene-row--climber {
+    background: color-mix(in srgb, var(--color-accent) 8%, var(--color-bg-surface));
+    box-shadow:
+      inset 3px 0 0 var(--color-accent),
+      inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 25%, transparent);
+  }
+  .games-scene-row__rank {
+    flex: none;
+    width: 24px;
+    font: 700 20px/1 var(--font-display);
+    text-align: center;
+    color: var(--color-text-secondary);
+  }
+  .games-scene-row__name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font: 600 18px/1.2 var(--font-ui);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .games-scene-row__moved {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
+    font: 700 14px/1 var(--font-ui);
+    font-style: normal;
+  }
+  .games-scene-row__points {
+    flex: none;
+    min-width: 40px;
+    font: 700 22px/1 var(--font-display);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+  }
+
+  /* Start round 1, on the organiser's phone */
+  .games-scene-go {
+    position: absolute;
+    z-index: 90;
+  }
+
+  /* The champion: their commander's art behind it all, and a scrim towards their words */
+  .games-scene-art {
+    position: absolute;
+    inset: -20px;
+    z-index: 0;
+  }
+  .games-scene-art::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--color-bg-canvas) 55%, transparent) 0%,
+      color-mix(in srgb, var(--color-bg-canvas) 75%, transparent) 40%,
+      color-mix(in srgb, var(--color-bg-canvas) 96%, transparent) 62%,
+      var(--color-bg-canvas) 100%
+    );
+  }
+  /* On a tall phone the words are under the card */
+  .games-scene-art--under::after {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--color-bg-canvas) 55%, transparent) 0%,
+      color-mix(in srgb, var(--color-bg-canvas) 75%, transparent) 40%,
+      color-mix(in srgb, var(--color-bg-canvas) 96%, transparent) 62%,
+      var(--color-bg-canvas) 100%
+    );
+  }
+  .games-scene-place {
+    position: absolute;
+    z-index: 20;
+    font-family: var(--font-display);
+    font-weight: 700;
+    line-height: 1;
+    text-align: center;
+  }
+  .games-scene-place--mythic {
+    color: var(--color-rarity-mythic);
+  }
+  .games-scene-place--rare {
+    color: var(--color-rarity-rare);
+  }
+  .games-scene-place--uncommon {
+    color: var(--color-rarity-uncommon);
+  }
+  .games-scene-champ {
+    position: absolute;
+    z-index: 70;
+  }
+  .games-scene-champ--centre {
+    text-align: center;
+    transform: translateX(-50%);
+  }
+  .games-scene-champ__label {
+    font-weight: 600;
+    line-height: 1;
+    color: var(--color-rarity-mythic);
+  }
+  .games-scene-champ__who {
+    margin-top: 0.11em;
+    overflow: hidden;
+    font-family: var(--font-display);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .games-scene-champ__line {
+    margin-top: 0.8em;
+    overflow: hidden;
+    font-weight: 500;
+    line-height: 1.1;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    color: var(--color-text-secondary);
+  }
+  .games-scene-champ__stats {
+    margin-top: 1.67em;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--color-text-secondary);
+  }
+  .games-scene-champ__stats span + span {
+    margin-left: 1em;
+  }
+  .games-scene-champ__stats b {
+    margin-right: 0.2em;
+    font-family: var(--font-display);
+    font-size: 1.44em;
+    font-weight: 700;
+    color: var(--color-text-primary);
   }
 }

@@ -29,6 +29,7 @@ export * from './queue/offlineQueue';
 export * from './motion/easing';
 export * from './motion/pulseTimeline';
 export * from './motion/loadingKnot';
+export * from './motion/eventScenes';
 
 // Saved API data
 export * from './cache/queryCache';

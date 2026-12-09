@@ -6,17 +6,20 @@ import {
   eventScoreWord,
   eventSegments,
   eventStandings,
+  sceneDeckFallback,
   type EventSegment,
   type EventStandingRow,
 } from '@podpal/core';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 
+import { EventDealScene } from '../components/events/EventDealScene';
 import { EventPods } from '../components/events/EventPods';
 import { shareLink } from '../components/events/share';
 import { useBack } from '../components/events/useBack';
-import { ShuffleAnimation } from '../components/events/ShuffleAnimation';
 import { useAuth } from '../contexts/AuthContext';
+import { usePod } from '../contexts/PodContext';
+import { usePodDecks } from '../hooks/usePodData';
 import { routes } from '../routes';
 import { eventApi } from '../services/api';
 import type { TournamentEvent } from '../services/api';
@@ -83,13 +86,17 @@ export function EventDashboard() {
   const [error, setError] = useState<string | null>(null);
   // The server said there is no such event, as against not being reached at all
   const [missing, setMissing] = useState(false);
-  const [showShuffle, setShowShuffle] = useState(false);
+  const [showDeal, setShowDeal] = useState(false);
   // The segment the person chose; until they choose, the page follows the event
   const [picked, setPicked] = useState<EventSegment | null>(null);
   const [busy, setBusy] = useState<Busy>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuFace, setMenuFace] = useState<MenuFace>('actions');
   const back = useBack(routes.events());
+  // The pod's decks stand in on the deal's cards for players who have not brought one yet
+  const { currentPod } = usePod();
+  const decks = usePodDecks(currentPod?.id).data;
+  const fallback = useMemo(() => sceneDeckFallback(decks ?? []), [decks]);
 
   const myId = currentPlayer?.id;
   const isCreator = Boolean(event && myId && event.creator_id === myId);
@@ -177,7 +184,7 @@ export function EventDashboard() {
     try {
       setEvent(await eventApi.start(event.id));
       setPicked(null);
-      setShowShuffle(true);
+      setShowDeal(true);
     } catch (err) {
       console.error('Error starting the event:', err);
       const conflicts = conflictsOf(err);
@@ -451,7 +458,7 @@ export function EventDashboard() {
         )}
       </Sheet>
 
-      {showShuffle ? <ShuffleAnimation event={event} onComplete={() => setShowShuffle(false)} /> : null}
+      {showDeal ? <EventDealScene event={event} kind="phone" onStart={() => setShowDeal(false)} fallback={fallback} /> : null}
     </>
   );
 }

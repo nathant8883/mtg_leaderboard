@@ -1,10 +1,12 @@
-import { eventPlayerPhoto, eventPodName, eventPodWinner, monthDay, parseDay } from '@podpal/core';
-import { useEffect, useRef, useState } from 'react';
+import { eventPlayerPhoto, eventPodName, eventPodWinner, monthDay, parseDay, sceneDeckFallback } from '@podpal/core';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 
 import { EventArt } from '../components/events/EventArt';
 import { byPoints, draftRecord, plural, rankColor } from '../components/events/ranks';
-import { TVCinematicAnimation } from '../components/events/TVCinematicAnimation';
+import { TVEventScene } from '../components/events/TVEventScene';
+import { usePod } from '../contexts/PodContext';
+import { usePodDecks } from '../hooks/usePodData';
 import { eventApi } from '../services/api';
 import type { EventRound, PodAssignment, StandingsEntry, TournamentEvent } from '../services/api';
 import { Avatar, Icon, IdentityBar, Knot, LiveDot, ManaPips, Spinner } from '../ui';
@@ -562,16 +564,17 @@ export function EventLiveView() {
   const [error, setError] = useState<string | null>(null);
   const [initialLoad, setInitialLoad] = useState(true);
 
-  const [animationState, setAnimationState] = useState<'none' | 'shuffle' | 'reseed' | 'closing'>('none');
-  const [previousStandings, setPreviousStandings] = useState<StandingsEntry[] | null>(null);
+  const [animationState, setAnimationState] = useState<'none' | 'deal' | 'reseed' | 'champion'>('none');
   const prevStatusRef = useRef<string | null>(null);
   const prevRoundRef = useRef<number>(0);
 
   // Whether a load has ever succeeded: a ref, so the poll's closure reads the truth
   const hasLoadedRef = useRef(false);
-  // The latest event, for the poll to read the standings it is about to replace
-  const eventRef = useRef<TournamentEvent | null>(null);
-  eventRef.current = event;
+
+  // On a TV signed in to the pod, the pod's decks stand in on the cards of players who have not brought one yet
+  const { currentPod } = usePod();
+  const decks = usePodDecks(currentPod?.id).data;
+  const fallback = useMemo(() => sceneDeckFallback(decks ?? []), [decks]);
 
   // Ask again every three seconds
   useEffect(() => {
@@ -581,20 +584,14 @@ export function EventLiveView() {
       try {
         const data = await eventApi.getLive(eventId);
 
-        // A change of state since the last answer plays its cinematic
+        // A change of state since the last answer plays its scene
         if (prevStatusRef.current !== null) {
-          const standingsBefore = () => {
-            const current = eventRef.current;
-            if (current) setPreviousStandings(byPoints(current.standings));
-          };
           if (prevStatusRef.current === 'setup' && data.status === 'active') {
-            setAnimationState('shuffle');
+            setAnimationState('deal');
           } else if (data.current_round > prevRoundRef.current && prevRoundRef.current > 0) {
-            standingsBefore();
             setAnimationState('reseed');
           } else if (prevStatusRef.current === 'active' && data.status === 'completed') {
-            standingsBefore();
-            setAnimationState('closing');
+            setAnimationState('champion');
           }
         }
 
@@ -640,22 +637,9 @@ export function EventLiveView() {
     return <TVSplashScreen event={event} />;
   }
 
-  // A cinematic takes the whole screen under the header
+  // A scene takes the whole screen
   if (animationState !== 'none') {
-    return (
-      <div className="games-tv flex min-h-screen flex-col overflow-hidden">
-        <LiveHeader event={event} />
-        <SetBanner event={event} />
-        <div className="flex min-h-0 flex-1 items-center justify-center p-6">
-          <TVCinematicAnimation
-            event={event}
-            animationType={animationState}
-            previousStandings={previousStandings ?? undefined}
-            onComplete={() => setAnimationState('none')}
-          />
-        </div>
-      </div>
-    );
+    return <TVEventScene event={event} scene={animationState} onComplete={() => setAnimationState('none')} fallback={fallback} />;
   }
 
   const standings = byPoints(event.standings);
