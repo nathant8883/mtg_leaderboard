@@ -364,7 +364,6 @@ async def rsvp_from_button(payload: dict, background: BackgroundTasks) -> dict:
 
     user_id, username, display = discord_user(payload)
     player = await Player.find_one(Player.discord_id == user_id)
-    first_answer = night.rsvp_for(player_id=str(player.id) if player else None, discord_user_id=user_id) is None
     night.set_rsvp(answer, player.name if player else display,
                    player_id=str(player.id) if player else None, discord_user_id=user_id)
     await night.save()
@@ -374,7 +373,7 @@ async def rsvp_from_button(payload: dict, background: BackgroundTasks) -> dict:
     if message.get("id") and not night.discord_message_id:
         await night.set({GameNight.discord_channel_id: message.get("channel_id") or payload.get("channel_id"),
                          GameNight.discord_message_id: message["id"]})
-    if not player and first_answer:
+    if not player:
         background.add_task(discord.follow_up, payload["token"], cards.link_prompt(link_url(user_id, username)))
     return {"type": UPDATE_MESSAGE, "data": await effects.card_message(night)}
 

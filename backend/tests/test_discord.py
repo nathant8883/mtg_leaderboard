@@ -127,7 +127,7 @@ async def test_server_without_a_pod_is_told(client, monkeypatch):
     assert r.json()["data"]["flags"] == 64
 
 
-async def test_button_rsvp_updates_the_card_and_offers_a_link_once(client, monkeypatch):
+async def test_button_rsvp_updates_the_card_and_offers_a_link_until_linked(client, monkeypatch):
     fake, t = await connected_table(monkeypatch)
     await t[1].set({Player.discord_id: "D-AARON"})
     night = await create_night(client, t[0], t.pod, utcnow() + timedelta(days=1))
@@ -146,7 +146,7 @@ async def test_button_rsvp_updates_the_card_and_offers_a_link_once(client, monke
     await click("D-MARK", "Mark", "maybe")
     await click("D-MARK", "Mark", "going")
     prompts = fake.sent("POST", "/webhooks/APP1/tok")
-    assert len(prompts) == 1 and prompts[0][2]["flags"] == 64
+    assert len(prompts) == 2 and all(p[2]["flags"] == 64 for p in prompts)
 
     stored = await GameNight.get(night["id"])
     answers = {(r.player_id, r.discord_user_id): r.answer for r in stored.rsvps}
