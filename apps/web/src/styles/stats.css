@@ -1084,6 +1084,14 @@
   .stats-power-item--zero .stats-power-count {
     color: var(--color-text-tertiary);
   }
+  /* A row whose value opens a drawer and whose name and chevron open the cards (Combos) */
+  .stats-power-item--split .pp-row__body {
+    align-self: stretch;
+  }
+  .stats-power-item__toggle {
+    width: 100%;
+    height: 100%;
+  }
   .stats-power-chev {
     color: var(--color-text-tertiary);
     transition: transform 160ms ease;
