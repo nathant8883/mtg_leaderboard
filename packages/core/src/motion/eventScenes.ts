@@ -190,10 +190,10 @@ export interface SceneDealLayout {
   labelSize: number;
 }
 
-/** The phone's button: Start round 1 */
+/** The phone's button: Start round 1, the kit's button */
 function phoneGo(stage: SceneStage): SceneBox {
   const tight = compact(stage);
-  const h = tight ? 44 : 54;
+  const h = 52;
   return { x: 20, y: stage.height - stage.insetBottom - (tight ? 12 : 44) - h, w: stage.width - 40, h };
 }
 
@@ -416,6 +416,8 @@ export interface SceneHeadFrame {
   x: number;
   y: number;
   size: number;
+  /** How wide the name may run before it is cut short */
+  maxWidth: number;
   shift: number;
   nameOpacity: number;
   nameY: number;
@@ -446,7 +448,7 @@ function headFrame(t: number, head: SceneHeadLayout, big: boolean, reduced: bool
     // Fades in big, out, and in again in the corner
     const settled = t >= 1500;
     const opacity = settled ? seg(t, 1500, 1900) : seg(t, 100, 900) * (1 - seg(t, 1300, 1500));
-    const at = settled ? cornerHead(head) : { x: head.big.x, y: head.big.y, size: head.big.size, shift: -0.5 };
+    const at = settled ? cornerHead(head) : { x: head.big.x, y: head.big.y, size: head.big.size, maxWidth: head.big.maxWidth, shift: -0.5 };
     return { ...at, nameOpacity: opacity, nameY: 0, letterSpacing: -0.01, subOpacity, ruleScale: 1, ruleOpacity: settled ? 0 : ruleOpacity * seg(t, 500, 1300) };
   }
   const k = inOut(seg(t, 1500, 2300));
@@ -455,6 +457,7 @@ function headFrame(t: number, head: SceneHeadLayout, big: boolean, reduced: bool
     x: lerp(head.big.x, head.small.x, k),
     y: lerp(head.big.y, head.small.y, k),
     size: lerp(head.big.size, head.small.size, k),
+    maxWidth: lerp(head.big.maxWidth, head.small.maxWidth, k),
     shift: lerp(-0.5, 0, k),
     nameOpacity: rise,
     nameY: (1 - rise) * 26,
@@ -466,7 +469,7 @@ function headFrame(t: number, head: SceneHeadLayout, big: boolean, reduced: bool
 }
 
 function cornerHead(head: SceneHeadLayout) {
-  return { x: head.small.x, y: head.small.y, size: head.small.size, shift: 0 };
+  return { x: head.small.x, y: head.small.y, size: head.small.size, maxWidth: head.small.maxWidth, shift: 0 };
 }
 
 function fadeDown(t: number, at: number, reduced: boolean, by: number, over = 500): SceneFade {

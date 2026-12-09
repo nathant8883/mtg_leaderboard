@@ -82,8 +82,8 @@ describe('sceneDealLayout', () => {
     expect(layout.pods[0].box.y).toBeCloseTo(226, 0);
     expect(layout.pods[0].box.h).toBeCloseTo(128, 0);
     expect(layout.pods[1].box.y).toBeCloseTo(404, 0);
-    expect(layout.go).toEqual({ x: 20, y: 746, w: 350, h: 54 });
-    expect(layout.stack.y).toBeCloseTo(681, 0);
+    expect(layout.go).toEqual({ x: 20, y: 748, w: 350, h: 52 });
+    expect(layout.stack.y).toBeCloseTo(683, 0);
     expect(layout.head.small).toMatchObject({ x: 20, y: 104, size: 30 });
     expect(layout.head.big).toMatchObject({ x: 195, y: 300, size: 40 });
   });
