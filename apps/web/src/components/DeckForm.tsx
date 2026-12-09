@@ -7,7 +7,6 @@ import { deckApi, decklistApi, type Deck, type Decklist, type Player } from '../
 import { ArtThumb, Button, Field, Input, ManaPips, Segmented, Select, Sheet, TextField, useConfirm } from '../ui';
 import ArtSelectorModal from './ArtSelectorModal';
 import CommanderAutocomplete from './CommanderAutocomplete';
-import { forgetBracket } from './me/caches';
 
 interface DeckFormProps {
   open: boolean;
@@ -94,7 +93,6 @@ function DeckFields({ onClose, deck, gamesPlayed, hasList, players = [], showPla
 
   const listChanged = (next: Decklist | null) => {
     setDecklist(next);
-    if (deckId) forgetBracket(deckId);
     onChanged?.();
   };
 
@@ -106,7 +104,6 @@ function DeckFields({ onClose, deck, gamesPlayed, hasList, players = [], showPla
       const next = await decklistApi.link(id, address);
       setDecklist(next);
       setLink(next.url);
-      forgetBracket(id);
       return true;
     } catch (err) {
       setLinkError(detailOf(err, 'Could not link the list'));
@@ -188,7 +185,6 @@ function DeckFields({ onClose, deck, gamesPlayed, hasList, players = [], showPla
     setError('');
     try {
       await deckApi.delete(deckId);
-      forgetBracket(deckId);
       if (onDeleted) {
         onDeleted();
       } else {

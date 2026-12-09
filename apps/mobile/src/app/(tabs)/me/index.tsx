@@ -12,7 +12,7 @@ import { PendingDecks } from '@/features/manage/decks/PendingDecks';
 import { invalidateEndpoints } from '@/features/manage/queries';
 import { ProfileBadges } from '@/features/stats/Badges';
 import { FavoriteFigures } from '@/features/stats/FavoriteFigures';
-import { useAllTimeElo, useBadges, useBrackets, useCurrentPod } from '@/features/stats/meData';
+import { useAllTimeElo, useBadges, useCurrentPod, useDeckPowers } from '@/features/stats/meData';
 import { ProfileGames } from '@/features/stats/ProfileGames';
 import { ProfileRivals } from '@/features/stats/ProfileRivals';
 import { RecapPrompt } from '@/features/stats/RecapView';
@@ -67,7 +67,7 @@ export default function MeScreen() {
   // The tabs keep their own lists: a pull reads them again too
   const queryClient = useQueryClient();
   const lists = {
-    refetch: () => invalidateEndpoints(queryClient, ['matchesGetAllMatches', 'podDynamicsGetHeadToHeadMatchups', 'decklistsGetBracket']),
+    refetch: () => invalidateEndpoints(queryClient, ['matchesGetAllMatches', 'podDynamicsGetHeadToHeadMatchups', 'powerGetPowerRankings']),
   };
   const { refreshing, onRefresh } = usePullToRefresh([detail, pending, everPlayed, ...badgeQueries, lists]);
 
@@ -79,8 +79,7 @@ export default function MeScreen() {
     const waiting = new Set((pending.data ?? []).map((deck) => deck.id));
     return (detail.data?.decks ?? []).filter((deck) => !waiting.has(deck.deck_id));
   }, [detail.data, pending.data]);
-  const listed = useMemo(() => decks.filter((deck) => deck.has_deck_stats).map((deck) => deck.deck_id), [decks]);
-  const brackets = useBrackets(listed);
+  const powers = useDeckPowers();
 
   // The deck sheet is opened by the address: ?deck=new adds, ?deck=<id> edits one of yours
   const editingStats = deckParam && deckParam !== NEW_DECK ? (decks.find((deck) => deck.deck_id === deckParam) ?? null) : null;
@@ -157,7 +156,7 @@ export default function MeScreen() {
                   winRate={winRateOf(deck.wins, deck.games_played)}
                   wins={deck.wins}
                   losses={deck.losses}
-                  bracket={brackets[deck.deck_id]}
+                  power={powers[deck.deck_id]}
                   off={deck.disabled ? 'Disabled' : null}
                   href={{ pathname: '/deck/[deckId]', params: { deckId: deck.deck_id } }}
                   corner={<IconButton icon="edit" label={`Edit ${deck.deck_name}`} variant="scrim" size={32} iconSize={16} onPress={() => openDeck(deck.deck_id)} />}

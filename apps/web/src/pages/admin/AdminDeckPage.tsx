@@ -6,7 +6,6 @@ import ArtSelectorModal from '../../components/ArtSelectorModal';
 import CommanderAutocomplete from '../../components/CommanderAutocomplete';
 import { useBack } from '../../components/events/useBack';
 import { apiDetail } from '../../components/home/apiDetail';
-import { forgetBracket } from '../../components/me/caches';
 import { useAuth } from '../../contexts/AuthContext';
 import { routes } from '../../routes';
 import { deckApi, decklistApi, type AdminDeck, type Deck } from '../../services/api';
@@ -116,7 +115,7 @@ export function AdminDeckPage() {
       onSaved={(saved) => patch((now) => ({ ...now, decks: now.decks?.map((one) => (one.id === saved.id ? { ...one, ...saved } : one)) }))}
       onDelete={() => {
         const id = deck.id!;
-        remove('deck', id, () => deckApi.delete(id).then(() => forgetBracket(id)));
+        remove('deck', id, () => deckApi.delete(id));
         navigate(routes.admin('decks'), { replace: true });
       }}
     />

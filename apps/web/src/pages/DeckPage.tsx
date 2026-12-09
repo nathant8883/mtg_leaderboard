@@ -3,7 +3,7 @@ import { isAxiosError } from 'axios';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
 
-import { announceDecklistChange, editDeckAddress } from '../components/deck/addresses';
+import { editDeckAddress } from '../components/deck/addresses';
 import { BracketTicks } from '../components/deck/DeckBracket';
 import { DeckCards } from '../components/deck/DeckCards';
 import { DeckCurve } from '../components/deck/DeckCurve';
@@ -108,7 +108,6 @@ export function DeckPage() {
         const next = await action();
         setList({ status: 'ready', decklist: next });
         setStamp((count) => count + 1);
-        announceDecklistChange(deckId);
         return null;
       } catch (error) {
         return detailOf(error);
@@ -116,7 +115,7 @@ export function DeckPage() {
         setBusy(null);
       }
     },
-    [deckId],
+    [],
   );
 
   if (!deckId || (!deck.loading && !deck.failed && !deck.data)) return <NotFound />;

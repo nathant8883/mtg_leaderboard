@@ -1,4 +1,4 @@
-import { bracketTag, identityColors, initial } from '@podpal/core';
+import { bracketTag, identityColors, initial, powerText } from '@podpal/core';
 import { manaKey } from '@podpal/tokens';
 import { Image } from 'expo-image';
 import { Children, useState, type ReactNode } from 'react';
@@ -53,6 +53,8 @@ export interface DeckTileProps extends PressTarget {
   listed?: boolean;
   /** 1 to 5, drawn as B3 on the list chip. Implies `listed`. */
   bracket?: number | null;
+  /** The deck's power, 1 to 10, drawn on the chip with a bolt in place of the list and bracket. */
+  power?: number | null;
   /** The profile grid's larger name. */
   large?: boolean;
   /** The deck is switched off: drawn faded with this word on the art ("Disabled"). It can still be pressed; `disabled` is what stops that. */
@@ -82,6 +84,7 @@ export function DeckTile({
   place,
   listed = false,
   bracket,
+  power,
   large = false,
   off,
   corner,
@@ -102,7 +105,7 @@ export function DeckTile({
   const hasList = listed || bracket != null;
   const label =
     accessibilityLabel ??
-    [name, off || null, sub, place != null ? `place ${place}` : null, winRate == null ? null : `win rate ${rate}`, `record ${wins} wins ${losses} losses`, tag ? `bracket ${bracket}` : null]
+    [name, off || null, sub, place != null ? `place ${place}` : null, winRate == null ? null : `win rate ${rate}`, `record ${wins} wins ${losses} losses`, power != null ? `power ${powerText(power)}` : tag ? `bracket ${bracket}` : null]
       .filter(Boolean)
       .join(', ');
 
@@ -141,7 +144,12 @@ export function DeckTile({
         <View style={[StyleSheet.absoluteFill, { backgroundImage: artScrim(themeName) }]} />
 
         {place != null ? <PlaceChip place={place} style={styles.place} /> : null}
-        {hasList ? (
+        {power != null ? (
+          <View style={styles.listed}>
+            <Icon name="bolt" size={12} color={alpha(onArt, 0.7)} />
+            <Text style={styles.listedText}>{powerText(power)}</Text>
+          </View>
+        ) : hasList ? (
           <View style={styles.listed}>
             <Icon name="list" size={12} color={alpha(onArt, 0.7)} />
             {tag ? <Text style={styles.listedText}>{tag}</Text> : null}
