@@ -39,8 +39,17 @@ jobs:
       - run: npm ci
       - name: Core tests
         run: npm test -w @podpal/core
+      - name: Token tests
+        run: npm test -w @podpal/tokens
+      - name: Mobile tests
+        run: npm test -w @podpal/mobile
       - name: Typecheck
         run: npm run typecheck --workspaces --if-present
+      - name: Web lint
+        run: npx eslint src
+        working-directory: apps/web
+      - name: Mobile lint
+        run: npm run lint -w @podpal/mobile
       - name: Generated API client is up to date
         run: |
           (cd backend && uv sync --python 3.13)

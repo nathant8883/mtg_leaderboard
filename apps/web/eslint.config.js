@@ -19,5 +19,17 @@ export default defineConfig([
       ecmaVersion: 2020,
       globals: globals.browser,
     },
+    rules: {
+      // The contexts export their hook (and PodContext a reader) beside the provider
+      'react-refresh/only-export-components': [
+        'error',
+        { allowConstantExport: true, allowExportNames: ['useAuth', 'usePendingDecks', 'usePod', 'useSeason', 'getCachedPodMemberIds'] },
+      ],
+    },
+  },
+  {
+    // The entry file mounts the app; it is never hot-swapped as a component module
+    files: ['src/main.tsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
   },
 ])

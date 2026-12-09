@@ -13,7 +13,7 @@ import json
 import os
 import re
 import sys
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 
 os.environ["LOGFIRE_TOKEN"] = ""  # Keep snapshot traffic out of the real Logfire project
 os.environ["STRICT_RESPONSE_MODELS"] = "1"  # Undeclared response fields fail loudly (app/schemas/base.py)
@@ -21,6 +21,7 @@ os.environ["STRICT_RESPONSE_MODELS"] = "1"  # Undeclared response fields fail lo
 from beanie import PydanticObjectId
 from httpx import ASGITransport, AsyncClient
 from pymongo import AsyncMongoClient
+import time_machine
 
 from app.config import settings
 from app.database import init_db
@@ -60,6 +61,8 @@ class Normalizer:
         if isinstance(value, str):
             if DATETIME.match(value):
                 return "<datetime>"
+            if value == settings.api_version:
+                return "<api_version>"
             return OID.sub(self._id, value)
         return value
 
@@ -253,5 +256,9 @@ async def run(out_path: str) -> None:
     print(f"{len(results)} calls recorded to {out_path}; {len(bad)} server errors")
 
 
+# The day the snapshot is taken on: answers that count from today (calendars, days since the last game) stay the same
+SNAPSHOT_DAY = datetime(2026, 12, 1, 12, tzinfo=timezone.utc)
+
 if __name__ == "__main__":
-    asyncio.run(run(sys.argv[1] if len(sys.argv) > 1 else "api_snapshot.json"))
+    with time_machine.travel(SNAPSHOT_DAY):
+        asyncio.run(run(sys.argv[1] if len(sys.argv) > 1 else "api_snapshot.json"))

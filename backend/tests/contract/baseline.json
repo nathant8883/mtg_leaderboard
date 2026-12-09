@@ -1173,7 +1173,7 @@
   "body": {
    "docs": "/docs",
    "message": "Pod Pal API",
-   "version": "3.2.0"
+   "version": "<api_version>"
   },
   "req": "GET / as Alice",
   "status": 200
@@ -5367,6 +5367,48 @@
    "calendar": [
     {
      "count": 0,
+     "date": "2025-12-02",
+     "month": 12,
+     "weekday": 1
+    },
+    {
+     "count": 0,
+     "date": "2025-12-03",
+     "month": 12,
+     "weekday": 2
+    },
+    {
+     "count": 0,
+     "date": "2025-12-04",
+     "month": 12,
+     "weekday": 3
+    },
+    {
+     "count": 0,
+     "date": "2025-12-05",
+     "month": 12,
+     "weekday": 4
+    },
+    {
+     "count": 0,
+     "date": "2025-12-06",
+     "month": 12,
+     "weekday": 5
+    },
+    {
+     "count": 0,
+     "date": "2025-12-07",
+     "month": 12,
+     "weekday": 6
+    },
+    {
+     "count": 0,
+     "date": "2025-12-08",
+     "month": 12,
+     "weekday": 0
+    },
+    {
+     "count": 0,
      "date": "2025-12-09",
      "month": 12,
      "weekday": 1
@@ -7512,48 +7554,6 @@
      "date": "2026-12-01",
      "month": 12,
      "weekday": 1
-    },
-    {
-     "count": 0,
-     "date": "2026-12-02",
-     "month": 12,
-     "weekday": 2
-    },
-    {
-     "count": 0,
-     "date": "2026-12-03",
-     "month": 12,
-     "weekday": 3
-    },
-    {
-     "count": 0,
-     "date": "2026-12-04",
-     "month": 12,
-     "weekday": 4
-    },
-    {
-     "count": 0,
-     "date": "2026-12-05",
-     "month": 12,
-     "weekday": 5
-    },
-    {
-     "count": 0,
-     "date": "2026-12-06",
-     "month": 12,
-     "weekday": 6
-    },
-    {
-     "count": 0,
-     "date": "2026-12-07",
-     "month": 12,
-     "weekday": 0
-    },
-    {
-     "count": 0,
-     "date": "2026-12-08",
-     "month": 12,
-     "weekday": 1
     }
    ],
    "stats": {
@@ -7562,7 +7562,7 @@
     "best_weekday_count": 7,
     "busiest_month": "2026-10",
     "busiest_month_count": 3,
-    "days_since_last_game": 52,
+    "days_since_last_game": 45,
     "longest_gap_days": 21,
     "total_days_played": 10,
     "total_games": 10
