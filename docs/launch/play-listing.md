@@ -33,7 +33,7 @@ Portions of the materials used are property of Wizards of the Coast. ©Wizards o
 Card data and images are provided by Scryfall.
 
 **Category:** Entertainment (**you decide**: Tools also fits)
-**Contact email:** support@podpal.app
+**Contact email:** turner.home.labs@gmail.com
 **Website:** https://podpal.app
 **Privacy policy:** https://podpal.app/privacy
 

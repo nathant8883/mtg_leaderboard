@@ -89,8 +89,7 @@ with `--force-with-lease` when you want GitHub back too.
 3. **Play Console**: sign up ($25), create the app "PodPal" (app, free, no ads), and fill in the forms from
    `docs/launch/play-listing.md`. A personal account needs a closed test with 12 testers for 14 days before
    production; an organization account (D-U-N-S number) doesn't.
-4. **Support email**: the privacy policy, terms and the Play listing give `support@podpal.app`. Make sure it
-   receives mail, or tell me the address to use.
+4. ~~**Support email**~~: done. The privacy policy, terms and the Play listing give `turner.home.labs@gmail.com`.
 
 ### Me, once those arrive
 

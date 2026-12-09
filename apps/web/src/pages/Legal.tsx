@@ -4,8 +4,8 @@ import { routes } from '../routes';
 import { TopBar } from '../ui';
 
 // TODO: replace with the real support address before store submission
-const CONTACT_EMAIL = 'support@podpal.app';
-const LAST_UPDATED = 'December 8, 2026';
+const CONTACT_EMAIL = 'turner.home.labs@gmail.com';
+const LAST_UPDATED = 'December 9, 2026';
 
 function LegalLayout({ title, children }: { title: string; children: ReactNode }) {
   return (
