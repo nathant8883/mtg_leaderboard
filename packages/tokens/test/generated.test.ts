@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
+import { BACKEND_TOKENS, backendTokens } from '../generate/backend';
 import { cssColor, kebab, tailwindCss, tokensCss, webFont } from '../generate/css';
 import { MANA_LETTERS, manaFileName, manaModule } from '../generate/mana';
 import { svgNodes } from '../generate/svg';
@@ -16,6 +17,10 @@ describe('checked-in generated files', () => {
 
   it('tailwind.css matches the tokens', () => {
     expect(read('tailwind.css'), `tailwind.css ${STALE}`).toBe(tailwindCss());
+  });
+
+  it("the backend's tokens.json matches the tokens", () => {
+    expect(read(BACKEND_TOKENS), `${BACKEND_TOKENS} ${STALE}`).toBe(backendTokens());
   });
 
   it('src/mana.ts matches assets/mana', () => {

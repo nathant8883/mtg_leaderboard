@@ -1,7 +1,8 @@
-/** `npm run generate`: writes src/mana.ts, tokens.css and tailwind.css. */
+/** `npm run generate`: writes src/mana.ts, tokens.css, tailwind.css and the backend's tokens.json. */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
+import { BACKEND_TOKENS, backendTokens } from './backend';
 import { MANA_LETTERS, manaFileName, manaModule } from './mana';
 
 const root = new URL('../', import.meta.url);
@@ -14,3 +15,4 @@ writeFileSync(at('src/mana.ts'), manaModule(svgs));
 const { tailwindCss, tokensCss } = await import('./css');
 writeFileSync(at('tokens.css'), tokensCss());
 writeFileSync(at('tailwind.css'), tailwindCss());
+writeFileSync(at(BACKEND_TOKENS), backendTokens());
