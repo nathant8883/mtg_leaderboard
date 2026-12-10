@@ -16,14 +16,23 @@ average mana value at 3.17 / 3.16 / 3.11 / 3.04 / 2.20 for brackets 1–5, and P
 66,865 four-player games found ramp at 2 mana or less wins more while ramp at 3 or more doesn't.
 
 Recalibrated with synergy, the mana base and combo odds (December 2026) on the 92 precons since
-2023 (precons.json): LIST_BASE 1.45 keeps their median at 4.0 (10th–90th percentile 3.7–4.4; it
-was 3.7–4.9, and the lower top is combo odds: the precons that have a combo rarely assemble it,
-14 of 92 have one and the best is online by turn 6 in 11% of games, where Spellbook's speed had
-paid them up to 1.25 points). Synergy saturates early on purpose: EDHREC's page for a precon's
-commander is mostly that precon, so precons sit at +38% (median) and upgraded lists, which trade
-theme cards for staples at about 0%, lower; full points at +15% rewards a list built around its
-commander without paying precons for being precons. The mana base weighs about as much as
-interaction, and a combo online by turn 6 in every game is worth more than a full set of tutors.
+2023 (precons.json), which pins the level: their median list score is 4.0. Synergy saturates early on
+purpose: EDHREC's page for a precon's commander is mostly that precon, so precons sit at +38%
+(median); full points at +15% rewards a list built around its commander without paying precons for
+being precons.
+
+Weights fitted to declared brackets (December 2026, scripts/fit_weights.py, write-up in
+docs/plans/2026-12-09-power-weight-fit.md): 1,500 public Archidekt Commander decks, 300 for each
+bracket its owner set (the most viewed, updated since brackets launched), scored by this pipeline.
+A proportional-odds (ordinal logistic) model with non-negative weights, caps and shapes unchanged,
+put the declared bracket on one weighted sum; its weights, scaled so the scores spread over the
+sample as before, are the ones below, and LIST_BASE puts the precons' median back at 4.0 (10th–90th
+percentile 3.9–4.3). Five-fold cross-validation, by owner: exact bracket 57% → 59%, within one 94% →
+95%, rank correlation 0.84 → 0.86. Declared brackets 1–5 land at medians 3.6 / 3.9 / 4.5 / 6.2 / 9.0.
+Game Changers, combo odds and fast mana carry the score. Draw engines and the mana base fit to 0:
+nearly every list fills them, and cEDH lists fill them least (fewer draw engines, fewer lands than
+Karsten's count). Tutors and interaction add little beside Game Changers and fast mana, and synergy
+mostly tells bracket 1, where lists are off-theme for their commander, from the rest.
 """
 from typing import Any, Optional
 
@@ -34,23 +43,23 @@ from app.services.power.commander_synergy import deck_synergy
 from app.services.power.mana_base import mana_base
 
 # --- Tuning: every weight and cap in one place ---
-LIST_BASE = 1.45
+LIST_BASE = 2.85
 CAPPED = {  # key: (cap, weight)
-    "game_changers": (8, 1.75),
-    "fast_mana": (6, 1.25),
-    "tutors": (8, 0.75),
-    "interaction": (15, 0.75),
-    "free_interaction": (4, 0.5),
-    "draw_engines": (8, 0.5),
-    "ramp": (12, 0.5),
+    "game_changers": (8, 2.75),
+    "fast_mana": (6, 1.2),
+    "tutors": (8, 0.1),
+    "interaction": (15, 0.15),
+    "free_interaction": (4, 0.35),
+    "draw_engines": (8, 0.0),
+    "ramp": (12, 0.35),
 }
-COMBO_WEIGHT = 2.0  # times the combo odds, 0–1
-CURVE_WEIGHT = 0.5
+COMBO_WEIGHT = 1.6  # times the combo odds, 0–1
+CURVE_WEIGHT = 0.25
 CURVE_FULL = 2.2  # cEDH's median average mana value: full points at or below
 CURVE_NONE = 3.5  # a slow casual deck: no points at or above
-SYNERGY_WEIGHT = 0.5
+SYNERGY_WEIGHT = 0.75
 SYNERGY_FULL = 0.15  # deck synergy (a fraction: 0.15 is +15%) that earns full points; none at 0 or below
-MANA_WEIGHT = 0.75  # times the mana base, 0–1
+MANA_WEIGHT = 0.0  # times the mana base, 0–1
 CHEAP_RAMP_MAX_MV = 2  # ramp that costs more doesn't move win rate
 MAX_SCORE = 10.0
 
