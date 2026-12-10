@@ -7,6 +7,7 @@ import {
   bandSegments,
   landPassing,
   madeOf,
+  madeOfPieces,
   playsLike,
   powerLandDot,
   powerLandEnd,
@@ -130,6 +131,7 @@ describe('madeOf', () => {
     expect(made.pins.map((p) => [p.key, p.value, p.anchor])).toEqual([['list', 6.1, 'center'], ['pilot', 8.1, 'center']]);
     expect(made.span).toEqual({ left: powerLeft(6.1), width: powerLeft(8.1) - powerLeft(6.1) });
     expect(LIST_WORTH_GAMES).toBe(8);
+    expect(madeOfPieces(made)).toBe(1 + 2 + 2 + 1 + 2);
     expect(made.shares).toEqual([
       { key: 'list', label: 'Deck list', percent: 40 },
       { key: 'games', label: '12 games', percent: 60 },
@@ -146,6 +148,7 @@ describe('madeOf', () => {
     const nolist = madeOf(power({ power: 6.3, list: null, results: 6.3, games: 9 }))!;
     expect(nolist.pins.find((p) => p.key === 'list')).toMatchObject({ value: null, left: null, side: 'right', anchor: 'end' });
     expect(nolist.span).toBeNull();
+    expect(madeOfPieces(nolist)).toBe(2 + 1 + 1 + 1);
     expect(nolist.shares).toEqual([{ key: 'games', label: '9 games', percent: 100 }]);
     const fresh = madeOf(power({ power: 4.1, list: 4.1, results: null, games: 0 }))!;
     expect(fresh.pins.find((p) => p.key === 'pilot')).toMatchObject({ value: null, side: 'right' });

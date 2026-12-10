@@ -547,6 +547,8 @@ export function bandSegments(lit: number | null | undefined, needle?: number | n
 /** A deck above the track. */
 export interface BandDot {
   key: string;
+  /** Its power, 1 to 10, and its place along the track in percent */
+  value: number;
   left: number;
   /** One of the viewer's decks: drawn lighter */
   mine: boolean;
@@ -557,7 +559,7 @@ export interface BandDot {
 export function bandDots(dots: readonly PowerDot[], deckId: string | null, viewerId: string | null): BandDot[] {
   const placed = dots
     .filter((dot) => dot.deck_id !== deckId && Number.isFinite(dot.power))
-    .map((dot) => ({ key: dot.deck_id, left: powerLeft(dot.power), mine: viewerId != null && dot.player_id === viewerId }));
+    .map((dot) => ({ key: dot.deck_id, value: dot.power, left: powerLeft(dot.power), mine: viewerId != null && dot.player_id === viewerId }));
   return [...placed.filter((dot) => !dot.mine), ...placed.filter((dot) => dot.mine)];
 }
 
@@ -758,6 +760,12 @@ export function madeOf(power: DeckPower): MadeOf | null {
     shares = [{ key: 'games', label: games, percent: 100 }];
   }
   return { left: powerLeft(power.power), pins, span, shares };
+}
+
+/** How many pieces of Made of fade in one after another as the landing ends, in this order: the span, the
+ *  labels, the pins (list, pilot, power), the shares. */
+export function madeOfPieces(made: MadeOf): number {
+  return (made.span ? 1 : 0) + made.pins.length + made.pins.filter((pin) => pin.left != null).length + 1 + made.shares.length;
 }
 
 // ---------------------------------------------------------------------------------------------
