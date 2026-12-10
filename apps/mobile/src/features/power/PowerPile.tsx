@@ -47,7 +47,7 @@ function Pin({ spot, art, mine, dim, drop }: { spot: PileSpot; art: string | nul
   const styles = useStyles();
   const ring = mine ? 4 : 2;
   const left = useSharedValue(spot.left);
-  const bottom = useSharedValue(spot.level * PILE_STEP);
+  const bottom = useSharedValue(spot.bottom);
   const fall = useSharedValue(drop ? -PILE_DROP.fall : 0);
   const shown = useSharedValue(drop ? 0 : 1);
   const grey = useSharedValue(dim ? 1 : 0);
@@ -71,8 +71,8 @@ function Pin({ spot, art, mine, dim, drop }: { spot: PileSpot; art: string | nul
 
   useEffect(() => {
     left.set(withTiming(spot.left, MOVE));
-    bottom.set(withTiming(spot.level * PILE_STEP, MOVE));
-  }, [spot.left, spot.level, left, bottom]);
+    bottom.set(withTiming(spot.bottom, MOVE));
+  }, [spot.left, spot.bottom, left, bottom]);
 
   useEffect(() => {
     grey.set(withTiming(dim ? 1 : 0, { duration: 200 }));

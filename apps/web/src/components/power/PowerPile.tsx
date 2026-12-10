@@ -46,7 +46,7 @@ export function PowerPile({ decks, viewerId, mineOnly, mark = null, drop }: Powe
                   data-drop={drop || undefined}
                   style={{
                     left: spot.left,
-                    bottom: spot.level * PILE_STEP,
+                    bottom: spot.bottom,
                     backgroundImage: art ? `url("${art.replace(/"/g, '%22')}")` : undefined,
                     animationDelay: drop ? `${pileDropDelay(spot)}ms` : undefined,
                   }}

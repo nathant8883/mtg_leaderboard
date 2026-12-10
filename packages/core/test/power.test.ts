@@ -27,6 +27,8 @@ import {
   stripLeft,
   POWER_BANDS,
   PILE_PIN,
+  PILE_HEIGHT,
+  PILE_LEVELS,
   PILE_STEP,
   pileBounce,
   pileDropDelay,
@@ -372,12 +374,29 @@ describe('the pod map', () => {
   it('runs the opening until the last pin has settled and the last group has risen', () => {
     const decks = Array.from({ length: 30 }, (_, i) => deck(`d${i}`, 1 + (i % 10)));
     const last = Math.max(...powerPile(decks, 320).spots.map((s) => pileDropDelay(s) + 420));
-    expect(powerOpeningMs(decks, 2)).toBe(last);
+    expect(powerOpeningMs(decks, 2)).toBe(Math.max(last, 1700 + 2 * 90 + 380));
+    expect(powerOpeningMs(decks, 0)).toBe(Math.max(last, 1700 + 380));
     expect(powerOpeningMs([], 4)).toBe(1700 + 4 * 90 + 380);
   });
 
+  it('closes up a stack taller than five so the map keeps its height, and drops a big pod as fast as 24 decks', () => {
+    const decks = Array.from({ length: 114 }, (_, i) => deck(`d${String(i).padStart(3, '0')}`, 4 + (i % 12) / 10));
+    const pile = powerPile(decks, 350);
+    const top = Math.max(...pile.spots.map((s) => s.level));
+    expect(top).toBeGreaterThan(PILE_LEVELS);
+    expect(pile.height).toBeCloseTo(PILE_HEIGHT);
+    expect(pile.step).toBeCloseTo(((PILE_LEVELS - 1) * PILE_STEP) / top);
+    for (const s of pile.spots) expect(s.bottom).toBeCloseTo(s.level * pile.step);
+    const last = Math.max(...pile.spots.map((s) => pileDropDelay(s)));
+    expect(last).toBeLessThanOrEqual(150 + 23 * 55 + PILE_LEVELS * 40);
+
+    const few = powerPile([deck('a', 5), deck('b', 5)], 350);
+    expect(few.step).toBe(PILE_STEP);
+    expect(few.spots.map((s) => [s.bottom, s.delay])).toEqual([[0, 150], [PILE_STEP, 150 + 55 + 40]]);
+  });
+
   it('lays nothing out for no decks', () => {
-    expect(powerPile([], 350)).toEqual({ spots: [], height: 0 });
+    expect(powerPile([], 350)).toEqual({ spots: [], height: 0, step: PILE_STEP });
   });
 
   it('drops each pin in with a slight overshoot, the groups after', () => {

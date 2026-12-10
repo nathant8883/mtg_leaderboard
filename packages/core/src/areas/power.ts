@@ -606,20 +606,32 @@ export interface PileSpot {
   level: number;
   /** Its place from the weakest deck up, which is also the order the pile drops in */
   order: number;
+  /** How far its foot stands above the band */
+  bottom: number;
+  /** When it starts to fall, in ms from the page opening */
+  delay: number;
 }
 
 export interface PileLayout {
   spots: PileSpot[];
-  /** The pile's height: its tallest stack */
+  /** The pile's height: its tallest stack, never more than PILE_HEIGHT */
   height: number;
+  /** How far each level stands above the last: PILE_STEP, or less once a stack is taller than PILE_LEVELS */
+  step: number;
 }
 
 /** The pin's size and how far each level stands above the last. */
 export const PILE_PIN = 24;
 export const PILE_STEP = 26;
+/** The map is never taller than this many pins standing on each other; a taller stack overlaps like coins. */
+export const PILE_LEVELS = 5;
+export const PILE_HEIGHT = (PILE_LEVELS - 1) * PILE_STEP + PILE_PIN;
+/** The drop takes no longer than it does for the 24 decks it was drawn for. */
+const PILE_DROP_DECKS = 24;
 
 /** Every deck at its power along a map `width` wide, weakest first; a pin that would touch one already
- *  on its level goes up a level. Pins keep inside the map at its ends. */
+ *  on its level goes up a level. Pins keep inside the map at its ends. A stack taller than PILE_LEVELS
+ *  closes up so the map stays PILE_HEIGHT, and a big pod's drop runs as fast as needed to take as long as 24 decks'. */
 export function powerPile(
   decks: readonly Pick<PowerRankedDeck, 'deck_id' | 'deck_name' | 'power'>[],
   width: number,
@@ -638,7 +650,17 @@ export function powerPile(
     return { deck_id: deck.deck_id, left: x - pin / 2, level, order: i };
   });
   const top = spots.reduce((most, spot) => Math.max(most, spot.level), 0);
-  return { spots, height: spots.length > 0 ? top * step + pin : 0 };
+  const rise = top < PILE_LEVELS ? step : ((PILE_LEVELS - 1) * step) / top;
+  const pace = order.length > PILE_DROP_DECKS ? (PILE_DROP_DECKS - 1) / (order.length - 1) : 1;
+  return {
+    spots: spots.map((spot) => ({
+      ...spot,
+      bottom: spot.level * rise,
+      delay: PILE_DROP.start + spot.order * PILE_DROP.perDeck * pace + spot.level * PILE_DROP.perLevel * (rise / step),
+    })),
+    height: spots.length > 0 ? top * rise + pin : 0,
+    step: rise,
+  };
 }
 
 /** The pile drops in when the page opens: each pin falls 70 from above with a slight overshoot, weakest
@@ -653,7 +675,8 @@ export function pileBounce(x: number): number {
 }
 
 /** When a pin starts to fall, in ms from the page opening. */
-export function pileDropDelay(spot: Pick<PileSpot, 'order' | 'level'>): number {
+export function pileDropDelay(spot: Pick<PileSpot, 'order' | 'level'> & { delay?: number }): number {
+  if (spot.delay != null) return spot.delay;
   return PILE_DROP.start + spot.order * PILE_DROP.perDeck + spot.level * PILE_DROP.perLevel;
 }
 
