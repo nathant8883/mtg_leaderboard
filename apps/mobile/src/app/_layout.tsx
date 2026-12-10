@@ -4,6 +4,7 @@ import { Stack, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
+import { UpdatePrompt } from '@/components/shell/UpdatePrompt';
 import { VersionGate } from '@/components/VersionGate';
 import { Launch } from '@/features/launch/Launch';
 import { LoadingScreen } from '@/features/launch/LoadingScreen';
@@ -83,6 +84,7 @@ export default function RootLayout() {
               <AuthProvider>
                 <RootNavigator />
                 <AppToasts />
+                <UpdatePrompt />
                 <Launch />
               </AuthProvider>
             </VersionGate>

@@ -403,7 +403,7 @@ A card is `{ kind, title, foot?, key?, onPress?, href? }` plus, by `kind`:
 <LiveDot />   <Knot size={84} />
 ```
 
-**`showToast(message, { actionLabel?, onAction?, duration?, id? })`**: a toast above the tab bar; returns its id. **`dismissToast(id?)`**. **`Toasts`** is the toaster: the root layout mounts it once (`offset` moves it). **`Toast`** is the look alone (`message`, `actionLabel`, `onAction`).
+**`showToast(message, { actionLabel?, onAction?, duration?, id? })`**: a toast above the tab bar; returns its id. `duration` is 4000 ms by default; `null` keeps it until its button is pressed or it is dismissed (the update prompt). **`dismissToast(id?)`**. **`Toasts`** is the toaster: the root layout mounts it once (`offset` moves it). **`Toast`** is the look alone (`message`, `actionLabel`, `onAction`).
 
 ```tsx
 showToast('Game saved', { actionLabel: 'Undo', onAction: undo });

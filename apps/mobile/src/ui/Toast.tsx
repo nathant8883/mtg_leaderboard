@@ -35,15 +35,15 @@ export function Toast({ message, actionLabel, onAction, style }: ToastProps) {
 export interface ShowToastOptions {
   actionLabel?: string;
   onAction?: () => void;
-  /** How long it stays, in ms. Default 4000. */
-  duration?: number;
+  /** How long it stays, in ms. Default 4000; null stays until its button is pressed or it is dismissed. */
+  duration?: number | null;
   /** Replaces the toast with the same id instead of adding another. */
   id?: string;
 }
 
 interface ToastEntry extends ToastProps {
   id: string;
-  duration: number;
+  duration: number | null;
 }
 
 let entries: readonly ToastEntry[] = [];
@@ -76,6 +76,7 @@ export function dismissToast(id?: string): void {
 
 function Timed({ entry }: { entry: ToastEntry }) {
   useEffect(() => {
+    if (entry.duration == null) return;
     const timer = setTimeout(() => dismissToast(entry.id), entry.duration);
     return () => clearTimeout(timer);
   }, [entry]);
