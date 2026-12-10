@@ -9,14 +9,13 @@ import type {
   PowerHistory,
   PowerOpponent,
   PowerPerformance,
-  PowerPreconMark,
   PowerRankedDeck,
   PowerSalt,
   PowerSaltItem,
 } from '../types/power';
 import { ordinal, rarityForPlace, type Rarity } from '../utils/rarity';
 import { monthDay, parseDay } from './games';
-import { BRACKET_NAMES, bracketName } from './stats';
+import { bracketName } from './stats';
 
 // ---------------------------------------------------------------------------------------------
 // Tabs
@@ -181,18 +180,6 @@ export function saltVerdict(salt: PowerSalt | null | undefined): SaltVerdict | n
 
 export function saltVerdictText(verdict: SaltVerdict | null | undefined): string | null {
   return verdict ? SALT_VERDICT_WORDS[verdict] : null;
-}
-
-// ---------------------------------------------------------------------------------------------
-// Precons: where recent Commander precons sit on the 1 to 10 scale
-// ---------------------------------------------------------------------------------------------
-
-/** Where the precon divider goes among the rankings' rows: before the first deck under the precon
- *  median (the end when none is); -1 with no rows or no precons. */
-export function preconDivider(rows: readonly { deck: Pick<PowerRankedDeck, 'power'> }[], mark: PowerPreconMark | null | undefined): number {
-  if (!mark || rows.length === 0) return -1;
-  const under = rows.findIndex(({ deck }) => deck.power < mark.median);
-  return under === -1 ? rows.length : under;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -520,12 +507,6 @@ export function powerBand(power: number): PowerBand['bracket'] {
   return (POWER_BANDS.find((band) => power < band.to) ?? POWER_BANDS[POWER_BANDS.length - 1]).bracket;
 }
 
-/** "Power 7–9": a band's share of the scale. */
-export function powerBandRange(bracket: number): string {
-  const band = POWER_BANDS.find((b) => b.bracket === bracket);
-  return band ? `Power ${band.from}–${band.to}` : '';
-}
-
 /** `lit`: the rules bracket. `below` and `above` it are drawn apart. */
 export type BandState = 'lit' | 'below' | 'above';
 
@@ -594,120 +575,129 @@ function isBracket(bracket: number): boolean {
 }
 
 // ---------------------------------------------------------------------------------------------
-// The pod map: every deck's art piled on the band where its power sits
+// The dot chart: every deck one small dot, stacked by power over the band
 // ---------------------------------------------------------------------------------------------
 
-/** One pin of the pile, in pixels from the map's left edge and its foot. */
-export interface PileSpot {
+/** The chart's columns across 1 to 10, a dot's size, how far each level stands above the last and how far the
+ *  bottom dot stands above the chart's foot (px; with the band's own 6, the mock's 8 over the band). */
+export const DOT_CHART = { columns: 45, dot: 5, step: 7, foot: 2 } as const;
+
+/** One deck in the chart. */
+export interface ChartDot {
   deck_id: string;
-  /** The pin's left edge */
-  left: number;
-  /** How many pins it sits on: 0 is on the band */
+  /** Its column, 0 at power 1, and how many dots it stands on */
+  column: number;
   level: number;
-  /** Its place from the weakest deck up, which is also the order the pile drops in */
-  order: number;
-  /** How far its foot stands above the band */
-  bottom: number;
-  /** When it starts to fall, in ms from the page opening */
-  delay: number;
+  /** One of the viewer's decks: drawn in the accent */
+  mine: boolean;
+  /** The bracket it plays in */
+  bracket: PowerBand['bracket'];
 }
 
-export interface PileLayout {
-  spots: PileSpot[];
-  /** The pile's height: its tallest stack, never more than PILE_HEIGHT */
-  height: number;
-  /** How far each level stands above the last: PILE_STEP, or less once a stack is taller than PILE_LEVELS */
-  step: number;
+export interface DotChart {
+  /** Lowest power first in each column, the viewer's first among equals */
+  dots: ChartDot[];
+  /** Its tallest column */
+  levels: number;
 }
 
-/** The pin's size and how far each level stands above the last. */
-export const PILE_PIN = 24;
-export const PILE_STEP = 26;
-/** The map is never taller than this many pins standing on each other; a taller stack overlaps like coins. */
-export const PILE_LEVELS = 5;
-export const PILE_HEIGHT = (PILE_LEVELS - 1) * PILE_STEP + PILE_PIN;
-/** The drop takes no longer than it does for the 24 decks it was drawn for. */
-const PILE_DROP_DECKS = 24;
-
-/** Every deck at its power along a map `width` wide, weakest first; a pin that would touch one already
- *  on its level goes up a level. Pins keep inside the map at its ends. A stack taller than PILE_LEVELS
- *  closes up so the map stays PILE_HEIGHT, and a big pod's drop runs as fast as needed to take as long as 24 decks'. */
-export function powerPile(
-  decks: readonly Pick<PowerRankedDeck, 'deck_id' | 'deck_name' | 'power'>[],
-  width: number,
-  pin: number = PILE_PIN,
-  step: number = PILE_STEP,
-): PileLayout {
-  const order = [...decks].sort(
-    (a, b) => a.power - b.power || a.deck_name.localeCompare(b.deck_name) || a.deck_id.localeCompare(b.deck_id),
-  );
-  const placed: { x: number; level: number }[] = [];
-  const spots = order.map((deck, i) => {
-    const x = Math.min(Math.max((powerLeft(deck.power) / 100) * width, pin / 2), Math.max(pin / 2, width - pin / 2));
-    let level = 0;
-    while (placed.some((p) => p.level === level && Math.abs(x - p.x) < pin + 1)) level += 1;
-    placed.push({ x, level });
-    return { deck_id: deck.deck_id, left: x - pin / 2, level, order: i };
+/** Every deck as a dot in the column its power falls in, stacked from the band up. */
+export function powerDotChart(decks: readonly Pick<PowerRankedDeck, 'deck_id' | 'deck_name' | 'player_id' | 'power'>[], viewerId: string | null): DotChart {
+  const mine = (deck: Pick<PowerRankedDeck, 'player_id'>) => viewerId != null && deck.player_id === viewerId;
+  const order = decks
+    .filter((deck) => Number.isFinite(deck.power))
+    .sort(
+      (a, b) =>
+        a.power - b.power ||
+        Number(mine(b)) - Number(mine(a)) ||
+        a.deck_name.localeCompare(b.deck_name) ||
+        a.deck_id.localeCompare(b.deck_id),
+    );
+  const heights = new Map<number, number>();
+  const dots = order.map((deck) => {
+    const column = dotColumn(deck.power);
+    const level = heights.get(column) ?? 0;
+    heights.set(column, level + 1);
+    return { deck_id: deck.deck_id, column, level, mine: mine(deck), bracket: powerBand(deck.power) };
   });
-  const top = spots.reduce((most, spot) => Math.max(most, spot.level), 0);
-  const rise = top < PILE_LEVELS ? step : ((PILE_LEVELS - 1) * step) / top;
-  const pace = order.length > PILE_DROP_DECKS ? (PILE_DROP_DECKS - 1) / (order.length - 1) : 1;
-  return {
-    spots: spots.map((spot) => ({
-      ...spot,
-      bottom: spot.level * rise,
-      delay: PILE_DROP.start + spot.order * PILE_DROP.perDeck * pace + spot.level * PILE_DROP.perLevel * (rise / step),
-    })),
-    height: spots.length > 0 ? top * rise + pin : 0,
-    step: rise,
-  };
+  return { dots, levels: Math.max(0, ...heights.values()) };
 }
 
-/** The pile drops in when the page opens: each pin falls 70 from above with a slight overshoot, weakest
- *  first and the higher levels after, then the groups under it rise in one by one (ms). */
-export const PILE_DROP = { start: 150, perDeck: 55, perLevel: 40, run: 420, fall: 70 } as const;
+/** The column a power falls in. */
+export function dotColumn(power: number): number {
+  const { columns } = DOT_CHART;
+  return Math.min(columns - 1, Math.max(0, Math.floor(((power - 1) / 9) * columns + 1e-9)));
+}
+
+/** A dot's left edge in a chart `width` wide (px). */
+export function dotLeft(column: number, width: number): number {
+  return (column * width) / DOT_CHART.columns + 1;
+}
+
+/** A dot's bottom edge above the chart's foot (px). */
+export function dotBottom(level: number): number {
+  return DOT_CHART.foot + level * DOT_CHART.step;
+}
+
+/** The chart's height for its tallest column (px): the top dot sits 2 under its top. */
+export function dotChartHeight(levels: number): number {
+  return levels * DOT_CHART.step + DOT_CHART.foot;
+}
+
+/** What the page is showing: a bracket tapped on the band, Mine, and what search found (null: no search). */
+export interface RankView {
+  bracket: number | null;
+  mine: boolean;
+  found: ReadonlySet<string> | null;
+}
+
+/** A dot fades when its deck is not among what the page shows; every deck keeps its dot. */
+export function dotFaded(dot: Pick<ChartDot, 'deck_id' | 'mine' | 'bracket'>, view: RankView): boolean {
+  return (view.bracket != null && dot.bracket !== view.bracket) || (view.mine && !dot.mine) || (view.found != null && !view.found.has(dot.deck_id));
+}
+
+/** How faded a dot is drawn. */
+export const DOT_FADED = 0.22;
+
+// ---------------------------------------------------------------------------------------------
+// The opening: the dots rise column by column, then the brackets under them
+// ---------------------------------------------------------------------------------------------
+
+/** Each dot rises 16 into its place and fades in over 260 ms, left to right and bottom up (Milo's power-rank-drop). */
+export const DOT_RISE = { start: 150, perColumn: 22, perLevel: 30, run: 260, rise: 16 } as const;
+/** Then each header and bracket under the chart rises 14 into its place, one after another. */
 export const RANK_REVEAL = { start: 1700, each: 90, run: 380, rise: 14 } as const;
 
-/** The fall: past its place by 6% at 70% of the way, then settled. */
-export function pileBounce(x: number): number {
-  const t = Math.min(1, Math.max(0, x));
-  return t < 0.7 ? easeOutCubic(t / 0.7) * 1.06 : 1.06 - 0.06 * easeOutCubic((t - 0.7) / 0.3);
+/** When a dot starts to rise, in ms from the page opening. */
+export function dotRiseDelay(dot: Pick<ChartDot, 'column' | 'level'>): number {
+  return DOT_RISE.start + dot.column * DOT_RISE.perColumn + dot.level * DOT_RISE.perLevel;
 }
 
-/** When a pin starts to fall, in ms from the page opening. */
-export function pileDropDelay(spot: Pick<PileSpot, 'order' | 'level'> & { delay?: number }): number {
-  if (spot.delay != null) return spot.delay;
-  return PILE_DROP.start + spot.order * PILE_DROP.perDeck + spot.level * PILE_DROP.perLevel;
+/** A dot at `t` ms: how far in it is (its opacity, before any fading) and how far below its place. */
+export function dotRiseFrame(t: number, dot: Pick<ChartDot, 'column' | 'level'>): { opacity: number; y: number } {
+  const q = easeOutCubic((t - dotRiseDelay(dot)) / DOT_RISE.run);
+  return { opacity: q, y: (1 - q) * DOT_RISE.rise };
 }
 
-/** A pin at `t` ms: its opacity and how far above its place it is (negative is up). */
-export function pileDropFrame(t: number, spot: Pick<PileSpot, 'order' | 'level'>): { opacity: number; y: number } {
-  const q = (t - pileDropDelay(spot)) / PILE_DROP.run;
-  return { opacity: q <= 0 ? 0 : Math.min(1, q * 3), y: (1 - pileBounce(q)) * -PILE_DROP.fall };
-}
-
-/** When the `index`th header or group under the map starts to rise in, in ms from the page opening. */
+/** When the `index`th header or bracket under the chart starts to rise in, in ms from the page opening. */
 export function rankRevealDelay(index: number): number {
   return RANK_REVEAL.start + index * RANK_REVEAL.each;
 }
 
-/** The `index`th header or group at `t` ms: its opacity and how far below its place it is. */
+/** The `index`th header or bracket at `t` ms: its opacity and how far below its place it is. */
 export function rankRevealFrame(t: number, index: number): { opacity: number; y: number } {
   const q = easeOutCubic((t - rankRevealDelay(index)) / RANK_REVEAL.run);
   return { opacity: q, y: (1 - q) * RANK_REVEAL.rise };
 }
 
-/** A narrow phone's map: the pile is laid out no wider than this to time the opening, so it is over by then. */
-const NARROW_MAP = 320;
-
-/** How long the page's opening runs, in ms: the last pin settled and the last of `reveals` headers and groups risen. */
-export function powerOpeningMs(decks: readonly Pick<PowerRankedDeck, 'deck_id' | 'deck_name' | 'power'>[], reveals: number): number {
-  const pile = powerPile(decks, NARROW_MAP).spots.reduce((end, spot) => Math.max(end, pileDropDelay(spot) + PILE_DROP.run), 0);
-  return Math.max(pile, rankRevealDelay(reveals) + RANK_REVEAL.run);
+/** How long the page's opening runs, in ms: the last dot risen and the last of `reveals` headers and brackets. */
+export function powerOpeningMs(chart: DotChart, reveals: number): number {
+  const dots = chart.dots.reduce((end, dot) => Math.max(end, dotRiseDelay(dot) + DOT_RISE.run), 0);
+  return Math.max(dots, rankRevealDelay(reveals) + RANK_REVEAL.run);
 }
 
 // ---------------------------------------------------------------------------------------------
-// The list, grouped by the band each deck plays in
+// The brackets: each a ladder of rungs half a point apart, or the ranked rows
 // ---------------------------------------------------------------------------------------------
 
 /** A move since the last game night: which way and by how much, "0.2". */
@@ -729,58 +719,128 @@ export interface RankRow {
   /** Its place in the whole pod */
   rank: number;
   mine: boolean;
-  /** "Bracket 4 list": the rules bracket of its list, only when the deck plays in a different band */
-  listTag: string | null;
   move: PowerMove | null;
+}
+
+/** One rung of a bracket's ladder: its decks from `at` to half a point above, highest first. */
+export interface RankRung {
+  at: number;
+  /** "6.5" */
+  label: string;
+  rows: RankRow[];
 }
 
 export interface RankGroup {
   bracket: PowerBand['bracket'];
   /** "Bracket 4" */
   title: string;
-  /** "Optimized" */
-  name: string;
-  /** "Power 7–9" */
-  range: string;
+  /** Highest first */
   rows: RankRow[];
-  /** The precon line goes before this row (the end when it is `rows.length`); -1 for none in this group */
-  precon: number;
+  /** Highest first */
+  rungs: RankRung[];
 }
 
-/** "Bracket 4 list" when the list's rules bracket is not the band the deck plays in; null otherwise. */
-export function listBracketTag(deck: Pick<PowerRankedDeck, 'bracket' | 'power'>): string | null {
-  return deck.bracket != null && deck.bracket !== powerBand(deck.power) ? `Bracket ${deck.bracket} list` : null;
+/** The rung a power stands on: half points, rounded down (4.9 is on 4.5). */
+export function rungOf(power: number): number {
+  return Math.floor(power * 2 + 1e-9) / 2;
 }
 
-/** The decks a chip keeps, cut into the bands they play in, strongest band first; empty bands are left out.
- *  The precon line sits where today's divider does: before the first deck under the median. */
-export function rankGroups(
-  decks: readonly PowerRankedDeck[],
-  filter: PowerFilter,
-  viewerId: string | null,
-  mark: PowerPreconMark | null | undefined,
-): RankGroup[] {
-  const rows = filterRankings(decks, filter, viewerId);
-  const divider = preconDivider(rows, mark);
+/** Lowercase, without accents, for search. */
+function folded(text: string): string {
+  return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+}
+
+/** The decks whose name, commander or player has `query` in it; null with nothing typed. */
+export function findDecks(
+  decks: readonly Pick<PowerRankedDeck, 'deck_id' | 'deck_name' | 'commander' | 'player_name'>[],
+  query: string,
+): Set<string> | null {
+  const q = folded(query);
+  if (!q) return null;
+  return new Set(
+    decks
+      .filter((deck) => [deck.deck_name, deck.commander, deck.player_name].some((text) => folded(text ?? '').includes(q)))
+      .map((deck) => deck.deck_id),
+  );
+}
+
+/** The decks the page shows, cut into the brackets they play in, strongest first, each as rungs; empty brackets
+ *  are left out. Rank runs through the whole pod. */
+export function rankGroups(decks: readonly PowerRankedDeck[], view: RankView, viewerId: string | null): RankGroup[] {
   const groups: RankGroup[] = [];
-  rows.forEach(({ deck, rank }, index) => {
+  filterRankings(decks, view.mine ? 'mine' : 'all', viewerId).forEach(({ deck, rank }) => {
     const bracket = powerBand(deck.power);
+    if (view.bracket != null && bracket !== view.bracket) return;
+    if (view.found != null && !view.found.has(deck.deck_id)) return;
     let group = groups[groups.length - 1];
     if (!group || group.bracket !== bracket) {
-      group = { bracket, title: `Bracket ${bracket}`, name: BRACKET_NAMES[bracket], range: powerBandRange(bracket), rows: [], precon: -1 };
+      group = { bracket, title: `Bracket ${bracket}`, rows: [], rungs: [] };
       groups.push(group);
     }
-    if (index === divider) group.precon = group.rows.length;
-    group.rows.push({
-      deck,
-      rank,
-      mine: viewerId != null && deck.player_id === viewerId,
-      listTag: listBracketTag(deck),
-      move: powerMove(deck.move),
-    });
+    const row = { deck, rank, mine: viewerId != null && deck.player_id === viewerId, move: powerMove(deck.move) };
+    group.rows.push(row);
+    const at = rungOf(deck.power);
+    let rung = group.rungs[group.rungs.length - 1];
+    if (!rung || rung.at !== at) {
+      rung = { at, label: powerText(at), rows: [] };
+      group.rungs.push(rung);
+    }
+    rung.rows.push(row);
   });
-  if (divider === rows.length && groups.length > 0) groups[groups.length - 1].precon = groups[groups.length - 1].rows.length;
   return groups;
+}
+
+/** In the list, a bracket shows its top five until the page is narrowed to some decks. */
+export const RANK_FEW = 5;
+
+/** A bracket's rows in the list: all of them, or its top five and how many it has ("All 27"). */
+export function rankListRows(group: RankGroup, view: RankView): { rows: RankRow[]; more: number | null } {
+  const all = view.bracket != null || view.mine || view.found != null;
+  if (all || group.rows.length <= RANK_FEW) return { rows: group.rows, more: null };
+  return { rows: group.rows.slice(0, RANK_FEW), more: group.rows.length };
+}
+
+/** The bracket a deck plays in, from the rankings; null when it isn't in them. */
+export function rankBracketOf(decks: readonly Pick<PowerRankedDeck, 'deck_id' | 'power'>[], deckId: string | null): PowerBand['bracket'] | null {
+  const deck = deckId ? decks.find((d) => d.deck_id === deckId) : undefined;
+  return deck ? powerBand(deck.power) : null;
+}
+
+// ---------------------------------------------------------------------------------------------
+// The ladder's geometry, and a tile's card
+// ---------------------------------------------------------------------------------------------
+
+/** px: the rung's label column, a tile and the gap between tiles, the gap between rungs; the card, its height
+ *  (art and padding), how far above its tile it stands and how far left of the tile it may start. */
+export const LADDER = { label: 34, tile: 40, gap: 5, rungGap: 8, card: 262, cardHeight: 56, cardGap: 10, reach: 110 } as const;
+
+/** Tiles to a line in a ladder `width` wide. */
+export function ladderColumns(width: number): number {
+  return Math.max(1, Math.floor((width - LADDER.label + LADDER.gap) / (LADDER.tile + LADDER.gap)));
+}
+
+/** The `index`th tile of a rung: its left edge in the ladder and the line it is on. */
+export function ladderTile(index: number, width: number): { x: number; line: number } {
+  const columns = ladderColumns(width);
+  return { x: LADDER.label + (index % columns) * (LADDER.tile + LADDER.gap), line: Math.floor(index / columns) };
+}
+
+/** A rung's height for `count` tiles. */
+export function rungHeight(count: number, width: number): number {
+  const lines = Math.max(1, Math.ceil(count / ladderColumns(width)));
+  return lines * LADDER.tile + (lines - 1) * LADDER.gap;
+}
+
+/** Where a tile's card stands in a ladder `width` wide, the tile's left edge at `x`: its left edge, kept inside
+ *  the ladder, and its pointer's middle, from the card's left edge, over the tile. */
+export function peekPlace(x: number, width: number): { left: number; pointer: number } {
+  const left = Math.max(0, Math.min(Math.max(0, x - LADDER.reach), width - LADDER.card));
+  return { left, pointer: x + LADDER.tile / 2 - left };
+}
+
+/** "#29": the card's rank. */
+export function rankText(rank: number): string {
+  return `#${rank}`;
 }
 
 // ---------------------------------------------------------------------------------------------

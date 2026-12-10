@@ -1,26 +1,35 @@
 import {
+  findDecks,
+  powerDotChart,
   powerFilters,
   powerOpeningMs,
   powerText,
+  rankBracketOf,
   rankGroups,
+  rankListRows,
   rankRevealDelay,
   type PowerFilter,
   type PowerMove,
   type PowerRankings as Rankings,
+  type RankView,
 } from '@podpal/core';
-import { Fragment, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
 import { useBack } from '../components/events/useBack';
 import { useLoad } from '../components/pod-dynamics/useLoad';
-import { PowerPile } from '../components/power/PowerPile';
+import { PowerDots } from '../components/power/PowerDots';
+import { PowerLadder } from '../components/power/PowerLadder';
+import { PowerMoveMark } from '../components/power/PowerMoveMark';
 import { useAuth } from '../contexts/AuthContext';
 import { routes } from '../routes';
 import { powerApi } from '../services/api';
-import { ArtThumb, Chip, EmptyState, Group, LoadFailed, Loading, Row, TopBar, useReducedMotion } from '../ui';
+import { ArtThumb, BracketBand, Chip, EmptyState, Group, Icon, IconButton, Input, LoadFailed, Loading, Row, TopBar, useReducedMotion } from '../ui';
 
-/** The pod's decks by power: the pod map, then the decks by the bracket they play in. `?deck=` scrolls to
- *  the deck it was opened from and tints it. */
+type RankLayout = 'tiles' | 'list';
+
+/** The pod's decks by power: the dot chart over the bracket band (a bracket tapped filters to it), then each
+ *  bracket as a ladder of tiles, or the ranked rows. `?deck=` filters to the deck it was opened from and opens its card. */
 export function PowerRankings() {
   const [params] = useSearchParams();
   const from = params.get('deck');
@@ -31,35 +40,56 @@ export function PowerRankings() {
 
   const [filter, setFilter] = useState<PowerFilter>('all');
   const [season, setSeason] = useState(false);
+  const [bracket, setBracket] = useState<number | null>(null);
+  const [layout, setLayout] = useState<RankLayout>('tiles');
+  const [searching, setSearching] = useState(false);
+  const [query, setQuery] = useState('');
+  const [peek, setPeek] = useState<string | null>(null);
   const { data: answer, failed, retry } = useLoad(
     () => powerApi.rankings(season ? 'current' : 'all'),
     [season, currentPlayer?.current_pod_id],
     'power-rankings',
   );
-  // The page stays up while the other season loads, so the pins move rather than drop in again
+  // The page stays up while the other season loads
   const [kept, setKept] = useState<Rankings | null>(answer);
   if (answer && answer !== kept) setKept(answer);
   const data = answer ?? kept;
+  const decks = data?.decks;
 
-  const groups = data ? rankGroups(data.decks, filter, viewerId, data.precons) : [];
-  const preconRow = data?.precons ? (
-    <div className="stats-rank-precon">
-      <span>Precons</span>
-      <b>{powerText(data.precons.median)}</b>
-    </div>
-  ) : null;
+  // Opened from a deck: the first answer filters to its bracket and opens its card
+  const [started, setStarted] = useState(false);
+  if (data && !started) {
+    setStarted(true);
+    const plays = rankBracketOf(data.decks, from);
+    if (plays != null) {
+      setBracket(plays);
+      setPeek(from);
+    }
+  }
 
-  // The page opening: the pile drops in, then the headers and groups on screen rise in after it
+  const found = useMemo(() => (decks && searching ? findDecks(decks, query) : null), [decks, searching, query]);
+  const view = useMemo<RankView>(() => ({ bracket, mine: filter === 'mine', found }), [bracket, filter, found]);
+  const chart = useMemo(() => powerDotChart(decks ?? [], viewerId), [decks, viewerId]);
+  const groups = useMemo(() => (decks ? rankGroups(decks, view, viewerId) : []), [decks, view, viewerId]);
+
+  // A card closes when what the page shows changes under it
+  const narrow = (change: () => void) => {
+    setPeek(null);
+    change();
+  };
+  const onTile = useCallback((deckId: string) => setPeek((open) => (open === deckId ? null : deckId)), []);
+
+  // The page opening: the dots rise, then the headers and brackets on screen rise in after them
   const list = useRef<HTMLDivElement>(null);
   const [opening, setOpening] = useState(true);
   const [rising, setRising] = useState<number[]>([]);
   const ready = data != null;
-  const duration = data ? powerOpeningMs(data.decks, groups.length * 2) : 0;
+  const duration = data ? powerOpeningMs(chart, groups.length * 2) : 0;
 
   useLayoutEffect(() => {
     if (!ready || !list.current || !opening || reduced) return;
     // Opened from a deck the page is about to scroll to it: what rises is what will be on screen there
-    const target = from ? list.current.querySelector<HTMLElement>(`[data-deck="${CSS.escape(from)}"]`) : null;
+    const target = from ? list.current.querySelector<HTMLElement>(`[data-tile="${CSS.escape(from)}"]`) : null;
     const at = target?.getBoundingClientRect();
     const shift = at ? Math.max(0, at.top + at.height / 2 - window.innerHeight / 2) : 0;
     const parts = [...list.current.querySelectorAll<HTMLElement>('[data-reveal]')];
@@ -72,7 +102,7 @@ export function PowerRankings() {
     if (!ready || !from) return;
     // A frame later, after the shell has put a newly opened page at its top
     const frame = requestAnimationFrame(() => {
-      list.current?.querySelector<HTMLElement>(`[data-deck="${CSS.escape(from)}"]`)?.scrollIntoView({ block: 'center' });
+      list.current?.querySelector<HTMLElement>(`[data-tile="${CSS.escape(from)}"]`)?.scrollIntoView({ block: 'center' });
     });
     return () => cancelAnimationFrame(frame);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -84,6 +114,23 @@ export function PowerRankings() {
     return () => window.clearTimeout(timer);
   }, [ready, opening, duration]);
 
+  // A tap anywhere but a tile or its card, or Escape, closes the card
+  useEffect(() => {
+    if (!peek) return;
+    const away = (event: PointerEvent) => {
+      if (!(event.target instanceof Element) || !event.target.closest('.stats-tile, .stats-peek')) setPeek(null);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setPeek(null);
+    };
+    document.addEventListener('pointerdown', away);
+    document.addEventListener('keydown', escape);
+    return () => {
+      document.removeEventListener('pointerdown', away);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [peek]);
+
   const animate = opening && !reduced;
   const reveal = (index: number, className?: string) => {
     const rise = animate && rising.includes(index);
@@ -94,9 +141,19 @@ export function PowerRankings() {
     };
   };
 
+  const toggleSearch = () =>
+    narrow(() => {
+      setSearching((on) => !on);
+      setQuery('');
+    });
+
   return (
     <>
-      <TopBar onBack={back} title="Power" />
+      <TopBar
+        onBack={back}
+        title="Power"
+        actions={data ? <IconButton icon={searching ? 'close' : 'search'} label={searching ? 'Close' : 'Search'} onClick={toggleSearch} /> : null}
+      />
       {!data ? (
         failed ? (
           <LoadFailed onRetry={retry} className="mt-5" />
@@ -105,57 +162,61 @@ export function PowerRankings() {
         )
       ) : (
         <div ref={list}>
+          {searching ? (
+            <Input
+              icon="search"
+              placeholder="Search"
+              aria-label="Search"
+              autoFocus
+              value={query}
+              onChange={(event) => narrow(() => setQuery(event.target.value))}
+              className="mt-3"
+            />
+          ) : null}
           <div className="stats-power-chips">
             {powerFilters().map((f) => (
-              <Chip key={f.value} on={filter === f.value} onClick={() => setFilter(f.value)}>
+              <Chip key={f.value} on={filter === f.value} onClick={() => narrow(() => setFilter(f.value))}>
                 {f.label}
               </Chip>
             ))}
             {data.current_season ? (
-              <Chip on={season} onClick={() => setSeason((on) => !on)}>
+              <Chip on={season} onClick={() => narrow(() => setSeason((on) => !on))}>
                 {data.current_season.label}
               </Chip>
             ) : null}
+            <div className="stats-rank-layout" role="group" aria-label="View">
+              <button type="button" aria-label="Tiles" aria-pressed={layout === 'tiles'} onClick={() => narrow(() => setLayout('tiles'))}>
+                <Icon name="grid" size={16} />
+              </button>
+              <button type="button" aria-label="List" aria-pressed={layout === 'list'} onClick={() => narrow(() => setLayout('list'))}>
+                <Icon name="list" size={16} />
+              </button>
+            </div>
           </div>
 
           {data.decks.length > 0 ? (
-            <PowerPile decks={data.decks} viewerId={viewerId} mineOnly={filter === 'mine'} mark={data.precons?.median} drop={animate} />
+            <BracketBand
+              size="m"
+              mark={data.precons?.median}
+              selected={bracket}
+              onPressBracket={(tapped) => narrow(() => setBracket((was) => (was === tapped ? null : tapped)))}
+              className="stats-dot-band"
+            >
+              <PowerDots chart={chart} view={view} rise={animate} />
+            </BracketBand>
           ) : null}
 
           {groups.length === 0 ? (
-            <EmptyState icon="deck" title="No decks yet" className="mt-5" />
+            <EmptyState icon={found ? 'search' : 'deck'} title={data.decks.length === 0 ? 'No decks yet' : 'No decks'} className="mt-5" />
           ) : (
             groups.map((group, g) => (
               <Fragment key={group.bracket}>
-                <h2 {...reveal(g * 2, 'stats-rank-head')}>
-                  <b>{group.title}</b>
-                  <span>{group.name}</span>
-                  <em>{group.range}</em>
-                </h2>
-                <Group {...reveal(g * 2 + 1)}>
-                  {group.rows.map((row, index) => (
-                    <Fragment key={row.deck.deck_id}>
-                      {index === group.precon ? preconRow : null}
-                      <Row
-                        data-deck={row.deck.deck_id}
-                        className={row.deck.deck_id === from ? 'stats-power-row--from' : undefined}
-                        rank={row.rank}
-                        leading={<ArtThumb src={row.deck.commander_image_url} />}
-                        title={row.deck.deck_name}
-                        sub={
-                          <>
-                            {row.mine ? <i className="stats-rank-me" aria-hidden="true" /> : null}
-                            {row.deck.player_name}
-                            {row.listTag ? <span className="stats-rank-tag">{row.listTag}</span> : null}
-                          </>
-                        }
-                        trailing={<RankValue power={row.deck.power} move={row.move} />}
-                        to={routes.deck(row.deck.deck_id, 'power')}
-                      />
-                    </Fragment>
-                  ))}
-                  {group.precon === group.rows.length ? preconRow : null}
-                </Group>
+                <h2 {...reveal(g * 2, 'stats-rank-head')}>{group.title}</h2>
+                {layout === 'tiles' ? (
+                  <PowerLadder {...reveal(g * 2 + 1)} group={group} peek={peek} from={from} onTile={onTile} />
+                ) : (
+                  <RankList {...reveal(g * 2 + 1)} list={rankListRows(group, view)} from={from} onAll={() => narrow(() => setBracket(group.bracket))} />
+                )}
               </Fragment>
             ))
           )}
@@ -165,19 +226,48 @@ export function PowerRankings() {
   );
 }
 
+interface RankListProps {
+  list: ReturnType<typeof rankListRows>;
+  from: string | null;
+  onAll: () => void;
+  className?: string;
+  style?: CSSProperties;
+  'data-reveal'?: number;
+}
+
+/** A bracket's ranked rows, with "All 27" under its top five while the page shows every deck. */
+function RankList({ list: { rows, more }, from, onAll, ...rest }: RankListProps) {
+  return (
+    <Group {...rest}>
+      {rows.map((row) => (
+        <Row
+          key={row.deck.deck_id}
+          data-tile={row.deck.deck_id}
+          className={row.deck.deck_id === from ? 'stats-power-row--from min-h-14 py-[7px]' : 'min-h-14 py-[7px]'}
+          rank={row.rank}
+          leading={<ArtThumb src={row.deck.commander_image_url} width={40} />}
+          title={row.deck.deck_name}
+          sub={
+            <>
+              {row.mine ? <i className="stats-rank-me" aria-hidden="true" /> : null}
+              {row.deck.player_name}
+            </>
+          }
+          trailing={<RankValue power={row.deck.power} move={row.move} />}
+          to={routes.deck(row.deck.deck_id, 'power')}
+        />
+      ))}
+      {more != null ? <Row className="min-h-[46px]" plain title={`All ${more}`} chevron onClick={onAll} /> : null}
+    </Group>
+  );
+}
+
 /** The deck's power, and under it its move since the last game night. */
 function RankValue({ power, move }: { power: number; move: PowerMove | null }) {
   return (
     <span className="stats-rank-value">
       <b>{powerText(power)}</b>
-      {move ? (
-        <small data-up={move.up || undefined} aria-label={`${move.up ? 'Up' : 'Down'} ${move.text}`}>
-          <svg width="7" height="6" viewBox="0 0 7 6" aria-hidden="true">
-            <path d={move.up ? 'M3.5 0 7 6H0Z' : 'M0 0h7L3.5 6Z'} fill="currentColor" />
-          </svg>
-          {move.text}
-        </small>
-      ) : null}
+      {move ? <PowerMoveMark move={move} /> : null}
     </span>
   );
 }
