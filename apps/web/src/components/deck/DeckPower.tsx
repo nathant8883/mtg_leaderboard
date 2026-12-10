@@ -1,32 +1,43 @@
 import {
+  DECKLIST_SOURCE_NAMES,
+  bandDots,
+  bracketName,
+  bracketSources,
   cardFinder,
   cardImageUrl,
   cardPageUrl,
+  madeOf,
+  madeOfPieces,
+  opponentPips,
   opponentRecord,
   performanceText,
   powerExplainer,
   powerFigures,
-  powerListRows,
+  powerLandEnd,
   powerRank,
+  powerRuleRows,
   powerText,
-  saltStrip,
+  powerTiles,
+  powerTrend,
+  saltCard,
+  saltDots,
   saltVerdict,
   saltVerdictText,
-  saltTitle,
+  saltVerdictTone,
   type DeckBracket,
   type DeckPower as Power,
   type DecklistCard,
-  type PowerDot,
   type PowerExplainerKey,
+  type PowerTile,
 } from '@podpal/core';
 import { Fragment, useState } from 'react';
-import { Link } from 'react-router-dom';
 
 import { routes } from '../../routes';
 import { ArtThumb, Button, CardFace, EmptyState, Figures, Gem, Group, Icon, Row, Section, Sheet } from '../../ui';
-import { PowerMeter } from '../power/PowerMeter';
-import { PowerStrip } from '../power/PowerStrip';
-import { BracketGauge } from './DeckBracket';
+import { useLandingClock } from './power/landing';
+import { MadeOfLine } from './power/MadeOfLine';
+import { PowerHero } from './power/PowerHero';
+import { PowerTrendChart } from './power/PowerTrendChart';
 
 interface DeckPowerProps {
   power: Power;
@@ -42,31 +53,26 @@ interface DeckPowerProps {
   onLink?: () => void;
 }
 
-function gamesWord(games: number): string {
-  return `${games} ${games === 1 ? 'game' : 'games'}`;
-}
-
-/** The Power tab: the score and its rank, the pod's strip, list and results, the bracket, the list's counts, salt, and each deck faced. */
+/** The Power tab: the score on the bracket band, what it's made of, the games, the bracket, the list, salt, and
+ *  each deck faced. The score lands in its bracket when the tab opens. */
 export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, onLink }: DeckPowerProps) {
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
-  const rank = powerRank(power.rank);
+  const [explain, setExplain] = useState<PowerExplainerKey | null>(null);
   const hasList = power.card_count != null;
-  const played = power.games > 0;
   const find = cardFinder(cards);
   const verdict = performanceText(power.performance);
-  const [explain, setExplain] = useState<PowerExplainerKey | null>(null);
   const explainer = explain ? powerExplainer(explain, power) : null;
   const figureMeaning: Record<string, PowerExplainerKey> = { expected: 'expected', meta: 'edge' };
-  const saltLine = power.salt ? saltStrip(power.salt, deckId) : null;
-  const saltRank = power.salt ? powerRank(power.salt.rank) : null;
-  const saltWord = saltVerdictText(saltVerdict(power.salt));
-  const precons = power.precons;
-
-  // A deck outside the viewer's pod (or a viewer with none) still gets its own dot
-  const dots: PowerDot[] =
-    power.power != null && !power.pod.some((dot) => dot.deck_id === deckId)
-      ? [...power.pod, { deck_id: deckId, player_id: '', power: power.power }]
-      : power.pod;
+  const made = madeOf(power);
+  const dots = bandDots(power.pod, deckId, viewerId);
+  const clock = useLandingClock(powerLandEnd(dots.length, made ? madeOfPieces(made) : 0));
+  const trend = powerTrend(power.history, bracket?.bracket);
+  const rules = powerRuleRows(power, bracket);
+  const sources = bracket ? bracketSources(bracket, DECKLIST_SOURCE_NAMES[bracket.source] || bracket.source) : [];
+  const salt = power.salt;
+  const saltRank = salt ? powerRank(salt.rank) : null;
+  const saltWord = saltVerdictText(saltVerdict(salt));
+  const saltTone = saltVerdictTone(saltVerdict(salt));
 
   const toggle = (key: string) =>
     setOpen((now) => {
@@ -76,16 +82,27 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
       return next;
     });
 
-  const linkCard = !hasList && onLink ? (
-    <div className="stats-power-cta">
-      <b>No list yet</b>
-      <Button variant="secondary" size="s" icon="link" onClick={onLink}>
-        Add a list link
-      </Button>
+  const cardStrip = (names: readonly string[], key: string | number) => (
+    <div key={key} className="stats-power-open">
+      {names.map((name, index) => {
+        const card = find(name);
+        const page = cardPageUrl(card);
+        return <CardFace key={`${index}-${name}`} src={cardImageUrl(card)} name={name} href={page ?? undefined} target={page ? '_blank' : undefined} />;
+      })}
     </div>
-  ) : null;
+  );
 
-  if (power.power == null) {
+  const linkCard =
+    !hasList && onLink ? (
+      <div className="stats-power-cta">
+        <b>No list yet</b>
+        <Button variant="secondary" size="s" icon="link" onClick={onLink}>
+          Add a list link
+        </Button>
+      </div>
+    ) : null;
+
+  if (power.power == null || !made) {
     return (
       <>
         <EmptyState icon="d20" title="No games yet" className="mt-5" />
@@ -94,133 +111,165 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
     );
   }
 
+  const tileOpens = (item: PowerTile) => !power.cards_hidden && item.cards.length > 0;
+
+  const tile = (item: PowerTile) => {
+    const opens = tileOpens(item);
+    const isOpen = opens && open.has(`tile-${item.key}`);
+    const meter = item.meter;
+    const body = (
+      <>
+        <b>{item.value}</b>
+        {meter != null ? (
+          <span className="stats-power-tile__meter" aria-hidden="true">
+            {Array.from({ length: 10 }, (_, step) => (
+              <u key={step} data-on={step < meter ? '' : undefined} />
+            ))}
+          </span>
+        ) : null}
+        <span className="stats-power-tile__word">
+          {item.title}
+          {opens ? <Icon name="chevron" size={14} className="stats-power-chev" /> : null}
+        </span>
+      </>
+    );
+    const zero = item.zero ? '' : undefined;
+    const meaning = item.explain;
+    if (opens || meaning) {
+      return (
+        <button
+          key={item.key}
+          type="button"
+          className="stats-power-tile"
+          data-zero={zero}
+          aria-expanded={opens ? isOpen : undefined}
+          onClick={opens ? () => toggle(`tile-${item.key}`) : () => setExplain(meaning)}
+        >
+          {body}
+        </button>
+      );
+    }
+    return (
+      <div key={item.key} className="stats-power-tile" data-zero={zero}>
+        {body}
+      </div>
+    );
+  };
+
+  const tiles = powerTiles(power);
+  const pairs = Array.from({ length: Math.ceil(tiles.length / 2) }, (_, i) => tiles.slice(i * 2, i * 2 + 2));
+
   return (
     <>
-      <div className="stats-power-score">
-        <button type="button" className="stats-power-score__value stats-power-tap" onClick={() => setExplain('composite')}>
-          <b>{powerText(power.power)}</b>
-          <span>Composite Power</span>
-        </button>
-        {rank ? (
-          <Link className="stats-power-rank" to={routes.power(deckId)}>
-            <b>
-              {rank.rarity ? <Gem rarity={rank.rarity} /> : null}
-              {rank.text}
-            </b>
-            <span>of {power.ranked_of} decks</span>
-          </Link>
-        ) : null}
-      </div>
-
-      <PowerStrip dots={dots} deckId={deckId} viewerId={viewerId} />
+      <PowerHero
+        power={{ ...power, power: power.power }}
+        rules={bracket?.bracket ?? null}
+        dots={dots}
+        precons={power.precons}
+        sources={sources}
+        sourceUrl={sourceUrl}
+        deckId={deckId}
+        clock={clock}
+        onExplain={() => setExplain('composite')}
+      />
 
       <Section
-        title="Against the Meta"
+        title="Made of"
         aside={
           verdict ? (
-            <button
-              type="button"
-              className={`stats-power-tap stats-power-verdict stats-power-verdict--${power.performance}`}
-              onClick={() => setExplain('verdict')}
-            >
+            <button type="button" className="stats-power-tap stats-power-verdict" data-tone={power.performance} onClick={() => setExplain('verdict')}>
               {verdict}
             </button>
           ) : undefined
         }
       >
-        <div className={precons ? 'stats-power-meters stats-power-meters--marked' : 'stats-power-meters'}>
-          <PowerMeter label="Deck list" value={power.list} mark={precons?.median} markLabel="Precons" onClick={() => setExplain('list')} />
-          <PowerMeter label="Pilot Score" value={power.results} mark={precons?.median} onClick={() => setExplain('pilot')} />
-        </div>
+        <MadeOfLine made={made} clock={clock} onExplain={(key) => setExplain(key)} />
         <Figures
           className="mt-[22px]"
           items={powerFigures(power).map((figure) => {
-            const meaning = figureMeaning[figure.key];
-            return meaning ? { ...figure, onClick: () => setExplain(meaning) } : figure;
+            const figureKey = figureMeaning[figure.key];
+            return figureKey ? { ...figure, onClick: () => setExplain(figureKey) } : figure;
           })}
         />
       </Section>
 
       {linkCard}
 
-      {bracket ? <BracketGauge bracket={bracket} sourceUrl={sourceUrl} /> : null}
+      {trend ? (
+        <Section title={`Over ${power.games} ${power.games === 1 ? 'game' : 'games'}`}>
+          <PowerTrendChart trend={trend} />
+        </Section>
+      ) : null}
 
-      {hasList ? (
-        <Section title="Construction" aside={`${power.card_count} cards`}>
+      {bracket && rules.length > 0 ? (
+        <Section title={`Bracket ${bracket.bracket}`} aside={bracketName(bracket.bracket)}>
           <Group>
-            {powerListRows(power, bracket).map((row) => {
+            {rules.map((row) => {
               const opens = !power.cards_hidden && row.groups.length > 0;
               const isOpen = opens && open.has(row.key);
-              const explains = row.explain;
               const itemClass = row.count === 0 ? 'stats-power-item stats-power-item--zero' : 'stats-power-item';
-              const count = (
-                <span className="stats-power-count">
+              const rowMeaning = row.explain;
+              const figure = (
+                <>
                   {row.marked ? <Gem rarity="mythic" /> : null}
-                  {row.value}
-                  {opens ? <Icon name="chevron" size={18} className="stats-power-chev" /> : null}
-                </span>
+                  {row.odds ? <em>{row.odds}</em> : null}
+                  {row.count}
+                </>
               );
+              const chevron = opens ? <Icon name="chevron" size={16} className="stats-power-chev" /> : null;
               return (
                 <Fragment key={row.key}>
-                  {opens && explains ? (
-                    // Pictures to open and a meaning to explain (Combos): the value opens the drawer, the rest the pictures
+                  {rowMeaning ? (
+                    // The count explains it; the name and the chevron open its cards
                     <Row
                       className={`${itemClass} stats-power-item--split`}
                       actions={
                         <>
-                          <button type="button" className="stats-power-tap stats-power-count" onClick={() => setExplain(explains)}>
-                            {row.marked ? <Gem rarity="mythic" /> : null}
-                            {row.value}
+                          <button type="button" className="stats-power-tap stats-power-count" onClick={() => setExplain(rowMeaning)}>
+                            {figure}
                           </button>
-                          <button
-                            type="button"
-                            className="stats-power-tap stats-power-count"
-                            aria-label={row.title}
-                            aria-expanded={isOpen}
-                            onClick={() => toggle(row.key)}
-                          >
-                            <Icon name="chevron" size={18} className="stats-power-chev" />
-                          </button>
+                          {opens ? (
+                            <button
+                              type="button"
+                              className="stats-power-tap stats-power-count"
+                              aria-label={row.title}
+                              aria-expanded={isOpen}
+                              onClick={() => toggle(row.key)}
+                            >
+                              {chevron}
+                            </button>
+                          ) : null}
                         </>
                       }
                     >
-                      <button
-                        type="button"
-                        className="stats-power-tap stats-power-item__toggle pp-row__name"
-                        aria-expanded={isOpen}
-                        onClick={() => toggle(row.key)}
-                      >
-                        {row.title}
-                      </button>
+                      {opens ? (
+                        <button
+                          type="button"
+                          className="stats-power-tap stats-power-item__toggle pp-row__name"
+                          aria-expanded={isOpen}
+                          onClick={() => toggle(row.key)}
+                        >
+                          {row.title}
+                        </button>
+                      ) : (
+                        <span className="pp-row__name">{row.title}</span>
+                      )}
                     </Row>
                   ) : (
                     <Row
                       className={itemClass}
                       title={row.title}
-                      trailing={count}
-                      onClick={opens ? () => toggle(row.key) : explains ? () => setExplain(explains) : undefined}
+                      trailing={
+                        <span className="stats-power-count">
+                          {figure}
+                          {chevron}
+                        </span>
+                      }
+                      onClick={opens ? () => toggle(row.key) : undefined}
                       aria-expanded={opens ? isOpen : undefined}
                     />
                   )}
-                  {isOpen
-                    ? row.groups.map((names, group) => (
-                        <div key={group} className="stats-power-open">
-                          {names.map((name, index) => {
-                            const card = find(name);
-                            const page = cardPageUrl(card);
-                            return (
-                              <CardFace
-                                key={`${index}-${name}`}
-                                src={cardImageUrl(card)}
-                                name={name}
-                                href={page ?? undefined}
-                                target={page ? '_blank' : undefined}
-                              />
-                            );
-                          })}
-                        </div>
-                      ))
-                    : null}
+                  {isOpen ? row.groups.map((names, group) => cardStrip(names, group)) : null}
                 </Fragment>
               );
             })}
@@ -228,55 +277,82 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
         </Section>
       ) : null}
 
-      {power.salt && saltLine ? (
+      {hasList ? (
+        <Section title="Construction" aside={`${power.card_count} cards`}>
+          <div className="stats-power-tiles">
+            {pairs.map((pair, index) => (
+              <Fragment key={index}>
+                {pair.map(tile)}
+                {pair
+                  .filter((item) => tileOpens(item) && open.has(`tile-${item.key}`))
+                  .map((item) => (
+                    <div key={`open-${item.key}`} className="stats-power-tiles__open">
+                      {cardStrip(item.cards, item.key)}
+                    </div>
+                  ))}
+              </Fragment>
+            ))}
+          </div>
+        </Section>
+      ) : null}
+
+      {salt ? (
         <Section
           title="Salt"
           aside={
             saltWord ? (
-              <button type="button" className="stats-power-tap stats-power-verdict" onClick={() => setExplain('salt_verdict')}>
+              <button type="button" className="stats-power-tap stats-power-verdict" data-tone={saltTone} onClick={() => setExplain('salt_verdict')}>
                 {saltWord}
               </button>
+            ) : salt.total == null ? (
+              <span className="stats-power-salt">
+                <b>{powerText(salt.top)}</b>
+                <small>of 4</small>
+              </span>
             ) : undefined
           }
         >
-          <div className="stats-power-score stats-power-score--salt">
-            <button type="button" className="stats-power-score__value stats-power-tap" onClick={() => setExplain('salt')}>
-              <b>{powerText(power.salt.total)}</b>
-              <span>Salt Sum</span>
-            </button>
-            {saltRank ? (
-              <div className="stats-power-rank">
-                <b>{saltRank.text}</b>
-                <span>of {power.salt.ranked_of} decks</span>
+          {salt.total != null ? (
+            <>
+              <div className="stats-power-score stats-power-score--salt">
+                <button type="button" className="stats-power-score__value stats-power-tap" onClick={() => setExplain('salt')}>
+                  <b>{powerText(salt.total)}</b>
+                  <span>Salt Sum</span>
+                </button>
+                {saltRank ? (
+                  <div className="stats-power-rank">
+                    <b>{saltRank.text}</b>
+                    <span>of {salt.ranked_of} decks</span>
+                  </div>
+                ) : null}
               </div>
-            ) : null}
+              <div className="stats-power-saltline" aria-hidden="true">
+                {saltDots(salt, deckId).map((dot) => (
+                  <i key={dot.key} data-me={dot.me ? '' : undefined} style={{ left: `${dot.left}%` }} />
+                ))}
+              </div>
+            </>
+          ) : null}
+          <div className="stats-power-fan">
+            {salt.items.map((item) => {
+              const shown = saltCard(item);
+              const card = find(shown.card);
+              const page = cardPageUrl(card);
+              return (
+                <figure key={shown.key}>
+                  <CardFace src={cardImageUrl(card)} name={shown.title} href={page ?? undefined} target={page ? '_blank' : undefined} />
+                  <figcaption>
+                    <span>{shown.title}</span>
+                    <b>{shown.salt}</b>
+                  </figcaption>
+                </figure>
+              );
+            })}
           </div>
-          <PowerStrip dots={saltLine.dots} axis={saltLine.axis} deckId={deckId} viewerId={viewerId} />
-          <Group className="mt-[22px]">
-            {power.salt.items.map((item) => (
-              <Row key={`${item.kind}-${saltTitle(item)}`} title={saltTitle(item)} value={powerText(item.salt)} />
-            ))}
-          </Group>
-        </Section>
-      ) : power.salt ? (
-        <Section
-          title="Salt"
-          aside={
-            <span className="stats-power-salt">
-              <b>{powerText(power.salt.top)}</b>
-              <small>of 4</small>
-            </span>
-          }
-        >
-          <Group>
-            {power.salt.items.map((item) => (
-              <Row key={`${item.kind}-${saltTitle(item)}`} title={saltTitle(item)} value={powerText(item.salt)} />
-            ))}
-          </Group>
         </Section>
       ) : null}
 
-      {played && power.opponents.length > 0 ? (
+      {power.games > 0 && power.opponents.length > 0 ? (
         <Section title="Against">
           <Group>
             {power.opponents.map((opponent) => (
@@ -288,7 +364,11 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
                 trailing={
                   <span className="stats-power-rec">
                     {opponentRecord(opponent)}
-                    <small>{gamesWord(opponent.games)}</small>
+                    <span className="stats-power-pips" aria-hidden="true">
+                      {opponentPips(opponent).map((result, index) => (
+                        <u key={index} data-result={result} />
+                      ))}
+                    </span>
                   </span>
                 }
                 to={routes.deck(opponent.deck_id, 'power')}

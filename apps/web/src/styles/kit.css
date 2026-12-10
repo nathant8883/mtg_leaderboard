@@ -2437,4 +2437,114 @@
     outline: 2px solid var(--color-text-inverse);
     outline-offset: -2px;
   }
+
+  /* ---------- Bracket band: the 1 to 10 power track cut into the five brackets ---------- */
+  .pp-band {
+    position: relative;
+    height: 64px;
+  }
+  .pp-band__pod {
+    position: absolute;
+    inset: 0 0 auto;
+    height: 14px;
+  }
+  .pp-band__dot {
+    position: absolute;
+    top: 4px;
+    width: 6px;
+    height: 6px;
+    margin-left: -3px;
+    border-radius: 50%;
+    background: var(--color-line-strong);
+  }
+  .pp-band__dot--mine {
+    top: 2px;
+    width: 10px;
+    height: 10px;
+    margin-left: -5px;
+    background: var(--color-text-secondary);
+  }
+  .pp-band__segs {
+    position: absolute;
+    inset: 20px 0 auto;
+    display: flex;
+    gap: 3px;
+    height: 26px;
+  }
+  .pp-band__seg {
+    flex-basis: 0;
+    min-width: 0;
+    padding: 0 9px;
+    border-radius: var(--radius-xs);
+    background: var(--color-bg-raised);
+    font: 700 15px/26px var(--font-display);
+    font-style: normal;
+    font-variant-numeric: lining-nums;
+    text-align: center;
+    color: var(--color-text-tertiary);
+  }
+  .pp-band__seg[data-number='start'] {
+    text-align: left;
+  }
+  .pp-band__seg[data-number='end'] {
+    text-align: right;
+  }
+  .pp-band__seg[data-state='below'] {
+    background: color-mix(in srgb, var(--color-text-secondary) 34%, var(--color-bg-raised));
+    color: var(--color-text-secondary);
+  }
+  .pp-band__seg[data-state='lit'] {
+    background: var(--color-accent);
+    color: var(--color-text-inverse);
+  }
+  .pp-band__seg[data-passing] {
+    background: color-mix(in srgb, var(--color-accent) 45%, var(--color-bg-raised));
+  }
+  .pp-band__needle {
+    position: absolute;
+    z-index: 2;
+    top: 13px;
+    width: 4px;
+    height: 40px;
+    margin-left: -2px;
+    border-radius: 2px;
+    background: var(--color-text-primary);
+    box-shadow: 0 0 0 3px var(--color-bg-canvas);
+  }
+  .pp-band__needle::before {
+    content: '';
+    position: absolute;
+    top: -9px;
+    left: 50%;
+    width: 12px;
+    height: 12px;
+    margin-left: -6px;
+    border-radius: 50%;
+    background: var(--color-text-primary);
+    box-shadow: 0 0 0 3px var(--color-bg-canvas);
+  }
+  .pp-band__mark {
+    position: absolute;
+    top: 48px;
+    height: 16px;
+    border-left: 2px dotted var(--color-text-tertiary);
+  }
+  .pp-band__mark small {
+    position: absolute;
+    top: 3px;
+    left: 6px;
+    white-space: nowrap;
+    font: 500 11px/1 var(--font-ui);
+    color: var(--color-text-tertiary);
+  }
+  .pp-band__x {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    margin-top: -12px;
+    font: 600 11px/1 var(--font-ui);
+    font-variant-numeric: lining-nums;
+    color: var(--color-text-tertiary);
+    pointer-events: none;
+  }
 }

@@ -114,3 +114,4 @@ export { badgeCoinProps, storyItemProps } from './fromCore';
 export { useReducedMotion } from './internal/motion';
 export type { PressTarget } from './internal/Pressable';
 export { RivalRow, type RivalRowProps } from './RivalRow';
+export { BracketBand, type BracketBandDot, type BracketBandProps } from './BracketBand';

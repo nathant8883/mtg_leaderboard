@@ -13,6 +13,7 @@ import {
   AwardCoin,
   BadgeShelf,
   Banner,
+  BracketBand,
   Button,
   CardFace,
   Chip,
@@ -64,6 +65,11 @@ import {
   TopBar,
   WinLossBar,
 } from '../ui';
+
+/* The pod's decks over the bracket band, two of them the viewer's */
+const BAND_DOTS = [2.2, 3.0, 3.4, 3.9, 4.1, 4.4, 4.6, 4.8, 5.0, 5.1, 5.3, 5.5, 5.6, 5.9, 6.0, 6.3, 6.6, 6.8, 6.9, 7.0, 8.2, 9.0].map(
+  (value, index) => ({ key: String(index), value, mine: value === 4.1 || value === 6.1 }),
+);
 
 /* The demo pod's commander art, as the seed has it (tools/v2-check/seed/pod.json). */
 const art = (path: string) => `https://cards.scryfall.io/art_crop/front/${path}.jpg`;
@@ -672,6 +678,14 @@ export function KitGallery() {
           <Sparkline values={[986, 990, 988, 996, 994, 1002, 1000, 1010, 1017, 1032]} />
           <Sparkline values={[1016, 1012, 1020, 1014, 1008, 1010, 1016, 1014, 1009, 1007]} />
         </Line>
+      </div>
+
+      <H3>Bracket band</H3>
+      <div className="grid w-[350px] gap-6">
+        <BracketBand value={7.3} lit={4} dots={BAND_DOTS} mark={4.2} />
+        <BracketBand value={6.1} lit={4} dots={BAND_DOTS} mark={4.2} />
+        <BracketBand value={6.3} dots={BAND_DOTS} mark={4.2} />
+        <BracketBand value={7.3} lit={4} dots={BAND_DOTS} mark={4.2} elapsed={held ?? 1200} />
       </div>
 
       <H3>Section head, art, inputs</H3>
