@@ -11,6 +11,7 @@ import { playerApi, podDynamicsApi, type PlayerDetail as PlayerDetailType } from
 import { ArtHero, Avatar, avatarSrc, Button, DeckRail, DeckTile, EmptyState, HeadToHead, IconFigures, LoadFailed } from '../ui';
 import { FavoriteFigures } from './FavoriteFigures';
 import { ProfileBadges } from './me/ProfileBadges';
+import SeasonSelector from './SeasonSelector';
 
 /** Another player's page: their best deck's art, their figures, you against them, their decks and badges. */
 function PlayerDetail() {
@@ -113,7 +114,7 @@ function PlayerDetail() {
 
   return (
     <>
-      <ArtHero art={hero?.commander_image_url} height={190} veiled />
+      <ArtHero art={hero?.commander_image_url} height={190} veiled actions={<SeasonSelector />} />
 
       <div className="relative z-[2] -mt-11">
         <Avatar

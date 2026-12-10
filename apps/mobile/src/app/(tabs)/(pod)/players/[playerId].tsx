@@ -6,6 +6,7 @@ import { View } from 'react-native';
 
 import { ProfileBadges } from '@/features/stats/Badges';
 import { FavoriteFigures } from '@/features/stats/FavoriteFigures';
+import { SeasonSelector } from '@/features/stats/SeasonSelector';
 import { useAllTimeElo, useBadges } from '@/features/stats/meData';
 import { useSeason } from '@/features/stats/season';
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
@@ -78,7 +79,7 @@ export default function PlayerScreen() {
   return (
     <Screen edges={['left', 'right']} refreshing={refreshing} onRefresh={onRefresh}>
       <Stack.Screen options={{ headerShown: false }} />
-      <ArtHero art={hero?.commander_image_url} height={190} />
+      <ArtHero art={hero?.commander_image_url} height={190} actions={<SeasonSelector />} />
 
       <View style={styles.head}>
         <Avatar
