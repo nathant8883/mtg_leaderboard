@@ -181,11 +181,17 @@ export function PowerRankingsScreen({ from }: { from: string | null }) {
   useEffect(() => {
     if (!ready) return;
     const at = Date.now();
+    let frame = 0;
     // Once the first answer has laid out: open the card of the deck it was opened from, scrolled to, and rise in
-    // what is on screen there
-    const timer = setTimeout(() => {
+    // what is on screen there. Its tile's ladder may take a frame or two more to lay out.
+    const settle = () => {
       const { list, viewport, parts } = layout.current;
-      const open = from ? place(from) : null;
+      const shown = from != null && latest.current.groups.some((group) => group.rows.some((row) => row.deck.deck_id === from));
+      const open = shown && from ? place(from) : null;
+      if (shown && !open) {
+        frame = requestAnimationFrame(settle);
+        return;
+      }
       const top = open ? Math.max(0, list + open.tileTop + LADDER.tile / 2 - viewport / 2) : 0;
       if (open) {
         scroll.current?.scrollTo({ y: top, animated: false });
@@ -193,8 +199,12 @@ export function PowerRankingsScreen({ from }: { from: string | null }) {
       }
       const rising = new Set(reduced ? [] : [...parts].filter(([, y]) => list + y < top + viewport).map(([index]) => index));
       setPlan({ at, rising });
-    }, 60);
-    return () => clearTimeout(timer);
+    };
+    const timer = setTimeout(settle, 60);
+    return () => {
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+    };
     // The first answer only
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
