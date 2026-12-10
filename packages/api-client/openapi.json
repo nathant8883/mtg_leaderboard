@@ -1786,6 +1786,17 @@
             ],
             "title": "Performance"
           },
+          "pilot": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pilot"
+          },
           "pod": {
             "items": {
               "$ref": "#/components/schemas/PowerDot"
@@ -1898,7 +1909,8 @@
           "opponents",
           "cards_hidden",
           "precons",
-          "history"
+          "history",
+          "pilot"
         ],
         "title": "DeckPower",
         "type": "object"
@@ -10619,7 +10631,7 @@
   "info": {
     "description": "API for tracking MTG Commander games and leaderboards",
     "title": "Pod Pal API",
-    "version": "3.3.7"
+    "version": "3.3.8"
   },
   "openapi": "3.1.0",
   "paths": {

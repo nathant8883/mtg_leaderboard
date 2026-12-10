@@ -2,9 +2,13 @@
 
 Winner-only ranks: the winner is 1st and everyone else ties for 2nd. Two ratings run side by
 side: the composite one starts from the list score, the flat one ("Results") from nothing.
+In the composite rating each seat is a team of its pilot and its deck: openskill adds their mu and
+sigma² and moves each by its own share of the sigma², so a deck's mu counts only what its games
+show beyond its pilot's skill. The flat rating stays deck only.
 Win chance is the Plackett-Luce first-place probability, never openskill's predict_win.
 Expected wins are what an average deck (rated MU_BASE, the pod's average list) would have won
-in the deck's seat at each table, so wins against them measure the deck against the meta.
+in the deck's seat at each table, in the same pilot's hands, so wins against them measure the
+deck, not its pilot, against the meta.
 """
 import math
 from dataclasses import dataclass, field
@@ -22,6 +26,11 @@ BETA = 25 / 6
 POINTS_PER_POWER = 3.3  # +1 power vs three settled average decks: 25% → ~31.5% at a 4-player table
 PRIOR_SIGMA = 6.5  # the list head start is worth about 8 games (≈ a new deck's sigma after 8 games)
 MIN_DECKS = 3
+# A pilot's skill starts at 0 (an average pilot) with a sigma of 3 power points. The read-only experiment on
+# the pod's games (2026-12-10) found pilot + deck teams predict games clearly better than decks alone, best at
+# this prior among those tried; a wider one predicts about as well but hands the pilot more of each deck's results.
+# A sigma of 0 would not mean "no pilot": openskill adds tau² to every sigma before rating, so it would still drift.
+PLAYER_SIGMA = 3 * POINTS_PER_POWER
 
 _MODEL = PlackettLuce(mu=MU_BASE, sigma=SIGMA_BASE, beta=BETA)
 
@@ -34,13 +43,27 @@ class DeckRating:
     flat_sigma: float = SIGMA_BASE
     games: int = 0
     wins: int = 0
-    expected_wins: float = 0.0  # an average deck's wins at the same tables
+    expected_wins: float = 0.0  # an average deck's wins at the same tables, in the same pilot's hands
     expected_variance: float = 0.0  # how far luck alone moves those wins: Σ p(1 − p)
     opponents: dict[str, list[int]] = field(default_factory=dict)  # deck_id → [games, wins, their_wins]
     # Each game against a deck, in order: "win" (this deck won), "loss" (that deck won), "other" (a third deck did)
     meetings: dict[str, list[str]] = field(default_factory=dict)
-    # After each game, in order: its date, the composite mu it left and whether this deck won
+    # After each game, in order: its date, the deck's composite mu it left (its pilot's not added) and whether it won
     steps: list[tuple[date, float, bool]] = field(default_factory=list)
+
+
+@dataclass
+class PlayerRating:
+    """A pilot's skill in the composite rating: mu on top of the deck's, 0 for an average pilot."""
+    mu: float = 0.0
+    sigma: float = PLAYER_SIGMA
+    games: int = 0
+
+
+@dataclass
+class Ratings:
+    decks: dict[str, DeckRating]
+    players: dict[str, PlayerRating]
 
 
 def first_place_probs(ratings: list[tuple[float, float]]) -> list[float]:
@@ -74,18 +97,21 @@ def to_power(mu: float, l_ref: float, start: Optional[float] = None) -> float:
     return round(min(10.0, max(1.0, stretch(start) + moved)), 1)
 
 
-def _seats(match: Match) -> list[str]:
-    seen: list[str] = []
+def _seats(match: Match) -> list[tuple[str, str]]:
+    """Each deck at the table once, in seat order, with the player in its first seat."""
+    seen: dict[str, str] = {}
     for seat in match.players:
         deck_id = seat.deck_id
         if not deck_id or deck_id.startswith("draft-") or deck_id in seen:
             continue
-        seen.append(deck_id)
-    return seen
+        seen[deck_id] = seat.player_id
+    return list(seen.items())
 
 
-def replay(matches: list[Match], list_scores: dict[str, float], l_ref: float) -> dict[str, DeckRating]:
+def replay(matches: list[Match], list_scores: dict[str, float], l_ref: float) -> Ratings:
+    """Every deck's ratings and every pilot's skill from the games, in date order."""
     ratings: dict[str, DeckRating] = {}
+    players: dict[str, PlayerRating] = {}
 
     def rating(deck_id: str) -> DeckRating:
         if deck_id not in ratings:
@@ -96,24 +122,37 @@ def replay(matches: list[Match], list_scores: dict[str, float], l_ref: float) ->
                 ratings[deck_id] = DeckRating(mu=MU_BASE, sigma=SIGMA_BASE)
         return ratings[deck_id]
 
+    def player(player_id: str) -> PlayerRating:
+        if player_id not in players:
+            players[player_id] = PlayerRating()
+        return players[player_id]
+
     for match in sorted(matches, key=lambda m: (m.match_date, m.created_at)):
-        decks = _seats(match)
+        seats = _seats(match)
+        decks = [deck_id for deck_id, _ in seats]
         if len(decks) < MIN_DECKS or match.winner_deck_id not in decks:
             continue
         winner = match.winner_deck_id
         rows = [rating(d) for d in decks]
-        table = [(r.mu, r.sigma) for r in rows]
-        for i, row in enumerate(rows):
-            # An average deck in this seat, with this deck's uncertainty, against these opponents
-            seat = [(MU_BASE, s) if j == i else (m, s) for j, (m, s) in enumerate(table)]
+        pilots = [player(p) for _, p in seats]
+        # Each seat as a team: the pilot's mu and sigma² added to the deck's
+        table = [(p.mu + r.mu, math.sqrt(p.sigma ** 2 + r.sigma ** 2)) for p, r in zip(pilots, rows)]
+        for i, (row, pilot) in enumerate(zip(rows, pilots)):
+            # An average deck in this seat, in this pilot's hands, with the seat's uncertainty, against these
+            # opponents: what the pilot brings isn't counted for the deck
+            seat = [(pilot.mu + MU_BASE, s) if j == i else (m, s) for j, (m, s) in enumerate(table)]
             p = first_place_probs(seat)[i]
             row.expected_wins += p
             row.expected_variance += p * (1 - p)
         ranks = [1 if d == winner else 2 for d in decks]
 
-        composite = _MODEL.rate([[_MODEL.rating(mu=r.mu, sigma=r.sigma)] for r in rows], ranks=ranks)
+        composite = _MODEL.rate([[_MODEL.rating(mu=p.mu, sigma=p.sigma), _MODEL.rating(mu=r.mu, sigma=r.sigma)]
+                                 for p, r in zip(pilots, rows)], ranks=ranks)
+        # The flat rating ("Results" and Deck tiers) stays deck only: what the deck did, its pilot included
         flat = _MODEL.rate([[_MODEL.rating(mu=r.flat_mu, sigma=r.flat_sigma)] for r in rows], ranks=ranks)
-        for deck_id, row, (new,), (new_flat,) in zip(decks, rows, composite, flat):
+        for deck_id, row, pilot, (new_pilot, new), (new_flat,) in zip(decks, rows, pilots, composite, flat):
+            pilot.mu, pilot.sigma = new_pilot.mu, new_pilot.sigma
+            pilot.games += 1
             row.mu, row.sigma = new.mu, new.sigma
             row.flat_mu, row.flat_sigma = new_flat.mu, new_flat.sigma
             row.games += 1
@@ -128,4 +167,4 @@ def replay(matches: list[Match], list_scores: dict[str, float], l_ref: float) ->
                 record[2] += other == winner
                 row.meetings.setdefault(other, []).append(
                     "win" if deck_id == winner else "loss" if other == winner else "other")
-    return ratings
+    return Ratings(decks=ratings, players=players)

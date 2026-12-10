@@ -25,7 +25,8 @@ from app.services.power.card_salt import salt_for
 from app.services.power.combo_odds import odds_for
 from app.services.power.commander_synergy import list_slug, synergy_tables
 from app.services.power.list_score import list_score
-from app.services.power.ratings import MU_BASE, POINTS_PER_POWER, DeckRating, performance, replay, to_power
+from app.services.power.ratings import (
+    MU_BASE, POINTS_PER_POWER, DeckRating, PlayerRating, performance, replay, to_power)
 from app.services.power.scale import shown, stretch
 from app.services.seasons import SeasonScope, current_season, season_today
 
@@ -61,6 +62,8 @@ class PodEntry:
     salt_ranking: list[tuple[str, float]] = field(default_factory=list)
     # Each ranked deck's move since the pod's last game night; a deck that held, or wasn't ranked before it, has none
     moves: dict[str, float] = field(default_factory=dict)
+    # Each pilot's skill in the composite rating, by player id
+    players: dict[str, PlayerRating] = field(default_factory=dict)
 
 
 _cache: dict[tuple[str, Any], PodEntry] = {}
@@ -169,7 +172,8 @@ async def _build(pod_id: str, scope: SeasonScope) -> Optional[PodEntry]:
     l_ref = mean(listed) if listed else DEFAULT_L_REF
 
     matches = await fetch_pod_matches(pod_id, scope)
-    ratings = replay(matches, {d: s["exact"] for d, s in scores.items()}, l_ref)
+    rated = replay(matches, {d: s["exact"] for d, s in scores.items()}, l_ref)
+    ratings = rated.decks
 
     info: dict[str, DeckInfo] = {}
     for match in sorted(matches, key=lambda m: (m.match_date, m.created_at)):
@@ -198,7 +202,7 @@ async def _build(pod_id: str, scope: SeasonScope) -> Optional[PodEntry]:
         salt_ranking.sort(key=lambda r: (-r[1], info[r[0]].deck_name.lower()))
     return PodEntry(members=tuple(sorted(pod.member_ids)), pod_deck_ids=set(deck_ids), l_ref=l_ref, scores=scores,
                     brackets=brackets, ratings=ratings, ranking=ranked, info=info, salt_ranking=salt_ranking,
-                    moves=moves)
+                    moves=moves, players=rated.players)
 
 
 async def _entry(pod_id: Optional[str], scope: SeasonScope) -> Optional[PodEntry]:
@@ -347,7 +351,16 @@ async def deck_power(deck_id: str, viewer: Optional[Player]) -> Optional[dict[st
         "cards_hidden": hidden,
         "precons": precons.against(score["score"] if score else None),
         "history": _history(rating, entry.l_ref, _start(entry.scores, deck_id)) if games else None,
+        # The owner's skill in the pod's games, where the deck's games are seen
+        "pilot": _skill(entry.players.get(deck.player_id)) if played_here else None,
     }
+
+
+def _skill(rating: Optional[PlayerRating]) -> Optional[float]:
+    """A pilot's skill in power points, one decimal; None without a rated game."""
+    if rating is None or not rating.games:
+        return None
+    return round(rating.mu / POINTS_PER_POWER, 1) + 0.0  # + 0.0: never -0.0
 
 
 def _history(rating: DeckRating, l_ref: float, start: Optional[float]) -> dict[str, Any]:

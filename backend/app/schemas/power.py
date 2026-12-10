@@ -95,7 +95,7 @@ class DeckPower(ApiModel):
     results: Optional[float]
     games: int
     wins: int
-    expected_wins: Optional[float]  # an average deck's wins at the same tables
+    expected_wins: Optional[float]  # an average deck's wins at the same tables, in the same pilot's hands
     vs_meta: Optional[float]  # (wins - expected_wins) / games: win rate above an average deck
     performance: Optional[Literal["over", "under", "even"]]  # beyond one standard deviation of luck, or not
     rank: Optional[int]
@@ -111,6 +111,7 @@ class DeckPower(ApiModel):
     cards_hidden: bool
     precons: Optional[PowerPrecons]  # null without a precon baseline
     history: Optional[PowerHistory]  # the composite power game by game; null with no games
+    pilot: Optional[float]  # the owner's skill in power points, one decimal; null without a rated game in the pod
 
 
 class PowerSeason(ApiModel):

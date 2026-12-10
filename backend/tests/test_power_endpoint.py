@@ -12,6 +12,7 @@ from app.models.power_data import CardRoles, CardSalt, CommanderSynergy
 from app.services.decklists import bracket as bracket_service
 from app.services.decklists.common import make_card, normalize_card_name
 from app.services.power import combo_odds, commander_synergy, pod_power
+from app.services.power.ratings import POINTS_PER_POWER
 from tests.conftest import auth, make_player
 
 TODAY = date(2026, 12, 8)  # Season 1
@@ -655,3 +656,31 @@ async def test_no_games_no_moves(client):
     await Match.find_all().delete()
     pod_power.clear()
     assert all(d["move"] is None for d in (await rankings(client, s["alice"]))["decks"])
+
+
+
+@pytest.mark.asyncio
+async def test_pilot_is_the_owners_skill_in_the_pods_games(client):
+    s = await seed()
+    entry = await pod_power._entry(str(s["pod"].id), pod_power.ALL_TIME)
+    for deck, owner in (("A", "alice"), ("B", "alice"), ("C", "bob"), ("E", "cara")):
+        p = await power(client, s[deck], s["dan"])
+        assert p["pilot"] == round(entry.players[str(s[owner].id)].mu / POINTS_PER_POWER, 1)
+    # Alice wins the most and Cara the least
+    assert (await power(client, s["A"], s["bob"]))["pilot"] > 0 > (await power(client, s["E"], s["bob"]))["pilot"]
+
+
+@pytest.mark.asyncio
+async def test_pilot_is_null_without_the_owners_games_or_outside_the_pod(client):
+    s = await seed()
+    # Dan has never played a rated game
+    assert (await power(client, s["F"], s["alice"]))["pilot"] is None
+    # Outside the pod the games aren't seen
+    assert (await power(client, s["A"]))["pilot"] is None
+    stranger = await make_player("Stranger")
+    assert (await power(client, s["A"], stranger))["pilot"] is None
+    # A game with a draft seat and only two decks is not rated
+    await Match.find_all().delete()
+    await add_game(s["pod"], [(s["alice"], s["A"]), (s["bob"], s["D"]), (s["cara"], "draft-1")], s["A"])
+    pod_power.clear()
+    assert (await power(client, s["A"], s["bob"]))["pilot"] is None

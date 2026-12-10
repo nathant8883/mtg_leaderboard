@@ -973,6 +973,10 @@ export type DeckPower = {
      */
     performance: 'over' | 'under' | 'even' | null;
     /**
+     * Pilot
+     */
+    pilot: number | null;
+    /**
      * Pod
      */
     pod: Array<PowerDot>;
