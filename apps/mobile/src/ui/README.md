@@ -382,6 +382,12 @@ A card is `{ kind, title, foot?, key?, onPress?, href? }` plus, by `kind`:
 <Sparkline values={eloHistory} label="Elo over the season" />
 ```
 
+**`BracketBand`**: the 1 to 10 power track cut into the five brackets (1 to 3, 3 to 5, 5 to 7, 7 to 9, cEDH 9 to 10), with 1 and 10 under its ends. `value` (the needle: a power), `lit` (the rules bracket, in the accent; the ones under it are drawn apart from the ones over it), `dots` (`{ key, value, mine? }`: decks above the track, `mine` larger and lighter), `mark` + `markLabel` ("Precons": a dotted tick under the track), `elapsed` (the landing the deck's Power tab plays when it opens: the needle runs from 1 with the bracket under it tinted, the lit one pulses and the dots fade in. A number holds it at that moment, a Reanimated shared value plays it on the UI thread as the value runs; leave it out for the band at rest). The geometry is `bandSegments`, `powerLeft` and `playsLike` in `@podpal/core`, and the landing's moments `POWER_LAND`.
+
+```tsx
+<BracketBand value={7.3} lit={4} dots={bandDots(power.pod, deckId, viewerId)} mark={precons?.median} elapsed={clock} />
+```
+
 **`EmptyState`**: what a list shows when it has nothing. `icon` (leave it out for a state that is not about a thing), `title`, `children` (one small primary button).
 
 ```tsx

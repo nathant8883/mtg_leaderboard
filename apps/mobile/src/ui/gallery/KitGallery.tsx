@@ -16,6 +16,7 @@ import {
   Award,
   AwardCoin,
   BadgeShelf,
+  BracketBand,
   Button,
   CardFace,
   Chip,
@@ -162,6 +163,11 @@ export interface KitGalleryProps {
   /** Holds the pulse strip at this many milliseconds, for stills. */
   pulseAt?: number;
 }
+
+/** The pod's decks over the bracket band, two of them the viewer's */
+const BAND_DOTS = [2.2, 3.0, 3.4, 3.9, 4.1, 4.4, 4.6, 4.8, 5.0, 5.1, 5.3, 5.5, 5.6, 5.9, 6.0, 6.3, 6.6, 6.8, 6.9, 7.0, 8.2, 9.0].map(
+  (value, index) => ({ key: String(index), value, mine: value === 4.1 || value === 6.1 }),
+);
 
 export function KitGallery({ pulseAt }: KitGalleryProps) {
   const styles = useStyles();
@@ -521,6 +527,12 @@ export function KitGallery({ pulseAt }: KitGalleryProps) {
             <Icon name="crown" size={22} color={colors.accent} />
           </View>
         </Art>
+
+        <H2>Bracket band</H2>
+        <BracketBand value={7.3} lit={4} dots={BAND_DOTS} mark={4.2} />
+        <BracketBand value={6.1} lit={4} dots={BAND_DOTS} mark={4.2} style={styles.gapTopL} />
+        <BracketBand value={6.3} dots={BAND_DOTS} mark={4.2} style={styles.gapTopL} />
+        <BracketBand value={7.3} lit={4} dots={BAND_DOTS} mark={4.2} elapsed={pulseAt ?? 1200} style={styles.gapTopL} />
 
         <H2>Page head</H2>
         <TopBar title="Stats" actions={<Chip iconAfter="chevron" onPress={nothing}>S1</Chip>} />

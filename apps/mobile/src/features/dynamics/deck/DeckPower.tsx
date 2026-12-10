@@ -1,34 +1,46 @@
 import {
+  DECKLIST_SOURCE_NAMES,
+  bandDots,
+  bracketName,
+  bracketSources,
   cardFinder,
   cardImageUrl,
   cardPageUrl,
+  madeOf,
+  madeOfPieces,
+  opponentPips,
   opponentRecord,
   performanceText,
   powerExplainer,
   powerFigures,
-  powerListRows,
+  powerLandEnd,
   powerRank,
+  powerRuleRows,
   powerText,
-  saltStrip,
+  powerTiles,
+  powerTrend,
+  saltCard,
+  saltDots,
   saltVerdict,
   saltVerdictText,
-  saltTitle,
+  saltVerdictTone,
   type DeckBracket,
   type DeckPower as Power,
   type DecklistCard,
-  type PowerDot,
   type PowerExplainerKey,
+  type PowerPerformance,
+  type PowerTile,
 } from '@podpal/core';
-import { router } from 'expo-router';
-import { useState } from 'react';
-import { Linking, View } from 'react-native';
+import { Fragment, useState } from 'react';
+import { Linking, ScrollView, View } from 'react-native';
 
-import { PowerMeter } from '@/features/power/PowerMeter';
-import { PowerStrip } from '@/features/power/PowerStrip';
 import { makeStyles, useTheme } from '@/theme';
-import { ArtThumb, Button, CardFace, elevationStyle, EmptyState, Figures, Gem, Group, Icon, Press, Row, Section, Sheet, Text } from '@/ui';
+import { alpha, ArtThumb, Button, CardFace, elevationStyle, EmptyState, Figures, Gem, Group, Icon, Press, Row, Section, Sheet, Text } from '@/ui';
 
-import { BracketGauge } from './DeckBracket';
+import { useLandingClock } from './power/landing';
+import { MadeOfLine } from './power/MadeOfLine';
+import { PowerHero } from './power/PowerHero';
+import { PowerTrendChart } from './power/PowerTrendChart';
 
 interface DeckPowerProps {
   power: Power;
@@ -45,34 +57,30 @@ interface DeckPowerProps {
 }
 
 const CARD_WIDTH = 62;
+const SALT_CARD_WIDTH = 92;
 
-function gamesWord(games: number): string {
-  return `${games} ${games === 1 ? 'game' : 'games'}`;
-}
-
-/** The Power tab: the score and its rank, the pod's strip, list and results, the bracket, the list's counts, salt, and each deck faced. */
+/** The Power tab: the score on the bracket band, what it's made of, the games, the bracket, the list, salt, and
+ *  each deck faced. The score lands in its bracket when the tab opens. */
 export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, onLink }: DeckPowerProps) {
   const styles = useStyles();
   const { colors, name } = useTheme();
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
-  const rank = powerRank(power.rank);
+  const [explain, setExplain] = useState<PowerExplainerKey | null>(null);
   const hasList = power.card_count != null;
-  const played = power.games > 0;
   const find = cardFinder(cards);
   const verdict = performanceText(power.performance);
-  const [explain, setExplain] = useState<PowerExplainerKey | null>(null);
   const explainer = explain ? powerExplainer(explain, power) : null;
   const figureMeaning: Record<string, PowerExplainerKey> = { expected: 'expected', meta: 'edge' };
-  const saltLine = power.salt ? saltStrip(power.salt, deckId) : null;
-  const saltRank = power.salt ? powerRank(power.salt.rank) : null;
-  const saltWord = saltVerdictText(saltVerdict(power.salt));
-  const precons = power.precons;
-
-  // A deck outside the viewer's pod (or a viewer with none) still gets its own dot
-  const dots: PowerDot[] =
-    power.power != null && !power.pod.some((dot) => dot.deck_id === deckId)
-      ? [...power.pod, { deck_id: deckId, player_id: '', power: power.power }]
-      : power.pod;
+  const made = madeOf(power);
+  const dots = bandDots(power.pod, deckId, viewerId);
+  const clock = useLandingClock(powerLandEnd(dots.length, made ? madeOfPieces(made) : 0));
+  const trend = powerTrend(power.history, bracket?.bracket);
+  const rules = powerRuleRows(power, bracket);
+  const sources = bracket ? bracketSources(bracket, DECKLIST_SOURCE_NAMES[bracket.source] || bracket.source) : [];
+  const salt = power.salt;
+  const saltRank = salt ? powerRank(salt.rank) : null;
+  const saltWord = saltVerdictText(saltVerdict(salt));
+  const saltTone = saltVerdictTone(saltVerdict(salt));
 
   const toggle = (key: string) =>
     setOpen((now) => {
@@ -81,6 +89,36 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
       else next.add(key);
       return next;
     });
+
+  const cardStrip = (names: readonly string[], key: string | number) => (
+    <View key={key} style={styles.open}>
+      {names.map((cardName, index) => {
+        const card = find(cardName);
+        const page = cardPageUrl(card);
+        return (
+          <CardFace
+            key={`${index}-${cardName}`}
+            src={cardImageUrl(card)}
+            name={cardName}
+            width={CARD_WIDTH}
+            onPress={page ? () => void Linking.openURL(page) : undefined}
+          />
+        );
+      })}
+    </View>
+  );
+
+  const verdictPill = (words: string, tone: PowerPerformance | null, onPress: () => void) => {
+    const ink = tone === 'over' ? colors.signalGain : tone === 'under' ? colors.signalLoss : colors.textSecondary;
+    const fill = tone === 'over' || tone === 'under' ? alpha(ink, 0.14) : colors.bgRaised;
+    return (
+      <Press onPress={onPress} label={words} hitSlop={6} style={[styles.pill, { backgroundColor: fill }]}>
+        <Text variant="label" style={{ color: ink }}>
+          {words}
+        </Text>
+      </Press>
+    );
+  };
 
   const linkCard =
     !hasList && onLink ? (
@@ -92,7 +130,7 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
       </View>
     ) : null;
 
-  if (power.power == null) {
+  if (power.power == null || !made) {
     return (
       <>
         <EmptyState icon="d20" title="No games yet" style={styles.state} />
@@ -101,78 +139,98 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
     );
   }
 
+  const tileOpens = (item: PowerTile) => !power.cards_hidden && item.cards.length > 0;
+
+  const tile = (item: PowerTile) => {
+    const opens = tileOpens(item);
+    const isOpen = opens && open.has(`tile-${item.key}`);
+    const meter = item.meter;
+    const meaning = item.explain;
+    return (
+      <Press
+        key={item.key}
+        onPress={opens ? () => toggle(`tile-${item.key}`) : meaning ? () => setExplain(meaning) : undefined}
+        label={`${item.title}: ${item.value}`}
+        state={opens ? { expanded: isOpen } : undefined}
+        focusRing="inside"
+        scale={1}
+        style={[styles.tile, elevationStyle(name, 1)]}
+        pressedStyle={styles.tilePressed}
+      >
+        <Text style={[styles.tileValue, item.zero && styles.zero]}>{item.value}</Text>
+        {meter != null ? (
+          <View style={styles.meter}>
+            {Array.from({ length: 10 }, (_, step) => (
+              <View key={step} style={[styles.meterStep, step < meter && styles.meterOn]} />
+            ))}
+          </View>
+        ) : null}
+        <View style={styles.tileWord}>
+          <Text variant="label" color={item.zero ? 'textTertiary' : 'textSecondary'} numberOfLines={1}>
+            {item.title}
+          </Text>
+          {opens ? (
+            <View style={isOpen ? styles.chevOpen : undefined}>
+              <Icon name="chevron" size={14} color={colors.textTertiary} />
+            </View>
+          ) : null}
+        </View>
+      </Press>
+    );
+  };
+
+  const tiles = powerTiles(power);
+  const pairs = Array.from({ length: Math.ceil(tiles.length / 2) }, (_, i) => tiles.slice(i * 2, i * 2 + 2));
+
   return (
     <>
-      <View style={styles.score}>
-        <Press onPress={() => setExplain('composite')} label={`Composite Power ${powerText(power.power)}`} scale={0.98}>
-          <Text style={styles.scoreValue}>{powerText(power.power)}</Text>
-          <Text variant="label" color="textSecondary" style={styles.scoreWord}>
-            Composite Power
-          </Text>
-        </Press>
-        {rank ? (
-          <Press
-            role="link"
-            label={`${rank.text} of ${power.ranked_of} decks`}
-            onPress={() => router.push({ pathname: '/stats/power', params: { deck: deckId } })}
-            style={styles.rank}
-            pressedStyle={styles.pressed}
-          >
-            <View style={styles.rankLine}>
-              {rank.rarity ? <Gem rarity={rank.rarity} /> : null}
-              <Text style={styles.rankText}>{rank.text}</Text>
-            </View>
-            <Text variant="label" color="textSecondary" style={styles.rankWord}>
-              of {power.ranked_of} decks
-            </Text>
-          </Press>
-        ) : null}
-      </View>
+      <PowerHero
+        power={power.power}
+        rank={power.rank}
+        rankedOf={power.ranked_of}
+        rules={bracket?.bracket ?? null}
+        dots={dots}
+        precons={power.precons}
+        sources={sources}
+        sourceUrl={sourceUrl}
+        deckId={deckId}
+        clock={clock}
+        onExplain={() => setExplain('composite')}
+      />
 
-      <PowerStrip dots={dots} deckId={deckId} viewerId={viewerId} />
-
-      <Section
-        title="Against the Meta"
-        aside={
-          verdict ? (
-            <Press onPress={() => setExplain('verdict')} label={verdict} hitSlop={10}>
-              <Text variant="label" color={power.performance === 'over' ? 'signalGain' : power.performance === 'under' ? 'signalLoss' : 'textSecondary'}>
-                {verdict}
-              </Text>
-            </Press>
-          ) : undefined
-        }
-      >
-        <View style={[styles.meters, precons && styles.metersMarked]}>
-          <PowerMeter label="Deck list" value={power.list} mark={precons?.median} markLabel="Precons" onPress={() => setExplain('list')} />
-          <PowerMeter label="Pilot Score" value={power.results} mark={precons?.median} onPress={() => setExplain('pilot')} />
-        </View>
+      <Section title="Made of" aside={verdict ? verdictPill(verdict, power.performance, () => setExplain('verdict')) : undefined}>
+        <MadeOfLine made={made} clock={clock} onExplain={(key) => setExplain(key)} />
         <Figures
           style={styles.figures}
           items={powerFigures(power).map((figure) => {
-            const meaning = figureMeaning[figure.key];
-            return meaning ? { ...figure, onPress: () => setExplain(meaning) } : figure;
+            const figureKey = figureMeaning[figure.key];
+            return figureKey ? { ...figure, onPress: () => setExplain(figureKey) } : figure;
           })}
         />
       </Section>
 
       {linkCard}
 
-      {bracket ? <BracketGauge bracket={bracket} sourceUrl={sourceUrl} /> : null}
+      {trend ? (
+        <Section title={`Over ${power.games} ${power.games === 1 ? 'game' : 'games'}`}>
+          <PowerTrendChart trend={trend} />
+        </Section>
+      ) : null}
 
-      {hasList ? (
-        <Section title="Construction" aside={`${power.card_count} cards`}>
+      {bracket && rules.length > 0 ? (
+        <Section title={`Bracket ${bracket.bracket}`} aside={bracketName(bracket.bracket)}>
           <Group>
-            {powerListRows(power, bracket).map((row) => {
+            {rules.map((row) => {
               const opens = !power.cards_hidden && row.groups.length > 0;
               const isOpen = opens && open.has(row.key);
-              const explains = row.explain;
               const zero = row.count === 0;
+              const rowMeaning = row.explain;
+              const count = <Text style={[styles.count, zero && styles.zero]}>{row.count}</Text>;
               return (
                 <View key={row.key}>
                   <Press
-                    onPress={opens ? () => toggle(row.key) : explains ? () => setExplain(explains) : undefined}
-                    label={`${row.title}: ${row.value}`}
+                    onPress={opens ? () => toggle(row.key) : rowMeaning ? () => setExplain(rowMeaning) : undefined}
+                    label={`${row.title}: ${row.odds ? `${row.odds}, ` : ''}${row.count}`}
                     state={opens ? { expanded: isOpen } : undefined}
                     focusRing="inside"
                     scale={1}
@@ -183,39 +241,33 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
                       {row.title}
                     </Text>
                     {row.marked ? <Gem rarity="mythic" /> : null}
-                    {opens && explains ? (
-                      // Pictures to open and a meaning to explain (Combos): the value opens the drawer, the rest the pictures
-                      <Press onPress={() => setExplain(explains)} label={row.value} hitSlop={10}>
-                        <Text style={[styles.count, zero && styles.zero]}>{row.value}</Text>
+                    {opens && rowMeaning ? (
+                      // The count explains it; the rest of the line opens its cards
+                      <Press onPress={() => setExplain(rowMeaning)} label={`${row.odds ?? ''} ${row.count}`} hitSlop={10} style={styles.figure}>
+                        {row.odds ? (
+                          <Text variant="label" color="textSecondary">
+                            {row.odds}
+                          </Text>
+                        ) : null}
+                        {count}
                       </Press>
                     ) : (
-                      <Text style={[styles.count, zero && styles.zero]}>{row.value}</Text>
+                      <View style={styles.figure}>
+                        {row.odds ? (
+                          <Text variant="label" color="textSecondary">
+                            {row.odds}
+                          </Text>
+                        ) : null}
+                        {count}
+                      </View>
                     )}
                     {opens ? (
                       <View style={isOpen ? styles.chevOpen : undefined}>
-                        <Icon name="chevron" size={18} color={colors.textTertiary} />
+                        <Icon name="chevron" size={16} color={colors.textTertiary} />
                       </View>
                     ) : null}
                   </Press>
-                  {isOpen
-                    ? row.groups.map((names, group) => (
-                        <View key={group} style={styles.open}>
-                          {names.map((cardName, index) => {
-                            const card = find(cardName);
-                            const page = cardPageUrl(card);
-                            return (
-                              <CardFace
-                                key={`${index}-${cardName}`}
-                                src={cardImageUrl(card)}
-                                name={cardName}
-                                width={CARD_WIDTH}
-                                onPress={page ? () => void Linking.openURL(page) : undefined}
-                              />
-                            );
-                          })}
-                        </View>
-                      ))
-                    : null}
+                  {isOpen ? row.groups.map((names, group) => cardStrip(names, group)) : null}
                 </View>
               );
             })}
@@ -223,64 +275,95 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
         </Section>
       ) : null}
 
-      {power.salt && saltLine ? (
+      {hasList ? (
+        <Section title="Construction" aside={`${power.card_count} cards`}>
+          <View style={styles.tiles}>
+            {pairs.map((pair, index) => (
+              <Fragment key={index}>
+                <View style={styles.tileRow}>{pair.map(tile)}</View>
+                {pair
+                  .filter((item) => tileOpens(item) && open.has(`tile-${item.key}`))
+                  .map((item) => (
+                    <View key={`open-${item.key}`} style={styles.tileOpen}>
+                      {cardStrip(item.cards, item.key)}
+                    </View>
+                  ))}
+              </Fragment>
+            ))}
+          </View>
+        </Section>
+      ) : null}
+
+      {salt ? (
         <Section
           title="Salt"
           aside={
             saltWord ? (
-              <Press onPress={() => setExplain('salt_verdict')} label={saltWord} hitSlop={10}>
-                <Text variant="label" color="textSecondary">
-                  {saltWord}
+              verdictPill(saltWord, saltTone, () => setExplain('salt_verdict'))
+            ) : salt.total == null ? (
+              <Text style={styles.saltTop}>
+                {powerText(salt.top)}
+                <Text variant="label" color="textTertiary">
+                  {' '}
+                  of 4
                 </Text>
-              </Press>
+              </Text>
             ) : undefined
           }
         >
-          <View style={[styles.score, styles.saltScore]}>
-            <Press onPress={() => setExplain('salt')} label={`Salt Sum ${powerText(power.salt.total)}`} scale={0.98}>
-              <Text style={[styles.scoreValue, styles.saltValue]}>{powerText(power.salt.total)}</Text>
-              <Text variant="label" color="textSecondary" style={styles.scoreWord}>
-                Salt Sum
-              </Text>
-            </Press>
-            {saltRank ? (
-              <View style={styles.rank} accessible accessibilityLabel={`${saltRank.text} of ${power.salt.ranked_of} decks`}>
-                <Text style={styles.rankText}>{saltRank.text}</Text>
-                <Text variant="label" color="textSecondary" style={styles.rankWord}>
-                  of {power.salt.ranked_of} decks
-                </Text>
+          {salt.total != null ? (
+            <>
+              <View style={styles.saltScore}>
+                <Press onPress={() => setExplain('salt')} label={`Salt Sum ${powerText(salt.total)}`} scale={0.98}>
+                  <Text style={styles.saltValue}>{powerText(salt.total)}</Text>
+                  <Text variant="label" color="textSecondary" style={styles.scoreWord}>
+                    Salt Sum
+                  </Text>
+                </Press>
+                {saltRank ? (
+                  <View style={styles.saltRank} accessible accessibilityLabel={`${saltRank.text} of ${salt.ranked_of} decks`}>
+                    <Text style={styles.saltRankText}>{saltRank.text}</Text>
+                    <Text variant="label" color="textSecondary" style={styles.scoreWord}>
+                      of {salt.ranked_of} decks
+                    </Text>
+                  </View>
+                ) : null}
               </View>
-            ) : null}
-          </View>
-          <PowerStrip dots={saltLine.dots} axis={saltLine.axis} deckId={deckId} viewerId={viewerId} />
-          <Group style={styles.saltRows}>
-            {power.salt.items.map((item) => (
-              <Row key={`${item.kind}-${saltTitle(item)}`} title={saltTitle(item)} value={powerText(item.salt)} minHeight={50} />
-            ))}
-          </Group>
-        </Section>
-      ) : power.salt ? (
-        <Section
-          title="Salt"
-          aside={
-            <Text style={styles.saltTop}>
-              {powerText(power.salt.top)}
-              <Text variant="label" color="textTertiary">
-                {' '}
-                of 4
-              </Text>
-            </Text>
-          }
-        >
-          <Group>
-            {power.salt.items.map((item) => (
-              <Row key={`${item.kind}-${saltTitle(item)}`} title={saltTitle(item)} value={powerText(item.salt)} minHeight={50} />
-            ))}
-          </Group>
+              <View style={styles.saltLine} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+                <View style={styles.saltAxis} />
+                {saltDots(salt, deckId).map((dot) => (
+                  <View key={dot.key} style={[dot.me ? styles.saltMe : styles.saltDot, { left: `${dot.left}%` }]} />
+                ))}
+              </View>
+            </>
+          ) : null}
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.fan} contentContainerStyle={styles.fanCards}>
+            {salt.items.map((item) => {
+              const shown = saltCard(item);
+              const card = find(shown.card);
+              const page = cardPageUrl(card);
+              return (
+                <View key={shown.key} style={styles.fanCard}>
+                  <CardFace
+                    src={cardImageUrl(card)}
+                    name={shown.title}
+                    width={SALT_CARD_WIDTH}
+                    onPress={page ? () => void Linking.openURL(page) : undefined}
+                  />
+                  <View style={styles.fanCaption}>
+                    <Text variant="caption" color="textSecondary" numberOfLines={1} style={styles.fanName}>
+                      {shown.title}
+                    </Text>
+                    <Text style={styles.fanSalt}>{shown.salt}</Text>
+                  </View>
+                </View>
+              );
+            })}
+          </ScrollView>
         </Section>
       ) : null}
 
-      {played && power.opponents.length > 0 ? (
+      {power.games > 0 && power.opponents.length > 0 ? (
         <Section title="Against">
           <Group>
             {power.opponents.map((opponent) => (
@@ -292,9 +375,11 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
                 trailing={
                   <View style={styles.record}>
                     <Text style={styles.recordText}>{opponentRecord(opponent)}</Text>
-                    <Text variant="caption" color="textTertiary">
-                      {gamesWord(opponent.games)}
-                    </Text>
+                    <View style={styles.pips}>
+                      {opponentPips(opponent).map((result, index) => (
+                        <View key={index} style={[styles.pip, result === 'win' ? styles.pipWin : result === 'loss' ? styles.pipLoss : null]} />
+                      ))}
+                    </View>
                   </View>
                 }
                 href={{ pathname: '/deck/[deckId]', params: { deckId: opponent.deck_id, tab: 'power' } }}
@@ -316,34 +401,63 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
   );
 }
 
+const SALT_DOT = 8;
+const SALT_ME = 16;
+const PIP = 7;
+
 const useStyles = makeStyles(({ colors, radius, space, type }) => ({
   state: { marginTop: space[5] },
-  score: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between', marginTop: 24 },
-  scoreValue: { fontFamily: type.life.fontFamily, fontSize: 80, lineHeight: 72, letterSpacing: -1.6, color: colors.textPrimary },
-  scoreWord: { marginTop: 10 },
-  // The Salt Sum: the score block a size down, under its section head
-  saltScore: { marginTop: 0 },
-  saltValue: { fontSize: 48, lineHeight: 44, letterSpacing: -1 },
-  saltRows: { marginTop: 22 },
   explainer: { gap: 12, paddingBottom: 8 },
-  rank: { alignItems: 'flex-end' },
-  rankLine: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  rankText: { fontFamily: type.statL.fontFamily, fontSize: 30, lineHeight: 32, color: colors.textPrimary },
-  rankWord: { marginTop: 8 },
-  pressed: { opacity: 0.7 },
-  meters: { gap: 12 },
-  // Room for the word over the precon line
-  metersMarked: { paddingTop: 16 },
+  pill: { paddingHorizontal: 9, paddingVertical: 5, borderRadius: radius.xs },
   figures: { marginTop: 22 },
   cta: { gap: 12, alignItems: 'flex-start', marginTop: 26, padding: 20, borderRadius: radius.sm, backgroundColor: colors.bgSurface },
-  item: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 50, paddingHorizontal: space[4] },
+  item: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 52, paddingHorizontal: space[4] },
   itemPressed: { backgroundColor: colors.bgRaised },
   itemTitle: { flex: 1, fontFamily: type.title.fontFamily, fontSize: 16, lineHeight: 22, color: colors.textPrimary },
-  count: { minWidth: 22, textAlign: 'right', fontFamily: type.statM.fontFamily, fontSize: 18, lineHeight: 20, fontVariant: ['tabular-nums'], color: colors.textPrimary },
+  figure: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  count: { minWidth: 14, textAlign: 'right', fontFamily: type.statM.fontFamily, fontSize: 18, lineHeight: 20, fontVariant: ['tabular-nums'], color: colors.textPrimary },
   zero: { color: colors.textTertiary },
   chevOpen: { transform: [{ rotate: '180deg' }] },
   open: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingHorizontal: space[4], paddingBottom: 14 },
+  tiles: { gap: 3, borderRadius: radius.sm, overflow: 'hidden' },
+  tileRow: { flexDirection: 'row', gap: 3 },
+  tile: { flex: 1, minHeight: 76, justifyContent: 'space-between', paddingTop: 14, paddingHorizontal: 14, paddingBottom: 13, backgroundColor: colors.bgSurface },
+  tilePressed: { backgroundColor: colors.bgRaised },
+  tileValue: { fontFamily: type.statL.fontFamily, fontSize: 28, lineHeight: 30, letterSpacing: -0.3, color: colors.textPrimary },
+  tileWord: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginTop: 8 },
+  tileOpen: { paddingTop: 14, backgroundColor: colors.bgSurface },
+  meter: { flexDirection: 'row', gap: 2, marginTop: 8 },
+  meterStep: { flex: 1, height: 4, borderRadius: 1, backgroundColor: colors.bgRaised },
+  meterOn: { backgroundColor: colors.textSecondary },
   saltTop: { fontFamily: type.statM.fontFamily, fontSize: 20, lineHeight: 22, color: colors.textPrimary },
-  record: { alignItems: 'flex-end', gap: 4 },
+  saltScore: { flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'space-between' },
+  saltValue: { fontFamily: type.life.fontFamily, fontSize: 48, lineHeight: 44, letterSpacing: -1, color: colors.textPrimary },
+  scoreWord: { marginTop: 8 },
+  saltRank: { alignItems: 'flex-end' },
+  saltRankText: { fontFamily: type.statL.fontFamily, fontSize: 24, lineHeight: 26, color: colors.textPrimary },
+  saltLine: { height: 22, marginTop: 18 },
+  saltAxis: { position: 'absolute', left: 0, right: 0, top: 10, height: 2, backgroundColor: colors.lineSubtle },
+  saltDot: { position: 'absolute', top: 7, width: SALT_DOT, height: SALT_DOT, marginLeft: -SALT_DOT / 2, borderRadius: SALT_DOT / 2, backgroundColor: colors.lineStrong },
+  saltMe: {
+    position: 'absolute',
+    top: 3,
+    width: SALT_ME,
+    height: SALT_ME,
+    marginLeft: -SALT_ME / 2,
+    borderRadius: SALT_ME / 2,
+    backgroundColor: colors.accent,
+    boxShadow: `0 0 0 3px ${colors.bgCanvas}`,
+  },
+  fan: { marginTop: 18, marginHorizontal: -space.gutter },
+  fanCards: { gap: 10, paddingHorizontal: space.gutter },
+  fanCard: { width: SALT_CARD_WIDTH },
+  fanCaption: { flexDirection: 'row', justifyContent: 'space-between', gap: 6, marginTop: 8 },
+  fanName: { flexShrink: 1 },
+  fanSalt: { fontFamily: type.statS.fontFamily, fontSize: 14, lineHeight: 16, color: colors.textPrimary },
+  record: { alignItems: 'flex-end' },
   recordText: { fontFamily: type.statM.fontFamily, fontSize: 18, lineHeight: 20, fontVariant: ['tabular-nums'], color: colors.textPrimary },
+  pips: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end', gap: 3, maxWidth: 120, marginTop: 7 },
+  pip: { width: PIP, height: PIP, borderRadius: 2, backgroundColor: colors.bgRaised },
+  pipWin: { backgroundColor: colors.textPrimary },
+  pipLoss: { borderWidth: 1.5, borderColor: colors.lineStrong },
 }));

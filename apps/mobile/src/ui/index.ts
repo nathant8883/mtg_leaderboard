@@ -90,3 +90,4 @@ export { Ring } from '@/ui/internal/Ring';
 export { useReducedMotion } from '@/ui/internal/motion';
 export { alpha, artInk, artScrim, elevationStyle, mix } from '@/ui/internal/util';
 export { RivalRow, type RivalRowProps } from '@/ui/RivalRow';
+export { BracketBand, type BracketBandDot, type BracketBandProps } from '@/ui/BracketBand';
