@@ -1898,7 +1898,7 @@ export const podDynamicsGetDeckStatsQueryKey = (options?: Options<PodDynamicsGet
  *
  * Get deck/commander performance statistics for the pod.
  *
- * Returns commander tier list and individual deck performance.
+ * Returns the pod's decks in tiers of Pilot Score, and the player's own decks.
  */
 export const podDynamicsGetDeckStatsOptions = (options?: Options<PodDynamicsGetDeckStatsData>) => queryOptions<PodDynamicsGetDeckStatsResponse, PodDynamicsGetDeckStatsError, PodDynamicsGetDeckStatsResponse, ReturnType<typeof podDynamicsGetDeckStatsQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {

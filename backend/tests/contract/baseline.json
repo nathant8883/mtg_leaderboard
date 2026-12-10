@@ -5113,8 +5113,10 @@
       "B",
       "G"
      ],
+     "deck_id": "<id19>",
      "games": 1,
      "name": "Meren of Clan Nel Toth 2",
+     "pilot": 7.1,
      "players": [
       "Cara"
      ],
@@ -5126,8 +5128,10 @@
      "colors": [
       "R"
      ],
+     "deck_id": "<id14>",
      "games": 2,
      "name": "Krenko 2",
+     "pilot": 6.9,
      "players": [
       "Bob"
      ],
@@ -5142,8 +5146,10 @@
       "B",
       "G"
      ],
+     "deck_id": "<id1>",
      "games": 2,
      "name": "Atraxa 1",
+     "pilot": 6.8,
      "players": [
       "Alice"
      ],
@@ -5153,25 +5159,14 @@
     },
     {
      "colors": [
-      "U"
-     ],
-     "games": 2,
-     "name": "Talrand 1",
-     "players": [
-      "Dan"
-     ],
-     "tier": "?",
-     "win_rate": 0.0,
-     "wins": 0
-    },
-    {
-     "colors": [
       "W",
       "B",
       "R"
      ],
+     "deck_id": "<id11>",
      "games": 1,
      "name": "Edgar Markov 1",
+     "pilot": 6.1,
      "players": [
       "Eve"
      ],
@@ -5186,8 +5181,10 @@
       "B",
       "G"
      ],
+     "deck_id": "<id16>",
      "games": 1,
      "name": "Atraxa 2",
+     "pilot": 6.1,
      "players": [
       "Alice"
      ],
@@ -5197,10 +5194,28 @@
     },
     {
      "colors": [
+      "B",
+      "G"
+     ],
+     "deck_id": "<id5>",
+     "games": 1,
+     "name": "Meren of Clan Nel Toth 1",
+     "pilot": 6.0,
+     "players": [
+      "Cara"
+     ],
+     "tier": "?",
+     "win_rate": 0.0,
+     "wins": 0
+    },
+    {
+     "colors": [
       "R"
      ],
+     "deck_id": "<id3>",
      "games": 1,
      "name": "Krenko 1",
+     "pilot": 5.8,
      "players": [
       "Bob"
      ],
@@ -5212,8 +5227,10 @@
      "colors": [
       "U"
      ],
+     "deck_id": "<id17>",
      "games": 1,
      "name": "Talrand 2",
+     "pilot": 5.8,
      "players": [
       "Dan"
      ],
@@ -5223,13 +5240,14 @@
     },
     {
      "colors": [
-      "B",
-      "G"
+      "U"
      ],
-     "games": 1,
-     "name": "Meren of Clan Nel Toth 1",
+     "deck_id": "<id7>",
+     "games": 2,
+     "name": "Talrand 1",
+     "pilot": 5.8,
      "players": [
-      "Cara"
+      "Dan"
      ],
      "tier": "?",
      "win_rate": 0.0,

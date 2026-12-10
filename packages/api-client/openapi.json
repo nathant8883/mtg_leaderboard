@@ -946,6 +946,10 @@
             "title": "Colors",
             "type": "array"
           },
+          "deck_id": {
+            "title": "Deck Id",
+            "type": "string"
+          },
           "games": {
             "title": "Games",
             "type": "integer"
@@ -953,6 +957,17 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "pilot": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pilot"
           },
           "players": {
             "items": {
@@ -990,11 +1005,13 @@
           }
         },
         "required": [
+          "deck_id",
           "name",
           "games",
           "wins",
           "win_rate",
           "tier",
+          "pilot",
           "players",
           "colors"
         ],
@@ -10519,7 +10536,7 @@
   "info": {
     "description": "API for tracking MTG Commander games and leaderboards",
     "title": "Pod Pal API",
-    "version": "3.3.3"
+    "version": "3.3.6"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -14784,7 +14801,7 @@
     },
     "/api/v1/pod-dynamics/deck-stats": {
       "get": {
-        "description": "Get deck/commander performance statistics for the pod.\n\nReturns commander tier list and individual deck performance.",
+        "description": "Get deck/commander performance statistics for the pod.\n\nReturns the pod's decks in tiers of Pilot Score, and the player's own decks.",
         "operationId": "pod-dynamics-get_deck_stats",
         "parameters": [
           {
