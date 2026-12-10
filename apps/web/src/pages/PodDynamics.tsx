@@ -1,8 +1,10 @@
 import { useLocation, useNavigate } from 'react-router-dom';
 
-import { CombatTab } from '../components/pod-dynamics/CombatTab';
+import { useBack } from '../components/events/useBack';
+
 import { DecksTab } from '../components/pod-dynamics/DecksTab';
 import { InsightsTab } from '../components/pod-dynamics/InsightsTab';
+import { PowerTab } from '../components/pod-dynamics/PowerTab';
 import { RivalsTab } from '../components/pod-dynamics/RivalsTab';
 import { TrendsTab } from '../components/pod-dynamics/TrendsTab';
 import SeasonSelector from '../components/SeasonSelector';
@@ -13,8 +15,8 @@ import { avatarSrc, Button, EmptyState, Loading, Tabs, TopBar } from '../ui';
 
 const TAB_LABELS: Record<StatsTab, string> = {
   trends: 'Trends',
+  power: 'Power',
   decks: 'Decks',
-  combat: 'Combat',
   rivals: 'Rivals',
   insights: 'Insights',
 };
@@ -27,6 +29,9 @@ export function PodDynamics() {
   const location = useLocation();
   const navigate = useNavigate();
   const tab = tabFrom(location.search, STATS_TABS);
+  // Power opened from a deck's rank: back returns to the deck
+  const from = tab === 'power' ? new URLSearchParams(location.search).get('deck') : null;
+  const back = useBack(from ? routes.deck(from, 'power') : routes.stats());
 
   // A guest has no pod to count; neither has a player who has not joined one yet
   if (isGuest || !currentPlayer) {
@@ -74,7 +79,7 @@ export function PodDynamics() {
 
   return (
     <>
-      <TopBar title="Stats" actions={<SeasonSelector />} />
+      <TopBar title="Stats" onBack={from ? back : undefined} actions={<SeasonSelector />} />
       <Tabs
         tabs={TABS}
         value={tab}
@@ -85,8 +90,8 @@ export function PodDynamics() {
       />
       <div role="tabpanel" id={`stats-panel-${tab}`} aria-labelledby={`stats-tab-${tab}`}>
         {tab === 'trends' && <TrendsTab {...me} />}
+        {tab === 'power' && <PowerTab />}
         {tab === 'decks' && <DecksTab />}
-        {tab === 'combat' && <CombatTab playerId={me.playerId} />}
         {tab === 'rivals' && <RivalsTab {...me} />}
         {tab === 'insights' && <InsightsTab />}
       </div>

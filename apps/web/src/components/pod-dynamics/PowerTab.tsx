@@ -16,38 +16,49 @@ import {
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useSearchParams } from 'react-router-dom';
 
-import { useBack } from '../components/events/useBack';
-import { useLoad } from '../components/pod-dynamics/useLoad';
-import { PowerDots } from '../components/power/PowerDots';
-import { PowerLadder } from '../components/power/PowerLadder';
-import { PowerMoveMark } from '../components/power/PowerMoveMark';
-import { useAuth } from '../contexts/AuthContext';
-import { routes } from '../routes';
-import { powerApi } from '../services/api';
-import { ArtThumb, BracketBand, Chip, EmptyState, Group, Icon, IconButton, Input, LoadFailed, Loading, Row, TopBar, useReducedMotion } from '../ui';
+import { useAuth } from '../../contexts/AuthContext';
+import { useSeason } from '../../contexts/SeasonContext';
+import { routes } from '../../routes';
+import { powerApi } from '../../services/api';
+import { ArtThumb, BracketBand, Chip, EmptyState, Group, Icon, IconButton, Input, LoadFailed, Loading, Row, useReducedMotion } from '../../ui';
+import { PowerDots } from '../power/PowerDots';
+import { PowerLadder } from '../power/PowerLadder';
+import { PowerMoveMark } from '../power/PowerMoveMark';
+import { useLoad } from './useLoad';
 
 type RankLayout = 'tiles' | 'list';
 
-/** The pod's decks by power: the dot chart over the bracket band (a bracket tapped filters to it), then each
- *  bracket as a ladder of tiles, or the ranked rows. `?deck=` filters to the deck it was opened from and opens its card. */
-export function PowerRankings() {
+/** Stats' Power tab: the pod's decks by power, the dot chart over the bracket band (a bracket tapped filters to it),
+ *  then each bracket as a ladder of tiles, or the ranked rows. Over the season Stats shows. `?deck=` filters to the
+ *  deck it was opened from and opens its card. */
+export function PowerTab() {
   const [params] = useSearchParams();
   const from = params.get('deck');
   const { currentPlayer } = useAuth();
   const viewerId = currentPlayer?.id ?? null;
-  const back = useBack(routes.stats('decks'));
+  const { selected: season, setSelected: setSeason } = useSeason();
   const reduced = useReducedMotion();
 
+  // A deck's own Power is all-time, so its rank opens the all-time list: the picker moves to All, and until it
+  // has, the list asks for all-time already
+  const [toAll, setToAll] = useState(() => from != null && season !== 'all');
+  if (toAll && season === 'all') setToAll(false);
+  useEffect(() => {
+    if (toAll) setSeason('all');
+    // Once, as the tab opens from a deck
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const scope = toAll ? 'all' : season;
+
   const [filter, setFilter] = useState<PowerFilter>('all');
-  const [season, setSeason] = useState(false);
   const [bracket, setBracket] = useState<number | null>(null);
   const [layout, setLayout] = useState<RankLayout>('tiles');
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
   const [peek, setPeek] = useState<string | null>(null);
   const { data: answer, failed, retry } = useLoad(
-    () => powerApi.rankings(season ? 'current' : 'all'),
-    [season, currentPlayer?.current_pod_id],
+    () => powerApi.rankings(scope),
+    [scope, currentPlayer?.current_pod_id],
     'power-rankings',
   );
   // The page stays up while the other season loads
@@ -149,11 +160,6 @@ export function PowerRankings() {
 
   return (
     <>
-      <TopBar
-        onBack={back}
-        title="Power"
-        actions={data ? <IconButton icon={searching ? 'close' : 'search'} label={searching ? 'Close' : 'Search'} onClick={toggleSearch} /> : null}
-      />
       {!data ? (
         failed ? (
           <LoadFailed onRetry={retry} className="mt-5" />
@@ -179,11 +185,13 @@ export function PowerRankings() {
                 {f.label}
               </Chip>
             ))}
-            {data.current_season ? (
-              <Chip on={season} onClick={() => narrow(() => setSeason((on) => !on))}>
-                {data.current_season.label}
-              </Chip>
-            ) : null}
+            <IconButton
+              icon={searching ? 'close' : 'search'}
+              label={searching ? 'Close' : 'Search'}
+              size="s"
+              className="stats-power-search"
+              onClick={toggleSearch}
+            />
             <div className="stats-rank-layout" role="group" aria-label="View">
               <button type="button" aria-label="Tiles" aria-pressed={layout === 'tiles'} onClick={() => narrow(() => setLayout('tiles'))}>
                 <Icon name="grid" size={16} />

@@ -1,14 +1,7 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 
-import { PowerRankingsScreen } from '@/features/power/PowerRankingsScreen';
-
-/** The pod's power rankings; `?deck=` is the deck they were opened from. */
+/** The rankings' old address, `/stats/power?deck=`, now Stats' Power tab. */
 export default function PowerRoute() {
   const { deck } = useLocalSearchParams<{ deck?: string }>();
-  return (
-    <>
-      <Stack.Screen options={{ title: 'Power', headerShown: false }} />
-      <PowerRankingsScreen from={deck ?? null} />
-    </>
-  );
+  return <Redirect href={{ pathname: '/stats', params: deck ? { tab: 'power', deck } : { tab: 'power' } }} />;
 }

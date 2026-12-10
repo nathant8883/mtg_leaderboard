@@ -50,7 +50,7 @@ export const TAB_PARAM = 'tab';
 export const LEADERBOARD_TABS = ['players', 'decks'] as const;
 export type LeaderboardTab = (typeof LEADERBOARD_TABS)[number];
 
-export const STATS_TABS = ['trends', 'decks', 'combat', 'rivals', 'insights'] as const;
+export const STATS_TABS = ['trends', 'power', 'decks', 'rivals', 'insights'] as const;
 export type StatsTab = (typeof STATS_TABS)[number];
 
 export { DECK_TABS, type DeckTab };
@@ -81,8 +81,8 @@ export const routes = {
   seasonRecap: (season: number) => `/seasons/${id(season)}/recap`,
   /** Stats (Pod Dynamics). */
   stats: (tab?: StatsTab) => withTab(paths.stats, tab, STATS_TABS),
-  /** The pod's power rankings; `deckId` is the deck it was opened from. */
-  power: (deckId?: string) => (deckId ? `${paths.power}?deck=${id(deckId)}` : paths.power),
+  /** Stats on Power, the pod's power rankings; `deckId` is the deck they were opened from. */
+  power: (deckId?: string) => (deckId ? `${paths.stats}?${TAB_PARAM}=power&deck=${id(deckId)}` : withTab(paths.stats, 'power', STATS_TABS)),
   deck: (deckId: string, tab?: DeckTab) => withTab(`/decks/${id(deckId)}`, tab, DECK_TABS),
   events: () => paths.events,
   eventCreate: () => paths.eventCreate,

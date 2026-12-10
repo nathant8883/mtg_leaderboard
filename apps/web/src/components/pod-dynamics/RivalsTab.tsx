@@ -8,6 +8,7 @@ import { routes } from '../../routes';
 import { podDynamicsApi } from '../../services/api';
 import { useTheme } from '../../theme';
 import { Avatar, Group, HeadToHead, IconFigures, LoadFailed, Loading, RivalRow, Sheet } from '../../ui';
+import { Knockouts } from './Knockouts';
 import { NoGames } from './shared';
 import { useLoad } from './useLoad';
 
@@ -143,6 +144,8 @@ export function RivalsTab({ playerId, playerSrc }: RivalsTabProps) {
           </Group>
         </>
       ) : null}
+
+      <Knockouts playerId={playerId} />
 
       <Sheet
         open={pairOpen}

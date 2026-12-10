@@ -55,7 +55,7 @@ export function PowerHero({ power, rank: place, rankedOf, precons, deckId, clock
             <Press
               role="link"
               label={`${rank.text} of ${rankedOf} decks`}
-              onPress={() => router.push({ pathname: '/stats/power', params: { deck: deckId } })}
+              onPress={() => router.push({ pathname: '/stats', params: { tab: 'power', deck: deckId } })}
               style={styles.rank}
               pressedStyle={styles.pressed}
             >

@@ -7,6 +7,7 @@ import { View } from 'react-native';
 import { makeStyles, useTheme } from '@/theme';
 import { Avatar, elevationStyle, Group, HeadToHead, IconFigures, LoadFailed, Loading, Press, RivalRow, Sheet, Text } from '@/ui';
 
+import { Knockouts } from './Knockouts';
 import { MatchupMatrix } from './MatchupMatrix';
 import { loadState, NoGames, photo, STATE_GAP, StatsTitle } from './parts';
 
@@ -107,6 +108,8 @@ export function RivalsTab({ playerId, playerSrc, season }: RivalsTabProps) {
           </Group>
         </>
       ) : null}
+
+      <Knockouts playerId={playerId} season={season} />
 
       <Sheet
         open={pairOpen}

@@ -808,7 +808,7 @@ export const powerApi = {
     return response.data;
   },
 
-  rankings: async (season: 'all' | 'current'): Promise<PowerRankings> => {
+  rankings: async (season: SeasonParam): Promise<PowerRankings> => {
     const response = await api.get('/power/rankings', { params: { season } });
     return response.data;
   },

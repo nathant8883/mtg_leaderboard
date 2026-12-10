@@ -1287,10 +1287,12 @@
     background: var(--color-accent-soft);
   }
   /* Tiles or the list, by the chips */
+  .stats-power-search {
+    margin-left: auto;
+  }
   .stats-rank-layout {
     display: flex;
     gap: 2px;
-    margin-left: auto;
     padding: 2px;
     border-radius: var(--radius-xs);
     background: var(--color-bg-sunken);

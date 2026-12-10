@@ -14,7 +14,7 @@ import { usePod } from '../../contexts/PodContext';
 import { useSeason } from '../../contexts/SeasonContext';
 import { routes } from '../../routes';
 import { leaderboardApi, podDynamicsApi, type DeckLeaderboardEntry } from '../../services/api';
-import { ArtThumb, Figures, Gem, Group, LoadFailed, Loading, ManaPips, Row } from '../../ui';
+import { ArtThumb, Figures, Gem, LoadFailed, Loading, ManaPips } from '../../ui';
 import { BarRow, NoGames } from './shared';
 import { useLoad } from './useLoad';
 
@@ -67,20 +67,7 @@ export function DecksTab() {
 
   const [deckStats, colorStats, board] = data;
   const colours = statsColoursPlayed(colorStats);
-  // The rankings are all-time by default, so the way to them stays when this season has no games
-  const powerRow = (
-    <Group className="mt-5">
-      <Row title="Power" plain chevron to={routes.power()} />
-    </Group>
-  );
-  if (deckStats.commanders.length === 0 && colours.length === 0) {
-    return (
-      <>
-        {powerRow}
-        <NoGames className="mt-5" />
-      </>
-    );
-  }
+  if (deckStats.commanders.length === 0 && colours.length === 0) return <NoGames className="mt-5" />;
 
   const rows = statsTierRows(deckStats.commanders, board);
   const byColour = statsColourWinRates(colorStats);
@@ -89,9 +76,7 @@ export function DecksTab() {
 
   return (
     <>
-      {powerRow}
-
-      <h2 className="stats-title mt-[26px]">Deck tiers</h2>
+      <h2 className="stats-title mt-5">Deck tiers</h2>
       <div className="stats-tiers">
         {rows.map((row) => (
           <div key={row.tier} className="stats-tier">

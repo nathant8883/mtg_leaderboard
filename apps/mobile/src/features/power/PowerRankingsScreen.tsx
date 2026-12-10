@@ -21,13 +21,13 @@ import {
 } from '@podpal/core';
 import { powerGetPowerRankingsOptions } from '@podpal/api-client/query';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ScrollView, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 
 import { STATE_GAP } from '@/features/dynamics/parts';
+import { useSeason } from '@/features/stats/season';
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { makeStyles, useTheme } from '@/theme';
@@ -46,7 +46,6 @@ import {
   Row,
   Screen,
   Text,
-  TopBar,
   useReducedMotion,
 } from '@/ui';
 
@@ -86,27 +85,38 @@ type RankLayout = 'tiles' | 'list';
 const OUT = Easing.out(Easing.cubic);
 const rungKey = (bracket: number, at: number) => `${bracket}:${at}`;
 
-/** The pod's decks by power: the dot chart over the bracket band (a bracket tapped filters to it), then each bracket
- *  as a ladder of tiles, or the ranked rows. `from` filters to the deck it was opened from and opens its card. */
-export function PowerRankingsScreen({ from }: { from: string | null }) {
+/** Stats on its Power tab: `header` (Stats' title and tabs), then the pod's decks by power over the season Stats shows,
+ *  the dot chart over the bracket band (a bracket tapped filters to it), then each bracket as a ladder of tiles, or the
+ *  ranked rows. Its own screen, so the scroll it measures is its own. `from` filters to the deck it was opened from and
+ *  opens its card. */
+export function PowerRankingsScreen({ from, header }: { from: string | null; header: ReactNode }) {
   const styles = useStyles();
   const { player } = useAuth();
   const viewerId = player?.id ?? null;
   const reduced = useReducedMotion();
+  const { selected: season, seasonParam, setSelected: setSeason } = useSeason();
+
+  // A deck's own Power is all-time, so its rank opens the all-time list: the picker moves to All, and until it
+  // has, the list asks for all-time already
+  const [toAll, setToAll] = useState(() => from != null && season !== 'all');
+  if (toAll && season === 'all') setToAll(false);
+  useEffect(() => {
+    if (toAll) setSeason('all');
+    // Once, as the tab opens from a deck
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const [filter, setFilter] = useState<PowerFilter>('all');
-  const [season, setSeason] = useState(false);
   const [bracket, setBracket] = useState<number | null>(null);
   const [layoutMode, setLayoutMode] = useState<RankLayout>('tiles');
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
   const [peek, setPeek] = useState<Peek | null>(null);
   // The screen stays up while the other season loads
-  const rankings = useQuery({ ...powerGetPowerRankingsOptions({ query: { season: season ? 'current' : 'all' } }), placeholderData: keepPreviousData });
+  const rankings = useQuery({ ...powerGetPowerRankingsOptions({ query: { season: toAll ? 'all' : seasonParam } }), placeholderData: keepPreviousData });
   const { refreshing, onRefresh } = usePullToRefresh([rankings]);
   const data = rankings.data;
   const decks = data?.decks;
-  const back = () => (router.canGoBack() ? router.back() : router.replace('/stats'));
 
   // Opened from a deck: the first answer filters to its bracket (its card opens once the ladders have laid out)
   const [started, setStarted] = useState(false);
@@ -233,11 +243,7 @@ export function PowerRankingsScreen({ from }: { from: string | null }) {
       scrollRef={scroll}
       scrollProps={{ onLayout: (event) => (layout.current.viewport = event.nativeEvent.layout.height) }}
     >
-      <TopBar
-        onBack={back}
-        title="Power"
-        actions={data ? <IconButton icon={searching ? 'close' : 'search'} label={searching ? 'Close' : 'Search'} onPress={toggleSearch} /> : null}
-      />
+      {header}
       {!data ? (
         rankings.isError ? <LoadFailed style={STATE_GAP} onRetry={() => void rankings.refetch()} /> : <Loading />
       ) : (
@@ -266,11 +272,13 @@ export function PowerRankingsScreen({ from }: { from: string | null }) {
                 {f.label}
               </Chip>
             ))}
-            {data.current_season ? (
-              <Chip on={season} onPress={() => narrow(() => setSeason((on) => !on))}>
-                {data.current_season.label}
-              </Chip>
-            ) : null}
+            <IconButton
+              icon={searching ? 'close' : 'search'}
+              label={searching ? 'Close' : 'Search'}
+              size="s"
+              style={styles.searchButton}
+              onPress={toggleSearch}
+            />
             <LayoutToggle value={layoutMode} onChange={(value) => narrow(() => setLayoutMode(value))} />
           </View>
 
@@ -443,8 +451,9 @@ function RankValue({ power, move }: { power: number; move: PowerMove | null }) {
 
 const useStyles = makeStyles(({ colors, radius, space, type }) => ({
   search: { marginTop: space[3] },
+  searchButton: { marginLeft: 'auto' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2], marginTop: space[3] },
-  layout: { flexDirection: 'row', gap: 2, marginLeft: 'auto', padding: 2, borderRadius: radius.xs, backgroundColor: colors.bgSunken },
+  layout: { flexDirection: 'row', gap: 2, padding: 2, borderRadius: radius.xs, backgroundColor: colors.bgSunken },
   layoutOption: { width: 30, height: 24, alignItems: 'center', justifyContent: 'center', borderRadius: radius.xs },
   layoutOn: { backgroundColor: colors.bgRaised },
   band: { marginTop: 22 },
