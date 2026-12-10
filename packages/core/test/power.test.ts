@@ -45,7 +45,7 @@ function power(over: Partial<DeckPower> = {}): DeckPower {
       { key: 'ramp', count: 12, cards: ['Arcane Signet'] },
     ],
     synergy: 0.124, mana_base: { score: 7.4, lands: 36.4, recommended_lands: 38.6, untapped: 0.86, sources: 0.913 },
-    salt: null, opponents: [], cards_hidden: false, precons: null,
+    salt: null, opponents: [], cards_hidden: false, precons: null, history: null,
     ...over,
   };
 }
@@ -225,7 +225,7 @@ describe('rank, salt, record and numbers', () => {
     expect(saltTitle({ kind: 'card', cards: ['Rhystic Study'], salt: 2.82 })).toBe('Rhystic Study');
   });
   it('writes a record with an en dash', () => {
-    expect(opponentRecord({ deck_id: 'x', deck_name: 'X', player_name: 'P', commander_image_url: null, games: 9, wins: 4, their_wins: 3 }))
+    expect(opponentRecord({ deck_id: 'x', deck_name: 'X', player_name: 'P', commander_image_url: null, games: 9, wins: 4, their_wins: 3, results: [] }))
       .toBe('4–3');
   });
   it('shows one decimal or a dash', () => {
@@ -235,7 +235,7 @@ describe('rank, salt, record and numbers', () => {
   });
   it('gives Against the Meta the record with its rate, expected wins and edge', () => {
     expect(powerFigures(power({ games: 17, wins: 6, expected_wins: 4.5, vs_meta: 0.088 }))).toEqual([
-      { key: 'record', label: 'Record', value: '6–11', after: '(35%)' },
+      { key: 'record', label: 'Record', value: '6–11', after: '35%' },
       { key: 'expected', label: 'Expected wins', value: '4.5' },
       { key: 'meta', label: 'Edge', value: '+9%' },
     ]);
@@ -300,7 +300,7 @@ describe('powerExplainer', () => {
       expect(explainer.title.length).toBeGreaterThan(0);
       expect(explainer.paragraphs.length).toBeGreaterThan(0);
     }
-    expect(powerExplainer('composite', deck).title).toBe('Composite Power');
+    expect(powerExplainer('composite', deck).title).toBe('Power');
     expect(powerExplainer('pilot', deck).title).toBe('Pilot Score');
     expect(powerExplainer('verdict', deck).title).toBe('Overperforming');
     expect(powerExplainer('synergy', deck).title).toBe('Synergy');

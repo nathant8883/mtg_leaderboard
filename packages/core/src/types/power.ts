@@ -64,6 +64,26 @@ export interface PowerOpponent {
   games: number;
   wins: number;
   their_wins: number;
+  /** Each game against this deck, oldest first: `win` this deck won, `loss` that deck won, `other` a third deck did */
+  results: PowerMeeting[];
+}
+
+export type PowerMeeting = 'win' | 'loss' | 'other';
+
+export interface PowerHistoryGame {
+  /** YYYY-MM-DD */
+  date: string;
+  /** The composite power after this game, as `power` shows it */
+  power: number;
+  won: boolean;
+}
+
+/** The composite power game by game */
+export interface PowerHistory {
+  /** Where it started: the list score, or the pod's average list without one */
+  start: number;
+  /** Oldest first; the last one's power is the deck's power */
+  games: PowerHistoryGame[];
 }
 
 /** Recent Commander precons (2023 on), scored the same way as a list */
@@ -123,6 +143,8 @@ export interface DeckPower {
   cards_hidden: boolean;
   /** Null when the server has no precon baseline */
   precons: PowerPrecons | null;
+  /** Null with no games */
+  history: PowerHistory | null;
 }
 
 export interface PowerSeason {

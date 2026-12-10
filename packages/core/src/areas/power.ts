@@ -1,10 +1,12 @@
 /**
  * Deck power: the Power tab on a deck and the pod's Power rankings.
  */
+import { easeOutCubic } from '../motion/easing';
 import type { DeckBracket } from '../types/decklist';
 import type {
   DeckPower,
   PowerDot,
+  PowerHistory,
   PowerOpponent,
   PowerPerformance,
   PowerPreconMark,
@@ -13,6 +15,8 @@ import type {
   PowerSaltItem,
 } from '../types/power';
 import { ordinal, rarityForPlace, type Rarity } from '../utils/rarity';
+import { monthDay, parseDay } from './games';
+import { bracketName } from './stats';
 
 // ---------------------------------------------------------------------------------------------
 // Tabs
@@ -70,11 +74,11 @@ export interface PowerFigure {
   after?: string;
 }
 
-/** "6–11" with its win rate "(35%)"; no rate before a game. */
+/** "6–11" with its win rate "35%"; no rate before a game. */
 export function recordFigure(wins: number, losses: number): PowerFigure & { key: 'record' } {
   const games = wins + losses;
   return games > 0
-    ? { key: 'record', label: 'Record', value: `${wins}–${losses}`, after: `(${Math.round((wins / games) * 100)}%)` }
+    ? { key: 'record', label: 'Record', value: `${wins}–${losses}`, after: `${Math.round((wins / games) * 100)}%` }
     : { key: 'record', label: 'Record', value: `${wins}–${losses}` };
 }
 
@@ -217,7 +221,7 @@ export function powerExplainer(key: PowerExplainerKey, power: DeckPower): PowerE
   switch (key) {
     case 'composite':
       return {
-        title: 'Composite Power',
+        title: 'Power',
         paragraphs: [
           'It starts at the Deck list score and moves after every game, on a 1 to 10 scale.',
           'The list counts as about 8 games, so it decides most of the number while a deck is new and less as the deck plays more.',
@@ -234,7 +238,7 @@ export function powerExplainer(key: PowerExplainerKey, power: DeckPower): PowerE
         paragraphs: [
           'It scores the list from 1 to 10 on paper, before any games.',
           'It goes up with Game Changers, combos it can put together by turn 6, fast mana, tutors, interaction, card draw, ramp that costs 2 or less, a low average mana value, synergy with the commander and a mana base that can cast the spells. Construction shows each of them.',
-          'The line on the bar is the median of every Commander precon released since 2023, scored the same way.',
+          'The dotted tick under the band is the median of every Commander precon released since 2023, scored the same way.',
         ],
         deck: power.list != null && power.precons?.beats != null
           ? `This list scores higher than ${power.precons.beats}% of those precons.`
@@ -487,4 +491,452 @@ export function filterRankings(
   if (filter === 'mine') return viewerId ? ranked.filter(({ deck }) => deck.player_id === viewerId) : [];
   const bracket = Number(filter.slice(1));
   return ranked.filter(({ deck }) => deck.bracket === bracket);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The band: one 1 to 10 track cut into the five brackets
+// ---------------------------------------------------------------------------------------------
+
+/** Where each bracket sits on the shown 1 to 10 scale (backend scale.py): each gets an even share. */
+export const POWER_BANDS: readonly { bracket: number; from: number; to: number }[] = [
+  { bracket: 1, from: 1, to: 3 },
+  { bracket: 2, from: 3, to: 5 },
+  { bracket: 3, from: 5, to: 7 },
+  { bracket: 4, from: 7, to: 9 },
+  { bracket: 5, from: 9, to: 10 },
+];
+
+/** A value's place along the 1 to 10 track in percent, clamped to its ends. */
+export function powerLeft(value: number): number {
+  return Math.min(100, Math.max(0, ((value - 1) / 9) * 100));
+}
+
+/** The bracket whose band a power sits in: 7.0 plays like a 4, 10 like a 5. */
+export function playsLike(value: number): number {
+  return (POWER_BANDS.find((band) => value < band.to) ?? POWER_BANDS[POWER_BANDS.length - 1]).bracket;
+}
+
+/** `lit`: the rules bracket. `below` and `above` it are drawn apart. */
+export type BandState = 'lit' | 'below' | 'above';
+
+export interface BandSegment {
+  bracket: number;
+  /** Its share of the track's width: 2, or 1 for cEDH */
+  share: number;
+  /** Its ends along the track in percent */
+  left: number;
+  right: number;
+  state: BandState;
+  /** Where its number sits: the middle, or away from the needle when the needle is inside it */
+  numberAt: 'center' | 'start' | 'end';
+}
+
+/** The five segments of the track. `lit` is the rules bracket (null: none lit, every segment `above`);
+ *  `needle` the power, whose segment moves its number clear of it. */
+export function bandSegments(lit: number | null | undefined, needle?: number | null): BandSegment[] {
+  return POWER_BANDS.map(({ bracket, from, to }) => {
+    const state: BandState = lit == null ? 'above' : bracket === lit ? 'lit' : bracket < lit ? 'below' : 'above';
+    let numberAt: BandSegment['numberAt'] = 'center';
+    if (needle != null && Number.isFinite(needle) && playsLike(needle) === bracket) {
+      numberAt = (needle - from) / (to - from) > 0.5 ? 'start' : 'end';
+    }
+    return { bracket, share: to - from, left: powerLeft(from), right: powerLeft(to), state, numberAt };
+  });
+}
+
+/** A deck above the track. */
+export interface BandDot {
+  key: string;
+  left: number;
+  /** One of the viewer's decks: drawn lighter */
+  mine: boolean;
+}
+
+/** The pod's decks above the track, this deck left out (the needle is this deck); the viewer's come last
+ *  so they draw on top. */
+export function bandDots(dots: readonly PowerDot[], deckId: string | null, viewerId: string | null): BandDot[] {
+  const placed = dots
+    .filter((dot) => dot.deck_id !== deckId && Number.isFinite(dot.power))
+    .map((dot) => ({ key: dot.deck_id, left: powerLeft(dot.power), mine: viewerId != null && dot.player_id === viewerId }));
+  return [...placed.filter((dot) => !dot.mine), ...placed.filter((dot) => dot.mine)];
+}
+
+/** The line under the band: "Bracket 4 Optimized", and "plays like 3" when the power sits in another band. */
+export interface BandLine {
+  /** The rules bracket; null with no list */
+  bracket: number | null;
+  /** "Optimized"; empty with no bracket */
+  name: string;
+  /** The band the power sits in, when it isn't the rules bracket's */
+  playsLike: number | null;
+}
+
+export function bandLine(power: number | null | undefined, rules: number | null | undefined): BandLine {
+  const bracket = rules != null && isBracket(rules) ? rules : null;
+  const plays = power != null && Number.isFinite(power) ? playsLike(power) : null;
+  return { bracket, name: bracketName(bracket), playsLike: bracket != null && plays != null && plays !== bracket ? plays : null };
+}
+
+function isBracket(bracket: number): boolean {
+  return POWER_BANDS.some((band) => band.bracket === bracket);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The landing: the score runs the band and lands in its bracket when the tab opens
+// ---------------------------------------------------------------------------------------------
+
+/** Its moments in ms from the tab opening (Milo's power-land). */
+export const POWER_LAND = {
+  /** The pod's dots fade in one by one */
+  dotFrom: 100,
+  dotStagger: 25,
+  dotMs: 300,
+  /** The needle runs from 1 to the score while the number counts up with it */
+  needleFrom: 300,
+  needleMs: 1500,
+  /** The segments take their final state and the lit one pulses */
+  settle: 1800,
+  pulseMs: 300,
+  pulseScale: 0.25,
+  /** The rank fades in and rises */
+  rankFrom: 1800,
+  rankMs: 400,
+  rankRise: 10,
+  /** The line under the band fades in */
+  lineFrom: 1900,
+  lineMs: 400,
+  /** Made of: pins, labels, span and share bar, one after another */
+  madeFrom: 2200,
+  madeStagger: 70,
+  madeMs: 350,
+} as const;
+
+/** 0 to 1 over `ms` from `from`, eased out. */
+export function landFade(t: number, from: number, ms: number): number {
+  return easeOutCubic((t - from) / ms);
+}
+
+export interface PowerLandFrame {
+  /** How far the needle has run, 0 to 1 */
+  run: number;
+  needleShown: boolean;
+  /** The number as it counts up */
+  value: number;
+  /** The segments are in their final state */
+  settled: boolean;
+  /** The lit segment's height, 1 at rest */
+  pulse: number;
+  rank: number;
+  rankRise: number;
+  line: number;
+}
+
+/** The landing at `t` ms for a score of `value`. */
+export function powerLandFrame(t: number, value: number): PowerLandFrame {
+  const L = POWER_LAND;
+  const run = landFade(t, L.needleFrom, L.needleMs);
+  const settled = t >= L.settle;
+  const inPulse = t >= L.settle && t < L.settle + L.pulseMs;
+  const rank = landFade(t, L.rankFrom, L.rankMs);
+  return {
+    run,
+    needleShown: t >= L.needleFrom,
+    value: 1 + (value - 1) * run,
+    settled,
+    pulse: inPulse ? 1 + L.pulseScale * Math.sin(((t - L.settle) / L.pulseMs) * Math.PI) : 1,
+    rank,
+    rankRise: (1 - rank) * L.rankRise,
+    line: landFade(t, L.lineFrom, L.lineMs),
+  };
+}
+
+/** The `i`th pod dot's opacity. */
+export function powerLandDot(t: number, i: number): number {
+  return landFade(t, POWER_LAND.dotFrom + i * POWER_LAND.dotStagger, POWER_LAND.dotMs);
+}
+
+/** The `i`th piece of Made of's opacity. */
+export function powerLandMade(t: number, i: number): number {
+  return landFade(t, POWER_LAND.madeFrom + i * POWER_LAND.madeStagger, POWER_LAND.madeMs);
+}
+
+/** When everything has landed, for `dots` pod dots and `made` pieces of Made of. */
+export function powerLandEnd(dots: number, made: number): number {
+  const L = POWER_LAND;
+  return Math.max(
+    L.settle + L.pulseMs,
+    L.rankFrom + L.rankMs,
+    L.lineFrom + L.lineMs,
+    dots > 0 ? L.dotFrom + (dots - 1) * L.dotStagger + L.dotMs : 0,
+    made > 0 ? L.madeFrom + (made - 1) * L.madeStagger + L.madeMs : 0,
+  );
+}
+
+/** The segment the running needle is over while it runs (tinted), or null. */
+export function landPassing(frame: PowerLandFrame, target: number): number | null {
+  if (!frame.needleShown || frame.settled) return null;
+  const x = powerLeft(target) * frame.run;
+  const band = POWER_BANDS.find((b) => x >= powerLeft(b.from) && x < powerLeft(b.to)) ?? POWER_BANDS[POWER_BANDS.length - 1];
+  return band.bracket;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Made of: the list and the pilot on one line, and how much each counts
+// ---------------------------------------------------------------------------------------------
+
+/** What the list's head start is worth, in games (backend ratings.py: PRIOR_SIGMA). */
+export const LIST_WORTH_GAMES = 8;
+
+export interface MadeOfPin {
+  key: 'list' | 'pilot';
+  label: string;
+  value: number | null;
+  /** Along the line in percent; null with no value (its label then sits at the line's end) */
+  left: number | null;
+  /** How its label hangs from its pin: centred over it, or ending (`end`) or starting (`start`) at it */
+  anchor: 'center' | 'start' | 'end';
+  /** With no value: the end of the line its dash sits at */
+  side: 'left' | 'right';
+}
+
+export interface MadeOfShare {
+  key: 'list' | 'games';
+  label: string;
+  /** Whole percent */
+  percent: number;
+}
+
+export interface MadeOf {
+  /** The power's pin */
+  left: number;
+  /** List first, then pilot, whichever is lower drawn on the left */
+  pins: MadeOfPin[];
+  /** The stretch between the two pins, in percent; null with only one */
+  span: { left: number; width: number } | null;
+  shares: MadeOfShare[];
+}
+
+const LABEL_ROOM = 14; // percent of the line two centred labels need between their pins
+const EDGE_ROOM = 7; // percent of the line a centred label needs from an end
+
+/** The list and the pilot as pins on the 1 to 10 line with the power between them, and each one's share:
+ *  the list is worth LIST_WORTH_GAMES games. */
+export function madeOf(power: DeckPower): MadeOf | null {
+  if (power.power == null || !Number.isFinite(power.power)) return null;
+  const list = power.list != null && Number.isFinite(power.list) ? power.list : null;
+  const pilot = power.games > 0 && power.results != null && Number.isFinite(power.results) ? power.results : null;
+  const listLeft = list != null ? powerLeft(list) : null;
+  const pilotLeft = pilot != null ? powerLeft(pilot) : null;
+  // The lower one's label goes on the left; a missing one's dash goes to the far end
+  const listFirst = pilotLeft == null || (listLeft != null && listLeft <= pilotLeft);
+  const close = listLeft != null && pilotLeft != null && Math.abs(listLeft - pilotLeft) < LABEL_ROOM;
+  const anchor = (left: number | null, first: boolean): MadeOfPin['anchor'] => {
+    if (left == null) return first ? 'start' : 'end';
+    if (close) return first ? 'end' : 'start';
+    if (left < EDGE_ROOM) return 'start';
+    if (left > 100 - EDGE_ROOM) return 'end';
+    return 'center';
+  };
+  const pins: MadeOfPin[] = [
+    { key: 'list', label: 'Deck list', value: list, left: listLeft, anchor: anchor(listLeft, listFirst), side: listFirst ? 'left' : 'right' },
+    { key: 'pilot', label: 'Pilot', value: pilot, left: pilotLeft, anchor: anchor(pilotLeft, !listFirst), side: listFirst ? 'right' : 'left' },
+  ];
+  const span = listLeft != null && pilotLeft != null
+    ? { left: Math.min(listLeft, pilotLeft), width: Math.abs(listLeft - pilotLeft) }
+    : null;
+  const games = `${power.games} ${power.games === 1 ? 'game' : 'games'}`;
+  let shares: MadeOfShare[];
+  if (list != null && power.games > 0) {
+    const listShare = Math.round((LIST_WORTH_GAMES / (LIST_WORTH_GAMES + power.games)) * 100);
+    shares = [
+      { key: 'list', label: 'Deck list', percent: listShare },
+      { key: 'games', label: games, percent: 100 - listShare },
+    ];
+  } else if (list != null) {
+    shares = [{ key: 'list', label: 'Deck list', percent: 100 }];
+  } else {
+    shares = [{ key: 'games', label: games, percent: 100 }];
+  }
+  return { left: powerLeft(power.power), pins, span, shares };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Over N games: the power after every game, with the bracket bands behind
+// ---------------------------------------------------------------------------------------------
+
+export interface TrendPoint {
+  /** Across, 0 (the start) to 1 (the last game) */
+  x: number;
+  /** Up, 0 (the bottom band's foot) to 1 (the top band's head) */
+  y: number;
+  power: number;
+  /** `start` the list score (or the pod's average) before the first game; `last` the power now */
+  kind: 'start' | 'win' | 'loss' | 'last';
+}
+
+export interface TrendBand {
+  bracket: number;
+  /** Its foot and head, 0 to 1 up the chart */
+  from: number;
+  to: number;
+  /** The rules bracket */
+  lit: boolean;
+}
+
+export interface PowerTrend {
+  points: TrendPoint[];
+  bands: TrendBand[];
+  /** Up to four dates along the foot, first and last game included */
+  dates: { x: number; text: string }[];
+}
+
+/** The power over the games. The chart spans the brackets the line passes through, two at least. */
+export function powerTrend(history: PowerHistory | null | undefined, rules: number | null | undefined): PowerTrend | null {
+  if (!history || history.games.length === 0) return null;
+  const values = [history.start, ...history.games.map((game) => game.power)];
+  let lowest = playsLike(Math.min(...values));
+  let highest = playsLike(Math.max(...values));
+  if (lowest === highest) {
+    const band = POWER_BANDS[lowest - 1];
+    const mean = values.reduce((a, b) => a + b, 0) / values.length;
+    const upper = mean >= (band.from + band.to) / 2;
+    if ((upper && highest < 5) || lowest === 1) highest += 1;
+    else lowest -= 1;
+  }
+  const lo = POWER_BANDS[lowest - 1].from;
+  const hi = POWER_BANDS[highest - 1].to;
+  const y = (value: number) => Math.min(1, Math.max(0, (value - lo) / (hi - lo)));
+  const n = history.games.length;
+  const points: TrendPoint[] = [
+    { x: 0, y: y(history.start), power: history.start, kind: 'start' },
+    ...history.games.map((game, i): TrendPoint => ({
+      x: (i + 1) / n,
+      y: y(game.power),
+      power: game.power,
+      kind: i === n - 1 ? 'last' : game.won ? 'win' : 'loss',
+    })),
+  ];
+  const bands = POWER_BANDS.filter((band) => band.bracket >= lowest && band.bracket <= highest).map((band) => ({
+    bracket: band.bracket, from: y(band.from), to: y(band.to), lit: band.bracket === rules,
+  }));
+  const picks = [...new Set([0, 1, 2, 3].map((k) => Math.round((k * (n - 1)) / 3)))];
+  const dates = picks.map((i) => {
+    const day = parseDay(history.games[i].date);
+    return { x: (i + 1) / n, text: day ? monthDay(day) : '' };
+  });
+  return { points, bands, dates };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Bracket: the counts the bracket rules look at
+// ---------------------------------------------------------------------------------------------
+
+export const POWER_RULE_KEYS = ['game_changers', 'combos', 'tutors', 'mass_land_denial', 'extra_turns'] as const;
+export type PowerRuleKey = (typeof POWER_RULE_KEYS)[number];
+
+export interface PowerRuleRow {
+  key: PowerRuleKey;
+  title: string;
+  count: number;
+  /** Combos: "31% by turn 6"; null on the others and without odds */
+  odds: string | null;
+  /** Sets the bracket: the red gem */
+  marked: boolean;
+  /** Card names, one group per strip of pictures (one per combo). Empty when hidden or none. */
+  groups: string[][];
+  /** The drawer a tap on its count opens (Combos) */
+  explain: PowerExplainerKey | null;
+}
+
+/** The five lines of Bracket, from the rules bracket's own counts; empty without a bracket. */
+export function powerRuleRows(power: DeckPower, bracket: DeckBracket | null | undefined): PowerRuleRow[] {
+  if (!bracket) return [];
+  const reasons = bracket.reasons ?? [];
+  return POWER_RULE_KEYS.map((key) => {
+    let groups: string[][];
+    if (key === 'combos') {
+      groups = (bracket.combos ?? []).map((combo) => [...combo.cards]).filter((cards) => cards.length > 0);
+    } else {
+      const names = bracket[key] ?? [];
+      groups = names.length > 0 ? [[...names]] : [];
+    }
+    const listed = key === 'combos' ? groups.length : (groups[0]?.length ?? 0);
+    const n = count(bracket.counts?.[key]) || listed;
+    const marked = reasons.includes(key) || (key === 'combos' && reasons.includes('two_card_combos'));
+    if (key === 'combos') {
+      const odds = power.components.find((c) => c.key === 'combos')?.combo_odds;
+      const text = comboOddsText(odds, n);
+      return { key, title: POWER_LIST_TITLES[key], count: n, odds: text === '–' ? null : text, marked, groups, explain: 'combos' };
+    }
+    return { key, title: POWER_LIST_TITLES[key], count: n, odds: null, marked, groups, explain: null };
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Construction: the rest of the list as a grid of figures
+// ---------------------------------------------------------------------------------------------
+
+export const POWER_TILE_KEYS = ['ramp', 'draw_engines', 'interaction', 'free_interaction', 'fast_mana', 'curve', 'mana_base', 'synergy'] as const;
+export type PowerTileKey = (typeof POWER_TILE_KEYS)[number];
+
+export interface PowerTile {
+  key: PowerTileKey;
+  title: string;
+  value: string;
+  /** Greyed */
+  zero: boolean;
+  /** Card names to open; empty when hidden or none */
+  cards: string[];
+  explain: PowerExplainerKey | null;
+  /** The mana base's 10-step meter: how many steps are filled; null on the others */
+  meter: number | null;
+}
+
+/** The eight figures of Construction. */
+export function powerTiles(power: DeckPower): PowerTile[] {
+  const rows = powerListRows(power, null);
+  return POWER_TILE_KEYS.map((key) => {
+    const row = rows.find((r) => r.key === key)!;
+    const score = power.mana_base?.score;
+    return {
+      key,
+      title: row.title,
+      value: row.value,
+      zero: row.count === 0,
+      cards: row.groups[0] ?? [],
+      explain: row.explain,
+      meter: key === 'mana_base' && score != null && Number.isFinite(score) ? Math.min(10, Math.max(0, Math.round(score))) : null,
+    };
+  });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Salt as cards, and Against as pips
+// ---------------------------------------------------------------------------------------------
+
+/** The salt strip without its labels: each list's Salt Sum in percent along the line, this deck's flagged and last. */
+export function saltDots(salt: PowerSalt, deckId: string): { key: string; left: number; me: boolean }[] {
+  const line = saltStrip(salt, deckId);
+  if (!line) return [];
+  const others = line.dots.filter((dot) => dot.deck_id !== deckId);
+  const me = line.dots.find((dot) => dot.deck_id === deckId) ?? { deck_id: deckId, player_id: '', power: salt.total ?? 0 };
+  return [
+    ...others.map((dot) => ({ key: dot.deck_id, left: stripLeft(dot.power, line.axis), me: false })),
+    { key: deckId, left: stripLeft(me.power, line.axis), me: true },
+  ];
+}
+
+/** "Above the pod" in the loss colour, "Below the pod" in the gain colour, "On par" plain. */
+export function saltVerdictTone(verdict: SaltVerdict | null | undefined): PowerPerformance | null {
+  return verdict === 'above' ? 'under' : verdict === 'below' ? 'over' : verdict === 'even' ? 'even' : null;
+}
+
+/** A salty card or combo as a card: the picture is its first card's. */
+export function saltCard(item: PowerSaltItem): { key: string; card: string; title: string; salt: string } {
+  return { key: `${item.kind}-${saltTitle(item)}`, card: item.cards[0] ?? '', title: saltTitle(item), salt: powerText(item.salt) };
+}
+
+/** The games against a deck, in order, as pips. */
+export function opponentPips(opponent: PowerOpponent): PowerOpponent['results'] {
+  return opponent.results ?? [];
 }
