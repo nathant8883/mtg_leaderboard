@@ -109,16 +109,26 @@ async def _scores(lists: list[DeckList], brackets: dict[str, dict[str, Any]]) ->
             for dl in lists}
 
 
+def _power(deck_id: str, mu: Optional[float], scores: dict[str, dict[str, Any]], l_ref: float,
+           scope: SeasonScope) -> Optional[float]:
+    """A deck's shown power: from the rating `mu` its games left, or all-time from its list alone without
+    games; None when the rankings leave it out."""
+    if mu is not None:
+        return to_power(mu, l_ref, _start(scores, deck_id))
+    if scope.is_all and deck_id in scores:
+        return shown(scores[deck_id]["exact"])
+    return None
+
+
 def _powers(enabled: set[str], ratings: dict[str, DeckRating], scores: dict[str, dict[str, Any]], l_ref: float,
             scope: SeasonScope) -> dict[str, float]:
     """The power of every deck the rankings show: from its games, or all-time from its list alone."""
     out: dict[str, float] = {}
     for deck_id in enabled:
         rating = ratings.get(deck_id)
-        if rating is not None and rating.games:
-            out[deck_id] = to_power(rating.mu, l_ref, _start(scores, deck_id))
-        elif scope.is_all and deck_id in scores:
-            out[deck_id] = shown(scores[deck_id]["exact"])
+        power = _power(deck_id, rating.mu if rating is not None and rating.games else None, scores, l_ref, scope)
+        if power is not None:
+            out[deck_id] = power
     return out
 
 
@@ -126,17 +136,23 @@ def _day(when: date) -> date:
     return when.date() if isinstance(when, datetime) else when
 
 
-def _moves(matches: list[Match], powers: dict[str, float], enabled: set[str], scores: dict[str, dict[str, Any]],
-           l_ref: float, scope: SeasonScope) -> dict[str, float]:
+def _moves(matches: list[Match], powers: dict[str, float], ratings: dict[str, DeckRating],
+           scores: dict[str, dict[str, Any]], l_ref: float, scope: SeasonScope) -> dict[str, float]:
     """Each deck's shown power now minus before the pod's last game night (the latest date with a game in the
-    scope), the games before it replayed the same way. A move that rounds to 0.0 is left out."""
+    scope): the rating its last game before that night left (`DeckRating.steps`). A move that rounds to 0.0 is
+    left out."""
     if not matches:
         return {}
     night = max(_day(m.match_date) for m in matches)
-    earlier = [m for m in matches if _day(m.match_date) < night]
-    before = _powers(enabled, replay(earlier, {d: s["exact"] for d, s in scores.items()}, l_ref), scores, l_ref, scope)
-    moves = {d: round(p - before[d], 1) for d, p in powers.items() if d in before}
-    return {d: m for d, m in moves.items() if m != 0}
+    moves: dict[str, float] = {}
+    for deck_id, now in powers.items():
+        rating = ratings.get(deck_id)
+        earlier = [mu for day, mu, _ in rating.steps if _day(day) < night] if rating is not None else []
+        before = _power(deck_id, earlier[-1] if earlier else None, scores, l_ref, scope)
+        move = round(now - before, 1) if before is not None else 0
+        if move != 0:
+            moves[deck_id] = move
+    return moves
 
 
 async def _build(pod_id: str, scope: SeasonScope) -> Optional[PodEntry]:
@@ -173,7 +189,7 @@ async def _build(pod_id: str, scope: SeasonScope) -> Optional[PodEntry]:
 
     powers = _powers(enabled, ratings, scores, l_ref, scope)
     ranked = sorted(powers.items(), key=lambda r: (-r[1], info[r[0]].deck_name.lower()))
-    moves = _moves(matches, powers, enabled, scores, l_ref, scope)
+    moves = _moves(matches, powers, ratings, scores, l_ref, scope)
 
     salt_ranking: list[tuple[str, float]] = []
     if settings.edhrec_card_salt:
