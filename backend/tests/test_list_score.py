@@ -3,8 +3,8 @@ import pytest
 
 from app.models.decklist import DeckCard
 from app.services.decklists.common import make_card, normalize_card_name
-from app.services.power.list_score import (COMBO_WEIGHT, FAST_MANA, LIST_BASE, MANA_WEIGHT, MAX_SCORE, SYNERGY_FULL,
-                                           SYNERGY_WEIGHT, list_score)
+from app.services.power.list_score import (CAPPED, COMBO_WEIGHT, CURVE_WEIGHT, FAST_MANA, LIST_BASE, MANA_WEIGHT,
+                                           MAX_SCORE, SYNERGY_FULL, SYNERGY_WEIGHT, list_score)
 from app.services.power.mana_base import mana_base
 
 FAST_NAMES = sorted(FAST_MANA)
@@ -103,7 +103,7 @@ def test_components_in_order_with_counts_points_and_cards():
     assert component(result, "combos")["count"] == 2 and component(result, "combos")["cards"] == []
     assert component(result, "combos")["value"] == 0.3
     assert component(result, "combos")["points"] == pytest.approx(COMBO_WEIGHT * 0.3)
-    assert component(result, "tutors")["points"] == pytest.approx(0.75 / 8)
+    assert component(result, "tutors")["points"] == pytest.approx(CAPPED["tutors"][1] / 8)
     assert result["card_count"] == 100
 
 
@@ -147,7 +147,7 @@ def test_no_bracket_means_no_combo_points():
     result = list_score(cards, roles, None)
     assert component(result, "combos")["count"] == 0
     assert component(result, "combos")["points"] == 0
-    assert result["score"] == round(LIST_BASE + 0.75 * 2 / 8 + component(result, "curve")["points"]
+    assert result["score"] == round(LIST_BASE + CAPPED["tutors"][1] * 2 / 8 + component(result, "curve")["points"]
                                     + component(result, "mana")["points"], 1)
 
 
@@ -172,9 +172,9 @@ def test_quantity_counts():
 
 def test_curve_points_run_from_the_cedh_median_to_a_slow_deck():
     # Full at 2.2 average mana value or less, none at 3.5 or more, a straight line between
-    assert component(list_score(*deck(mv=2.2)), "curve")["points"] == pytest.approx(0.5)
-    assert component(list_score(*deck(mv=1.8)), "curve")["points"] == pytest.approx(0.5)
-    assert component(list_score(*deck(mv=2.85)), "curve")["points"] == pytest.approx(0.25)
+    assert component(list_score(*deck(mv=2.2)), "curve")["points"] == pytest.approx(CURVE_WEIGHT)
+    assert component(list_score(*deck(mv=1.8)), "curve")["points"] == pytest.approx(CURVE_WEIGHT)
+    assert component(list_score(*deck(mv=2.85)), "curve")["points"] == pytest.approx(CURVE_WEIGHT / 2)
     assert component(list_score(*deck(mv=3.5)), "curve")["points"] == 0
     assert component(list_score(*deck(mv=4.2)), "curve")["points"] == 0
 
@@ -233,7 +233,8 @@ def test_mana_base_points_follow_the_mana_base():
     assert mana["points"] == pytest.approx(MANA_WEIGHT * mana["value"])
     assert mana["detail"]["lands"] == 36
     starved = component(list_score(*deck(interaction=10, lands=20)), "mana")
-    assert starved["points"] < mana["points"]
+    assert starved["value"] < mana["value"]
+    assert starved["points"] == pytest.approx(MANA_WEIGHT * starved["value"])
     no_lands = component(list_score(*deck(lands=0)), "mana")
     assert no_lands["value"] is None and no_lands["points"] == 0
 
@@ -243,4 +244,6 @@ def test_score_adds_synergy_and_mana_base():
     on_theme = {normalize_card_name(f"interaction {i}"): 0.9 for i in range(10)}
     result = list_score(cards, roles, bracket, on_theme)
     assert result["score"] == round(min(MAX_SCORE, LIST_BASE + sum(c["points"] for c in result["components"])), 1)
-    assert component(result, "synergy")["points"] > 0 and component(result, "mana")["points"] > 0
+    assert component(result, "synergy")["points"] > 0
+    mana = component(result, "mana")
+    assert mana["value"] > 0 and mana["points"] == pytest.approx(MANA_WEIGHT * mana["value"])
