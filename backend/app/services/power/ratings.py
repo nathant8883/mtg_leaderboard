@@ -13,6 +13,7 @@ from typing import Literal, Optional
 from openskill.models import PlackettLuce
 
 from app.models.match import Match
+from app.services.power.scale import shown
 
 MU_BASE = 25.0
 SIGMA_BASE = 25 / 3
@@ -55,8 +56,14 @@ def performance(wins: int, expected: float, variance: float) -> Optional[Literal
     return "over" if z > 1 else "under" if z < -1 else "even"
 
 
+def raw_power(mu: float, l_ref: float) -> float:
+    """A rating as power on the raw scale the list score uses, 1 to 10."""
+    return min(10.0, max(1.0, l_ref + (mu - MU_BASE) / POINTS_PER_POWER))
+
+
 def to_power(mu: float, l_ref: float) -> float:
-    return round(min(10.0, max(1.0, l_ref + (mu - MU_BASE) / POINTS_PER_POWER)), 1)
+    """A rating as power on the scale people see (see scale.py)."""
+    return shown(raw_power(mu, l_ref))
 
 
 def _seats(match: Match) -> list[str]:

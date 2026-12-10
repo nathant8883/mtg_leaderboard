@@ -11,6 +11,8 @@ from pathlib import Path
 from statistics import median, quantiles
 from typing import Any, Optional
 
+from app.services.power.scale import shown
+
 DATA_FILE = Path(__file__).with_name("precons.json")
 # Today's precons: they reach higher than older ones (90th percentile 4.9 against 4.3 before 2023)
 PRECONS_SINCE = "2023-01-01"
@@ -66,7 +68,8 @@ def against(list_score: Optional[float], base: Optional[Baseline] = None) -> Opt
     base = base or baseline()
     if base is None:
         return None
-    return {"median": base.median, "low": base.low, "high": base.high, "scores": list(base.scores),
+    return {"median": shown(base.median), "low": shown(base.low), "high": shown(base.high),
+            "scores": [shown(s) for s in base.scores],
             "beats": beats(list_score, base) if list_score is not None else None, "counts": dict(base.counts)}
 
 
@@ -75,4 +78,4 @@ def marker(base: Optional[Baseline] = None) -> Optional[dict[str, Any]]:
     base = base or baseline()
     if base is None:
         return None
-    return {"median": base.median, "low": base.low, "high": base.high}
+    return {"median": shown(base.median), "low": shown(base.low), "high": shown(base.high)}

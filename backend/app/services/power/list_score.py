@@ -134,4 +134,4 @@ def list_score(cards: list[DeckCard], roles: dict[str, set[str]], bracket: Optio
                        "points": MANA_WEIGHT * mana["score"] if mana else 0.0, "cards": []})
 
     score = min(MAX_SCORE, LIST_BASE + sum(c["points"] for c in components))
-    return {"score": round(score, 1), "card_count": sum(c.quantity for c in deck), "components": components}
+    return {"score": round(score, 1), "exact": score, "card_count": sum(c.quantity for c in deck), "components": components}

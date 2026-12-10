@@ -1,5 +1,6 @@
 """The precon baseline: recent Commander precons' list scores, from precons.json."""
 from app.services.power import precons
+from app.services.power.scale import shown
 
 
 def deck(score, release_date="2024-05-01", interaction=10, curve=3.4):
@@ -36,9 +37,9 @@ def test_beats_counts_a_tie_as_half():
 def test_against_has_no_beats_without_a_list():
     base = precons.build([deck(3.0), deck(5.0)])
     assert precons.against(None, base)["beats"] is None
-    assert precons.against(None, base)["median"] == 4.0
-    against = precons.against(6.2, base)
-    assert against["beats"] == 100 and against["scores"] == [3.0, 5.0]
+    assert precons.against(None, base)["median"] == shown(4.0)
+    against = precons.against(6.2, base)  # beats compares raw list scores; what's shown is stretched
+    assert against["beats"] == 100 and against["scores"] == [shown(3.0), shown(5.0)]
     assert set(against) == {"median", "low", "high", "scores", "beats", "counts"}
 
 

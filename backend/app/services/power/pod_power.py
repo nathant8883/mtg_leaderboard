@@ -24,6 +24,7 @@ from app.services.power.combo_odds import odds_for
 from app.services.power.commander_synergy import list_slug, synergy_tables
 from app.services.power.list_score import list_score
 from app.services.power.ratings import DeckRating, performance, replay, to_power
+from app.services.power.scale import shown
 from app.services.seasons import SeasonScope, current_season, season_today
 
 DEFAULT_L_REF = 5.0
@@ -139,7 +140,7 @@ async def _build(pod_id: str, scope: SeasonScope) -> Optional[PodEntry]:
         if rating is not None and rating.games:
             ranked.append((deck_id, to_power(rating.mu, l_ref)))
         elif scope.is_all and deck_id in scores:
-            ranked.append((deck_id, scores[deck_id]["score"]))
+            ranked.append((deck_id, shown(scores[deck_id]["exact"])))
     ranked.sort(key=lambda r: (-r[1], info[r[0]].deck_name.lower()))
 
     salt_ranking: list[tuple[str, float]] = []
@@ -252,7 +253,7 @@ async def deck_power(deck_id: str, viewer: Optional[Player]) -> Optional[dict[st
         score = bracket = None
 
     games = rating.games if rating else 0
-    list_value = score["score"] if score else None
+    list_value = shown(score["exact"]) if score else None
     if games:
         power = to_power(rating.mu, entry.l_ref)
     else:
@@ -289,7 +290,7 @@ async def deck_power(deck_id: str, viewer: Optional[Player]) -> Optional[dict[st
             deck_list, bracket, entry.salt_ranking if in_pod else None, entry),
         "opponents": opponents,
         "cards_hidden": hidden,
-        "precons": precons.against(list_value),
+        "precons": precons.against(score["score"] if score else None),
     }
 
 

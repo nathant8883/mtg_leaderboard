@@ -6,7 +6,8 @@ import pytest
 
 from app.models.match import Match, MatchPlayer
 from app.services.power.ratings import (
-    BETA, MU_BASE, POINTS_PER_POWER, PRIOR_SIGMA, first_place_probs, performance, replay, to_power)
+    BETA, MU_BASE, POINTS_PER_POWER, PRIOR_SIGMA, first_place_probs, performance, raw_power, replay, to_power)
+from app.services.power.scale import shown
 
 _seq = count()
 
@@ -43,7 +44,8 @@ def test_first_place_formula():
 
 def test_zero_games_power_equals_list():
     mu0 = MU_BASE + POINTS_PER_POWER * (8.0 - 5.0)
-    assert to_power(mu0, 5.0) == 8.0
+    assert raw_power(mu0, 5.0) == pytest.approx(8.0)
+    assert to_power(mu0, 5.0) == shown(8.0)
     assert to_power(MU_BASE + 100, 5.0) == 10.0
     assert to_power(MU_BASE - 100, 5.0) == 1.0
 
@@ -59,10 +61,10 @@ def _season_of(n_games: int, wins_on: set[int]) -> list[Match]:
 
 def test_list_head_start_worth_about_8_games():
     eight = replay(_season_of(8, {4, 8}), {"star": 8.0}, 5.0)
-    assert to_power(eight["star"].mu, 5.0) == pytest.approx(6.5, abs=0.75)
+    assert raw_power(eight["star"].mu, 5.0) == pytest.approx(6.5, abs=0.75)
 
     forty = replay(_season_of(40, {i for i in range(1, 41) if i % 4 == 0}), {"star": 8.0}, 5.0)
-    assert to_power(forty["star"].mu, 5.0) == pytest.approx(5.0, abs=0.75)
+    assert raw_power(forty["star"].mu, 5.0) == pytest.approx(5.0, abs=0.75)
 
 
 def test_list_prior_starts_composite_but_not_flat():
