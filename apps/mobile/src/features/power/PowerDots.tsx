@@ -11,7 +11,7 @@ import {
   type RankView,
 } from '@podpal/core';
 import { Canvas, Picture, Skia } from '@shopify/react-native-skia';
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { Easing, useDerivedValue, useSharedValue, withTiming } from 'react-native-reanimated';
 
@@ -52,7 +52,8 @@ export const PowerDots = memo(function PowerDots({ chart, view, rise }: PowerDot
   const [fading, setFading] = useState({ from: shown, to: shown });
   if (fading.to !== shown) setFading({ from: fading.to, to: shown });
   const fade = useSharedValue(1);
-  useEffect(() => {
+  // Before the picture is drawn with the new view, so it starts from the old one
+  useLayoutEffect(() => {
     if (fading.from === fading.to) return;
     fade.set(0);
     fade.set(withTiming(1, { duration: reduced ? 0 : motion.base, easing: Easing.out(Easing.cubic) }));
