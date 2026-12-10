@@ -382,6 +382,13 @@ A card is `{ kind, title, foot?, key?, onPress?, href? }` plus, by `kind`:
 <Sparkline values={eloHistory} label="Elo over the season" />
 ```
 
+**`BracketBand`**: the power scale, 1 to 10, cut into the five brackets, each with its even share (`POWER_BANDS` in `@podpal/core`), with 1 and 10 under its ends. `children` (what stands on the band, laid out against its width: place a thing at a power with `stripLeft(power)` as its `left` percentage), `lit` (the bracket in the accent: a list's rules bracket), `mark` (a dotted tick under the band at that power) with `markLabel` ("Precons"), `size` `s` 22 high (default, the pod map) | `m` 26 high, `style`. Hidden from screen readers: say what it shows in the screen's words.
+
+```tsx
+<BracketBand mark={precons.median}>{pins}</BracketBand>
+<BracketBand size="m" lit={4} mark={4.2} />
+```
+
 **`EmptyState`**: what a list shows when it has nothing. `icon` (leave it out for a state that is not about a thing), `title`, `children` (one small primary button).
 
 ```tsx

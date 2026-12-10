@@ -2,6 +2,7 @@
  * The kit on one page, in the order of the design's components sheet and with its sample
  * content, then the pieces that sheet does not show. Opened at /kit in development builds.
  */
+import { stripLeft } from '@podpal/core';
 import { useState, type ReactNode } from 'react';
 import { View, type StyleProp, type ViewStyle } from 'react-native';
 
@@ -16,6 +17,7 @@ import {
   Award,
   AwardCoin,
   BadgeShelf,
+  BracketBand,
   Button,
   CardFace,
   Chip,
@@ -88,6 +90,14 @@ const ART = {
   kozilek: art('f/0/f06fc6e0-b22c-40d3-bb53-d5ec400d921c'),
   breya: art('8/b/8bf3929c-957f-4ea2-a27d-7d53979844af'),
 };
+/* The pod on the band: a few decks at their power, the viewer's two ringed. */
+const BAND_POD = [
+  { power: 2.2, name: 'Owen', src: ART.marath, me: false },
+  { power: 4.1, name: 'Nathan', src: ART.kenrith, me: true },
+  { power: 5.5, name: 'Jess', src: ART.kozilek, me: false },
+  { power: 7.3, name: 'Nathan', src: ART.yuriko, me: true },
+  { power: 9.2, name: 'Theo', src: ART.narset, me: false },
+];
 const CARD = 'https://cards.scryfall.io/normal/front/f/2/f210adb7-b389-4672-a3eb-0ced9bfe190c.jpg';
 
 /* The home mock's stats strip. */
@@ -458,6 +468,16 @@ export function KitGallery({ pulseAt }: KitGalleryProps) {
           ]}
         />
 
+        <H2>Bracket band</H2>
+        <BracketBand mark={4.2}>
+          <View style={styles.bandPod}>
+            {BAND_POD.map(({ power, name, src, me }) => (
+              <Avatar key={power} name={name} src={src} size={24} me={me} style={[styles.bandFace, { left: `${stripLeft(power)}%` }]} />
+            ))}
+          </View>
+        </BracketBand>
+        <BracketBand size="m" lit={4} mark={4.2} style={styles.gapTopL} />
+
         <H2>Pulse</H2>
         <PulseStrip cards={PULSE} label="Pod stats" elapsed={pulseAt} testID="kit-pulse" />
         <H3>A card alone</H3>
@@ -651,6 +671,8 @@ const useStyles = makeStyles(({ colors, radius, space }) => ({
   stackS: { gap: space[2] },
   gapTop: { marginTop: space[3] },
   gapTopL: { marginTop: space[5] },
+  bandPod: { height: 28 },
+  bandFace: { position: 'absolute', bottom: 0, marginLeft: -12 },
   start: { alignSelf: 'flex-start' },
   centre: { alignItems: 'center', marginTop: space[8] },
   frame: { borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.bgCanvas, borderWidth: 1, borderColor: colors.lineSubtle },
