@@ -4529,6 +4529,10 @@ export type PowerRankedDeck = {
      */
     deck_name: string;
     /**
+     * Move
+     */
+    move: number | null;
+    /**
      * Player Id
      */
     player_id: string;

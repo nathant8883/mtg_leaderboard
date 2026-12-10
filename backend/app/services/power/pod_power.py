@@ -4,6 +4,7 @@ One in-memory result per pod and scope ("all" or a season number), rebuilt after
 (matches, decks and lists changing call it) or when the pod's members change.
 """
 from dataclasses import dataclass, field
+from datetime import date, datetime
 from statistics import mean
 from typing import Any, Optional
 
@@ -12,6 +13,7 @@ from beanie import PydanticObjectId
 
 from app.config import settings
 from app.models.decklist import DeckCard, DeckList
+from app.models.match import Match
 from app.models.player import Deck, Player
 from app.services.decklists.access import can_view
 from app.services.decklists.bracket import bracket_for
@@ -57,6 +59,8 @@ class PodEntry:
     info: dict[str, DeckInfo] = field(default_factory=dict)
     # Salt Sum of every list in the pod, saltiest first; empty with card salt off
     salt_ranking: list[tuple[str, float]] = field(default_factory=list)
+    # Each ranked deck's move since the pod's last game night; a deck that held, or wasn't ranked before it, has none
+    moves: dict[str, float] = field(default_factory=dict)
 
 
 _cache: dict[tuple[str, Any], PodEntry] = {}
@@ -105,6 +109,36 @@ async def _scores(lists: list[DeckList], brackets: dict[str, dict[str, Any]]) ->
             for dl in lists}
 
 
+def _powers(enabled: set[str], ratings: dict[str, DeckRating], scores: dict[str, dict[str, Any]], l_ref: float,
+            scope: SeasonScope) -> dict[str, float]:
+    """The power of every deck the rankings show: from its games, or all-time from its list alone."""
+    out: dict[str, float] = {}
+    for deck_id in enabled:
+        rating = ratings.get(deck_id)
+        if rating is not None and rating.games:
+            out[deck_id] = to_power(rating.mu, l_ref, _start(scores, deck_id))
+        elif scope.is_all and deck_id in scores:
+            out[deck_id] = shown(scores[deck_id]["exact"])
+    return out
+
+
+def _day(when: date) -> date:
+    return when.date() if isinstance(when, datetime) else when
+
+
+def _moves(matches: list[Match], powers: dict[str, float], enabled: set[str], scores: dict[str, dict[str, Any]],
+           l_ref: float, scope: SeasonScope) -> dict[str, float]:
+    """Each deck's shown power now minus before the pod's last game night (the latest date with a game in the
+    scope), the games before it replayed the same way. A move that rounds to 0.0 is left out."""
+    if not matches:
+        return {}
+    night = max(_day(m.match_date) for m in matches)
+    earlier = [m for m in matches if _day(m.match_date) < night]
+    before = _powers(enabled, replay(earlier, {d: s["exact"] for d, s in scores.items()}, l_ref), scores, l_ref, scope)
+    moves = {d: round(p - before[d], 1) for d, p in powers.items() if d in before}
+    return {d: m for d, m in moves.items() if m != 0}
+
+
 async def _build(pod_id: str, scope: SeasonScope) -> Optional[PodEntry]:
     pod = await get_pod(pod_id)
     if pod is None:
@@ -137,14 +171,9 @@ async def _build(pod_id: str, scope: SeasonScope) -> Optional[PodEntry]:
                                    player_name=owners.get(d.player_id, info.get(str(d.id), DeckInfo("", "", "")).player_name),
                                    commander=d.commander or "", commander_image_url=d.commander_image_url)
 
-    ranked = []
-    for deck_id in enabled:
-        rating = ratings.get(deck_id)
-        if rating is not None and rating.games:
-            ranked.append((deck_id, to_power(rating.mu, l_ref, _start(scores, deck_id))))
-        elif scope.is_all and deck_id in scores:
-            ranked.append((deck_id, shown(scores[deck_id]["exact"])))
-    ranked.sort(key=lambda r: (-r[1], info[r[0]].deck_name.lower()))
+    powers = _powers(enabled, ratings, scores, l_ref, scope)
+    ranked = sorted(powers.items(), key=lambda r: (-r[1], info[r[0]].deck_name.lower()))
+    moves = _moves(matches, powers, enabled, scores, l_ref, scope)
 
     salt_ranking: list[tuple[str, float]] = []
     if settings.edhrec_card_salt:
@@ -152,7 +181,8 @@ async def _build(pod_id: str, scope: SeasonScope) -> Optional[PodEntry]:
         salt_ranking = [(dl.deck_id, salt_sum(dl.cards, salts)) for dl in lists if dl.deck_id in enabled]
         salt_ranking.sort(key=lambda r: (-r[1], info[r[0]].deck_name.lower()))
     return PodEntry(members=tuple(sorted(pod.member_ids)), pod_deck_ids=set(deck_ids), l_ref=l_ref, scores=scores,
-                    brackets=brackets, ratings=ratings, ranking=ranked, info=info, salt_ranking=salt_ranking)
+                    brackets=brackets, ratings=ratings, ranking=ranked, info=info, salt_ranking=salt_ranking,
+                    moves=moves)
 
 
 async def _entry(pod_id: Optional[str], scope: SeasonScope) -> Optional[PodEntry]:
@@ -316,6 +346,7 @@ async def pod_rankings(viewer: Optional[Player], scope: SeasonScope) -> dict[str
             "commander_image_url": who.commander_image_url, "player_id": who.player_id,
             "player_name": who.player_name, "power": power,
             "bracket": (entry.brackets.get(deck_id) or {}).get("bracket"),
+            "move": entry.moves.get(deck_id),
         })
     return out
 

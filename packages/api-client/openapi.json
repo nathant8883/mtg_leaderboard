@@ -8178,6 +8178,17 @@
             "title": "Deck Name",
             "type": "string"
           },
+          "move": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Move"
+          },
           "player_id": {
             "title": "Player Id",
             "type": "string"
@@ -8199,7 +8210,8 @@
           "player_id",
           "player_name",
           "power",
-          "bracket"
+          "bracket",
+          "move"
         ],
         "title": "PowerRankedDeck",
         "type": "object"
@@ -10536,7 +10548,7 @@
   "info": {
     "description": "API for tracking MTG Commander games and leaderboards",
     "title": "Pod Pal API",
-    "version": "3.3.6"
+    "version": "3.3.7"
   },
   "openapi": "3.1.0",
   "paths": {
