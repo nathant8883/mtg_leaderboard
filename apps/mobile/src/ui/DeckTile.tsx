@@ -258,7 +258,7 @@ export function CardFace({ src, name, selected = false, width, testID, style, ..
       state={selected ? { selected: true } : undefined}
       plainRole="image"
       testID={testID}
-      style={[styles.face, elevationStyle(themeName, 2), { borderRadius: card.radius }, width != null && { width }, style]}
+      style={[styles.face, elevationStyle(themeName, 2), { borderRadius: card.radius }, width != null && { width, height: width / CARD_RATIO }, style]}
     >
       <View style={[StyleSheet.absoluteFill, styles.clip, styles.faceInner, { borderRadius: card.radius }]} onLayout={card.onLayout}>
         {image.shown && src ? (
