@@ -13,7 +13,7 @@ class Settings(BaseSettings):
 
     # API settings
     api_title: str = "Pod Pal API"
-    api_version: str = "3.3.3"
+    api_version: str = "3.3.4"
     api_description: str = "API for tracking MTG Commander games and leaderboards"
 
     # CORS settings
