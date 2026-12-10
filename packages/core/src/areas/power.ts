@@ -604,6 +604,15 @@ export function rankRevealFrame(t: number, index: number): { opacity: number; y:
   return { opacity: q, y: (1 - q) * RANK_REVEAL.rise };
 }
 
+/** A narrow phone's map: the pile is laid out no wider than this to time the opening, so it is over by then. */
+const NARROW_MAP = 320;
+
+/** How long the page's opening runs, in ms: the last pin settled and the last of `reveals` headers and groups risen. */
+export function powerOpeningMs(decks: readonly Pick<PowerRankedDeck, 'deck_id' | 'deck_name' | 'power'>[], reveals: number): number {
+  const pile = powerPile(decks, NARROW_MAP).spots.reduce((end, spot) => Math.max(end, pileDropDelay(spot) + PILE_DROP.run), 0);
+  return Math.max(pile, rankRevealDelay(reveals) + RANK_REVEAL.run);
+}
+
 // ---------------------------------------------------------------------------------------------
 // The list, grouped by the band each deck plays in
 // ---------------------------------------------------------------------------------------------

@@ -1,9 +1,6 @@
 import {
-  PILE_DROP,
-  RANK_REVEAL,
-  pileDropDelay,
   powerFilters,
-  powerPile,
+  powerOpeningMs,
   powerText,
   rankGroups,
   rankRevealDelay,
@@ -21,9 +18,6 @@ import { useAuth } from '../contexts/AuthContext';
 import { routes } from '../routes';
 import { powerApi } from '../services/api';
 import { ArtThumb, Chip, EmptyState, Group, LoadFailed, Loading, Row, TopBar, useReducedMotion } from '../ui';
-
-/** A narrow phone's map: the pile is laid out no lower than this, so the drop is over by the time it says. */
-const NARROW_MAP = 320;
 
 /** The pod's decks by power: the pod map, then the decks by the bracket they play in. `?deck=` scrolls to
  *  the deck it was opened from and tints it. */
@@ -60,10 +54,7 @@ export function PowerRankings() {
   const [opening, setOpening] = useState(true);
   const [rising, setRising] = useState<number[]>([]);
   const ready = data != null;
-  const pileEnd = data
-    ? powerPile(data.decks, NARROW_MAP).spots.reduce((end, spot) => Math.max(end, pileDropDelay(spot) + PILE_DROP.run), 0)
-    : 0;
-  const duration = Math.max(pileEnd, rankRevealDelay(groups.length * 2) + RANK_REVEAL.run);
+  const duration = data ? powerOpeningMs(data.decks, groups.length * 2) : 0;
 
   useLayoutEffect(() => {
     if (!ready || !list.current || !opening || reduced) return;

@@ -33,6 +33,7 @@ import {
   pileDropFrame,
   powerBand,
   powerBandRange,
+  powerOpeningMs,
   powerPile,
   rankGroups,
   rankRevealDelay,
@@ -317,6 +318,13 @@ describe('the pod map', () => {
     expect(pile.spots[4].left).toBe(350 - PILE_PIN);
     expect(pile.spots[1].left).toBeCloseTo(175 - PILE_PIN / 2);
     expect(pile.height).toBe(2 * PILE_STEP + PILE_PIN);
+  });
+
+  it('runs the opening until the last pin has settled and the last group has risen', () => {
+    const decks = Array.from({ length: 30 }, (_, i) => deck(`d${i}`, 1 + (i % 10)));
+    const last = Math.max(...powerPile(decks, 320).spots.map((s) => pileDropDelay(s) + 420));
+    expect(powerOpeningMs(decks, 2)).toBe(last);
+    expect(powerOpeningMs([], 4)).toBe(1700 + 4 * 90 + 380);
   });
 
   it('lays nothing out for no decks', () => {
