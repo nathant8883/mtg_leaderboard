@@ -29,7 +29,7 @@ import { useLoad } from './useLoad';
 type RankLayout = 'tiles' | 'list';
 
 /** Stats' Power tab: the pod's decks by power, the dot chart over the bracket band (a bracket tapped filters to it),
- *  then each bracket as a ladder of tiles, or the ranked rows. Over the season Stats shows. `?deck=` filters to the
+ *  then each bracket as a ladder of tiles, or the ranked rows. Over the season Stats shows, all time to start. `?deck=` filters to the
  *  deck it was opened from and opens its card. */
 export function PowerTab() {
   const [params] = useSearchParams();
@@ -39,13 +39,21 @@ export function PowerTab() {
   const { selected: season, setSelected: setSeason } = useSeason();
   const reduced = useReducedMotion();
 
-  // A deck's own Power is all-time, so its rank opens the all-time list: the picker moves to All, and until it
-  // has, the list asks for all-time already
-  const [toAll, setToAll] = useState(() => from != null && season !== 'all');
+  // Power opens at all time, and the season picked before comes back on leaving it unless one was picked here.
+  // Until the picker has moved, the list asks for all time already.
+  const [before] = useState(season);
+  const [toAll, setToAll] = useState(season !== 'all');
   if (toAll && season === 'all') setToAll(false);
+  const picked = useRef(season);
   useEffect(() => {
-    if (toAll) setSeason('all');
-    // Once, as the tab opens from a deck
+    picked.current = season;
+  }, [season]);
+  useEffect(() => {
+    if (before !== 'all') setSeason('all');
+    return () => {
+      if (before !== 'all' && picked.current === 'all') setSeason(before);
+    };
+    // Once, as the tab opens and closes
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const scope = toAll ? 'all' : season;

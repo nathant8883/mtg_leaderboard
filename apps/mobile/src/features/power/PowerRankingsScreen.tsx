@@ -85,7 +85,7 @@ type RankLayout = 'tiles' | 'list';
 const OUT = Easing.out(Easing.cubic);
 const rungKey = (bracket: number, at: number) => `${bracket}:${at}`;
 
-/** Stats on its Power tab: `header` (Stats' title and tabs), then the pod's decks by power over the season Stats shows,
+/** Stats on its Power tab: `header` (Stats' title and tabs), then the pod's decks by power over the season Stats shows (all time to start),
  *  the dot chart over the bracket band (a bracket tapped filters to it), then each bracket as a ladder of tiles, or the
  *  ranked rows. Its own screen, so the scroll it measures is its own. `from` filters to the deck it was opened from and
  *  opens its card. */
@@ -96,13 +96,21 @@ export function PowerRankingsScreen({ from, header }: { from: string | null; hea
   const reduced = useReducedMotion();
   const { selected: season, seasonParam, setSelected: setSeason } = useSeason();
 
-  // A deck's own Power is all-time, so its rank opens the all-time list: the picker moves to All, and until it
-  // has, the list asks for all-time already
-  const [toAll, setToAll] = useState(() => from != null && season !== 'all');
+  // Power opens at all time, and the season picked before comes back on leaving it unless one was picked here.
+  // Until the picker has moved, the list asks for all time already.
+  const [before] = useState(season);
+  const [toAll, setToAll] = useState(season !== 'all');
   if (toAll && season === 'all') setToAll(false);
+  const picked = useRef(season);
   useEffect(() => {
-    if (toAll) setSeason('all');
-    // Once, as the tab opens from a deck
+    picked.current = season;
+  }, [season]);
+  useEffect(() => {
+    if (before !== 'all') setSeason('all');
+    return () => {
+      if (before !== 'all' && picked.current === 'all') setSeason(before);
+    };
+    // Once, as the tab opens and closes
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
