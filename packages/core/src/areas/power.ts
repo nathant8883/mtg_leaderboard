@@ -213,8 +213,10 @@ export function powerExplainer(key: PowerExplainerKey, power: DeckPower): PowerE
       return {
         title: 'Power',
         paragraphs: [
-          'It starts at the Deck list score and moves after every game, on a 1 to 10 scale. A deck without a list starts at the pod\'s average.',
+          'It starts at the Deck list score, or the pod\'s average for a deck without a list, and every game moves it from there.',
+          'Each game is scored for the player and the deck together, so the deck keeps only what it does beyond its player\'s skill. A good player doesn\'t lift their decks.',
           'The list counts as about 8 games, so it decides most of the number while a deck is new and less as the deck plays more.',
+          'Each bracket gets an even share of 1 to 10: Bracket 1 is 1 to 3, Bracket 2 is 3 to 5, Bracket 3 is 5 to 7, Bracket 4 is 7 to 9 and cEDH is 9 to 10.',
         ],
         deck: !sum
           ? null
@@ -228,7 +230,8 @@ export function powerExplainer(key: PowerExplainerKey, power: DeckPower): PowerE
         title: 'Deck list',
         paragraphs: [
           'It scores the list from 1 to 10 on paper, before any games.',
-          'It goes up with Game Changers, combos it can put together by turn 6, fast mana, tutors, interaction, card draw, ramp that costs 2 or less, a low average mana value, synergy with the commander and a mana base that can cast the spells. Construction shows each of them.',
+          'Game Changers count the most, then combos it can put together by turn 6 and fast mana. Synergy with the commander, free interaction, ramp that costs 2 or less, a low average mana value, other interaction and tutors add a little. Card draw and the mana base are shown but don\'t change it: lists at every bracket fill them alike.',
+          'The weights come from 1,500 public decks whose owners set their bracket.',
           'The dotted tick under the band is the median of every Commander precon released since 2023, scored the same way.',
         ],
         deck: power.list != null && power.precons?.beats != null
@@ -239,7 +242,7 @@ export function powerExplainer(key: PowerExplainerKey, power: DeckPower): PowerE
       const sum = powerBreakdown(power);
       return {
         title: 'Pod average',
-        paragraphs: ['A deck without a list starts at the average Deck list score of the pod\'s decks, and its games move it from there.'],
+        paragraphs: ['A deck without a list starts at the average Deck list score of the pod\'s decks that have one, and its games move it from there. The average changes as lists are added.'],
         deck: sum ? `In this pod that's ${sum.start}.` : null,
       };
     }
@@ -276,7 +279,7 @@ export function powerExplainer(key: PowerExplainerKey, power: DeckPower): PowerE
       return {
         title: 'Edge',
         paragraphs: [
-          'It compares this deck\'s win rate with what an average deck would have managed in the same games. Above zero means this deck wins more often.',
+          'It compares this deck\'s win rate with what an average deck would have managed in the same games, in the same player\'s hands. Above zero means this deck wins more often.',
         ],
         deck: played
           ? `It has won ${percent(power.wins, power.games)}% of its games, where an average deck would have won ${percent(power.expected_wins!, power.games)}%.`
@@ -286,7 +289,7 @@ export function powerExplainer(key: PowerExplainerKey, power: DeckPower): PowerE
       return {
         title: performanceText(power.performance) ?? 'Against the Meta',
         paragraphs: [
-          'Overperforming means the deck has won more than an average deck would have, by a margin bigger than luck usually explains. Underperforming is the same margin the other way, and On par is anything closer.',
+          'Overperforming means the deck has won more than an average deck would have in the same player\'s hands, by a margin bigger than luck usually explains. Underperforming is the same margin the other way, and On par is anything closer.',
         ],
         deck: played ? `It has ${power.wins} wins so far, where an average deck would have about ${powerText(power.expected_wins)}.` : null,
       };
@@ -357,7 +360,7 @@ export function powerExplainer(key: PowerExplainerKey, power: DeckPower): PowerE
       return {
         title: 'Mana base',
         paragraphs: [
-          'It scores from 0 to 10 whether the deck can cast its spells on time, by Frank Karsten\'s numbers for Commander decks.',
+          'It scores from 0 to 10 whether the deck can cast its spells on time, by Frank Karsten\'s numbers for Commander decks. It doesn\'t change the Deck list score.',
           'Four tenths of it is the land count, against the lands Karsten recommends for the deck\'s average mana value and its cheap card draw and ramp. Four tenths is coloured sources: the lands, rocks and dorks that make each colour, against what each spell\'s cost needs. The last fifth is how many lands enter untapped.',
         ],
         deck: mana
