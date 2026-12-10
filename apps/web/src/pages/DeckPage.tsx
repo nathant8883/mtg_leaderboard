@@ -16,6 +16,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useSeason } from '../contexts/SeasonContext';
 import { DECK_TABS, routes, tabFrom, type DeckTab } from '../routes';
 import { deckApi, decklistApi, playerApi, powerApi } from '../services/api';
+import SeasonSelector from '../components/SeasonSelector';
 import { ArtHero, Figures, IconButton, LoadFailed, Loading, ManaPips, Segmented, showToast, TopBar } from '../ui';
 import { NotFound } from './NotFound';
 
@@ -217,6 +218,8 @@ export function DeckPage() {
         onBack={back}
         actions={
           <>
+            {/* The Power tab is all-time: the season is for the figures and Stats */}
+            {tab !== 'power' ? <SeasonSelector /> : null}
             <IconButton icon="share" label="Share" variant="scrim" onClick={share} />
             {isOwner ? <IconButton icon="edit" label="Edit deck" variant="scrim" to={editDeckAddress(deckId)} /> : null}
           </>

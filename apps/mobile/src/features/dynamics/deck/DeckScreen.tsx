@@ -8,6 +8,7 @@ import { Share } from 'react-native';
 import { apiErrorMessage } from '@/features/manage/apiError';
 import { DECK_ENDPOINTS, invalidateEndpoints } from '@/features/manage/queries';
 import { useSeason } from '@/features/stats/season';
+import { SeasonSelector } from '@/features/stats/SeasonSelector';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { API_URL } from '@/lib/config';
 import { makeStyles } from '@/theme';
@@ -202,6 +203,8 @@ export function DeckScreen() {
         onBack={back}
         actions={
           <>
+            {/* The Power tab is all-time: the season is for the figures and Stats */}
+            {tab !== 'power' ? <SeasonSelector /> : null}
             <IconButton icon="share" label="Share" variant="scrim" onPress={share} />
             {isOwner ? <IconButton icon="edit" label="Edit deck" variant="scrim" href={{ pathname: '/deck/[deckId]/edit', params: { deckId } }} /> : null}
           </>
