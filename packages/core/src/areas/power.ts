@@ -83,14 +83,12 @@ export function recordFigure(wins: number, losses: number): PowerFigure & { key:
   return { key: 'record', label: 'Record', value: `${wins}–${losses}` };
 }
 
-/** The figures under Breakdown: Record, Expected wins, Edge, and Pilot when the owner's skill is known. */
+/** The figures under Breakdown: Record, Expected wins and Edge. The owner's skill is in the Games sheet: it shapes the games' move, it isn't added to the sum. */
 export function powerFigures(power: DeckPower): PowerFigure[] {
-  const pilot = pilotText(power.pilot);
   return [
     recordFigure(power.wins, Math.max(0, power.games - power.wins)),
     { key: 'expected', label: 'Expected wins', value: powerText(power.expected_wins) },
     { key: 'meta', label: 'Edge', value: metaText(power.vs_meta) },
-    ...(pilot != null ? [{ key: 'pilot', label: 'Pilot', value: pilot }] : []),
   ];
 }
 
@@ -191,7 +189,7 @@ export function saltVerdictText(verdict: SaltVerdict | null | undefined): string
 // ---------------------------------------------------------------------------------------------
 
 export const POWER_EXPLAINER_KEYS = [
-  'composite', 'list', 'pod_average', 'games', 'expected', 'edge', 'pilot', 'verdict', 'salt', 'salt_verdict', 'combos', 'synergy', 'mana_base',
+  'composite', 'list', 'pod_average', 'games', 'expected', 'edge', 'verdict', 'salt', 'salt_verdict', 'combos', 'synergy', 'mana_base',
 ] as const;
 export type PowerExplainerKey = (typeof POWER_EXPLAINER_KEYS)[number];
 
@@ -252,14 +250,20 @@ export function powerExplainer(key: PowerExplainerKey, power: DeckPower): PowerE
         paragraphs: [
           'Every game moves the score from where it started: up for a win, down for a loss. Beating strong decks moves it more than beating weak ones, and so does winning at a bigger table.',
           'The first games move it the most. A list counts as about 8 games, so a deck with one moves less at first than a deck without.',
+          'Each game is scored for the player and the deck together. A strong player is expected to win more, so their wins move their deck less.',
         ],
         deck: !sum
           ? null
           : power.games === 0
             ? 'No games yet, so nothing has moved it.'
-            : sum.tone == null
-              ? `Its ${movedText(sum, power.games)}, at ${sum.start}.`
-              : `Its ${movedText(sum, power.games)}, from ${sum.start} to ${sum.power}.`,
+            : [
+                sum.tone == null
+                  ? `Its ${movedText(sum, power.games)}, at ${sum.start}.`
+                  : `Its ${movedText(sum, power.games)}, from ${sum.start} to ${sum.power}.`,
+                pilotText(power.pilot) != null ? `Its owner's skill is ${pilotText(power.pilot)}.` : null,
+              ]
+                .filter(Boolean)
+                .join(' '),
       };
     }
     case 'expected':
@@ -278,17 +282,6 @@ export function powerExplainer(key: PowerExplainerKey, power: DeckPower): PowerE
           ? `It has won ${percent(power.wins, power.games)}% of its games, where an average deck would have won ${percent(power.expected_wins!, power.games)}%.`
           : null,
       };
-    case 'pilot': {
-      const pilot = pilotText(power.pilot);
-      return {
-        title: 'Pilot',
-        paragraphs: [
-          'How much the deck\'s owner adds to any deck they play, in power points. Above zero means they win more than an average player would with the same decks.',
-          'Every game is scored for the player and the deck together, across all the owner\'s games in the pod, so this deck\'s Power counts only what it does beyond its pilot.',
-        ],
-        deck: pilot != null ? `Its owner is at ${pilot}.` : null,
-      };
-    }
     case 'verdict':
       return {
         title: performanceText(power.performance) ?? 'Against the Meta',

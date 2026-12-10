@@ -291,13 +291,8 @@ describe('rank, salt, record and numbers', () => {
     ]);
     expect(powerFigures(power({ games: 0, wins: 0, expected_wins: null, vs_meta: null })).map((f) => f.value)).toEqual(['0–0', '–', '–']);
   });
-  it('adds the owner as Pilot after Edge when the skill is known', () => {
-    expect(powerFigures(power({ pilot: 3.5 })).slice(-2)).toEqual([
-      { key: 'meta', label: 'Edge', value: '+8%' },
-      { key: 'pilot', label: 'Pilot', value: '+3.5' },
-    ]);
-    expect(powerFigures(power({ pilot: -1.2 })).at(-1)?.value).toBe('−1.2');
-    expect(powerFigures(power({ pilot: null })).map((f) => f.key)).toEqual(['record', 'expected', 'meta']);
+  it('leaves the owner out of the figures: the skill shapes the games, it is not part of the sum', () => {
+    expect(powerFigures(power({ pilot: 3.5 })).map((f) => f.key)).toEqual(['record', 'expected', 'meta']);
   });
   it('writes a pilot as signed power points with a real minus', () => {
     expect(pilotText(3.48)).toBe('+3.5');
@@ -536,7 +531,7 @@ describe('powerExplainer', () => {
   });
   it('has a title and plain words for every metric', () => {
     expect(POWER_EXPLAINER_KEYS).toEqual([
-      'composite', 'list', 'pod_average', 'games', 'expected', 'edge', 'pilot', 'verdict', 'salt', 'salt_verdict', 'combos', 'synergy', 'mana_base',
+      'composite', 'list', 'pod_average', 'games', 'expected', 'edge', 'verdict', 'salt', 'salt_verdict', 'combos', 'synergy', 'mana_base',
     ]);
     for (const key of POWER_EXPLAINER_KEYS) {
       const explainer = powerExplainer(key, deck);
@@ -550,12 +545,11 @@ describe('powerExplainer', () => {
     expect(powerExplainer('synergy', deck).title).toBe('Synergy');
     expect(powerExplainer('mana_base', deck).title).toBe('Mana base');
     expect(powerExplainer('combos', deck).title).toBe('Combos');
-    expect(powerExplainer('pilot', deck).title).toBe('Pilot');
   });
-  it("gives the owner's skill in the Pilot drawer", () => {
-    expect(powerExplainer('pilot', power({ pilot: 3.5 })).deck).toBe('Its owner is at +3.5.');
-    expect(powerExplainer('pilot', power({ pilot: -1.2 })).deck).toBe('Its owner is at −1.2.');
-    expect(powerExplainer('pilot', power({ pilot: null })).deck).toBeNull();
+  it("gives the owner's skill in the Games drawer", () => {
+    expect(powerExplainer('games', power({ pilot: 3.5 })).deck).toMatch(/ Its owner's skill is \+3\.5\.$/);
+    expect(powerExplainer('games', power({ pilot: -1.2 })).deck).toMatch(/ Its owner's skill is −1\.2\.$/);
+    expect(powerExplainer('games', power({ pilot: null })).deck).not.toMatch(/skill/);
   });
   it('gives the combo odds in the Combos drawer', () => {
     const withOdds = (count: number, combo_odds: number | null) =>
