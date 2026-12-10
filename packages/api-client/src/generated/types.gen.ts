@@ -958,6 +958,7 @@ export type DeckPower = {
      * Games
      */
     games: number;
+    history: PowerHistory | null;
     /**
      * List
      */
@@ -4387,6 +4388,40 @@ export type PowerDot = {
 };
 
 /**
+ * PowerHistory
+ */
+export type PowerHistory = {
+    /**
+     * Games
+     */
+    games: Array<PowerHistoryGame>;
+    /**
+     * Start
+     */
+    start: number;
+    [key: string]: unknown;
+};
+
+/**
+ * PowerHistoryGame
+ */
+export type PowerHistoryGame = {
+    /**
+     * Date
+     */
+    date: string;
+    /**
+     * Power
+     */
+    power: number;
+    /**
+     * Won
+     */
+    won: boolean;
+    [key: string]: unknown;
+};
+
+/**
  * PowerManaBase
  *
  * Whether the list can cast its spells, by Frank Karsten's numbers for 99-card decks.
@@ -4439,6 +4474,10 @@ export type PowerOpponent = {
      * Player Name
      */
     player_name: string;
+    /**
+     * Results
+     */
+    results: Array<'win' | 'loss' | 'other'>;
     /**
      * Their Wins
      */

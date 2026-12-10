@@ -1,4 +1,5 @@
 """Response models for deck power and the pod's power rankings."""
+from datetime import date
 from typing import Dict, List, Literal, Optional
 
 from app.schemas.base import ApiModel
@@ -56,6 +57,19 @@ class PowerOpponent(ApiModel):
     games: int
     wins: int
     their_wins: int
+    # each game against this deck, oldest first: "win" this deck won, "loss" that deck won, "other" a third deck did
+    results: List[Literal["win", "loss", "other"]]
+
+
+class PowerHistoryGame(ApiModel):
+    date: date
+    power: float  # the composite power after this game, as `power` shows it
+    won: bool
+
+
+class PowerHistory(ApiModel):
+    start: float  # where the composite power started: the list score, or the pod's average list without one
+    games: List[PowerHistoryGame]  # oldest first; the last one's power is the deck's power
 
 
 class PowerPrecons(ApiModel):
@@ -96,6 +110,7 @@ class DeckPower(ApiModel):
     opponents: List[PowerOpponent]
     cards_hidden: bool
     precons: Optional[PowerPrecons]  # null without a precon baseline
+    history: Optional[PowerHistory]  # the composite power game by game; null with no games
 
 
 class PowerSeason(ApiModel):

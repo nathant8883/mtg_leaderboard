@@ -8,6 +8,7 @@ in the deck's seat at each table, so wins against them measure the deck against 
 """
 import math
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Literal, Optional
 
 from openskill.models import PlackettLuce
@@ -36,6 +37,10 @@ class DeckRating:
     expected_wins: float = 0.0  # an average deck's wins at the same tables
     expected_variance: float = 0.0  # how far luck alone moves those wins: Σ p(1 − p)
     opponents: dict[str, list[int]] = field(default_factory=dict)  # deck_id → [games, wins, their_wins]
+    # Each game against a deck, in order: "win" (this deck won), "loss" (that deck won), "other" (a third deck did)
+    meetings: dict[str, list[str]] = field(default_factory=dict)
+    # After each game, in order: its date, the composite mu it left and whether this deck won
+    steps: list[tuple[date, float, bool]] = field(default_factory=list)
 
 
 def first_place_probs(ratings: list[tuple[float, float]]) -> list[float]:
@@ -113,6 +118,7 @@ def replay(matches: list[Match], list_scores: dict[str, float], l_ref: float) ->
             row.flat_mu, row.flat_sigma = new_flat.mu, new_flat.sigma
             row.games += 1
             row.wins += deck_id == winner
+            row.steps.append((match.match_date, row.mu, deck_id == winner))
             for other in decks:
                 if other == deck_id:
                     continue
@@ -120,4 +126,6 @@ def replay(matches: list[Match], list_scores: dict[str, float], l_ref: float) ->
                 record[0] += 1
                 record[1] += deck_id == winner
                 record[2] += other == winner
+                row.meetings.setdefault(other, []).append(
+                    "win" if deck_id == winner else "loss" if other == winner else "other")
     return ratings

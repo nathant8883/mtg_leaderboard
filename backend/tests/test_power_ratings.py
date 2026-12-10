@@ -141,6 +141,26 @@ def test_opponent_records():
     assert ratings["b"].opponents["a"] == [2, 1, 1]
 
 
+def test_meetings_keep_each_game_in_order():
+    matches = [game(["a", "b", "c"], "a"), game(["a", "b", "d"], "b"), game(["a", "b", "c"], "c")]
+    ratings = replay(matches, {}, 5.0)
+    assert ratings["a"].meetings["b"] == ["win", "loss", "other"]
+    assert ratings["b"].meetings["a"] == ["loss", "win", "other"]
+    assert ratings["a"].meetings["d"] == ["other"]
+
+
+def test_steps_follow_the_composite_rating_game_by_game():
+    matches = [game(["a", "b", "c"], "b"), game(["a", "b", "c"], "a"), game(["a", "c", "d"], "a")]
+    ratings = replay(matches, {"a": 6.0}, 5.0)
+    steps = ratings["a"].steps
+    assert [won for _, _, won in steps] == [False, True, True]
+    assert [day for day, _, _ in steps] == sorted(m.match_date for m in matches)
+    assert steps[0][1] < MU_BASE + POINTS_PER_POWER * 1.0 < steps[1][1] < steps[2][1]
+    assert steps[-1][1] == ratings["a"].mu
+    # A game that doesn't count leaves no step
+    assert len(replay(matches + [game(["a", "b"], "a")], {"a": 6.0}, 5.0)["a"].steps) == 3
+
+
 def test_same_deck_twice_in_a_game_counts_once():
     m = game(["a", "a", "b", "c"], "a")
     ratings = replay([m], {}, 5.0)

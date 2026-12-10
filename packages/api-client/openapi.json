@@ -1732,6 +1732,16 @@
             "title": "Games",
             "type": "integer"
           },
+          "history": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PowerHistory"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "list": {
             "anyOf": [
               {
@@ -1887,7 +1897,8 @@
           "salt",
           "opponents",
           "cards_hidden",
-          "precons"
+          "precons",
+          "history"
         ],
         "title": "DeckPower",
         "type": "object"
@@ -7978,6 +7989,53 @@
         "title": "PowerDot",
         "type": "object"
       },
+      "PowerHistory": {
+        "additionalProperties": true,
+        "properties": {
+          "games": {
+            "items": {
+              "$ref": "#/components/schemas/PowerHistoryGame"
+            },
+            "title": "Games",
+            "type": "array"
+          },
+          "start": {
+            "title": "Start",
+            "type": "number"
+          }
+        },
+        "required": [
+          "start",
+          "games"
+        ],
+        "title": "PowerHistory",
+        "type": "object"
+      },
+      "PowerHistoryGame": {
+        "additionalProperties": true,
+        "properties": {
+          "date": {
+            "format": "date",
+            "title": "Date",
+            "type": "string"
+          },
+          "power": {
+            "title": "Power",
+            "type": "number"
+          },
+          "won": {
+            "title": "Won",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "date",
+          "power",
+          "won"
+        ],
+        "title": "PowerHistoryGame",
+        "type": "object"
+      },
       "PowerManaBase": {
         "additionalProperties": true,
         "description": "Whether the list can cast its spells, by Frank Karsten's numbers for 99-card decks.",
@@ -8043,6 +8101,18 @@
             "title": "Player Name",
             "type": "string"
           },
+          "results": {
+            "items": {
+              "enum": [
+                "win",
+                "loss",
+                "other"
+              ],
+              "type": "string"
+            },
+            "title": "Results",
+            "type": "array"
+          },
           "their_wins": {
             "title": "Their Wins",
             "type": "integer"
@@ -8059,7 +8129,8 @@
           "commander_image_url",
           "games",
           "wins",
-          "their_wins"
+          "their_wins",
+          "results"
         ],
         "title": "PowerOpponent",
         "type": "object"
@@ -10536,7 +10607,7 @@
   "info": {
     "description": "API for tracking MTG Commander games and leaderboards",
     "title": "Pod Pal API",
-    "version": "3.3.6"
+    "version": "3.3.7"
   },
   "openapi": "3.1.0",
   "paths": {

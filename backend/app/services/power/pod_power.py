@@ -24,7 +24,7 @@ from app.services.power.combo_odds import odds_for
 from app.services.power.commander_synergy import list_slug, synergy_tables
 from app.services.power.list_score import list_score
 from app.services.power.ratings import MU_BASE, POINTS_PER_POWER, DeckRating, performance, replay, to_power
-from app.services.power.scale import shown
+from app.services.power.scale import shown, stretch
 from app.services.seasons import SeasonScope, current_season, season_today
 
 DEFAULT_L_REF = 5.0
@@ -274,7 +274,8 @@ async def deck_power(deck_id: str, viewer: Optional[Player]) -> Optional[dict[st
             who = entry.info.get(other) or DeckInfo(deck_name="", player_id="", player_name="")
             opponents.append({"deck_id": other, "deck_name": who.deck_name, "player_name": who.player_name,
                               "commander_image_url": who.commander_image_url,
-                              "games": together, "wins": wins, "their_wins": theirs})
+                              "games": together, "wins": wins, "their_wins": theirs,
+                              "results": list(rating.meetings.get(other, []))})
         opponents.sort(key=lambda o: (-o["games"], o["deck_name"].lower()))
 
     return {
@@ -299,7 +300,15 @@ async def deck_power(deck_id: str, viewer: Optional[Player]) -> Optional[dict[st
         "opponents": opponents,
         "cards_hidden": hidden,
         "precons": precons.against(score["score"] if score else None),
+        "history": _history(rating, entry.l_ref, _start(entry.scores, deck_id)) if games else None,
     }
+
+
+def _history(rating: DeckRating, l_ref: float, start: Optional[float]) -> dict[str, Any]:
+    """The composite power the deck started from (its list score, or the pod's average list without one) and
+    where each game left it, on the scale `power` is shown on: the last point is `power`."""
+    return {"start": round(min(10.0, max(1.0, stretch(l_ref if start is None else start))), 1),
+            "games": [{"date": day, "power": to_power(mu, l_ref, start), "won": won} for day, mu, won in rating.steps]}
 
 
 async def pod_rankings(viewer: Optional[Player], scope: SeasonScope) -> dict[str, Any]:

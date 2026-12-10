@@ -162,6 +162,11 @@ async def test_power_for_deck_with_list_and_games(client):
     assert opponents[s["C"]]["deck_name"] == "Hidden" and opponents[s["C"]]["player_name"] == "Bob"
     assert opponents[s["C"]]["commander_image_url"] == "https://img/Hidden.jpg"
     assert [o["games"] for o in p["opponents"]] == sorted((o["games"] for o in p["opponents"]), reverse=True)
+    for o in p["opponents"]:
+        assert len(o["results"]) == o["games"]
+        assert o["results"].count("win") == o["wins"] and o["results"].count("loss") == o["their_wins"]
+    # Against E: A won, A won, C won, A won, E won
+    assert opponents[s["E"]]["results"][:5] == ["win", "win", "other", "win", "loss"]
     assert p["cards_hidden"] is False
     precons = p["precons"]
     assert precons["low"] <= precons["median"] <= precons["high"]
@@ -574,3 +579,29 @@ async def test_a_rebuild_with_stored_odds_never_simulates(client, monkeypatch):
     pod_power.clear()
     await power(client, s["A"], s["alice"])
     await power(client, s["A"])  # outside the pod: scored on its own
+
+
+@pytest.mark.asyncio
+async def test_history_replays_the_composite_power_game_by_game(client):
+    s = await seed()
+    p = await power(client, s["A"], s["cara"])
+    history = p["history"]
+    assert history["start"] == p["list"]
+    assert len(history["games"]) == p["games"] == 10
+    assert history["games"][-1]["power"] == p["power"]
+    assert [g["won"] for g in history["games"]].count(True) == p["wins"]
+    assert all(g["date"] == "2026-11-10" for g in history["games"])
+    # The first game was a win, so the power went up from the list score
+    assert history["games"][0]["won"] is True and history["games"][0]["power"] > history["start"]
+
+
+@pytest.mark.asyncio
+async def test_history_without_a_list_starts_from_the_pods_average_and_without_games_is_null(client):
+    s = await seed()
+    nolist = await power(client, s["E"], s["dan"])
+    assert nolist["history"]["games"][-1]["power"] == nolist["power"]
+    assert 1 <= nolist["history"]["start"] <= 10
+    assert (await power(client, s["F"], s["dan"]))["history"] is None
+    # A list alone: no games, no history
+    alone = await power(client, s["A"], None)
+    assert alone["games"] == 0 and alone["history"] is None
