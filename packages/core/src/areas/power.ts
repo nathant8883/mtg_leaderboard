@@ -554,13 +554,13 @@ export interface BandDot {
   mine: boolean;
 }
 
-/** The pod's decks above the track, this deck left out (the needle is this deck); the viewer's come last
- *  so they draw on top. */
+/** The pod's decks above the track, lowest first (the order they fade in), this deck left out: the needle
+ *  is this deck. */
 export function bandDots(dots: readonly PowerDot[], deckId: string | null, viewerId: string | null): BandDot[] {
-  const placed = dots
+  return dots
     .filter((dot) => dot.deck_id !== deckId && Number.isFinite(dot.power))
-    .map((dot) => ({ key: dot.deck_id, value: dot.power, left: powerLeft(dot.power), mine: viewerId != null && dot.player_id === viewerId }));
-  return [...placed.filter((dot) => !dot.mine), ...placed.filter((dot) => dot.mine)];
+    .map((dot) => ({ key: dot.deck_id, value: dot.power, left: powerLeft(dot.power), mine: viewerId != null && dot.player_id === viewerId }))
+    .sort((a, b) => a.value - b.value);
 }
 
 /** The line under the band: "Bracket 4 Optimized", and "plays like 3" when the power sits in another band. */

@@ -73,13 +73,13 @@ describe('the band', () => {
     expect(segments[0].left).toBe(0);
     expect(segments[4].right).toBe(100);
   });
-  it('leaves this deck out of the dots and draws the viewer\'s last', () => {
+  it('leaves this deck out of the dots, lowest first, the viewer\'s marked', () => {
     const dots = bandDots([
       { deck_id: 'mine', player_id: 'me', power: 4.1 },
       { deck_id: 'this', player_id: 'me', power: 7.3 },
       { deck_id: 'theirs', player_id: 'you', power: 9 },
     ], 'this', 'me');
-    expect(dots.map((d) => [d.key, d.mine])).toEqual([['theirs', false], ['mine', true]]);
+    expect(dots.map((d) => [d.key, d.mine])).toEqual([['mine', true], ['theirs', false]]);
   });
   it('says Bracket N, and plays like M only when the power sits in another band', () => {
     expect(bandLine(7.3, 4)).toEqual({ bracket: 4, name: 'Optimized', playsLike: null });

@@ -2458,6 +2458,7 @@
     background: var(--color-line-strong);
   }
   .pp-band__dot--mine {
+    z-index: 1;
     top: 2px;
     width: 10px;
     height: 10px;

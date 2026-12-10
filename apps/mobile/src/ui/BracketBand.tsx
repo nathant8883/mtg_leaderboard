@@ -166,7 +166,7 @@ const useStyles = makeStyles(({ colors, radius, type }) => ({
   band: { height: 64 },
   pod: { position: 'absolute', left: 0, right: 0, top: 0, height: 14 },
   dot: { position: 'absolute', top: 4, width: DOT, height: DOT, marginLeft: -DOT / 2, borderRadius: DOT / 2, backgroundColor: colors.lineStrong },
-  dotMine: { top: 2, width: MINE, height: MINE, marginLeft: -MINE / 2, borderRadius: MINE / 2, backgroundColor: colors.textSecondary },
+  dotMine: { zIndex: 1, top: 2, width: MINE, height: MINE, marginLeft: -MINE / 2, borderRadius: MINE / 2, backgroundColor: colors.textSecondary },
   segs: { position: 'absolute', left: 0, right: 0, top: 20, height: 26, flexDirection: 'row', gap: 3 },
   seg: { flexBasis: 0, minWidth: 0, paddingHorizontal: 9, borderRadius: radius.xs, justifyContent: 'center' },
   segNumber: { fontFamily: type.displayM.fontFamily, fontSize: 15, lineHeight: 26, textAlign: 'center', fontVariant: ['lining-nums'] },
