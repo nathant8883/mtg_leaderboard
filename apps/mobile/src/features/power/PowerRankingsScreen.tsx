@@ -1,48 +1,93 @@
 import {
+  LADDER,
   RANK_REVEAL,
+  findDecks,
+  ladderTile,
+  peekPlace,
+  powerDotChart,
   powerFilters,
   powerOpeningMs,
   powerText,
+  rankBracketOf,
   rankGroups,
+  rankListRows,
   rankRevealDelay,
   type PowerFilter,
   type PowerMove,
+  type PowerRankedDeck,
+  type RankGroup,
   type RankRow,
+  type RankView,
 } from '@podpal/core';
 import { powerGetPowerRankingsOptions } from '@podpal/api-client/query';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { Fragment, useEffect, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { ScrollView, View, type LayoutChangeEvent } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
-import Svg, { Line, Path } from 'react-native-svg';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
 
 import { STATE_GAP } from '@/features/dynamics/parts';
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { makeStyles, useTheme } from '@/theme';
-import { alpha, ArtThumb, Chip, EmptyState, Group, LoadFailed, Loading, Ring, Row, Screen, Text, TopBar } from '@/ui';
+import {
+  ArtThumb,
+  BracketBand,
+  Chip,
+  EmptyState,
+  Group,
+  Icon,
+  IconButton,
+  Input,
+  LoadFailed,
+  Loading,
+  Press,
+  Row,
+  Screen,
+  Text,
+  TopBar,
+  useReducedMotion,
+} from '@/ui';
 
-import { PowerPile } from './PowerPile';
+import { PowerDots } from './PowerDots';
+import { PeekCard, PowerLadder } from './PowerLadder';
 
-/** What rises in when the screen opens: the headers and groups on screen, timed from when it opened. */
+/** What rises in when the screen opens: the headers and brackets on screen, timed from when it opened. */
 interface Opening {
   at: number;
   rising: Set<number>;
 }
 
-/** Where things sit in the scroll, gathered as they lay out. */
+/** Where things sit in the scroll, gathered as they lay out: the list in the scroll, each header and bracket in the
+ *  list, each bracket's ladder by its number, each rung in its ladder, and the ladders' width. */
 interface Layout {
   list: number;
   viewport: number;
   parts: Map<number, number>;
-  from: { part: number; y: number; height: number } | null;
+  ladders: Map<number, number>;
+  rungs: Map<string, number>;
+  width: number;
 }
 
-const OUT = Easing.out(Easing.cubic);
+/** A tile's card: the deck, where it stands in the list, and the answer it was opened on. */
+interface Peek {
+  id: string;
+  top: number;
+  left: number;
+  pointer: number;
+  /** Its tile's top in the list */
+  tileTop: number;
+  decks: readonly PowerRankedDeck[];
+}
 
-/** The pod's decks by power: the pod map, then the decks by the bracket they play in. `from` scrolls to the
- *  deck it was opened from and tints it. */
+type RankLayout = 'tiles' | 'list';
+
+const OUT = Easing.out(Easing.cubic);
+const rungKey = (bracket: number, at: number) => `${bracket}:${at}`;
+
+/** The pod's decks by power: the dot chart over the bracket band (a bracket tapped filters to it), then each bracket
+ *  as a ladder of tiles, or the ranked rows. `from` filters to the deck it was opened from and opens its card. */
 export function PowerRankingsScreen({ from }: { from: string | null }) {
   const styles = useStyles();
   const { player } = useAuth();
@@ -51,34 +96,115 @@ export function PowerRankingsScreen({ from }: { from: string | null }) {
 
   const [filter, setFilter] = useState<PowerFilter>('all');
   const [season, setSeason] = useState(false);
-  // The screen stays up while the other season loads, so the pins move rather than drop in again
+  const [bracket, setBracket] = useState<number | null>(null);
+  const [layoutMode, setLayoutMode] = useState<RankLayout>('tiles');
+  const [searching, setSearching] = useState(false);
+  const [query, setQuery] = useState('');
+  const [peek, setPeek] = useState<Peek | null>(null);
+  // The screen stays up while the other season loads
   const rankings = useQuery({ ...powerGetPowerRankingsOptions({ query: { season: season ? 'current' : 'all' } }), placeholderData: keepPreviousData });
   const { refreshing, onRefresh } = usePullToRefresh([rankings]);
   const data = rankings.data;
-  const groups = data ? rankGroups(data.decks, filter, viewerId, data.precons) : [];
+  const decks = data?.decks;
   const back = () => (router.canGoBack() ? router.back() : router.replace('/stats'));
 
-  // The screen opening: the pile drops in, then the headers and groups on screen rise in after it
+  // Opened from a deck: the first answer filters to its bracket (its card opens once the ladders have laid out)
+  const [started, setStarted] = useState(false);
+  if (data && !started) {
+    setStarted(true);
+    const plays = rankBracketOf(data.decks, from);
+    if (plays != null) setBracket(plays);
+  }
+
+  const found = useMemo(() => (decks && searching ? findDecks(decks, query) : null), [decks, searching, query]);
+  const view = useMemo<RankView>(() => ({ bracket, mine: filter === 'mine', found }), [bracket, filter, found]);
+  const chart = useMemo(() => powerDotChart(decks ?? [], viewerId), [decks, viewerId]);
+  const groups = useMemo(() => (decks ? rankGroups(decks, view, viewerId) : []), [decks, view, viewerId]);
+
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const layout = useRef<Layout>({ list: 0, viewport: 0, parts: new Map(), from: null });
+  const layout = useRef<Layout>({ list: 0, viewport: 0, parts: new Map(), ladders: new Map(), rungs: new Map(), width: 0 });
+  const latest = useRef({ groups, decks });
+  useEffect(() => {
+    latest.current = { groups, decks };
+  }, [groups, decks]);
+
+  /** Where a deck's card stands: over its tile, kept inside the ladder. */
+  const place = useCallback((deckId: string): Peek | null => {
+    const { groups: shown, decks: all } = latest.current;
+    const { ladders, rungs, width } = layout.current;
+    for (const group of shown) {
+      for (const rung of group.rungs) {
+        const index = rung.rows.findIndex((row) => row.deck.deck_id === deckId);
+        if (index === -1) continue;
+        const ladder = ladders.get(group.bracket);
+        const y = rungs.get(rungKey(group.bracket, rung.at));
+        if (ladder == null || y == null || width <= 0 || !all) return null;
+        const tile = ladderTile(index, width);
+        const tileTop = ladder + y + tile.line * (LADDER.tile + LADDER.gap);
+        const { left, pointer } = peekPlace(tile.x, width);
+        return { id: deckId, top: tileTop - LADDER.cardGap - LADDER.cardHeight, left, pointer, tileTop, decks: all };
+      }
+    }
+    return null;
+  }, []);
+  const onTile = useCallback((deckId: string) => setPeek((open) => (open?.id === deckId ? null : place(deckId))), [place]);
+  const onWidth = useCallback((width: number) => {
+    layout.current.width = width;
+  }, []);
+  const onRung = useCallback((ladder: number, at: number, y: number) => {
+    layout.current.rungs.set(rungKey(ladder, at), y);
+  }, []);
+  /** A header or bracket has laid out; a bracket's ladder is also kept by its number. */
+  const onPart = useCallback((index: number, y: number, ladder?: number) => {
+    layout.current.parts.set(index, y);
+    if (ladder != null) layout.current.ladders.set(ladder, y);
+  }, []);
+
+  // A card closes when what the screen shows changes under it
+  const narrow = (change: () => void) => {
+    setPeek(null);
+    change();
+  };
+  const toggleSearch = () =>
+    narrow(() => {
+      setSearching((on) => !on);
+      setQuery('');
+    });
+
+  // The screen opening: the dots rise, then the headers and brackets on screen rise in after them
   const [opening, setOpening] = useState(true);
   const [plan, setPlan] = useState<Opening | null>(null);
   const ready = data != null;
-  const duration = data ? powerOpeningMs(data.decks, groups.length * 2) : 0;
+  const duration = data ? powerOpeningMs(chart, groups.length * 2) : 0;
   const animate = opening && !reduced;
 
   useEffect(() => {
     if (!ready) return;
     const at = Date.now();
-    // Once the first answer has laid out: scroll to the deck it was opened from, and rise in what is on screen there
-    const timer = setTimeout(() => {
-      const { list, viewport, parts, from: row } = layout.current;
-      const top = row ? Math.max(0, list + (parts.get(row.part) ?? 0) + row.y + row.height / 2 - viewport / 2) : 0;
-      if (row) scroll.current?.scrollTo({ y: top, animated: false });
+    let frame = 0;
+    // Once the first answer has laid out: open the card of the deck it was opened from, scrolled to, and rise in
+    // what is on screen there. Its tile's ladder may take a frame or two more to lay out.
+    const settle = () => {
+      const { list, viewport, parts } = layout.current;
+      const shown = from != null && latest.current.groups.some((group) => group.rows.some((row) => row.deck.deck_id === from));
+      const open = shown && from ? place(from) : null;
+      if (shown && !open) {
+        frame = requestAnimationFrame(settle);
+        return;
+      }
+      const top = open ? Math.max(0, list + open.tileTop + LADDER.tile / 2 - viewport / 2) : 0;
+      if (open) {
+        scroll.current?.scrollTo({ y: top, animated: false });
+        setPeek(open);
+      }
       const rising = new Set(reduced ? [] : [...parts].filter(([, y]) => list + y < top + viewport).map(([index]) => index));
       setPlan({ at, rising });
-    }, 60);
-    return () => clearTimeout(timer);
+    };
+    const timer = setTimeout(settle, 60);
+    return () => {
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+    };
     // The first answer only
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ready]);
@@ -89,13 +215,16 @@ export function PowerRankingsScreen({ from }: { from: string | null }) {
     return () => clearTimeout(timer);
   }, [ready, opening, duration]);
 
-  const part = (index: number) => ({
+  const part = (index: number, ladder?: number) => ({
     index,
+    ladder,
     plan,
     hidden: animate && plan == null,
-    onY: (y: number) => layout.current.parts.set(index, y),
+    onY: onPart,
   });
-  const preconRow = data?.precons ? <PreconRow median={data.precons.median} /> : null;
+  // The card stays only on the answer it was opened on
+  const open = peek && peek.decks === decks ? peek : null;
+  const openRow = open ? (groups.flatMap((group) => group.rows).find((row) => row.deck.deck_id === open.id) ?? null) : null;
 
   return (
     <Screen
@@ -104,78 +233,131 @@ export function PowerRankingsScreen({ from }: { from: string | null }) {
       scrollRef={scroll}
       scrollProps={{ onLayout: (event) => (layout.current.viewport = event.nativeEvent.layout.height) }}
     >
-      <TopBar onBack={back} title="Power" />
+      <TopBar
+        onBack={back}
+        title="Power"
+        actions={data ? <IconButton icon={searching ? 'close' : 'search'} label={searching ? 'Close' : 'Search'} onPress={toggleSearch} /> : null}
+      />
       {!data ? (
         rankings.isError ? <LoadFailed style={STATE_GAP} onRetry={() => void rankings.refetch()} /> : <Loading />
       ) : (
-        <View onLayout={(event) => (layout.current.list = event.nativeEvent.layout.y)}>
+        <View
+          onLayout={(event) => (layout.current.list = event.nativeEvent.layout.y)}
+          // A tap anywhere but a tile or its card closes the card
+          onStartShouldSetResponder={() => open != null}
+          onResponderRelease={() => setPeek(null)}
+        >
+          {searching ? (
+            <Input
+              icon="search"
+              placeholder="Search"
+              accessibilityLabel="Search"
+              value={query}
+              onChangeText={(text) => narrow(() => setQuery(text))}
+              autoFocus
+              autoCorrect={false}
+              returnKeyType="search"
+              style={styles.search}
+            />
+          ) : null}
           <View style={styles.chips}>
             {powerFilters().map((f) => (
-              <Chip key={f.value} on={filter === f.value} onPress={() => setFilter(f.value)}>
+              <Chip key={f.value} on={filter === f.value} onPress={() => narrow(() => setFilter(f.value))}>
                 {f.label}
               </Chip>
             ))}
             {data.current_season ? (
-              <Chip on={season} onPress={() => setSeason((on) => !on)}>
+              <Chip on={season} onPress={() => narrow(() => setSeason((on) => !on))}>
                 {data.current_season.label}
               </Chip>
             ) : null}
+            <LayoutToggle value={layoutMode} onChange={(value) => narrow(() => setLayoutMode(value))} />
           </View>
 
           {data.decks.length > 0 ? (
-            <PowerPile decks={data.decks} viewerId={viewerId} mineOnly={filter === 'mine'} mark={data.precons?.median} drop={animate} />
+            <BracketBand
+              size="m"
+              style={styles.band}
+              mark={data.precons?.median}
+              selected={bracket}
+              onPressBracket={(tapped) => narrow(() => setBracket((was) => (was === tapped ? null : tapped)))}
+            >
+              <PowerDots chart={chart} view={view} rise={animate} />
+            </BracketBand>
           ) : null}
 
           {groups.length === 0 ? (
-            <EmptyState icon="deck" title="No decks yet" style={STATE_GAP} />
+            <EmptyState icon={found ? 'search' : 'deck'} title={data.decks.length === 0 ? 'No decks yet' : 'No decks'} style={STATE_GAP} />
           ) : (
             groups.map((group, g) => (
               <Fragment key={group.bracket}>
                 <Reveal {...part(g * 2)}>
-                  <View style={styles.head} accessibilityRole="header" accessible accessibilityLabel={`${group.title} ${group.name}, ${group.range}`}>
-                    <Text style={styles.headBracket}>{group.title}</Text>
-                    <Text variant="displayS" color="textSecondary">
-                      {group.name}
-                    </Text>
-                    <Text variant="label" color="textTertiary" tabular style={styles.headRange}>
-                      {group.range}
-                    </Text>
-                  </View>
+                  <Text style={styles.head} accessibilityRole="header">
+                    {group.title}
+                  </Text>
                 </Reveal>
-                <Reveal {...part(g * 2 + 1)}>
-                  <Group>
-                    {group.rows.flatMap((row, index) => {
-                      const line = (
-                        <RankLine
-                          key={row.deck.deck_id}
-                          row={row}
-                          from={row.deck.deck_id === from}
-                          onLayout={
-                            row.deck.deck_id === from
-                              ? (event) => {
-                                  const { y, height } = event.nativeEvent.layout;
-                                  layout.current.from = { part: g * 2 + 1, y, height };
-                                }
-                              : undefined
-                          }
-                        />
-                      );
-                      return index === group.precon ? [<Fragment key="precons">{preconRow}</Fragment>, line] : [line];
-                    })}
-                    {group.precon === group.rows.length ? <Fragment key="precons">{preconRow}</Fragment> : null}
-                  </Group>
+                <Reveal {...part(g * 2 + 1, group.bracket)}>
+                  {layoutMode === 'tiles' ? (
+                    <PowerLadder
+                      group={group}
+                      peek={open?.id ?? null}
+                      from={from}
+                      onTile={onTile}
+                      onRung={onRung}
+                      onWidth={onWidth}
+                      still={reduced}
+                    />
+                  ) : (
+                    <RankList group={group} view={view} from={from} onAll={() => narrow(() => setBracket(group.bracket))} />
+                  )}
                 </Reveal>
               </Fragment>
             ))
           )}
+          {open && openRow && layoutMode === 'tiles' ? <PeekCard row={openRow} top={open.top} left={open.left} pointer={open.pointer} /> : null}
         </View>
       )}
     </Screen>
   );
 }
 
-/** A header or a group: hidden until the opening has worked out whether it is on screen, then risen in or just there. */
-function Reveal({ index, plan, hidden, onY, children }: { index: number; plan: Opening | null; hidden: boolean; onY: (y: number) => void; children: ReactNode }) {
+/** Tiles or the list, by the chips. */
+function LayoutToggle({ value, onChange }: { value: RankLayout; onChange: (value: RankLayout) => void }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  return (
+    <View style={styles.layout}>
+      {(['tiles', 'list'] as const).map((option) => {
+        const on = option === value;
+        return (
+          <Press
+            key={option}
+            onPress={() => onChange(option)}
+            label={option === 'tiles' ? 'Tiles' : 'List'}
+            state={{ selected: on }}
+            focusRing="inside"
+            style={[styles.layoutOption, on && styles.layoutOn]}
+          >
+            <Icon name={option === 'tiles' ? 'grid' : 'list'} size={16} color={on ? colors.textPrimary : colors.textTertiary} />
+          </Press>
+        );
+      })}
+    </View>
+  );
+}
+
+/** A header or a bracket: hidden until the opening has worked out whether it is on screen, then risen in or just there. */
+interface RevealProps {
+  index: number;
+  /** A bracket's number, for its ladder */
+  ladder?: number;
+  plan: Opening | null;
+  hidden: boolean;
+  onY: (index: number, y: number, ladder?: number) => void;
+  children: ReactNode;
+}
+
+function Reveal({ index, ladder, plan, hidden, onY, children }: RevealProps) {
   const shown = useSharedValue(hidden ? 0 : 1);
   useEffect(() => {
     if (!plan) return;
@@ -191,52 +373,51 @@ function Reveal({ index, plan, hidden, onY, children }: { index: number; plan: O
     transform: [{ translateY: (1 - shown.get()) * RANK_REVEAL.rise }],
   }));
   return (
-    <Animated.View style={motion} onLayout={(event: LayoutChangeEvent) => onY(event.nativeEvent.layout.y)}>
+    <Animated.View style={motion} onLayout={(event: LayoutChangeEvent) => onY(index, event.nativeEvent.layout.y, ladder)}>
       {children}
     </Animated.View>
   );
 }
 
-function RankLine({ row, from, onLayout }: { row: RankRow; from: boolean; onLayout?: (event: LayoutChangeEvent) => void }) {
+/** A bracket's ranked rows, with "All 27" under its top five while the screen shows every deck. */
+function RankList({ group, view, from, onAll }: { group: RankGroup; view: RankView; from: string | null; onAll: () => void }) {
+  const { rows, more } = rankListRows(group, view);
+  return (
+    <Group>
+      {rows.map((row) => (
+        <RankLine key={row.deck.deck_id} row={row} from={row.deck.deck_id === from} />
+      ))}
+      {more != null ? <Row title={`All ${more}`} plain chevron minHeight={46} onPress={onAll} /> : null}
+    </Group>
+  );
+}
+
+function RankLine({ row, from }: { row: RankRow; from: boolean }) {
   const styles = useStyles();
-  const { colors, radius } = useTheme();
   const { deck } = row;
-  const label = [
-    deck.deck_name,
-    deck.player_name,
-    row.listTag,
-    `power ${powerText(deck.power)}`,
-    row.move ? `${row.move.up ? 'up' : 'down'} ${row.move.text}` : null,
-  ]
+  const label = [deck.deck_name, deck.player_name, `power ${powerText(deck.power)}`, row.move ? `${row.move.up ? 'up' : 'down'} ${row.move.text}` : null]
     .filter(Boolean)
     .join(', ');
   return (
-    <View onLayout={onLayout}>
-      <Row
-        style={from ? styles.from : undefined}
-        rank={row.rank}
-        leading={<ArtThumb src={deck.commander_image_url} />}
-        accessibilityLabel={label}
-        trailing={<RankValue power={deck.power} move={row.move} />}
-        href={{ pathname: '/deck/[deckId]', params: { deckId: deck.deck_id, tab: 'power' } }}
-      >
-        <Text variant="title" numberOfLines={1}>
-          {deck.deck_name}
+    <Row
+      style={from ? styles.from : undefined}
+      rank={row.rank}
+      leading={<ArtThumb src={deck.commander_image_url} width={40} />}
+      minHeight={56}
+      accessibilityLabel={label}
+      trailing={<RankValue power={deck.power} move={row.move} />}
+      href={{ pathname: '/deck/[deckId]', params: { deckId: deck.deck_id, tab: 'power' } }}
+    >
+      <Text variant="title" numberOfLines={1}>
+        {deck.deck_name}
+      </Text>
+      <View style={styles.sub}>
+        {row.mine ? <View style={styles.me} /> : null}
+        <Text variant="bodyS" color="textSecondary" numberOfLines={1} style={styles.owner}>
+          {deck.player_name}
         </Text>
-        <View style={styles.sub}>
-          {row.mine ? <View style={styles.me} /> : null}
-          <Text variant="bodyS" color="textSecondary" numberOfLines={1} style={styles.owner}>
-            {deck.player_name}
-          </Text>
-          {row.listTag ? (
-            <View style={styles.tag}>
-              <Ring color={alpha(colors.signalWarn, 0.55)} radius={radius.xs} />
-              <Text style={styles.tagText}>{row.listTag}</Text>
-            </View>
-          ) : null}
-        </View>
-      </Row>
-    </View>
+      </View>
+    </Row>
   );
 }
 
@@ -260,43 +441,20 @@ function RankValue({ power, move }: { power: number; move: PowerMove | null }) {
   );
 }
 
-/** Where a recent precon's list sits among the decks: a dashed line with its word and the median. */
-function PreconRow({ median }: { median: number }) {
-  const styles = useStyles();
-  const { colors } = useTheme();
-  return (
-    <View style={styles.precon} accessible accessibilityLabel={`Precons ${powerText(median)}`}>
-      <Svg style={styles.preconLine} height={1} width="100%">
-        <Line x1={0} y1={0.5} x2="100%" y2={0.5} stroke={colors.lineStrong} strokeWidth={1} strokeDasharray="3 3" />
-      </Svg>
-      <Text variant="label" color="textTertiary" style={[styles.preconWord, styles.preconLead]}>
-        Precons
-      </Text>
-      <Text color="textTertiary" style={[styles.preconWord, styles.preconValue]}>
-        {powerText(median)}
-      </Text>
-    </View>
-  );
-}
-
-const useStyles = makeStyles(({ colors, radius, space }) => ({
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space[2], marginTop: space[3] },
-  head: { flexDirection: 'row', alignItems: 'baseline', gap: 10, marginTop: 28, marginBottom: 10 },
-  headBracket: { fontFamily: 'Eczar-Bold', fontSize: 22, lineHeight: 26, color: colors.textPrimary },
-  headRange: { marginLeft: 'auto' },
+const useStyles = makeStyles(({ colors, radius, space, type }) => ({
+  search: { marginTop: space[3] },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space[2], marginTop: space[3] },
+  layout: { flexDirection: 'row', gap: 2, marginLeft: 'auto', padding: 2, borderRadius: radius.xs, backgroundColor: colors.bgSunken },
+  layoutOption: { width: 30, height: 24, alignItems: 'center', justifyContent: 'center', borderRadius: radius.xs },
+  layoutOn: { backgroundColor: colors.bgRaised },
+  band: { marginTop: 22 },
+  head: { fontFamily: type.displayS.fontFamily, fontSize: 21, lineHeight: 24, color: colors.textPrimary, marginTop: 26, marginBottom: 10 },
   from: { backgroundColor: colors.accentSoft },
   sub: { flexDirection: 'row', alignItems: 'center' },
   me: { width: 6, height: 6, borderRadius: 3, marginRight: 6, backgroundColor: colors.accent },
   owner: { flexShrink: 1 },
-  tag: { marginLeft: 8, paddingHorizontal: 6, paddingVertical: 2, borderRadius: radius.xs, flexShrink: 0 },
-  tagText: { fontFamily: 'Archivo-SemiBold', fontSize: 11, lineHeight: 14, color: colors.signalWarn },
   value: { minWidth: 44, alignItems: 'flex-end' },
   power: { fontFamily: 'ArchivoCondensed-Bold', fontSize: 20, lineHeight: 20, fontVariant: ['tabular-nums'], color: colors.textPrimary },
   move: { flexDirection: 'row', alignItems: 'center', gap: 1, marginTop: 5 },
   moveText: { fontFamily: 'Archivo-SemiBold', fontSize: 11, lineHeight: 11, fontVariant: ['tabular-nums'] },
-  precon: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: space[4] },
-  preconLine: { position: 'absolute', left: space[4], right: space[4], top: '50%' },
-  preconWord: { paddingHorizontal: 6, backgroundColor: colors.bgSurface },
-  preconLead: { marginLeft: 32 },
-  preconValue: { marginLeft: 'auto', fontFamily: 'Archivo-SemiBold', fontSize: 13, lineHeight: 16, fontVariant: ['tabular-nums'] },
 }));

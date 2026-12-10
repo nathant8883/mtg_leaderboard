@@ -105,6 +105,12 @@ const set = {
     ['path', { d: 'M8.5 6.5h11M8.5 12h11M8.5 17.5h11' }],
     ['path', { d: 'M4.5 6.5h.5M4.5 12h.5M4.5 17.5h.5' }],
   ],
+  grid: [
+    ['rect', { x: 4.5, y: 4.5, width: 6, height: 6, rx: 1.2 }],
+    ['rect', { x: 13.5, y: 4.5, width: 6, height: 6, rx: 1.2 }],
+    ['rect', { x: 4.5, y: 13.5, width: 6, height: 6, rx: 1.2 }],
+    ['rect', { x: 13.5, y: 13.5, width: 6, height: 6, rx: 1.2 }],
+  ],
   medal: [
     ['circle', { cx: 12, cy: 14.5, r: 5.5 }],
     ['path', { d: 'M8.5 9.8 6 3.5h4l2 4.5 2-4.5h4l-2.5 6.3' }],

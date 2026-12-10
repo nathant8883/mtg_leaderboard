@@ -540,6 +540,7 @@ export function KitGallery({ pulseAt }: KitGalleryProps) {
             ))}
           </View>
         </BracketBand>
+        <BracketBand size="m" selected={3} onPressBracket={nothing} mark={4.2} style={styles.gapTopL} />
         <BracketBand size="m" caret={7.3} lit={4} mark={4.2} style={styles.gapTopL} />
         <BracketBand size="m" caret={6.1} lit={3} mark={4.2} style={styles.gapTopL} />
         <BracketBand size="m" caret={7.3} lit={4} mark={4.2} elapsed={pulseAt ?? 1200} style={styles.gapTopL} />

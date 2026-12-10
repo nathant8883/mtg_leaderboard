@@ -1,9 +1,11 @@
 import { bandSegments, bracketLabel, POWER_BANDS, POWER_LAND, powerLeft, powerText, type BandSegment } from '@podpal/core';
 import { useEffect, type ReactNode } from 'react';
 import { View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { isSharedValue, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import Animated, { isSharedValue, useAnimatedStyle, useSharedValue, withTiming, type SharedValue } from 'react-native-reanimated';
 
 import { makeStyles, useTheme } from '@/theme';
+import { easeStandard, useReducedMotion } from '@/ui/internal/motion';
+import { Press } from '@/ui/internal/Press';
 import { mix } from '@/ui/internal/util';
 import { Text } from '@/ui/Text';
 
@@ -22,6 +24,10 @@ export interface BracketBandProps {
   /** The landing, in ms from its start: a number holds it at that moment; a shared value plays it on the UI
    *  thread as the value runs. Leave it out for the band at rest. */
   elapsed?: number | SharedValue<number>;
+  /** A bracket chosen on the band (a filter): drawn lit, the others plain. */
+  selected?: number | null;
+  /** Makes each bracket a button: a tap gives its number. */
+  onPressBracket?: (bracket: number) => void;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -42,7 +48,18 @@ function run(t: number): number {
 
 /** The 1 to 10 power track cut into the five brackets, each with its even share: one bracket lit, a caret at a
  *  score above it (or whatever stands on it) and the precons' tick below. */
-export function BracketBand({ children, lit = null, caret = null, mark = null, markLabel = 'Precons', size = 's', elapsed, style }: BracketBandProps) {
+export function BracketBand({
+  children,
+  lit = null,
+  caret = null,
+  mark = null,
+  markLabel = 'Precons',
+  size = 's',
+  elapsed,
+  selected = null,
+  onPressBracket,
+  style,
+}: BracketBandProps) {
   const styles = useStyles();
   const own = useSharedValue(typeof elapsed === 'number' ? elapsed : AT_REST);
   const shared = isSharedValue<number>(elapsed) ? elapsed : null;
@@ -69,21 +86,32 @@ export function BracketBand({ children, lit = null, caret = null, mark = null, m
   });
 
   const words = [hasCaret ? `Power ${powerText(caret)}` : '', lit != null ? bracketLabel(lit) : ''].filter(Boolean).join(', ');
-  // With a caret the band says what it shows; without one the screen says it in its own words
+  // With a caret the band says what it shows; with brackets to press, those are read; otherwise the screen says it in its own words
+  const hidden = { accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const;
   const a11y = hasCaret
     ? ({ accessible: true, accessibilityRole: 'image', accessibilityLabel: words || 'Power' } as const)
-    : ({ accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const);
+    : onPressBracket
+      ? {}
+      : hidden;
 
   return (
     <View style={[hasCaret && styles.withCaret, style]} {...a11y}>
       {children != null ? <View style={styles.on}>{children}</View> : null}
       <View style={[styles.segs, m && styles.segsM]} onLayout={onLayout}>
         {segments.map((segment) => (
-          <Segment key={segment.bracket} segment={segment} target={target} t={t} m={m} />
+          <Segment
+            key={segment.bracket}
+            segment={segment}
+            target={target}
+            t={t}
+            m={m}
+            chosen={selected != null && segment.bracket === selected}
+            onPress={onPressBracket}
+          />
         ))}
         {hasCaret ? <Animated.View style={[styles.caret, caretAt]} pointerEvents="none" /> : null}
       </View>
-      <View style={[styles.axis, hasCaret && styles.axisCaret]} pointerEvents="none">
+      <View style={[styles.axis, hasCaret && styles.axisCaret]} pointerEvents="none" {...(onPressBracket ? hidden : null)}>
         <Text style={[styles.axisLabel, m && styles.axisLabelM]}>1</Text>
         {mark != null && Number.isFinite(mark) ? (
           <View style={[styles.mark, hasCaret && styles.markCaret, { left: `${powerLeft(mark)}%` }]}>
@@ -101,11 +129,24 @@ export function BracketBand({ children, lit = null, caret = null, mark = null, m
   );
 }
 
-function Segment({ segment, target, t, m }: { segment: BandSegment; target: number; t: SharedValue<number>; m: boolean }) {
+interface SegmentProps {
+  segment: BandSegment;
+  target: number;
+  t: SharedValue<number>;
+  m: boolean;
+  /** The bracket chosen on the band */
+  chosen: boolean;
+  onPress?: (bracket: number) => void;
+}
+
+function Segment({ segment, target, t, m, chosen, onPress }: SegmentProps) {
   const styles = useStyles();
-  const { colors } = useTheme();
+  const { colors, motion } = useTheme();
+  const reduced = useReducedMotion();
   const lit = segment.state === 'lit';
-  const rest = lit ? { fill: colors.accent, ink: colors.textInverse } : { fill: colors.bgRaised, ink: colors.textTertiary };
+  const rest = lit || chosen ? { fill: colors.accent, ink: colors.textInverse } : { fill: colors.bgRaised, ink: colors.textTertiary };
+  // A bracket to press changes its look as it is chosen
+  const change = onPress ? (reduced ? 0 : motion.quick) : 0;
   const raised = colors.bgRaised;
   const tertiary = colors.textTertiary;
   const passing = mix(colors.accent, colors.bgRaised, 0.45);
@@ -117,22 +158,43 @@ function Segment({ segment, target, t, m }: { segment: BandSegment; target: numb
     if (now >= POWER_LAND.settle) {
       const pulsing = lit && now < POWER_LAND.settle + POWER_LAND.pulseMs;
       const scale = pulsing ? 1 + POWER_LAND.pulseScale * Math.sin(((now - POWER_LAND.settle) / POWER_LAND.pulseMs) * Math.PI) : 1;
-      return { backgroundColor: rest.fill, transform: [{ scaleY: scale }] };
+      return {
+        backgroundColor: change > 0 ? withTiming(rest.fill, { duration: change, easing: easeStandard }) : rest.fill,
+        transform: [{ scaleY: scale }],
+      };
     }
     const x = target * run(now);
     const over = now >= POWER_LAND.caretFrom && x >= left && (x < right || (last && x <= right));
     return { backgroundColor: over ? passing : raised, transform: [{ scaleY: 1 }] };
   });
-  const ink = useAnimatedStyle(() => ({ color: t.get() >= POWER_LAND.settle ? rest.ink : tertiary }));
+  const ink = useAnimatedStyle(() => {
+    const color = t.get() >= POWER_LAND.settle ? rest.ink : tertiary;
+    return { color: change > 0 ? withTiming(color, { duration: change, easing: easeStandard }) : color };
+  });
 
-  return (
-    <Animated.View style={[styles.seg, { flexGrow: segment.share }, fill]}>
+  const body = (
+    <Animated.View style={[styles.seg, onPress ? styles.segInPress : { flexGrow: segment.share }, fill]}>
       <Animated.Text style={[styles.segNumber, m && styles.segNumberM, ink]} allowFontScaling={false}>
         {segment.bracket}
       </Animated.Text>
     </Animated.View>
   );
+  if (!onPress) return body;
+  return (
+    <Press
+      onPress={() => onPress(segment.bracket)}
+      label={`Bracket ${segment.bracket}`}
+      state={{ selected: chosen }}
+      hitSlop={BRACKET_SLOP}
+      style={[styles.segPress, { flexGrow: segment.share }]}
+    >
+      {body}
+    </Press>
+  );
 }
+
+/** A bracket is 22 or 26 high: its touch reaches past it to 44. */
+const BRACKET_SLOP = { top: 9, bottom: 9 };
 
 const CARET_HALF = 7;
 const CARET_HIGH = 9;
@@ -145,6 +207,8 @@ const useStyles = makeStyles(({ colors, radius, type }) => ({
   // m, the deck's band: 26 high, lining figures
   segsM: { height: 26 },
   seg: { flexBasis: 0, minWidth: 0, borderRadius: radius.xs, justifyContent: 'center' },
+  segPress: { flexBasis: 0, minWidth: 0 },
+  segInPress: { flexGrow: 1 },
   segNumber: { fontFamily: type.displayM.fontFamily, fontSize: 13, lineHeight: 22, textAlign: 'center', includeFontPadding: false },
   segNumberM: { fontSize: 15, lineHeight: 26, fontVariant: ['lining-nums'] },
   // A triangle pointing down at the score, drawn with borders

@@ -2479,6 +2479,26 @@
     background: var(--color-accent);
     color: var(--color-text-inverse);
   }
+  /* A bracket chosen on the band: lit, the others plain */
+  .pp-band__seg[data-selected] {
+    background: var(--color-accent);
+    color: var(--color-text-inverse);
+  }
+  /* Brackets to press */
+  button.pp-band__seg {
+    margin: 0;
+    border: 0;
+    padding: 0;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      background-color var(--motion-quick) var(--ease-standard),
+      color var(--motion-quick) var(--ease-standard);
+  }
+  button.pp-band__seg:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
   .pp-band__seg[data-passing] {
     background: color-mix(in srgb, var(--color-accent) 45%, var(--color-bg-raised));
   }

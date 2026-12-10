@@ -35,7 +35,7 @@ describe('fonts', () => {
 
 describe('icons', () => {
   it('has the whole set', () => {
-    expect(iconNames).toHaveLength(47);
+    expect(iconNames).toHaveLength(48);
     for (const name of ['home', 'stats', 'd20', 'events', 'profile', 'crown', 'skull', 'google', 'arrow', 'star'] as const) expect(icons[name].length).toBeGreaterThan(0);
   });
 
