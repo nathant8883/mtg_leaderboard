@@ -23,7 +23,7 @@ from app.services.power.card_salt import salt_for
 from app.services.power.combo_odds import odds_for
 from app.services.power.commander_synergy import list_slug, synergy_tables
 from app.services.power.list_score import list_score
-from app.services.power.ratings import DeckRating, performance, replay, to_power
+from app.services.power.ratings import MU_BASE, POINTS_PER_POWER, DeckRating, performance, replay, to_power
 from app.services.power.scale import shown
 from app.services.seasons import SeasonScope, current_season, season_today
 
@@ -31,6 +31,9 @@ DEFAULT_L_REF = 5.0
 ROLE_ROWS = ("combos", "fast_mana", "tutors", "interaction", "free_interaction", "draw_engines", "ramp")
 SALT_ITEMS = 5
 ALL_TIME = SeasonScope(kind="all")
+# Deck tiers: the lowest Pilot Score move from the pod's average (raw power points) for each tier; below C is D
+TIER_CUTS: tuple[tuple[str, float], ...] = (("S", 1.5), ("A", 0.5), ("B", -0.5), ("C", -1.5))
+TIER_MIN_GAMES = 5  # fewer rated games than this is "?"
 
 
 @dataclass
@@ -314,4 +317,34 @@ async def pod_rankings(viewer: Optional[Player], scope: SeasonScope) -> dict[str
             "player_name": who.player_name, "power": power,
             "bracket": (entry.brackets.get(deck_id) or {}).get("bracket"),
         })
+    return out
+
+
+@dataclass
+class PilotTier:
+    name: str  # the deck's current name, or its last snapshot's
+    pilot: float  # Pilot Score as the Power tab shows it
+    move: float  # how far games moved it from the pod's average, in raw power points
+    tier: str
+
+
+def tier_for(move: float, games: int) -> str:
+    if games < TIER_MIN_GAMES:
+        return "?"
+    return next((tier for tier, cut in TIER_CUTS if move >= cut), "D")
+
+
+async def pilot_tiers(pod_id: Optional[str], scope: SeasonScope) -> dict[str, PilotTier]:
+    """Every deck rated by the pod's games in the scope, by deck id: its Pilot Score and tier."""
+    entry = await _entry(pod_id, scope)
+    if entry is None:
+        return {}
+    out: dict[str, PilotTier] = {}
+    for deck_id, rating in entry.ratings.items():
+        if not rating.games:
+            continue
+        move = (rating.flat_mu - MU_BASE) / POINTS_PER_POWER
+        who = entry.info.get(deck_id)
+        out[deck_id] = PilotTier(name=who.deck_name if who else "", pilot=to_power(rating.flat_mu, entry.l_ref),
+                                 move=move, tier=tier_for(move, rating.games))
     return out

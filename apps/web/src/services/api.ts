@@ -1258,11 +1258,13 @@ export interface GamesTogetherData {
 
 // Deck Stats Types
 export interface CommanderStats {
+  deck_id: string;
   name: string;
   games: number;
   wins: number;
   win_rate: number;
   tier: string;
+  pilot: number | null;
   players: string[];
   colors: string[];
 }

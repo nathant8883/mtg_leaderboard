@@ -131,11 +131,13 @@ class GamesTogetherResponse(ApiModel):
 # --- /deck-stats ---
 
 class CommanderStats(ApiModel):
+    deck_id: str
     name: str
     games: int
     wins: int
     win_rate: int | float
     tier: Literal["S", "A", "B", "C", "D", "?"]
+    pilot: float | None
     players: list[str]
     colors: list[str]
 

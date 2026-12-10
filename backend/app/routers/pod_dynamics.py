@@ -21,6 +21,7 @@ from app.models.match import Match
 from app.models.analytics import PlayerEloRating, EloHistoryEntry
 from app.middleware.auth import get_optional_player
 from app.services.pod_data import fetch_pod_matches, season_match_filter, season_scope_dep
+from app.services.power import pod_power
 from app.services.season_stats import replay_elo
 from app.services.seasons import SeasonScope
 from app.schemas.pod_dynamics import (
@@ -568,7 +569,7 @@ async def get_deck_stats(
     """
     Get deck/commander performance statistics for the pod.
 
-    Returns commander tier list and individual deck performance.
+    Returns the pod's decks in tiers of Pilot Score, and the player's own decks.
     """
     if not current_player or not current_player.current_pod_id:
         return {
@@ -588,9 +589,9 @@ async def get_deck_stats(
             "total_games": 0
         }
 
-    # Track commander stats
+    # Track each deck's stats
     commander_stats: Dict[str, Dict[str, Any]] = defaultdict(
-        lambda: {"games": 0, "wins": 0, "players": set(), "colors": []}
+        lambda: {"name": "", "games": 0, "wins": 0, "players": set(), "colors": []}
     )
 
     # Track deck stats for current player
@@ -604,16 +605,16 @@ async def get_deck_stats(
         winner_deck_id = match.winner_deck_id
 
         for p in match.players:
-            # Commander stats (aggregate by commander name)
-            commander_name = p.deck_name  # deck_name often includes commander
-            if commander_name:
-                commander_stats[commander_name]["games"] += 1
-                commander_stats[commander_name]["players"].add(p.player_name)
+            # Deck stats (aggregate by deck)
+            if p.deck_id:
+                commander_stats[p.deck_id]["name"] = p.deck_name or commander_stats[p.deck_id]["name"]
+                commander_stats[p.deck_id]["games"] += 1
+                commander_stats[p.deck_id]["players"].add(p.player_name)
                 if p.deck_colors:
-                    commander_stats[commander_name]["colors"] = p.deck_colors
+                    commander_stats[p.deck_id]["colors"] = p.deck_colors
 
                 if p.deck_id == winner_deck_id:
-                    commander_stats[commander_name]["wins"] += 1
+                    commander_stats[p.deck_id]["wins"] += 1
 
             # Track current player's deck stats
             if p.player_id == target_player_id and p.deck_id:
@@ -623,44 +624,31 @@ async def get_deck_stats(
                 if p.deck_id == winner_deck_id:
                     player_deck_stats[p.deck_id]["wins"] += 1
 
-    # Calculate win rates and create tier list
+    # Tier from Pilot Score: how far the pod's games moved each deck from the pod's average
+    tiers = await pod_power.pilot_tiers(current_player.current_pod_id, scope)
     commanders = []
-    for commander, stats in commander_stats.items():
+    for deck_id, stats in commander_stats.items():
         games = stats["games"]
         wins = stats["wins"]
-        win_rate = round(wins / games * 100, 1) if games > 0 else 0
-
-        # Determine tier based on win rate and games played
-        if games >= 5:
-            if win_rate >= 35:
-                tier = "S"
-            elif win_rate >= 28:
-                tier = "A"
-            elif win_rate >= 20:
-                tier = "B"
-            elif win_rate >= 12:
-                tier = "C"
-            else:
-                tier = "D"
-        else:
-            tier = "?"  # Not enough games
-
+        pilot = tiers.get(deck_id)
         commanders.append({
-            "name": commander,
+            "deck_id": deck_id,
+            "name": (pilot and pilot.name) or stats["name"],
             "games": games,
             "wins": wins,
-            "win_rate": win_rate,
-            "tier": tier,
+            "win_rate": round(wins / games * 100, 1) if games > 0 else 0,
+            "tier": pilot.tier if pilot else "?",
+            "pilot": pilot.pilot if pilot else None,
             "players": list(stats["players"]),
-            "colors": stats["colors"]
+            "colors": stats["colors"],
         })
 
-    # Sort by tier (S→A→B→C→D→?), then win rate, then games
+    # Sort by tier (S→A→B→C→D→?), then Pilot Score, then games
     # Unranked decks ("?") are placed at the bottom
     TIER_ORDER = {'S': 0, 'A': 1, 'B': 2, 'C': 3, 'D': 4, '?': 5}
     commanders.sort(key=lambda x: (
         TIER_ORDER.get(x["tier"], 5),  # Tier order (? goes last)
-        -x["win_rate"],                 # Win rate descending
+        -(tiers[x["deck_id"]].move if x["deck_id"] in tiers else float("-inf")),  # Pilot Score descending
         -x["games"]                     # Games descending
     ))
 

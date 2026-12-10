@@ -97,7 +97,7 @@ export function DecksTab({ season }: { season: string }) {
             </View>
             <View style={styles.decks}>
               {row.decks.map((deck) => (
-                <TierDeck key={deck.name} deck={deck} />
+                <TierDeck key={deck.key} deck={deck} />
               ))}
             </View>
           </View>

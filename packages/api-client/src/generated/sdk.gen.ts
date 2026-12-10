@@ -1105,7 +1105,7 @@ export const podDynamicsGetColorStats = <ThrowOnError extends boolean = false>(o
  *
  * Get deck/commander performance statistics for the pod.
  *
- * Returns commander tier list and individual deck performance.
+ * Returns the pod's decks in tiers of Pilot Score, and the player's own decks.
  */
 export const podDynamicsGetDeckStats = <ThrowOnError extends boolean = false>(options?: Options<PodDynamicsGetDeckStatsData, ThrowOnError>): RequestResult<PodDynamicsGetDeckStatsResponses, PodDynamicsGetDeckStatsErrors, ThrowOnError> => (options?.client ?? client).get<PodDynamicsGetDeckStatsResponses, PodDynamicsGetDeckStatsErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],

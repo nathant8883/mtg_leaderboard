@@ -101,7 +101,7 @@ export function DecksTab() {
             </span>
             <div className="stats-tier__decks">
               {row.decks.map((deck) => (
-                <TierDeck key={deck.name} deck={deck} />
+                <TierDeck key={deck.key} deck={deck} />
               ))}
             </div>
           </div>

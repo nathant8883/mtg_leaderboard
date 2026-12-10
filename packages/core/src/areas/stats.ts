@@ -599,6 +599,8 @@ export function statsFinishSplit(
 // ---------------------------------------------------------------------------------------------
 
 export interface StatsTierInput {
+  /** The deck's id; older servers group by name and send none. */
+  deck_id?: string | null;
   name: string;
   games?: number | null;
   wins?: number | null;
@@ -616,8 +618,10 @@ export interface StatsTierArt {
 }
 
 export interface StatsTierDeck {
+  /** Unique within the rows: the deck's id, or its name from an older server. */
+  key: string;
   name: string;
-  /** The deck's id, when a deck of that name is on the pod's deck board. */
+  /** The deck's id, when the deck is on the pod's deck board. */
   deckId: string | null;
   art: string | null;
   commander: string | null;
@@ -638,20 +642,25 @@ const ALWAYS_SHOWN: readonly TierLetter[] = ['S', 'A', 'B', 'C'];
 
 /**
  * The pod's decks as tier rows. S to C are always there; D gets a row only when it has decks
- * in it. Decks with too few games to place are left out. Art and ids are joined in by name
- * from the deck board, because the tier answer carries names alone.
+ * in it. Decks with too few games to place are left out. Art and ids are joined in from the deck
+ * board by deck id, or by name when the tier answer carries names alone (an older server).
  */
 export function statsTierRows(decks: readonly StatsTierInput[] | null | undefined, art?: readonly StatsTierArt[] | null): StatsTierRow[] {
+  const byId = new Map<string, StatsTierArt>();
   const byName = new Map<string, StatsTierArt>();
-  for (const entry of art ?? []) if (!byName.has(entry.deck_name)) byName.set(entry.deck_name, entry);
+  for (const entry of art ?? []) {
+    byId.set(entry.deck_id, entry);
+    if (!byName.has(entry.deck_name)) byName.set(entry.deck_name, entry);
+  }
 
   const rows = new Map<TierLetter, StatsTierDeck[]>();
   for (const deck of decks ?? []) {
     const tier = TIER_LETTERS.find((letter) => letter === deck.tier);
     if (!tier) continue;
-    const found = byName.get(deck.name);
+    const found = deck.deck_id ? byId.get(deck.deck_id) : byName.get(deck.name);
     const list = rows.get(tier) ?? [];
     list.push({
+      key: deck.deck_id || deck.name,
       name: deck.name,
       deckId: found?.deck_id ?? null,
       art: found?.commander_image_url ?? null,

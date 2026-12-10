@@ -555,6 +555,10 @@ export type CommanderStats = {
      */
     colors: Array<string>;
     /**
+     * Deck Id
+     */
+    deck_id: string;
+    /**
      * Games
      */
     games: number;
@@ -562,6 +566,10 @@ export type CommanderStats = {
      * Name
      */
     name: string;
+    /**
+     * Pilot
+     */
+    pilot: number | null;
     /**
      * Players
      */
