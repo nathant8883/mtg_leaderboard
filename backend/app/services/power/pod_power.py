@@ -112,11 +112,11 @@ async def _build(pod_id: str, scope: SeasonScope) -> Optional[PodEntry]:
     lists = await DeckList.find({"deck_id": {"$in": deck_ids}}).to_list()
     brackets = await _brackets(lists)
     scores = await _scores(lists, brackets)
-    listed = [scores[d]["score"] for d in scores if d in enabled]
+    listed = [scores[d]["exact"] for d in scores if d in enabled]
     l_ref = mean(listed) if listed else DEFAULT_L_REF
 
     matches = await fetch_pod_matches(pod_id, scope)
-    ratings = replay(matches, {d: s["score"] for d, s in scores.items()}, l_ref)
+    ratings = replay(matches, {d: s["exact"] for d, s in scores.items()}, l_ref)
 
     info: dict[str, DeckInfo] = {}
     for match in sorted(matches, key=lambda m: (m.match_date, m.created_at)):
@@ -138,7 +138,7 @@ async def _build(pod_id: str, scope: SeasonScope) -> Optional[PodEntry]:
     for deck_id in enabled:
         rating = ratings.get(deck_id)
         if rating is not None and rating.games:
-            ranked.append((deck_id, to_power(rating.mu, l_ref)))
+            ranked.append((deck_id, to_power(rating.mu, l_ref, _start(scores, deck_id))))
         elif scope.is_all and deck_id in scores:
             ranked.append((deck_id, shown(scores[deck_id]["exact"])))
     ranked.sort(key=lambda r: (-r[1], info[r[0]].deck_name.lower()))
@@ -166,6 +166,11 @@ async def _entry(pod_id: Optional[str], scope: SeasonScope) -> Optional[PodEntry
     if entry is not None and started == _generation:
         _cache[key] = entry
     return entry
+
+
+def _start(scores: dict[str, dict[str, Any]], deck_id: str) -> Optional[float]:
+    """The list score a deck's rating started from; None (the pod's average) for a deck without one."""
+    return scores[deck_id]["exact"] if deck_id in scores else None
 
 
 def _components(score: Optional[dict[str, Any]], hidden: bool) -> list[dict[str, Any]]:
@@ -255,7 +260,7 @@ async def deck_power(deck_id: str, viewer: Optional[Player]) -> Optional[dict[st
     games = rating.games if rating else 0
     list_value = shown(score["exact"]) if score else None
     if games:
-        power = to_power(rating.mu, entry.l_ref)
+        power = to_power(rating.mu, entry.l_ref, _start(entry.scores, deck_id))
     else:
         power = list_value
     rank = next((i + 1 for i, (d, _) in enumerate(entry.ranking) if d == deck_id), None) if in_pod else None

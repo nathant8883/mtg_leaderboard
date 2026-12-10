@@ -45,9 +45,18 @@ def test_first_place_formula():
 def test_zero_games_power_equals_list():
     mu0 = MU_BASE + POINTS_PER_POWER * (8.0 - 5.0)
     assert raw_power(mu0, 5.0) == pytest.approx(8.0)
-    assert to_power(mu0, 5.0) == shown(8.0)
+    assert to_power(mu0, 5.0, start=8.0) == shown(8.0)
     assert to_power(MU_BASE + 100, 5.0) == 10.0
     assert to_power(MU_BASE - 100, 5.0) == 1.0
+
+
+def test_results_move_power_without_the_stretch():
+    # A deck listed at 4.4 that games put one raw point up shows one point above its stretched list score
+    start = 4.4
+    mu = MU_BASE + POINTS_PER_POWER * (start - 5.0) + POINTS_PER_POWER * 1.0
+    assert to_power(mu, 5.0, start=start) == round(shown(start) + 1.0, 1)
+    # Without a list it starts from the pod's average
+    assert to_power(MU_BASE + POINTS_PER_POWER * 0.5, 4.3) == round(shown(4.3) + 0.5, 1)
 
 
 def _season_of(n_games: int, wins_on: set[int]) -> list[Match]:

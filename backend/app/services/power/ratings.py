@@ -13,7 +13,7 @@ from typing import Literal, Optional
 from openskill.models import PlackettLuce
 
 from app.models.match import Match
-from app.services.power.scale import shown
+from app.services.power.scale import stretch
 
 MU_BASE = 25.0
 SIGMA_BASE = 25 / 3
@@ -61,9 +61,12 @@ def raw_power(mu: float, l_ref: float) -> float:
     return min(10.0, max(1.0, l_ref + (mu - MU_BASE) / POINTS_PER_POWER))
 
 
-def to_power(mu: float, l_ref: float) -> float:
-    """A rating as power on the scale people see (see scale.py)."""
-    return shown(raw_power(mu, l_ref))
+def to_power(mu: float, l_ref: float, start: Optional[float] = None) -> float:
+    """A rating as power on the scale people see: the stretched list score it started from (`start`, the
+    pod's average list when it has none), moved by what its games did on the raw scale (see scale.py)."""
+    start = l_ref if start is None else start
+    moved = (l_ref + (mu - MU_BASE) / POINTS_PER_POWER) - start
+    return round(min(10.0, max(1.0, stretch(start) + moved)), 1)
 
 
 def _seats(match: Match) -> list[str]:
