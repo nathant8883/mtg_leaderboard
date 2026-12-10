@@ -248,9 +248,7 @@ export function DeckScreen() {
                 power={power.data}
                 bracket={bracket.data ?? null}
                 cards={decklist?.cards}
-                sourceUrl={decklist?.url}
                 deckId={deckId}
-                viewerId={player?.id ?? null}
                 onLink={isOwner ? () => openSheet('link') : undefined}
               />
             ) : power.data === undefined && !power.isError ? (

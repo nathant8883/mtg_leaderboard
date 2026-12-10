@@ -40,18 +40,14 @@ import {
   rankGroups,
   rankRevealDelay,
   rankRevealFrame,
-  LIST_WORTH_GAMES,
+  BREAKDOWN_PIECES,
   POWER_LAND,
-  bandDots,
-  bandLine,
   bandSegments,
   landPassing,
-  madeOf,
-  madeOfPieces,
-  powerLandDot,
+  powerBreakdown,
   powerLandEnd,
   powerLandFrame,
-  powerLandMade,
+  powerLandSum,
   powerLeft,
   powerRuleRows,
   powerTiles,
@@ -267,17 +263,13 @@ describe('rank, salt, record and numbers', () => {
     expect(powerText(6.44)).toBe('6.4');
     expect(powerText(null)).toBe('–');
   });
-  it('gives Against the Meta the record with its rate, expected wins and edge', () => {
+  it('gives Breakdown the record, expected wins and edge', () => {
     expect(powerFigures(power({ games: 17, wins: 6, expected_wins: 4.5, vs_meta: 0.088 }))).toEqual([
-      { key: 'record', label: 'Record', value: '6–11', after: '35%' },
+      { key: 'record', label: 'Record', value: '6–11' },
       { key: 'expected', label: 'Expected wins', value: '4.5' },
       { key: 'meta', label: 'Edge', value: '+9%' },
     ]);
-    expect(powerFigures(power({ games: 0, wins: 0, expected_wins: null, vs_meta: null })).map((f) => [f.value, f.after])).toEqual([
-      ['0–0', undefined],
-      ['–', undefined],
-      ['–', undefined],
-    ]);
+    expect(powerFigures(power({ games: 0, wins: 0, expected_wins: null, vs_meta: null })).map((f) => f.value)).toEqual(['0–0', '–', '–']);
   });
   it('says how the deck does against the meta', () => {
     expect(performanceText('over')).toBe('Overperforming');
@@ -331,29 +323,13 @@ describe('the bracket band', () => {
     expect(powerLeft(5.5)).toBeCloseTo(50);
     expect([1, 2.9, 3, 4.99, 5, 6.1, 7, 8.9, 9, 10].map(powerBand)).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
   });
-  it('lights the rules bracket and keeps the number clear of the needle', () => {
-    const segments = bandSegments(4, 7.3);
+  it('lights one bracket, the others either side of it', () => {
+    const segments = bandSegments(4);
     expect(segments.map((s) => s.state)).toEqual(['below', 'below', 'below', 'lit', 'above']);
     expect(segments.map((s) => s.share)).toEqual([2, 2, 2, 2, 1]);
-    expect(segments[3].numberAt).toBe('end');
-    expect(bandSegments(4, 8.4)[3].numberAt).toBe('start');
-    expect(bandSegments(4, 6.1).map((s) => s.numberAt)).toEqual(['center', 'center', 'start', 'center', 'center']);
-    expect(bandSegments(null, 6.3).every((s) => s.state === 'above')).toBe(true);
+    expect(bandSegments(null).every((s) => s.state === 'above')).toBe(true);
     expect(segments[0].left).toBe(0);
     expect(segments[4].right).toBe(100);
-  });
-  it('leaves this deck out of the dots, lowest first, the viewer\'s marked', () => {
-    const dots = bandDots([
-      { deck_id: 'mine', player_id: 'me', power: 4.1 },
-      { deck_id: 'this', player_id: 'me', power: 7.3 },
-      { deck_id: 'theirs', player_id: 'you', power: 9 },
-    ], 'this', 'me');
-    expect(dots.map((d) => [d.key, d.mine])).toEqual([['mine', true], ['theirs', false]]);
-  });
-  it('says Bracket N, and plays like M only when the power sits in another band', () => {
-    expect(bandLine(7.3, 4)).toEqual({ bracket: 4, name: 'Optimized', playsLike: null });
-    expect(bandLine(6.1, 4)).toEqual({ bracket: 4, name: 'Optimized', playsLike: 3 });
-    expect(bandLine(6.3, null)).toEqual({ bracket: null, name: '', playsLike: null });
   });
 });
 
@@ -461,7 +437,7 @@ describe('powerExplainer', () => {
   });
   it('has a title and plain words for every metric', () => {
     expect(POWER_EXPLAINER_KEYS).toEqual([
-      'composite', 'list', 'pilot', 'expected', 'edge', 'verdict', 'salt', 'salt_verdict', 'combos', 'synergy', 'mana_base',
+      'composite', 'list', 'pod_average', 'games', 'expected', 'edge', 'verdict', 'salt', 'salt_verdict', 'combos', 'synergy', 'mana_base',
     ]);
     for (const key of POWER_EXPLAINER_KEYS) {
       const explainer = powerExplainer(key, deck);
@@ -469,7 +445,8 @@ describe('powerExplainer', () => {
       expect(explainer.paragraphs.length).toBeGreaterThan(0);
     }
     expect(powerExplainer('composite', deck).title).toBe('Power');
-    expect(powerExplainer('pilot', deck).title).toBe('Pilot Score');
+    expect(powerExplainer('pod_average', deck).title).toBe('Pod average');
+    expect(powerExplainer('games', deck).title).toBe('Games');
     expect(powerExplainer('verdict', deck).title).toBe('Overperforming');
     expect(powerExplainer('synergy', deck).title).toBe('Synergy');
     expect(powerExplainer('mana_base', deck).title).toBe('Mana base');
@@ -485,7 +462,13 @@ describe('powerExplainer', () => {
     expect(powerExplainer('combos', power()).paragraphs.join(' ')).toContain('goldfishes');
   });
   it("ends with this deck's own numbers", () => {
-    expect(powerExplainer('composite', deck).deck).toBe('This deck has a 4.0 list and a 6.3 Pilot Score over 8 games.');
+    const played = { ...deck, history: { start: 4.0, games: [{ date: '2026-12-04', power: 5.6, won: true }] } };
+    expect(powerExplainer('composite', played).deck).toBe('It started at 4.0, its Deck list score, and its 8 games moved it up 1.6.');
+    expect(powerExplainer('games', played).deck).toBe('Its 8 games moved it up 1.6, from 4.0 to 5.6.');
+    const pod = { ...played, list: null, history: { start: 5.0, games: [{ date: '2026-12-04', power: 5.0, won: false }] }, power: 5.0 };
+    expect(powerExplainer('composite', pod).deck).toBe("It started at 5.0, the pod's average, and its 8 games left it where it started.");
+    expect(powerExplainer('games', pod).deck).toBe('Its 8 games left it where it started, at 5.0.');
+    expect(powerExplainer('pod_average', pod).deck).toBe("In this pod that's 5.0.");
     expect(powerExplainer('expected', deck).deck).toBe('This deck won 5 of 8. An average deck would have won about 2.2.');
     expect(powerExplainer('edge', deck).deck).toBe('It has won 63% of its games, where an average deck would have won 28%.');
     expect(powerExplainer('verdict', deck).deck).toBe('It has 5 wins so far, where an average deck would have about 2.2.');
@@ -510,7 +493,8 @@ describe('powerExplainer', () => {
     expect(powerExplainer('edge', fresh).deck).toBeNull();
     expect(powerExplainer('salt', fresh).deck).toBeNull();
     expect(powerExplainer('composite', fresh).deck).toBe('No games yet, so this is the Deck list score.');
-    expect(powerExplainer('composite', power({ list: null })).deck).toBe('No list is linked, so this equals the Pilot Score.');
+    expect(powerExplainer('games', fresh).deck).toBe('No games yet, so nothing has moved it.');
+    expect(powerExplainer('composite', power({ power: null })).deck).toBeNull();
     expect(powerExplainer('verdict', fresh).title).toBe('Against the Meta');
     expect(powerExplainer('synergy', power({ synergy: null })).deck).toBeNull();
     expect(powerExplainer('mana_base', power({ mana_base: null })).deck).toBeNull();
@@ -574,7 +558,7 @@ describe('precons', () => {
   });
 });
 
-// The deck's Power tab: the landing, Made of, the trend, the rules and the tiles
+// The deck's Power tab: the landing, Breakdown, the trend, the rules and the tiles
 function tabPower(over: Partial<DeckPower> = {}): DeckPower {
   return {
     power: 7.3, list: 6.1, results: 8.1, games: 12, wins: 5, expected_wins: 3.1, vs_meta: 0.16, performance: 'over',
@@ -606,8 +590,8 @@ function tabBracket(over: Partial<DeckBracket> = {}): DeckBracket {
 }
 
 describe('the landing', () => {
-  it('runs the needle from 1 to the score between 300 and 1800 ms', () => {
-    expect(powerLandFrame(0, 7.3)).toMatchObject({ run: 0, needleShown: false, value: 1, settled: false, pulse: 1, rank: 0, line: 0 });
+  it('runs the caret from 1 to the score between 300 and 1800 ms', () => {
+    expect(powerLandFrame(0, 7.3)).toMatchObject({ run: 0, caretShown: false, value: 1, settled: false, pulse: 1, rank: 0, line: 0 });
     const mid = powerLandFrame(1050, 7.3);
     expect(mid.run).toBeCloseTo(1 - Math.pow(0.5, 3));
     expect(mid.value).toBeCloseTo(1 + 6.3 * mid.run);
@@ -624,53 +608,49 @@ describe('the landing', () => {
     expect(powerLandFrame(1900, 7.3).line).toBe(0);
     expect(powerLandFrame(2300, 7.3).line).toBe(1);
   });
-  it('tints the segment under the running needle', () => {
+  it('tints the segment under the running caret', () => {
     expect(landPassing(powerLandFrame(200, 7.3), 7.3)).toBeNull();
     expect(landPassing(powerLandFrame(310, 7.3), 7.3)).toBe(1);
     expect(landPassing(powerLandFrame(1790, 7.3), 7.3)).toBe(4);
     expect(landPassing(powerLandFrame(1800, 7.3), 7.3)).toBeNull();
   });
-  it('fades the dots and Made of in one by one', () => {
-    expect(powerLandDot(100, 0)).toBe(0);
-    expect(powerLandDot(400, 0)).toBe(1);
-    expect(powerLandDot(400, 4)).toBeLessThan(1);
-    expect(powerLandMade(2200, 0)).toBe(0);
-    expect(powerLandMade(2620, 1)).toBe(1);
-    expect(powerLandEnd(0, 0)).toBe(2300);
-    expect(powerLandEnd(10, 7)).toBe(2200 + 6 * 70 + 350);
+  it('brings the sum in piece by piece, each rising 8', () => {
+    expect(powerLandSum(2200, 0)).toEqual({ opacity: 0, y: 8 });
+    expect(powerLandSum(2310, 1)).toEqual({ opacity: 0, y: 8 });
+    expect(powerLandSum(2550, 0)).toEqual({ opacity: 1, y: 0 });
+    expect(powerLandSum(2400, 0).y).toBeGreaterThan(0);
+    expect(BREAKDOWN_PIECES).toBe(5);
+    expect(powerLandEnd()).toBe(2200 + 4 * 110 + 350);
   });
 });
 
-describe('madeOf', () => {
-  it('pins the list and the pilot, the power between, and weighs the list as 8 games', () => {
-    const made = madeOf(tabPower())!;
-    expect(made.left).toBeCloseTo(powerLeft(7.3));
-    expect(made.pins.map((p) => [p.key, p.value, p.anchor])).toEqual([['list', 6.1, 'center'], ['pilot', 8.1, 'center']]);
-    expect(made.span).toEqual({ left: powerLeft(6.1), width: powerLeft(8.1) - powerLeft(6.1) });
-    expect(LIST_WORTH_GAMES).toBe(8);
-    expect(madeOfPieces(made)).toBe(1 + 2 + 2 + 1 + 2);
-    expect(made.shares).toEqual([
-      { key: 'list', label: 'Deck list', percent: 40 },
-      { key: 'games', label: '12 games', percent: 60 },
-    ]);
+describe('powerBreakdown', () => {
+  const games = (start: number, end: number) => ({ start, games: [{ date: '2026-12-04', power: end, won: true }] });
+  it('writes the power as where it started plus what the games did', () => {
+    expect(powerBreakdown(tabPower({ history: games(6.1, 7.3) }))).toEqual({
+      start: '6.1', startLabel: 'Deck list', startExplain: 'list', move: '+1.2', tone: 'up', games: '12 games', power: '7.3',
+    });
+    expect(powerBreakdown(tabPower({ power: 6.1, list: 7.2, games: 8, history: games(7.2, 6.1) }))).toMatchObject({
+      start: '7.2', move: '−1.1', tone: 'down', games: '8 games', power: '6.1',
+    });
+    expect(powerBreakdown(tabPower({ power: 4.4, games: 1, history: games(4.4, 4.4) }))).toMatchObject({ move: '0.0', tone: null, games: '1 game' });
   });
-  it('puts the lower one on the left and pushes close labels apart', () => {
-    const below = madeOf(tabPower({ power: 6.1, list: 7.2, results: 5.3, games: 8 }))!;
-    expect(below.pins.map((p) => [p.key, p.side])).toEqual([['list', 'right'], ['pilot', 'left']]);
-    expect(below.shares.map((s) => s.percent)).toEqual([50, 50]);
-    const close = madeOf(tabPower({ list: 6.1, results: 6.4 }))!;
-    expect(close.pins.map((p) => p.anchor)).toEqual(['end', 'start']);
+  it('starts a deck without a list from the pod average, and adds 0.0 without games', () => {
+    expect(powerBreakdown(tabPower({ power: 6.3, list: null, games: 9, history: games(5.0, 6.3) }))).toMatchObject({
+      start: '5.0', startLabel: 'Pod average', startExplain: 'pod_average', move: '+1.3',
+    });
+    expect(powerBreakdown(tabPower({ power: 4.1, list: 4.1, games: 0, history: null }))).toMatchObject({
+      start: '4.1', move: '0.0', tone: null, games: 'No games', power: '4.1',
+    });
+    expect(powerBreakdown(tabPower({ power: null }))).toBeNull();
   });
-  it('gives the games alone without a list, and the list alone without games', () => {
-    const nolist = madeOf(tabPower({ power: 6.3, list: null, results: 6.3, games: 9 }))!;
-    expect(nolist.pins.find((p) => p.key === 'list')).toMatchObject({ value: null, left: null, side: 'right', anchor: 'end' });
-    expect(nolist.span).toBeNull();
-    expect(madeOfPieces(nolist)).toBe(2 + 1 + 1 + 1);
-    expect(nolist.shares).toEqual([{ key: 'games', label: '9 games', percent: 100 }]);
-    const fresh = madeOf(tabPower({ power: 4.1, list: 4.1, results: null, games: 0 }))!;
-    expect(fresh.pins.find((p) => p.key === 'pilot')).toMatchObject({ value: null, side: 'right' });
-    expect(fresh.shares).toEqual([{ key: 'list', label: 'Deck list', percent: 100 }]);
-    expect(madeOf(tabPower({ power: null }))).toBeNull();
+  it('always adds up as shown, the clamp at 10 included', () => {
+    for (const [start, end] of [[6.05, 7.25], [9.6, 10], [1.3, 1], [5.15, 5.25], [0.1 + 0.2, 7.7]]) {
+      const shown = (v: number) => Math.round(v * 10) / 10;
+      const sum = powerBreakdown(tabPower({ power: shown(end), history: games(shown(start), shown(end)) }))!;
+      const move = Number(sum.move.replace('−', '-'));
+      expect(Math.round((Number(sum.start) + move) * 10)).toBe(Math.round(Number(sum.power) * 10));
+    }
   });
 });
 
@@ -681,34 +661,34 @@ describe('powerTrend', () => {
       date: `2026-${String(9 + Math.floor(i / 4)).padStart(2, '0')}-${String(4 + i).padStart(2, '0')}`, power: p, won: i % 2 === 1,
     })),
   };
-  it('starts at the list score and ends at the power, wins and losses between', () => {
-    const trend = powerTrend(history, 4)!;
+  it('starts where it started and ends at the power, wins and losses between', () => {
+    const trend = powerTrend(history)!;
     expect(trend.points).toHaveLength(13);
     expect(trend.points[0]).toMatchObject({ x: 0, power: 6.1, kind: 'start' });
     expect(trend.points[12]).toMatchObject({ x: 1, power: 7.3, kind: 'last' });
     expect(trend.points[1].kind).toBe('loss');
     expect(trend.points[2].kind).toBe('win');
   });
-  it('spans the brackets the line passes through, the rules one lit', () => {
-    const trend = powerTrend(history, 4)!;
-    expect(trend.bands.map((b) => [b.bracket, b.from, b.to, b.lit])).toEqual([[3, 0, 0.5, false], [4, 0.5, 1, true]]);
-    expect(trend.points[0].y).toBeCloseTo((6.1 - 5) / 4);
+  it('draws whole-number lines just past the lowest and highest points, the bracket edges stronger', () => {
+    const trend = powerTrend(history)!;
+    expect(trend.lines.map((l) => [l.value, l.y, l.edge])).toEqual([[5, 0, true], [6, 1 / 3, false], [7, 2 / 3, true], [8, 1, false]]);
+    expect(trend.points[0].y).toBeCloseTo((6.1 - 5) / 3);
+    expect(trend.startBelow).toBe(false);
+    const below = powerTrend({ start: 7.2, games: [6.9, 6.6, 6.1].map((power) => ({ date: '2026-11-06', power, won: false })) })!;
+    expect(below.lines.map((l) => l.value)).toEqual([5, 6, 7, 8]);
+    expect(below.startBelow).toBe(true);
   });
-  it('takes the neighbouring bracket when the line stays in one', () => {
-    const low = powerTrend({ start: 5.2, games: [{ date: '2026-01-01', power: 5.4, won: false }] }, 3)!;
-    expect(low.bands.map((b) => b.bracket)).toEqual([2, 3]);
-    const high = powerTrend({ start: 6.6, games: [{ date: '2026-01-01', power: 6.8, won: true }] }, 3)!;
-    expect(high.bands.map((b) => b.bracket)).toEqual([3, 4]);
-    const top = powerTrend({ start: 9.6, games: [{ date: '2026-01-01', power: 9.8, won: true }] }, 5)!;
-    expect(top.bands.map((b) => b.bracket)).toEqual([4, 5]);
+  it('keeps the lines inside 1 to 10', () => {
+    expect(powerTrend({ start: 1.0, games: [{ date: '2026-01-01', power: 1.1, won: false }] })!.lines.map((l) => l.value)).toEqual([1, 2]);
+    expect(powerTrend({ start: 9.9, games: [{ date: '2026-01-01', power: 10, won: true }] })!.lines.map((l) => l.value)).toEqual([9, 10]);
   });
   it('writes up to four dates, the first and last games included', () => {
-    const trend = powerTrend(history, 4)!;
+    const trend = powerTrend(history)!;
     expect(trend.dates.map((d) => d.text)).toEqual(['Sep 4', 'Oct 8', 'Oct 11', 'Nov 15']);
     expect(trend.dates[0].x).toBeCloseTo(1 / 12);
     expect(trend.dates[3].x).toBe(1);
-    expect(powerTrend({ start: 5, games: [{ date: '2026-12-04', power: 5.2, won: true }] }, null)!.dates).toEqual([{ x: 1, text: 'Dec 4' }]);
-    expect(powerTrend(null, 4)).toBeNull();
+    expect(powerTrend({ start: 5, games: [{ date: '2026-12-04', power: 5.2, won: true }] })!.dates).toEqual([{ x: 1, text: 'Dec 4' }]);
+    expect(powerTrend(null)).toBeNull();
   });
 });
 

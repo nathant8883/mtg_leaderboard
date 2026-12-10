@@ -2439,7 +2439,7 @@
   }
 
   /* ---------- Bracket band: the 1 to 10 power track cut into the five brackets ---------- */
-  /* What stands on it (the pod's dots, the needle's head, a pile) above; 1, 10 and a dotted tick under it */
+  /* What stands on it (a pile) or a caret at a score above; 1, 10 and a dotted tick under it */
   .pp-band {
     position: relative;
   }
@@ -2447,26 +2447,8 @@
     position: relative;
     margin-bottom: 6px;
   }
-  .pp-band__pod {
-    position: relative;
-    height: 14px;
-  }
-  .pp-band__dot {
-    position: absolute;
-    top: 4px;
-    width: 6px;
-    height: 6px;
-    margin-left: -3px;
-    border-radius: 50%;
-    background: var(--color-line-strong);
-  }
-  .pp-band__dot--mine {
-    z-index: 1;
-    top: 2px;
-    width: 10px;
-    height: 10px;
-    margin-left: -5px;
-    background: var(--color-text-secondary);
+  .pp-band--caret {
+    padding-top: 12px;
   }
   .pp-band__segs {
     position: relative;
@@ -2484,55 +2466,31 @@
     text-align: center;
     color: var(--color-text-tertiary);
   }
-  /* m, the deck's band: 26 high, lining figures, room at either end for a number the needle moves aside */
+  /* m, the deck's band: 26 high, lining figures */
   .pp-band--m .pp-band__segs {
     height: 26px;
   }
   .pp-band--m .pp-band__seg {
-    padding: 0 9px;
     font-size: 15px;
     line-height: 26px;
     font-variant-numeric: lining-nums;
   }
-  .pp-band__seg[data-number='start'] {
-    text-align: left;
-  }
-  .pp-band__seg[data-number='end'] {
-    text-align: right;
-  }
-  .pp-band__seg[data-state='below'] {
-    background: color-mix(in srgb, var(--color-text-secondary) 34%, var(--color-bg-raised));
-    color: var(--color-text-secondary);
-  }
-  .pp-band__seg[data-state='lit'] {
+  .pp-band__seg[data-lit] {
     background: var(--color-accent);
     color: var(--color-text-inverse);
   }
   .pp-band__seg[data-passing] {
     background: color-mix(in srgb, var(--color-accent) 45%, var(--color-bg-raised));
   }
-  .pp-band__needle {
+  .pp-band__caret {
     position: absolute;
-    z-index: 2;
-    top: -7px;
-    width: 4px;
-    height: 40px;
-    margin-left: -2px;
-    border-radius: 2px;
-    background: var(--color-text-primary);
-    box-shadow: 0 0 0 3px var(--color-bg-canvas);
-  }
-  .pp-band__needle::before {
-    content: '';
-    position: absolute;
-    top: -9px;
-    left: 50%;
-    width: 12px;
-    height: 12px;
-    margin-left: -6px;
-    border-radius: 50%;
-    background: var(--color-text-primary);
-    box-shadow: 0 0 0 3px var(--color-bg-canvas);
+    top: -12px;
+    width: 0;
+    height: 0;
+    margin-left: -7px;
+    border: 7px solid transparent;
+    border-top: 9px solid var(--color-text-primary);
+    border-bottom: 0;
   }
   .pp-band__x {
     position: relative;
@@ -2545,6 +2503,12 @@
   }
   .pp-band--m .pp-band__x {
     font-variant-numeric: lining-nums;
+  }
+  .pp-band--caret .pp-band__x {
+    margin-top: 10px;
+  }
+  .pp-band--caret .pp-band__mark {
+    top: -8px;
   }
   .pp-band__mark {
     position: absolute;

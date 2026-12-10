@@ -1,16 +1,11 @@
 import {
-  DECKLIST_SOURCE_NAMES,
-  bandDots,
-  bracketName,
-  bracketSources,
   cardFinder,
   cardImageUrl,
   cardPageUrl,
-  madeOf,
-  madeOfPieces,
   opponentPips,
   opponentRecord,
   performanceText,
+  powerBreakdown,
   powerExplainer,
   powerFigures,
   powerLandEnd,
@@ -35,7 +30,7 @@ import { Fragment, useState } from 'react';
 import { routes } from '../../routes';
 import { ArtThumb, Button, CardFace, EmptyState, Figures, Gem, Group, Icon, Row, Section, Sheet } from '../../ui';
 import { useLandingClock } from './power/landing';
-import { MadeOfLine } from './power/MadeOfLine';
+import { BreakdownSum } from './power/BreakdownSum';
 import { PowerHero } from './power/PowerHero';
 import { PowerTrendChart } from './power/PowerTrendChart';
 
@@ -45,17 +40,14 @@ interface DeckPowerProps {
   bracket: DeckBracket | null;
   /** The list's cards, for their pictures. Missing when the list is hidden from this player. */
   cards?: readonly DecklistCard[] | null;
-  /** The list on its own site. */
-  sourceUrl?: string | null;
   deckId: string;
-  viewerId: string | null;
   /** The owner's way to link a list, for a deck that has none. */
   onLink?: () => void;
 }
 
-/** The Power tab: the score on the bracket band, what it's made of, the games, the bracket, the list, salt, and
+/** The Power tab: the score on the bracket band, its breakdown, the games, the bracket rules, the list, salt, and
  *  each deck faced. The score lands in its bracket when the tab opens. */
-export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, onLink }: DeckPowerProps) {
+export function DeckPower({ power, bracket, cards, deckId, onLink }: DeckPowerProps) {
   const [open, setOpen] = useState<ReadonlySet<string>>(new Set());
   const [explain, setExplain] = useState<PowerExplainerKey | null>(null);
   const hasList = power.card_count != null;
@@ -63,12 +55,10 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
   const verdict = performanceText(power.performance);
   const explainer = explain ? powerExplainer(explain, power) : null;
   const figureMeaning: Record<string, PowerExplainerKey> = { expected: 'expected', meta: 'edge' };
-  const made = madeOf(power);
-  const dots = bandDots(power.pod, deckId, viewerId);
-  const clock = useLandingClock(powerLandEnd(dots.length, made ? madeOfPieces(made) : 0));
-  const trend = powerTrend(power.history, bracket?.bracket);
+  const sum = powerBreakdown(power);
+  const clock = useLandingClock(powerLandEnd());
+  const trend = powerTrend(power.history);
   const rules = powerRuleRows(power, bracket);
-  const sources = bracket ? bracketSources(bracket, DECKLIST_SOURCE_NAMES[bracket.source] || bracket.source) : [];
   const salt = power.salt;
   const saltRank = salt ? powerRank(salt.rank) : null;
   const saltWord = saltVerdictText(saltVerdict(salt));
@@ -102,7 +92,7 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
       </div>
     ) : null;
 
-  if (power.power == null || !made) {
+  if (power.power == null || !sum) {
     return (
       <>
         <EmptyState icon="d20" title="No games yet" className="mt-5" />
@@ -163,18 +153,14 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
     <>
       <PowerHero
         power={{ ...power, power: power.power }}
-        rules={bracket?.bracket ?? null}
-        dots={dots}
         precons={power.precons}
-        sources={sources}
-        sourceUrl={sourceUrl}
         deckId={deckId}
         clock={clock}
         onExplain={() => setExplain('composite')}
       />
 
       <Section
-        title="Made of"
+        title="Breakdown"
         aside={
           verdict ? (
             <button type="button" className="stats-power-tap stats-power-verdict" data-tone={power.performance} onClick={() => setExplain('verdict')}>
@@ -183,9 +169,9 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
           ) : undefined
         }
       >
-        <MadeOfLine made={made} clock={clock} onExplain={(key) => setExplain(key)} />
+        <BreakdownSum sum={sum} clock={clock} onExplain={(key) => setExplain(key)} />
         <Figures
-          className="mt-[22px]"
+          className="mt-5"
           items={powerFigures(power).map((figure) => {
             const figureKey = figureMeaning[figure.key];
             return figureKey ? { ...figure, onClick: () => setExplain(figureKey) } : figure;
@@ -202,7 +188,7 @@ export function DeckPower({ power, bracket, cards, sourceUrl, deckId, viewerId, 
       ) : null}
 
       {bracket && rules.length > 0 ? (
-        <Section title={`Bracket ${bracket.bracket}`} aside={bracketName(bracket.bracket)}>
+        <Section title="Bracket rules" aside={`Bracket ${bracket.bracket}`}>
           <Group>
             {rules.map((row) => {
               const opens = !power.cards_hidden && row.groups.length > 0;

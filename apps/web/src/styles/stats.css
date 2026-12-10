@@ -871,7 +871,7 @@
 
   /* The band and the bracket under it */
   .stats-power-band {
-    margin-top: 26px;
+    margin-top: 24px;
   }
   .stats-power-bline {
     display: flex;
@@ -885,27 +885,6 @@
   .stats-power-bline > b {
     font: 700 19px/1 var(--font-display);
     font-variant-numeric: lining-nums;
-    color: var(--color-text-primary);
-  }
-  .stats-power-bline__plays {
-    color: var(--color-signal-warn);
-  }
-  .stats-power-bline__sources {
-    display: inline-flex;
-    flex-wrap: wrap;
-    gap: 6px 16px;
-    margin-left: auto;
-  }
-  .stats-power-bline__sources > * {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    color: inherit;
-    text-decoration: none;
-  }
-  .stats-power-bline__sources b {
-    font: 700 15px/1 var(--font-ui);
-    font-variant-numeric: tabular-nums lining-nums;
     color: var(--color-text-primary);
   }
 
@@ -926,169 +905,81 @@
     color: var(--color-signal-loss);
   }
 
-  /* Made of: the list and the pilot as pins on one line, the power between them */
-  .stats-power-made {
-    position: relative;
-    height: 86px;
-    margin-top: 4px;
+  /* Breakdown: the power as a sum, where it started plus what the games did */
+  .stats-power-sum {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
   }
-  .stats-power-made__axis {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 54px;
-    height: 2px;
-    border-radius: 1px;
-    background: var(--color-line-subtle);
+  .stats-power-sum__cell {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 12px 12px 11px;
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-surface);
+    box-shadow: var(--elevation-1);
   }
-  .stats-power-made__span {
-    position: absolute;
-    top: 53px;
-    height: 4px;
-    border-radius: 2px;
-    background: var(--color-text-secondary);
+  .stats-power-sum__cell b {
+    display: block;
+    font: 700 28px/1 var(--font-ui);
+    font-stretch: 78%;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--color-text-primary);
   }
-  .stats-power-made__pin {
-    position: absolute;
-    top: 49px;
-    width: 12px;
-    height: 12px;
-    margin-left: -6px;
-    border-radius: 50%;
-    box-shadow: 0 0 0 3px var(--color-bg-canvas);
+  .stats-power-sum__cell b[data-tone='up'] {
+    color: var(--color-signal-gain);
   }
-  .stats-power-made__pin[data-pin='list'] {
-    background: var(--color-text-tertiary);
+  .stats-power-sum__cell b[data-tone='down'] {
+    color: var(--color-signal-loss);
   }
-  .stats-power-made__pin[data-pin='pilot'] {
-    background: var(--color-text-primary);
-  }
-  .stats-power-made__pin[data-pin='power'] {
-    top: 45px;
-    width: 20px;
-    height: 20px;
-    margin-left: -10px;
-    background: var(--color-accent);
-  }
-  .stats-power-made__label {
-    position: absolute;
-    top: 0;
-    transform: translateX(-50%);
-    text-align: center;
+  .stats-power-sum__cell span {
+    display: block;
+    margin-top: 6px;
+    overflow: hidden;
     white-space: nowrap;
+    text-overflow: ellipsis;
     font: var(--type-caption);
     color: var(--color-text-secondary);
   }
-  .stats-power-made__label[data-anchor='start'] {
-    transform: none;
-    text-align: left;
+  .stats-power-sum__cell--power {
+    background: var(--color-accent-soft);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-accent) 40%, transparent);
   }
-  .stats-power-made__label[data-anchor='end'] {
-    transform: translateX(-100%);
-    text-align: right;
+  .stats-power-sum__cell--power b {
+    color: var(--color-accent);
   }
-  .stats-power-made__label[data-none] {
-    transform: none;
-  }
-  .stats-power-made__label b {
-    display: block;
-    margin-top: 3px;
-    font: 700 21px/1 var(--font-ui);
-    font-stretch: 80%;
-    font-variant-numeric: tabular-nums lining-nums;
-    color: var(--color-text-primary);
-  }
-  .stats-power-made__label[data-none] b {
+  .stats-power-sum > i {
+    align-self: center;
+    font: 600 18px/1 var(--font-ui);
+    font-style: normal;
     color: var(--color-text-tertiary);
-  }
-  .stats-power-made__x {
-    position: absolute;
-    top: 72px;
-    left: 0;
-    font: 600 11px/1 var(--font-ui);
-    color: var(--color-text-tertiary);
-  }
-  .stats-power-made__x--end {
-    left: auto;
-    right: 0;
-  }
-  .stats-power-share {
-    display: flex;
-    gap: 3px;
-    margin-top: 6px;
-  }
-  .stats-power-share__part {
-    display: flex;
-    flex-basis: 0;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-    min-width: 0;
-    height: 36px;
-    padding: 0 10px;
-    overflow: hidden;
-    border-radius: var(--radius-xs);
-    white-space: nowrap;
-    font: var(--type-label);
-  }
-  .stats-power-share__part[data-share='list'] {
-    background: var(--color-bg-raised);
-    color: var(--color-text-secondary);
-  }
-  .stats-power-share__part[data-share='games'] {
-    background: color-mix(in srgb, var(--color-text-primary) 14%, var(--color-bg-raised));
-    color: var(--color-text-primary);
-  }
-  .stats-power-share__part b {
-    font: 700 15px/1 var(--font-ui);
-    font-stretch: 80%;
-    font-variant-numeric: tabular-nums lining-nums;
   }
 
-  /* Over N games: the power after each game over the bracket bands */
+  /* Over N games: the power after each game on whole-number lines */
   .stats-power-trend {
     margin-top: 6px;
   }
   .stats-power-trend__plot {
     position: relative;
-    height: 132px;
+    height: 140px;
   }
-  .stats-power-trend__band {
-    position: absolute;
-    left: 0;
-    right: 0;
-    border-top: 1px solid var(--color-line-subtle);
-  }
-  .stats-power-trend__band[data-top] {
-    border-top: 0;
-  }
-  .stats-power-trend__band[data-lit] {
-    background: color-mix(in srgb, var(--color-accent) 5%, transparent);
-  }
-  .stats-power-trend__band > span {
-    position: absolute;
-    top: 4px;
-    left: 2px;
-    font: 700 13px/1 var(--font-display);
-    font-variant-numeric: lining-nums;
-    color: var(--color-text-tertiary);
-  }
-  .stats-power-trend__band[data-lit] > span {
-    color: var(--color-accent);
-  }
-  .stats-power-trend__inner {
-    position: absolute;
-    inset: 0 8px;
-  }
-  .stats-power-trend__inner > svg {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
+  .stats-power-trend__plot > svg {
+    display: block;
     overflow: visible;
   }
-  .stats-power-trend__area {
-    fill: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+  .stats-power-trend__grid {
+    stroke: var(--color-line-subtle);
+    stroke-width: 1px;
+    stroke-dasharray: 2 4;
+  }
+  .stats-power-trend__grid[data-edge] {
+    stroke: var(--color-line-strong);
+    stroke-dasharray: none;
+  }
+  .stats-power-trend__value {
+    font: 600 11px/1 var(--font-ui);
+    font-variant-numeric: tabular-nums lining-nums;
+    fill: var(--color-text-tertiary);
   }
   .stats-power-trend__line {
     fill: none;
@@ -1097,44 +988,42 @@
     stroke-linejoin: round;
   }
   .stats-power-trend__dot {
-    position: absolute;
-    box-sizing: border-box;
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    transform: translate(-50%, 50%);
-    background: var(--color-text-tertiary);
+    fill: var(--color-text-tertiary);
   }
   .stats-power-trend__dot[data-kind='win'] {
-    width: 9px;
-    height: 9px;
-    background: var(--color-text-primary);
-    box-shadow: 0 0 0 2px var(--color-bg-canvas);
+    fill: var(--color-text-primary);
+    stroke: var(--color-bg-canvas);
+    stroke-width: 2px;
   }
   .stats-power-trend__dot[data-kind='loss'] {
-    width: 8px;
-    height: 8px;
-    border: 2px solid var(--color-text-secondary);
-    background: var(--color-bg-canvas);
+    fill: var(--color-bg-canvas);
+    stroke: var(--color-text-secondary);
+    stroke-width: 2px;
   }
   .stats-power-trend__dot[data-kind='last'] {
-    width: 14px;
-    height: 14px;
-    background: var(--color-accent);
-    box-shadow: 0 0 0 3px var(--color-bg-canvas);
+    fill: var(--color-accent);
+    stroke: var(--color-bg-canvas);
+    stroke-width: 3px;
+  }
+  .stats-power-trend__start,
+  .stats-power-trend__now {
+    font: 700 13px/1 var(--font-ui);
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  .stats-power-trend__start {
+    text-anchor: middle;
+    fill: var(--color-text-secondary);
   }
   .stats-power-trend__now {
-    position: absolute;
-    margin-bottom: 10px;
-    transform: translateX(calc(-100% - 10px));
-    font: 700 15px/1 var(--font-ui);
-    font-variant-numeric: tabular-nums lining-nums;
-    color: var(--color-text-primary);
+    font-size: 15px;
+    text-anchor: end;
+    fill: var(--color-text-primary);
   }
   .stats-power-trend__x {
     display: flex;
     justify-content: space-between;
     margin-top: 8px;
+    padding-left: 22px;
     font: 600 11px/1 var(--font-ui);
     color: var(--color-text-tertiary);
   }

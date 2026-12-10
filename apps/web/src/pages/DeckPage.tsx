@@ -260,9 +260,7 @@ export function DeckPage() {
                   power={power.data}
                   bracket={bracket.data ?? null}
                   cards={decklist?.cards}
-                  sourceUrl={decklist?.url}
                   deckId={deckId}
-                  viewerId={currentPlayer?.id ?? null}
                   onLink={isOwner ? () => openSheet('link') : undefined}
                 />
               ) : (

@@ -15,10 +15,10 @@ export function landFade(t: number, from: number, ms: number): number {
   return landEase((t - from) / ms);
 }
 
-/** The number as it counts up with the needle: `powerLandFrame(t, value).value` in @podpal/core. */
+/** The number as it counts up with the caret: `powerLandFrame(t, value).value` in @podpal/core. */
 export function landValue(t: number, value: number): number {
   'worklet';
-  return 1 + (value - 1) * landFade(t, POWER_LAND.needleFrom, POWER_LAND.needleMs);
+  return 1 + (value - 1) * landFade(t, POWER_LAND.caretFrom, POWER_LAND.caretMs);
 }
 
 /** The landing's clock in ms on the UI thread, played once from when the tab opens to `end`. With reduced
