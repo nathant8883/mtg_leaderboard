@@ -532,11 +532,29 @@ describe('statsTierRows', () => {
     expect(statsTierRows([], board).map((row) => row.tier)).toEqual(['S', 'A', 'B', 'C']);
   });
 
-  it('joins art and ids in by deck name', () => {
+  it('joins art and ids in by deck name from an older server', () => {
     const [top, , middle, , bottom] = statsTierRows(decks, board);
-    expect(top.decks[0]).toMatchObject({ deckId: 'd1', art: 'https://art/marath.jpg', commander: 'Marath, Will of the Wild' });
+    expect(top.decks[0]).toMatchObject({ key: 'Counters Matter', deckId: 'd1', art: 'https://art/marath.jpg', commander: 'Marath, Will of the Wild' });
     expect(middle.decks[0]).toMatchObject({ deckId: 'd2', art: null });
     expect(bottom.decks[0]).toMatchObject({ name: 'Elf Ball', deckId: null, art: null, games: 9, wins: 1 });
+  });
+
+  it('joins art and ids in by deck id, so two decks of one name stay apart', () => {
+    const twins = [
+      { deck_id: 'd3', name: 'Twin', games: 8, wins: 4, tier: 'S', players: ['Jess'], colors: ['G'] },
+      { deck_id: 'd4', name: 'Twin', games: 8, wins: 1, tier: 'C', players: ['Owen'], colors: ['R'] },
+      { deck_id: 'd9', name: 'Counters Matter', games: 6, wins: 2, tier: 'A', players: ['Kai'], colors: ['W'] },
+    ];
+    const art = [
+      ...board,
+      { deck_id: 'd4', deck_name: 'Twin', commander: 'Krenko, Mob Boss', commander_image_url: 'https://art/krenko.jpg' },
+      { deck_id: 'd3', deck_name: 'Twin', commander: 'Ezuri, Renegade Leader', commander_image_url: 'https://art/ezuri.jpg' },
+    ];
+    const [top, second, , fourth] = statsTierRows(twins, art);
+    expect(top.decks[0]).toMatchObject({ key: 'd3', deckId: 'd3', art: 'https://art/ezuri.jpg', commander: 'Ezuri, Renegade Leader' });
+    expect(fourth.decks[0]).toMatchObject({ key: 'd4', deckId: 'd4', art: 'https://art/krenko.jpg' });
+    // Not on the board: no link, and no art from another deck of the same name
+    expect(second.decks[0]).toMatchObject({ key: 'd9', deckId: null, art: null, commander: null });
   });
 });
 
