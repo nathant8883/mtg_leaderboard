@@ -1,3 +1,4 @@
+import { stripLeft } from '@podpal/core';
 import { iconNames } from '@podpal/tokens/icons';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 
@@ -13,6 +14,7 @@ import {
   AwardCoin,
   BadgeShelf,
   Banner,
+  BracketBand,
   Button,
   CardFace,
   Chip,
@@ -639,6 +641,27 @@ export function KitGallery() {
         />
         <IconFigures size="s" items={[{ value: '1h 26m', icon: 'timer' }, { value: 2, word: 'knockouts' }]} />
       </div>
+
+      <H3>Bracket band</H3>
+      <div className="grid w-[350px] gap-6">
+        <BracketBand mark={4.2}>
+          <div className="relative h-7">
+            {[2.2, 4.1, 5.5, 7.3, 9.2].map((power, index) => (
+              <Avatar
+                key={power}
+                name={['Owen', 'Nathan', 'Jess', 'Nathan', 'Theo'][index]}
+                src={[ART.marath, ART.kenrith, ART.kozilek, ART.yuriko, ART.narset][index]}
+                size={24}
+                me={index === 1 || index === 3}
+                className="absolute bottom-0 -translate-x-1/2"
+                style={{ left: `${stripLeft(power)}%` }}
+              />
+            ))}
+          </div>
+        </BracketBand>
+        <BracketBand size="m" lit={4} mark={4.2} />
+      </div>
+      <p className="type-caption text-text-tertiary mt-2">The pod on the band, then a Bracket 4 list's band.</p>
 
       <H3>Rarity, identity, mana</H3>
       <Line>

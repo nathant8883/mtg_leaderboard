@@ -76,6 +76,7 @@ export {
 export { Podium, type PodiumPlace, type PodiumProps } from './Podium';
 export { Gem, IdentityBar, ManaPips, type GemProps, type IdentityBarProps, type ManaPipsProps } from './Mana';
 export { ArtHero, ArtThumb, type ArtHeroProps, type ArtThumbProps } from './Art';
+export { BracketBand, type BracketBandProps } from './BracketBand';
 export {
   EmptyState,
   Knot,

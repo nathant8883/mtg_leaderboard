@@ -2437,4 +2437,60 @@
     outline: 2px solid var(--color-text-inverse);
     outline-offset: -2px;
   }
+  /* BracketBand: 1 to 10 cut into the five brackets; what stands on it above, a dotted tick under it */
+  .pp-band {
+    position: relative;
+  }
+  .pp-band__on {
+    position: relative;
+    margin-bottom: 6px;
+  }
+  .pp-band__segs {
+    display: flex;
+    gap: 3px;
+    height: 22px;
+  }
+  .pp-band__segs > i {
+    flex-basis: 0;
+    min-width: 0;
+    border-radius: var(--radius-xs);
+    background: var(--color-bg-raised);
+    font: 700 13px/22px var(--font-display);
+    font-style: normal;
+    text-align: center;
+    color: var(--color-text-tertiary);
+  }
+  .pp-band--m .pp-band__segs {
+    height: 26px;
+  }
+  .pp-band--m .pp-band__segs > i {
+    font-size: 15px;
+    line-height: 26px;
+  }
+  .pp-band__segs > i.pp-band__seg--lit {
+    background: var(--color-accent);
+    color: var(--color-text-inverse);
+  }
+  .pp-band__x {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    font: 600 11px/1 var(--font-ui);
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--color-text-tertiary);
+  }
+  .pp-band__mark {
+    position: absolute;
+    top: -4px;
+    height: 16px;
+    border-left: 2px dotted var(--color-text-tertiary);
+  }
+  .pp-band__mark small {
+    position: absolute;
+    left: 6px;
+    top: 3px;
+    font: 500 11px/1 var(--font-ui);
+    white-space: nowrap;
+  }
 }
