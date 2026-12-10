@@ -3,6 +3,7 @@ import {
   cardImageUrl,
   cardPageUrl,
   opponentPips,
+  againstRows,
   opponentRecord,
   performanceText,
   powerBreakdown,
@@ -67,6 +68,7 @@ export function DeckPower({ power, bracket, cards, deckId, onLink }: DeckPowerPr
   const clock = useLandingClock(powerLandEnd());
   const trend = powerTrend(power.history);
   const rules = powerRuleRows(power, bracket);
+  const against = againstRows(power.opponents);
   const salt = power.salt;
   const saltRank = salt ? powerRank(salt.rank) : null;
   const saltWord = saltVerdictText(saltVerdict(salt));
@@ -349,10 +351,10 @@ export function DeckPower({ power, bracket, cards, deckId, onLink }: DeckPowerPr
         </Section>
       ) : null}
 
-      {power.games > 0 && power.opponents.length > 0 ? (
+      {power.games > 0 && against.length > 0 ? (
         <Section title="Against">
           <Group>
-            {power.opponents.map((opponent) => (
+            {against.map((opponent) => (
               <Row
                 key={opponent.deck_id}
                 leading={<ArtThumb src={opponent.commander_image_url} width={56} />}

@@ -4,6 +4,7 @@ import {
   POWER_LIST_TITLES,
   deckTabs,
   filterRankings,
+  againstRows,
   opponentRecord,
   powerFill,
   powerFilters,
@@ -266,6 +267,12 @@ describe('rank, salt, record and numbers', () => {
       .toBe("Thassa's Oracle + Demonic Consultation");
     expect(saltTitle({ kind: 'card', cards: ['Rhystic Study'], salt: 2.82 })).toBe('Rhystic Study');
   });
+  it('leaves out a deck faced only in games a third deck won', () => {
+    const faced = (id: string, wins: number, theirs: number) =>
+      ({ deck_id: id, deck_name: id, player_name: 'P', commander_image_url: null, games: 3, wins, their_wins: theirs, results: [] });
+    expect(againstRows([faced('a', 1, 0), faced('b', 0, 0), faced('c', 0, 2)]).map((o) => o.deck_id)).toEqual(['a', 'c']);
+  });
+
   it('writes a record with an en dash', () => {
     expect(opponentRecord({ deck_id: 'x', deck_name: 'X', player_name: 'P', commander_image_url: null, games: 9, wins: 4, their_wins: 3, results: [] }))
       .toBe('4–3');

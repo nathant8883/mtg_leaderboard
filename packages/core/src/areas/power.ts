@@ -458,6 +458,11 @@ export function saltTitle(item: PowerSaltItem): string {
   return item.cards.join(' + ');
 }
 
+/** The decks faced that either deck beat: a deck met only in games a third deck won (0–0) is left out. */
+export function againstRows(opponents: readonly PowerOpponent[]): PowerOpponent[] {
+  return opponents.filter((opponent) => opponent.wins > 0 || opponent.their_wins > 0);
+}
+
 /** "4–3": this deck's wins, then theirs. */
 export function opponentRecord(opponent: PowerOpponent): string {
   return `${opponent.wins}–${opponent.their_wins}`;
