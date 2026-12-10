@@ -20,7 +20,7 @@ export interface BracketBandDot {
 }
 
 export interface BracketBandProps extends Omit<HTMLAttributes<HTMLDivElement>, 'children'> {
-  /** What stands on the band, above its five brackets: the pod's pile of art. Laid out against the band's width. */
+  /** What stands on the band, above its five brackets: the pod's dot chart. Laid out against the band's width. */
   children?: ReactNode;
   /** The needle: a power, 1 to 10. Without one there is no needle. */
   value?: number | null;
@@ -36,6 +36,10 @@ export interface BracketBandProps extends Omit<HTMLAttributes<HTMLDivElement>, '
   /** The landing at this moment, in ms from its start: the needle runs from 1 and the lit bracket pulses.
    *  Leave it out for the band at rest. */
   elapsed?: number;
+  /** A bracket chosen on the band (a filter): drawn lit, the others plain. */
+  selected?: number | null;
+  /** Makes each bracket a button: a tap gives its number. */
+  onPressBracket?: (bracket: number) => void;
 }
 
 /** The 1 to 10 power track cut into the five brackets, each with its even share: the rules bracket lit, the
@@ -49,6 +53,8 @@ export function BracketBand({
   markLabel = 'Precons',
   size = 's',
   elapsed,
+  selected = null,
+  onPressBracket,
   className,
   ...rest
 }: BracketBandProps) {
@@ -61,8 +67,8 @@ export function BracketBand({
     hasNeedle ? `Power ${powerText(value)}` : '',
     lit != null ? bracketLabel(lit) : '',
   ].filter(Boolean).join(', ');
-  // With a needle the band says what it shows; without one the page says it in its own words
-  const a11y = hasNeedle ? { role: 'img', 'aria-label': words || 'Power' } : { 'aria-hidden': true };
+  // With a needle the band says what it shows; with brackets to press, those are read; otherwise the page says it in its own words
+  const a11y = hasNeedle ? { role: 'img', 'aria-label': words || 'Power' } : onPressBracket ? {} : { 'aria-hidden': true };
   const pod = dots != null || hasNeedle;
 
   return (
@@ -87,22 +93,35 @@ export function BracketBand({
         {bandSegments(lit, value).map((segment) => {
           const style: CSSProperties = { flexGrow: segment.share };
           if (segment.state === 'lit' && frame && frame.pulse !== 1) style.transform = `scaleY(${frame.pulse})`;
-          return (
-            <i
+          const chosen = selected != null && segment.bracket === selected;
+          const look = {
+            className: 'pp-band__seg',
+            'data-state': settled ? segment.state : 'above',
+            'data-passing': passing === segment.bracket ? '' : undefined,
+            'data-selected': chosen ? '' : undefined,
+            'data-number': segment.numberAt,
+            style,
+          };
+          return onPressBracket ? (
+            <button
               key={segment.bracket}
-              className="pp-band__seg"
-              data-state={settled ? segment.state : 'above'}
-              data-passing={passing === segment.bracket ? '' : undefined}
-              data-number={segment.numberAt}
-              style={style}
+              type="button"
+              {...look}
+              aria-label={`Bracket ${segment.bracket}`}
+              aria-pressed={chosen}
+              onClick={() => onPressBracket(segment.bracket)}
             >
+              {segment.bracket}
+            </button>
+          ) : (
+            <i key={segment.bracket} {...look}>
               {segment.bracket}
             </i>
           );
         })}
         {hasNeedle && (!frame || frame.needleShown) ? <span className="pp-band__needle" style={{ left: `${needleLeft}%` }} /> : null}
       </div>
-      <div className="pp-band__x">
+      <div className="pp-band__x" aria-hidden={onPressBracket ? true : undefined}>
         <span>1</span>
         {mark != null && Number.isFinite(mark) ? (
           <b className="pp-band__mark" style={{ left: `${powerLeft(mark)}%` }}>

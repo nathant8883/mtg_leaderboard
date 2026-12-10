@@ -545,6 +545,7 @@ export function KitGallery({ pulseAt }: KitGalleryProps) {
             ))}
           </View>
         </BracketBand>
+        <BracketBand size="m" selected={3} onPressBracket={nothing} mark={4.2} style={styles.gapTopL} />
         <BracketBand size="m" value={7.3} lit={4} dots={BAND_DOTS} mark={4.2} style={styles.gapTopL} />
         <BracketBand size="m" value={6.1} lit={4} dots={BAND_DOTS} mark={4.2} style={styles.gapTopL} />
         <BracketBand size="m" value={6.3} dots={BAND_DOTS} mark={4.2} style={styles.gapTopL} />

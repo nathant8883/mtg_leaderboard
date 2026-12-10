@@ -698,6 +698,7 @@ export function KitGallery() {
             ))}
           </div>
         </BracketBand>
+        <BracketBand size="m" selected={3} onPressBracket={() => {}} mark={4.2} />
         <BracketBand size="m" value={7.3} lit={4} dots={BAND_DOTS} mark={4.2} />
         <BracketBand size="m" value={6.1} lit={4} dots={BAND_DOTS} mark={4.2} />
         <BracketBand size="m" value={6.3} dots={BAND_DOTS} mark={4.2} />
