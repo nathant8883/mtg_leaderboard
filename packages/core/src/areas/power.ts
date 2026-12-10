@@ -52,6 +52,14 @@ export function metaText(value: number | null | undefined): string {
   return points > 0 ? `+${points}%` : points < 0 ? `−${Math.abs(points)}%` : '0%';
 }
 
+/** A pilot's skill as signed power points, one decimal: "+3.5", "−1.2", "0.0"; null without one. */
+export function pilotText(value: number | null | undefined): string | null {
+  if (value == null || !Number.isFinite(value)) return null;
+  const tenths = Math.round(value * 10);
+  const size = (Math.abs(tenths) / 10).toFixed(1);
+  return tenths > 0 ? `+${size}` : tenths < 0 ? `−${size}` : '0.0';
+}
+
 const PERFORMANCE_WORDS: Record<PowerPerformance, string> = {
   over: 'Overperforming',
   under: 'Underperforming',
@@ -75,12 +83,14 @@ export function recordFigure(wins: number, losses: number): PowerFigure & { key:
   return { key: 'record', label: 'Record', value: `${wins}–${losses}` };
 }
 
-/** The figures under Breakdown: Record, Expected wins, Edge. */
+/** The figures under Breakdown: Record, Expected wins, Edge, and Pilot when the owner's skill is known. */
 export function powerFigures(power: DeckPower): PowerFigure[] {
+  const pilot = pilotText(power.pilot);
   return [
     recordFigure(power.wins, Math.max(0, power.games - power.wins)),
     { key: 'expected', label: 'Expected wins', value: powerText(power.expected_wins) },
     { key: 'meta', label: 'Edge', value: metaText(power.vs_meta) },
+    ...(pilot != null ? [{ key: 'pilot', label: 'Pilot', value: pilot }] : []),
   ];
 }
 
@@ -181,7 +191,7 @@ export function saltVerdictText(verdict: SaltVerdict | null | undefined): string
 // ---------------------------------------------------------------------------------------------
 
 export const POWER_EXPLAINER_KEYS = [
-  'composite', 'list', 'pod_average', 'games', 'expected', 'edge', 'verdict', 'salt', 'salt_verdict', 'combos', 'synergy', 'mana_base',
+  'composite', 'list', 'pod_average', 'games', 'expected', 'edge', 'pilot', 'verdict', 'salt', 'salt_verdict', 'combos', 'synergy', 'mana_base',
 ] as const;
 export type PowerExplainerKey = (typeof POWER_EXPLAINER_KEYS)[number];
 
@@ -255,7 +265,7 @@ export function powerExplainer(key: PowerExplainerKey, power: DeckPower): PowerE
     case 'expected':
       return {
         title: 'Expected wins',
-        paragraphs: ['How many games an average deck would have won if it had played this deck\'s games, against the same opponents.'],
+        paragraphs: ['How many games an average deck would have won if it had played this deck\'s games, in the same player\'s hands, against the same opponents.'],
         deck: played ? `This deck won ${power.wins} of ${power.games}. An average deck would have won about ${powerText(power.expected_wins)}.` : null,
       };
     case 'edge':
@@ -268,6 +278,17 @@ export function powerExplainer(key: PowerExplainerKey, power: DeckPower): PowerE
           ? `It has won ${percent(power.wins, power.games)}% of its games, where an average deck would have won ${percent(power.expected_wins!, power.games)}%.`
           : null,
       };
+    case 'pilot': {
+      const pilot = pilotText(power.pilot);
+      return {
+        title: 'Pilot',
+        paragraphs: [
+          'How much the deck\'s owner adds to any deck they play, in power points. Above zero means they win more than an average player would with the same decks.',
+          'Every game is scored for the player and the deck together, across all the owner\'s games in the pod, so this deck\'s Power counts only what it does beyond its pilot.',
+        ],
+        deck: pilot != null ? `Its owner is at ${pilot}.` : null,
+      };
+    }
     case 'verdict':
       return {
         title: performanceText(power.performance) ?? 'Against the Meta',

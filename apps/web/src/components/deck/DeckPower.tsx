@@ -55,7 +55,7 @@ export function DeckPower({ power, bracket, cards, deckId, onLink }: DeckPowerPr
   const find = cardFinder(cards);
   const verdict = performanceText(power.performance);
   const explainer = explain ? powerExplainer(explain, power) : null;
-  const figureMeaning: Record<string, PowerExplainerKey> = { expected: 'expected', meta: 'edge' };
+  const figureMeaning: Record<string, PowerExplainerKey> = { expected: 'expected', meta: 'edge', pilot: 'pilot' };
   const sum = powerBreakdown(power);
   const clock = useLandingClock(powerLandEnd());
   const trend = powerTrend(power.history);

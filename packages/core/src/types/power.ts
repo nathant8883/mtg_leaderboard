@@ -120,7 +120,7 @@ export interface DeckPower {
   results: number | null;
   games: number;
   wins: number;
-  /** What an average deck would have won at the same tables; null with no games */
+  /** What an average deck would have won at the same tables, in the same pilot's hands; null with no games */
   expected_wins: number | null;
   /** Win rate above an average deck at the same tables, as a fraction (0.08); null with no games */
   vs_meta: number | null;
@@ -145,6 +145,8 @@ export interface DeckPower {
   precons: PowerPrecons | null;
   /** Null with no games */
   history: PowerHistory | null;
+  /** The owner's skill in power points, one decimal; null without a rated game in the pod */
+  pilot: number | null;
 }
 
 export interface PowerSeason {

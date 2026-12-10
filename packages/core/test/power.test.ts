@@ -12,6 +12,7 @@ import {
   powerRank,
   powerText,
   metaText,
+  pilotText,
   performanceText,
   powerFigures,
   rarityForPlace,
@@ -88,7 +89,7 @@ function power(over: Partial<DeckPower> = {}): DeckPower {
       { key: 'ramp', count: 12, cards: ['Arcane Signet'] },
     ],
     synergy: 0.124, mana_base: { score: 7.4, lands: 36.4, recommended_lands: 38.6, untapped: 0.86, sources: 0.913 },
-    salt: null, opponents: [], cards_hidden: false, precons: null, history: null,
+    salt: null, opponents: [], cards_hidden: false, precons: null, history: null, pilot: null,
     ...over,
   };
 }
@@ -289,6 +290,23 @@ describe('rank, salt, record and numbers', () => {
       { key: 'meta', label: 'Edge', value: '+9%' },
     ]);
     expect(powerFigures(power({ games: 0, wins: 0, expected_wins: null, vs_meta: null })).map((f) => f.value)).toEqual(['0–0', '–', '–']);
+  });
+  it('adds the owner as Pilot after Edge when the skill is known', () => {
+    expect(powerFigures(power({ pilot: 3.5 })).slice(-2)).toEqual([
+      { key: 'meta', label: 'Edge', value: '+8%' },
+      { key: 'pilot', label: 'Pilot', value: '+3.5' },
+    ]);
+    expect(powerFigures(power({ pilot: -1.2 })).at(-1)?.value).toBe('−1.2');
+    expect(powerFigures(power({ pilot: null })).map((f) => f.key)).toEqual(['record', 'expected', 'meta']);
+  });
+  it('writes a pilot as signed power points with a real minus', () => {
+    expect(pilotText(3.48)).toBe('+3.5');
+    expect(pilotText(-1.2)).toBe('−1.2');
+    expect(pilotText(-0.04)).toBe('0.0');
+    expect(pilotText(0)).toBe('0.0');
+    expect(pilotText(null)).toBeNull();
+    expect(pilotText(undefined)).toBeNull();
+    expect(pilotText(Number.NaN)).toBeNull();
   });
   it('says how the deck does against the meta', () => {
     expect(performanceText('over')).toBe('Overperforming');
@@ -518,7 +536,7 @@ describe('powerExplainer', () => {
   });
   it('has a title and plain words for every metric', () => {
     expect(POWER_EXPLAINER_KEYS).toEqual([
-      'composite', 'list', 'pod_average', 'games', 'expected', 'edge', 'verdict', 'salt', 'salt_verdict', 'combos', 'synergy', 'mana_base',
+      'composite', 'list', 'pod_average', 'games', 'expected', 'edge', 'pilot', 'verdict', 'salt', 'salt_verdict', 'combos', 'synergy', 'mana_base',
     ]);
     for (const key of POWER_EXPLAINER_KEYS) {
       const explainer = powerExplainer(key, deck);
@@ -532,6 +550,12 @@ describe('powerExplainer', () => {
     expect(powerExplainer('synergy', deck).title).toBe('Synergy');
     expect(powerExplainer('mana_base', deck).title).toBe('Mana base');
     expect(powerExplainer('combos', deck).title).toBe('Combos');
+    expect(powerExplainer('pilot', deck).title).toBe('Pilot');
+  });
+  it("gives the owner's skill in the Pilot drawer", () => {
+    expect(powerExplainer('pilot', power({ pilot: 3.5 })).deck).toBe('Its owner is at +3.5.');
+    expect(powerExplainer('pilot', power({ pilot: -1.2 })).deck).toBe('Its owner is at −1.2.');
+    expect(powerExplainer('pilot', power({ pilot: null })).deck).toBeNull();
   });
   it('gives the combo odds in the Combos drawer', () => {
     const withOdds = (count: number, combo_odds: number | null) =>
@@ -645,7 +669,7 @@ function tabPower(over: Partial<DeckPower> = {}): DeckPower {
       { key: 'ramp', count: 10, cards: ['Arcane Signet'] },
     ],
     synergy: 0.21, mana_base: { score: 8.4, lands: 36, recommended_lands: 37, untapped: 0.8, sources: 0.9 },
-    salt: null, opponents: [], cards_hidden: false, precons: null, history: null,
+    salt: null, opponents: [], cards_hidden: false, precons: null, history: null, pilot: null,
     ...over,
   };
 }
