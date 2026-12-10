@@ -126,7 +126,8 @@ class PowerRankedDeck(ApiModel):
     player_id: str
     player_name: str
     power: float
-    bracket: Optional[int]
+    bracket: Optional[int]  # the rules bracket of its list; null without one
+    move: Optional[float]  # power now minus before the pod's last game night; null when it held or is new
 
 
 class PowerRankings(ApiModel):

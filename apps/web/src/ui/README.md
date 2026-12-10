@@ -363,10 +363,11 @@ A card is `{ kind, title, foot?, key?, to?, href?, onClick? }` plus, by `kind`:
 <Sparkline values={eloHistory} />
 ```
 
-**`BracketBand`**: the 1 to 10 power track cut into the five brackets (1 to 3, 3 to 5, 5 to 7, 7 to 9, cEDH 9 to 10), with 1 and 10 under its ends. `value` (the needle: a power), `lit` (the rules bracket, in the accent; the ones under it are drawn apart from the ones over it), `dots` (`{ key, value, mine? }`: decks above the track, `mine` larger and lighter), `mark` + `markLabel` ("Precons": a dotted tick under the track), `elapsed` (ms: the landing at that moment, as the deck's Power tab plays it when it opens: the needle runs from 1, the bracket under it tinted, then the lit one pulses and the dots fade in; leave it out for the band at rest). The geometry is `bandSegments`, `powerLeft` and `playsLike` in `@podpal/core`, and the landing `powerLandFrame`.
+**`BracketBand`**: the 1 to 10 power track cut into the five brackets, each with its even share (`POWER_BANDS` in `@podpal/core`: 1 to 3, 3 to 5, 5 to 7, 7 to 9, cEDH 9 to 10), with 1 and 10 under its ends. Two uses: the pod map on Power rankings (a pile of art stands on it) and a deck's Power tab (a needle at the deck's power, the pod's dots above, a landing when the tab opens). `children` (what stands on the band, laid out against its width: place a thing at a power with `powerLeft(power)`%), `value` (the needle: a power), `dots` (`{ key, value, mine? }`: decks above the track, `mine` larger and lighter), `lit` (the rules bracket, in the accent; the ones under it are drawn apart from the ones over it), `mark` + `markLabel` ("Precons": a dotted tick under the track), `size` `s` 22 high (default, the pod map) | `m` 26 high (the deck's Power tab: lining figures, a number moved clear of the needle), `elapsed` (ms: the landing at that moment, as the deck's Power tab plays it when it opens: the needle runs from 1, the bracket under it tinted, then the lit one pulses and the dots fade in; leave it out for the band at rest). With a needle it reads as "Power 7.3, Bracket 4, Optimized"; without one it is hidden from screen readers, so say what it shows in the page's words. The geometry is `bandSegments`, `powerLeft` and `powerBand` in `@podpal/core`, and the landing `powerLandFrame`.
 
 ```tsx
-<BracketBand value={7.3} lit={4} dots={bandDots(power.pod, deckId, viewerId)} mark={precons?.median} />
+<BracketBand mark={precons.median}>{pins}</BracketBand>
+<BracketBand size="m" value={7.3} lit={4} dots={bandDots(power.pod, deckId, viewerId)} mark={precons?.median} />
 ```
 
 **`EmptyState`**: what a list shows when it has nothing. `icon`, `title`, `children` (one small primary button).

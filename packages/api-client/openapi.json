@@ -8249,6 +8249,17 @@
             "title": "Deck Name",
             "type": "string"
           },
+          "move": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Move"
+          },
           "player_id": {
             "title": "Player Id",
             "type": "string"
@@ -8270,7 +8281,8 @@
           "player_id",
           "player_name",
           "power",
-          "bracket"
+          "bracket",
+          "move"
         ],
         "title": "PowerRankedDeck",
         "type": "object"

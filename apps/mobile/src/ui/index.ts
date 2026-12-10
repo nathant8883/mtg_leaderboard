@@ -68,6 +68,7 @@ export {
 export { Podium, type PodiumPlace, type PodiumProps } from '@/ui/Podium';
 export { Gem, IdentityBar, ManaPips, ManaSymbol, rarityColor, type GemProps, type IdentityBarProps, type ManaPipsProps, type ManaSymbolProps } from '@/ui/Mana';
 export { Art, ArtHero, ArtThumb, useArt, type ArtHeroProps, type ArtPosition, type ArtProps, type ArtThumbProps } from '@/ui/Art';
+export { BracketBand, type BracketBandDot, type BracketBandProps } from '@/ui/BracketBand';
 export { EmptyState, SeasonLine, TopBar, type EmptyStateProps, type SeasonLineProps, type TopBarProps } from '@/ui/Page';
 export { LiveDot, LoadFailed, Loading, Spinner, type LiveDotProps, type LoadFailedProps, type LoadingProps, type SpinnerProps } from '@/ui/States';
 export { Knot, type KnotProps } from '@/ui/Knot';
@@ -90,4 +91,3 @@ export { Ring } from '@/ui/internal/Ring';
 export { useReducedMotion } from '@/ui/internal/motion';
 export { alpha, artInk, artScrim, elevationStyle, mix } from '@/ui/internal/util';
 export { RivalRow, type RivalRowProps } from '@/ui/RivalRow';
-export { BracketBand, type BracketBandDot, type BracketBandProps } from '@/ui/BracketBand';

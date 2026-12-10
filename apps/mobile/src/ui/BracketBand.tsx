@@ -1,5 +1,5 @@
 import { bandSegments, bracketLabel, POWER_BANDS, POWER_LAND, powerLeft, powerText, type BandSegment } from '@podpal/core';
-import { useEffect } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { View, type LayoutChangeEvent, type StyleProp, type ViewStyle } from 'react-native';
 import Animated, { isSharedValue, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 
@@ -16,15 +16,19 @@ export interface BracketBandDot {
 }
 
 export interface BracketBandProps {
+  /** What stands on the band, above its five brackets: the pod's pile of art. Laid out against the band's width. */
+  children?: ReactNode;
   /** The needle: a power, 1 to 10. Without one there is no needle. */
   value?: number | null;
   /** The rules bracket, lit; the ones under it are drawn apart from the ones over it. */
   lit?: number | null;
-  /** Decks above the track. */
+  /** Decks above the track, as dots. */
   dots?: readonly BracketBandDot[];
   /** A dotted tick under the track (where a precon sits), with its word. */
   mark?: number | null;
   markLabel?: string;
+  /** `s` 22 high (the pod map) | `m` 26 high (a deck's Power tab). Default `s`. */
+  size?: 's' | 'm';
   /** The landing, in ms from its start: a number holds it at that moment; a shared value plays it on the UI
    *  thread as the value runs. Leave it out for the band at rest. */
   elapsed?: number | SharedValue<number>;
@@ -46,9 +50,19 @@ function run(t: number): number {
   return ease((t - POWER_LAND.needleFrom) / POWER_LAND.needleMs);
 }
 
-/** The 1 to 10 power track cut into the five brackets: the rules bracket lit, the needle at the score, the
- *  pod's decks above and the precons' tick below. */
-export function BracketBand({ value = null, lit = null, dots = [], mark = null, markLabel = 'Precons', elapsed, style }: BracketBandProps) {
+/** The 1 to 10 power track cut into the five brackets, each with its even share: the rules bracket lit, the
+ *  needle at the score, the pod's decks above (as dots, or whatever stands on it) and the precons' tick below. */
+export function BracketBand({
+  children,
+  value = null,
+  lit = null,
+  dots,
+  mark = null,
+  markLabel = 'Precons',
+  size = 's',
+  elapsed,
+  style,
+}: BracketBandProps) {
   const styles = useStyles();
   const own = useSharedValue(typeof elapsed === 'number' ? elapsed : AT_REST);
   const shared = isSharedValue<number>(elapsed) ? elapsed : null;
@@ -60,6 +74,8 @@ export function BracketBand({ value = null, lit = null, dots = [], mark = null, 
   const hasNeedle = value != null && Number.isFinite(value);
   const target = hasNeedle ? powerLeft(value) : 0;
   const segments = bandSegments(lit, value);
+  const pod = dots != null || hasNeedle;
+  const m = size === 'm';
 
   const onLayout = (event: LayoutChangeEvent) => {
     width.set(event.nativeEvent.layout.width);
@@ -74,39 +90,48 @@ export function BracketBand({ value = null, lit = null, dots = [], mark = null, 
   });
 
   const words = [hasNeedle ? `Power ${powerText(value)}` : '', lit != null ? bracketLabel(lit) : ''].filter(Boolean).join(', ');
+  // With a needle the band says what it shows; without one the screen says it in its own words
+  const a11y = hasNeedle
+    ? ({ accessible: true, accessibilityRole: 'image', accessibilityLabel: words || 'Power' } as const)
+    : ({ accessibilityElementsHidden: true, importantForAccessibility: 'no-hide-descendants' } as const);
 
   return (
-    <View style={style}>
-      <View style={styles.band} onLayout={onLayout} accessible accessibilityRole="image" accessibilityLabel={words || 'Power'}>
-        <View style={styles.pod}>
-          {dots.map((dot, index) => (
-            <Dot key={dot.key} dot={dot} index={index} t={t} />
-          ))}
+    <View style={style} {...a11y}>
+      {pod || children != null ? (
+        <View style={styles.on}>
+          {pod ? (
+            <View style={styles.pod}>
+              {(dots ?? []).map((dot, index) => (
+                <Dot key={dot.key} dot={dot} index={index} t={t} />
+              ))}
+            </View>
+          ) : null}
+          {children}
         </View>
-        <View style={styles.segs}>
-          {segments.map((segment) => (
-            <Segment key={segment.bracket} segment={segment} target={target} t={t} />
-          ))}
-        </View>
+      ) : null}
+      <View style={[styles.segs, m && styles.segsM]} onLayout={onLayout}>
+        {segments.map((segment) => (
+          <Segment key={segment.bracket} segment={segment} target={target} t={t} m={m} />
+        ))}
         {hasNeedle ? (
           <Animated.View style={[styles.needle, needle]} pointerEvents="none">
             <View style={styles.needleHead} />
           </Animated.View>
         ) : null}
+      </View>
+      <View style={styles.axis} pointerEvents="none">
+        <Text style={[styles.axisLabel, m && styles.axisLabelM]}>1</Text>
         {mark != null && Number.isFinite(mark) ? (
-          <View style={[styles.mark, { left: `${powerLeft(mark)}%` }]} pointerEvents="none">
+          <View style={[styles.mark, { left: `${powerLeft(mark)}%` }]}>
             {[0, 1, 2, 3].map((step) => (
               <View key={step} style={styles.markDot} />
             ))}
-            <Text style={styles.markLabel} numberOfLines={1}>
+            <Text style={[styles.markLabel, m && styles.markLabelM]} numberOfLines={1}>
               {markLabel}
             </Text>
           </View>
         ) : null}
-      </View>
-      <View style={styles.axis} pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-        <Text style={styles.axisLabel}>1</Text>
-        <Text style={styles.axisLabel}>10</Text>
+        <Text style={[styles.axisLabel, m && styles.axisLabelM]}>10</Text>
       </View>
     </View>
   );
@@ -119,7 +144,7 @@ function Dot({ dot, index, t }: { dot: BracketBandDot; index: number; t: SharedV
   return <Animated.View style={[styles.dot, dot.mine && styles.dotMine, { left: `${powerLeft(dot.value)}%` }, fade]} />;
 }
 
-function Segment({ segment, target, t }: { segment: BandSegment; target: number; t: SharedValue<number> }) {
+function Segment({ segment, target, t, m }: { segment: BandSegment; target: number; t: SharedValue<number>; m: boolean }) {
   const styles = useStyles();
   const { colors } = useTheme();
   const rest = {
@@ -147,9 +172,14 @@ function Segment({ segment, target, t }: { segment: BandSegment; target: number;
   const ink = useAnimatedStyle(() => ({ color: t.get() >= POWER_LAND.settle ? rest.ink : tertiary }));
 
   return (
-    <Animated.View style={[styles.seg, { flexGrow: segment.share }, fill]}>
+    <Animated.View style={[styles.seg, m && styles.segM, { flexGrow: segment.share }, fill]}>
       <Animated.Text
-        style={[styles.segNumber, segment.numberAt === 'start' ? styles.alignStart : segment.numberAt === 'end' ? styles.alignEnd : null, ink]}
+        style={[
+          styles.segNumber,
+          m && styles.segNumberM,
+          segment.numberAt === 'start' ? styles.alignStart : segment.numberAt === 'end' ? styles.alignEnd : null,
+          ink,
+        ]}
         allowFontScaling={false}
       >
         {segment.bracket}
@@ -163,19 +193,23 @@ const MINE = 10;
 const HEAD = 12;
 
 const useStyles = makeStyles(({ colors, radius, type }) => ({
-  band: { height: 64 },
-  pod: { position: 'absolute', left: 0, right: 0, top: 0, height: 14 },
+  on: { marginBottom: 6 },
+  pod: { height: 14 },
   dot: { position: 'absolute', top: 4, width: DOT, height: DOT, marginLeft: -DOT / 2, borderRadius: DOT / 2, backgroundColor: colors.lineStrong },
   dotMine: { zIndex: 1, top: 2, width: MINE, height: MINE, marginLeft: -MINE / 2, borderRadius: MINE / 2, backgroundColor: colors.textSecondary },
-  segs: { position: 'absolute', left: 0, right: 0, top: 20, height: 26, flexDirection: 'row', gap: 3 },
-  seg: { flexBasis: 0, minWidth: 0, paddingHorizontal: 9, borderRadius: radius.xs, justifyContent: 'center' },
-  segNumber: { fontFamily: type.displayM.fontFamily, fontSize: 15, lineHeight: 26, textAlign: 'center', fontVariant: ['lining-nums'] },
+  segs: { height: 22, flexDirection: 'row', gap: 3 },
+  // m, the deck's band: 26 high, lining figures, room at either end for a number the needle moves aside
+  segsM: { height: 26 },
+  seg: { flexBasis: 0, minWidth: 0, borderRadius: radius.xs, justifyContent: 'center' },
+  segM: { paddingHorizontal: 9 },
+  segNumber: { fontFamily: type.displayM.fontFamily, fontSize: 13, lineHeight: 22, textAlign: 'center', includeFontPadding: false },
+  segNumberM: { fontSize: 15, lineHeight: 26, fontVariant: ['lining-nums'] },
   alignStart: { textAlign: 'left' },
   alignEnd: { textAlign: 'right' },
   needle: {
     position: 'absolute',
     left: -2,
-    top: 13,
+    top: -7,
     zIndex: 2,
     width: 4,
     height: 40,
@@ -193,9 +227,11 @@ const useStyles = makeStyles(({ colors, radius, type }) => ({
     backgroundColor: colors.textPrimary,
     boxShadow: `0 0 0 3px ${colors.bgCanvas}`,
   },
-  mark: { position: 'absolute', top: 48, height: 16, marginLeft: -1, gap: 2 },
+  axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 6 },
+  axisLabel: { fontFamily: type.title.fontFamily, fontSize: 11, lineHeight: 11, color: colors.textTertiary, fontVariant: ['tabular-nums'] },
+  axisLabelM: { lineHeight: 12, fontVariant: ['lining-nums'] },
+  mark: { position: 'absolute', top: -4, height: 16, marginLeft: -1, gap: 2 },
   markDot: { width: 2, height: 2, borderRadius: 1, backgroundColor: colors.textTertiary },
-  markLabel: { position: 'absolute', left: 8, top: 3, width: 80, fontFamily: type.label.fontFamily, fontSize: 11, lineHeight: 12, color: colors.textTertiary },
-  axis: { flexDirection: 'row', justifyContent: 'space-between', marginTop: -12 },
-  axisLabel: { fontFamily: type.title.fontFamily, fontSize: 11, lineHeight: 12, color: colors.textTertiary, fontVariant: ['lining-nums'] },
+  markLabel: { position: 'absolute', left: 8, top: 3, width: 80, fontFamily: type.label.fontFamily, fontSize: 11, lineHeight: 11, color: colors.textTertiary },
+  markLabelM: { lineHeight: 12 },
 }));

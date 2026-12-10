@@ -76,6 +76,7 @@ export {
 export { Podium, type PodiumPlace, type PodiumProps } from './Podium';
 export { Gem, IdentityBar, ManaPips, type GemProps, type IdentityBarProps, type ManaPipsProps } from './Mana';
 export { ArtHero, ArtThumb, type ArtHeroProps, type ArtThumbProps } from './Art';
+export { BracketBand, type BracketBandDot, type BracketBandProps } from './BracketBand';
 export {
   EmptyState,
   Knot,
@@ -114,4 +115,3 @@ export { badgeCoinProps, storyItemProps } from './fromCore';
 export { useReducedMotion } from './internal/motion';
 export type { PressTarget } from './internal/Pressable';
 export { RivalRow, type RivalRowProps } from './RivalRow';
-export { BracketBand, type BracketBandDot, type BracketBandProps } from './BracketBand';

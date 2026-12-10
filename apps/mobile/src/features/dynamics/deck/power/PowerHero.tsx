@@ -77,7 +77,7 @@ export function PowerHero({ power, rank: place, rankedOf, rules, dots, precons, 
         ) : null}
       </View>
 
-      <BracketBand style={styles.band} value={power} lit={line.bracket} dots={dots} mark={precons?.median} elapsed={clock} />
+      <BracketBand style={styles.band} size="m" value={power} lit={line.bracket} dots={dots} mark={precons?.median} elapsed={clock} />
 
       <Animated.View style={[styles.line, lineIn]}>
         {line.bracket != null ? (

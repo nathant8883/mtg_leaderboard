@@ -2439,13 +2439,16 @@
   }
 
   /* ---------- Bracket band: the 1 to 10 power track cut into the five brackets ---------- */
+  /* What stands on it (the pod's dots, the needle's head, a pile) above; 1, 10 and a dotted tick under it */
   .pp-band {
     position: relative;
-    height: 64px;
+  }
+  .pp-band__on {
+    position: relative;
+    margin-bottom: 6px;
   }
   .pp-band__pod {
-    position: absolute;
-    inset: 0 0 auto;
+    position: relative;
     height: 14px;
   }
   .pp-band__dot {
@@ -2466,23 +2469,30 @@
     background: var(--color-text-secondary);
   }
   .pp-band__segs {
-    position: absolute;
-    inset: 20px 0 auto;
+    position: relative;
     display: flex;
     gap: 3px;
-    height: 26px;
+    height: 22px;
   }
   .pp-band__seg {
     flex-basis: 0;
     min-width: 0;
-    padding: 0 9px;
     border-radius: var(--radius-xs);
     background: var(--color-bg-raised);
-    font: 700 15px/26px var(--font-display);
+    font: 700 13px/22px var(--font-display);
     font-style: normal;
-    font-variant-numeric: lining-nums;
     text-align: center;
     color: var(--color-text-tertiary);
+  }
+  /* m, the deck's band: 26 high, lining figures, room at either end for a number the needle moves aside */
+  .pp-band--m .pp-band__segs {
+    height: 26px;
+  }
+  .pp-band--m .pp-band__seg {
+    padding: 0 9px;
+    font-size: 15px;
+    line-height: 26px;
+    font-variant-numeric: lining-nums;
   }
   .pp-band__seg[data-number='start'] {
     text-align: left;
@@ -2504,7 +2514,7 @@
   .pp-band__needle {
     position: absolute;
     z-index: 2;
-    top: 13px;
+    top: -7px;
     width: 4px;
     height: 40px;
     margin-left: -2px;
@@ -2524,9 +2534,21 @@
     background: var(--color-text-primary);
     box-shadow: 0 0 0 3px var(--color-bg-canvas);
   }
+  .pp-band__x {
+    position: relative;
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    font: 600 11px/1 var(--font-ui);
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--color-text-tertiary);
+  }
+  .pp-band--m .pp-band__x {
+    font-variant-numeric: lining-nums;
+  }
   .pp-band__mark {
     position: absolute;
-    top: 48px;
+    top: -4px;
     height: 16px;
     border-left: 2px dotted var(--color-text-tertiary);
   }
@@ -2537,15 +2559,5 @@
     white-space: nowrap;
     font: 500 11px/1 var(--font-ui);
     color: var(--color-text-tertiary);
-  }
-  .pp-band__x {
-    position: relative;
-    display: flex;
-    justify-content: space-between;
-    margin-top: -12px;
-    font: 600 11px/1 var(--font-ui);
-    font-variant-numeric: lining-nums;
-    color: var(--color-text-tertiary);
-    pointer-events: none;
   }
 }

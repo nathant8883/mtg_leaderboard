@@ -58,6 +58,7 @@ export function PowerHero({ power, rules, dots, precons, sources, sourceUrl, dec
 
       <BracketBand
         className="stats-power-band"
+        size="m"
         value={power.power}
         lit={line.bracket}
         dots={dots}

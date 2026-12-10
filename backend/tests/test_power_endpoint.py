@@ -605,3 +605,53 @@ async def test_history_without_a_list_starts_from_the_pods_average_and_without_g
     # A list alone: no games, no history
     alone = await power(client, s["A"], None)
     assert alone["games"] == 0 and alone["history"] is None
+
+
+def by_deck(result) -> dict:
+    return {d["deck_id"]: d for d in result["decks"]}
+
+
+@pytest.mark.asyncio
+async def test_move_is_power_now_minus_before_the_last_game_night(client):
+    s = await seed()
+    before = by_deck(await rankings(client, s["alice"]))
+    await add_game(s["pod"], [(s["alice"], s["A"]), (s["bob"], s["D"]), (s["cara"], s["E"])], s["D"], TODAY)
+    await add_game(s["pod"], [(s["alice"], s["A"]), (s["bob"], s["D"]), (s["cara"], s["E"])], s["D"], TODAY)
+    pod_power.clear()
+    after = by_deck(await rankings(client, s["alice"]))
+    for deck in (s["A"], s["D"], s["E"]):
+        moved = round(after[deck]["power"] - before[deck]["power"], 1)
+        assert after[deck]["move"] == (moved or None)
+    assert after[s["D"]]["move"] > 0 and after[s["A"]]["move"] < 0
+    # Decks that sat the night out held
+    assert after[s["B"]]["move"] is None and after[s["C"]]["move"] is None
+
+
+@pytest.mark.asyncio
+async def test_move_replays_every_game_before_the_last_night(client):
+    s = await seed()
+    every = by_deck(await rankings(client, s["alice"]))
+    # The last night is the seed's in-season day: before it only the earlier game counts, and a deck with a
+    # list and no games then stood at its list score
+    pod_power.clear()
+    a = await power(client, s["A"], s["alice"])
+    assert every[s["A"]]["move"] == round(every[s["A"]]["power"] - a["list"], 1)
+
+
+@pytest.mark.asyncio
+async def test_move_in_a_season_leaves_a_deck_new_to_the_season_without_one(client):
+    s = await seed()
+    await add_game(s["pod"], [(s["alice"], s["B"]), (s["bob"], s["D"]), (s["cara"], s["E"])], s["B"], TODAY)
+    pod_power.clear()
+    current = by_deck(await rankings(client, s["alice"], "current"))
+    # Modest's only other game was last season: it wasn't in this season's rankings before the night
+    assert s["B"] in current and current[s["B"]]["move"] is None
+    assert current[s["D"]]["move"] is not None
+
+
+@pytest.mark.asyncio
+async def test_no_games_no_moves(client):
+    s = await seed()
+    await Match.find_all().delete()
+    pod_power.clear()
+    assert all(d["move"] is None for d in (await rankings(client, s["alice"]))["decks"])

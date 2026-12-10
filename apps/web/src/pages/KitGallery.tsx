@@ -1,3 +1,4 @@
+import { powerLeft } from '@podpal/core';
 import { iconNames } from '@podpal/tokens/icons';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 
@@ -682,10 +683,25 @@ export function KitGallery() {
 
       <H3>Bracket band</H3>
       <div className="grid w-[350px] gap-6">
-        <BracketBand value={7.3} lit={4} dots={BAND_DOTS} mark={4.2} />
-        <BracketBand value={6.1} lit={4} dots={BAND_DOTS} mark={4.2} />
-        <BracketBand value={6.3} dots={BAND_DOTS} mark={4.2} />
-        <BracketBand value={7.3} lit={4} dots={BAND_DOTS} mark={4.2} elapsed={held ?? 1200} />
+        <BracketBand mark={4.2}>
+          <div className="relative h-7">
+            {[2.2, 4.1, 5.5, 7.3, 9.2].map((power, index) => (
+              <Avatar
+                key={power}
+                name={['Owen', 'Nathan', 'Jess', 'Nathan', 'Theo'][index]}
+                src={[ART.marath, ART.kenrith, ART.kozilek, ART.yuriko, ART.narset][index]}
+                size={24}
+                me={index === 1 || index === 3}
+                className="absolute bottom-0 -translate-x-1/2"
+                style={{ left: `${powerLeft(power)}%` }}
+              />
+            ))}
+          </div>
+        </BracketBand>
+        <BracketBand size="m" value={7.3} lit={4} dots={BAND_DOTS} mark={4.2} />
+        <BracketBand size="m" value={6.1} lit={4} dots={BAND_DOTS} mark={4.2} />
+        <BracketBand size="m" value={6.3} dots={BAND_DOTS} mark={4.2} />
+        <BracketBand size="m" value={7.3} lit={4} dots={BAND_DOTS} mark={4.2} elapsed={held ?? 1200} />
       </div>
 
       <H3>Section head, art, inputs</H3>

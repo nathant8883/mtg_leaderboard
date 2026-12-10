@@ -16,7 +16,7 @@ import type {
 } from '../types/power';
 import { ordinal, rarityForPlace, type Rarity } from '../utils/rarity';
 import { monthDay, parseDay } from './games';
-import { bracketName } from './stats';
+import { BRACKET_NAMES, bracketName } from './stats';
 
 // ---------------------------------------------------------------------------------------------
 // Tabs
@@ -468,15 +468,13 @@ export function opponentRecord(opponent: PowerOpponent): string {
 // Rankings
 // ---------------------------------------------------------------------------------------------
 
-export type PowerFilter = 'all' | 'mine' | `b${number}`;
+export type PowerFilter = 'all' | 'mine';
 
-/** All decks, Mine, then one chip per bracket the ranking holds. */
-export function powerFilters(decks: readonly PowerRankedDeck[]): { value: PowerFilter; label: string }[] {
-  const brackets = [...new Set(decks.map((d) => d.bracket).filter((b): b is number => b != null))].sort((a, b) => a - b);
+/** All decks and Mine; the season is a chip of its own. */
+export function powerFilters(): { value: PowerFilter; label: string }[] {
   return [
     { value: 'all', label: 'All decks' },
     { value: 'mine', label: 'Mine' },
-    ...brackets.map((b) => ({ value: `b${b}` as PowerFilter, label: `B${b}` })),
   ];
 }
 
@@ -488,17 +486,22 @@ export function filterRankings(
 ): { deck: PowerRankedDeck; rank: number }[] {
   const ranked = decks.map((deck, i) => ({ deck, rank: i + 1 }));
   if (filter === 'all') return ranked;
-  if (filter === 'mine') return viewerId ? ranked.filter(({ deck }) => deck.player_id === viewerId) : [];
-  const bracket = Number(filter.slice(1));
-  return ranked.filter(({ deck }) => deck.bracket === bracket);
+  return viewerId ? ranked.filter(({ deck }) => deck.player_id === viewerId) : [];
 }
 
 // ---------------------------------------------------------------------------------------------
-// The band: one 1 to 10 track cut into the five brackets
+// The bracket band: 1 to 10 cut into the five brackets, each with an even share
 // ---------------------------------------------------------------------------------------------
 
-/** Where each bracket sits on the shown 1 to 10 scale (backend scale.py): each gets an even share. */
-export const POWER_BANDS: readonly { bracket: number; from: number; to: number }[] = [
+export interface PowerBand {
+  bracket: 1 | 2 | 3 | 4 | 5;
+  /** Where its share of 1 to 10 starts and ends */
+  from: number;
+  to: number;
+}
+
+/** The shown power scale's bands (backend/app/services/power/scale.py), lowest first. */
+export const POWER_BANDS: readonly PowerBand[] = [
   { bracket: 1, from: 1, to: 3 },
   { bracket: 2, from: 3, to: 5 },
   { bracket: 3, from: 5, to: 7 },
@@ -506,14 +509,21 @@ export const POWER_BANDS: readonly { bracket: number; from: number; to: number }
   { bracket: 5, from: 9, to: 10 },
 ];
 
-/** A value's place along the 1 to 10 track in percent, clamped to its ends. */
+/** A power's place along the band in percent, clamped to its ends. */
 export function powerLeft(value: number): number {
   return Math.min(100, Math.max(0, ((value - 1) / 9) * 100));
 }
 
-/** The bracket whose band a power sits in: 7.0 plays like a 4, 10 like a 5. */
-export function playsLike(value: number): number {
-  return (POWER_BANDS.find((band) => value < band.to) ?? POWER_BANDS[POWER_BANDS.length - 1]).bracket;
+/** The bracket a power plays in: the band it sits in, a boundary counting as the band above it (7.0 plays
+ *  like a 4, 10 like a 5). */
+export function powerBand(power: number): PowerBand['bracket'] {
+  return (POWER_BANDS.find((band) => power < band.to) ?? POWER_BANDS[POWER_BANDS.length - 1]).bracket;
+}
+
+/** "Power 7–9": a band's share of the scale. */
+export function powerBandRange(bracket: number): string {
+  const band = POWER_BANDS.find((b) => b.bracket === bracket);
+  return band ? `Power ${band.from}–${band.to}` : '';
 }
 
 /** `lit`: the rules bracket. `below` and `above` it are drawn apart. */
@@ -537,7 +547,7 @@ export function bandSegments(lit: number | null | undefined, needle?: number | n
   return POWER_BANDS.map(({ bracket, from, to }) => {
     const state: BandState = lit == null ? 'above' : bracket === lit ? 'lit' : bracket < lit ? 'below' : 'above';
     let numberAt: BandSegment['numberAt'] = 'center';
-    if (needle != null && Number.isFinite(needle) && playsLike(needle) === bracket) {
+    if (needle != null && Number.isFinite(needle) && powerBand(needle) === bracket) {
       numberAt = (needle - from) / (to - from) > 0.5 ? 'start' : 'end';
     }
     return { bracket, share: to - from, left: powerLeft(from), right: powerLeft(to), state, numberAt };
@@ -575,12 +585,179 @@ export interface BandLine {
 
 export function bandLine(power: number | null | undefined, rules: number | null | undefined): BandLine {
   const bracket = rules != null && isBracket(rules) ? rules : null;
-  const plays = power != null && Number.isFinite(power) ? playsLike(power) : null;
+  const plays = power != null && Number.isFinite(power) ? powerBand(power) : null;
   return { bracket, name: bracketName(bracket), playsLike: bracket != null && plays != null && plays !== bracket ? plays : null };
 }
 
 function isBracket(bracket: number): boolean {
   return POWER_BANDS.some((band) => band.bracket === bracket);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The pod map: every deck's art piled on the band where its power sits
+// ---------------------------------------------------------------------------------------------
+
+/** One pin of the pile, in pixels from the map's left edge and its foot. */
+export interface PileSpot {
+  deck_id: string;
+  /** The pin's left edge */
+  left: number;
+  /** How many pins it sits on: 0 is on the band */
+  level: number;
+  /** Its place from the weakest deck up, which is also the order the pile drops in */
+  order: number;
+}
+
+export interface PileLayout {
+  spots: PileSpot[];
+  /** The pile's height: its tallest stack */
+  height: number;
+}
+
+/** The pin's size and how far each level stands above the last. */
+export const PILE_PIN = 24;
+export const PILE_STEP = 26;
+
+/** Every deck at its power along a map `width` wide, weakest first; a pin that would touch one already
+ *  on its level goes up a level. Pins keep inside the map at its ends. */
+export function powerPile(
+  decks: readonly Pick<PowerRankedDeck, 'deck_id' | 'deck_name' | 'power'>[],
+  width: number,
+  pin: number = PILE_PIN,
+  step: number = PILE_STEP,
+): PileLayout {
+  const order = [...decks].sort(
+    (a, b) => a.power - b.power || a.deck_name.localeCompare(b.deck_name) || a.deck_id.localeCompare(b.deck_id),
+  );
+  const placed: { x: number; level: number }[] = [];
+  const spots = order.map((deck, i) => {
+    const x = Math.min(Math.max((powerLeft(deck.power) / 100) * width, pin / 2), Math.max(pin / 2, width - pin / 2));
+    let level = 0;
+    while (placed.some((p) => p.level === level && Math.abs(x - p.x) < pin + 1)) level += 1;
+    placed.push({ x, level });
+    return { deck_id: deck.deck_id, left: x - pin / 2, level, order: i };
+  });
+  const top = spots.reduce((most, spot) => Math.max(most, spot.level), 0);
+  return { spots, height: spots.length > 0 ? top * step + pin : 0 };
+}
+
+/** The pile drops in when the page opens: each pin falls 70 from above with a slight overshoot, weakest
+ *  first and the higher levels after, then the groups under it rise in one by one (ms). */
+export const PILE_DROP = { start: 150, perDeck: 55, perLevel: 40, run: 420, fall: 70 } as const;
+export const RANK_REVEAL = { start: 1700, each: 90, run: 380, rise: 14 } as const;
+
+/** The fall: past its place by 6% at 70% of the way, then settled. */
+export function pileBounce(x: number): number {
+  const t = Math.min(1, Math.max(0, x));
+  return t < 0.7 ? easeOutCubic(t / 0.7) * 1.06 : 1.06 - 0.06 * easeOutCubic((t - 0.7) / 0.3);
+}
+
+/** When a pin starts to fall, in ms from the page opening. */
+export function pileDropDelay(spot: Pick<PileSpot, 'order' | 'level'>): number {
+  return PILE_DROP.start + spot.order * PILE_DROP.perDeck + spot.level * PILE_DROP.perLevel;
+}
+
+/** A pin at `t` ms: its opacity and how far above its place it is (negative is up). */
+export function pileDropFrame(t: number, spot: Pick<PileSpot, 'order' | 'level'>): { opacity: number; y: number } {
+  const q = (t - pileDropDelay(spot)) / PILE_DROP.run;
+  return { opacity: q <= 0 ? 0 : Math.min(1, q * 3), y: (1 - pileBounce(q)) * -PILE_DROP.fall };
+}
+
+/** When the `index`th header or group under the map starts to rise in, in ms from the page opening. */
+export function rankRevealDelay(index: number): number {
+  return RANK_REVEAL.start + index * RANK_REVEAL.each;
+}
+
+/** The `index`th header or group at `t` ms: its opacity and how far below its place it is. */
+export function rankRevealFrame(t: number, index: number): { opacity: number; y: number } {
+  const q = easeOutCubic((t - rankRevealDelay(index)) / RANK_REVEAL.run);
+  return { opacity: q, y: (1 - q) * RANK_REVEAL.rise };
+}
+
+/** A narrow phone's map: the pile is laid out no wider than this to time the opening, so it is over by then. */
+const NARROW_MAP = 320;
+
+/** How long the page's opening runs, in ms: the last pin settled and the last of `reveals` headers and groups risen. */
+export function powerOpeningMs(decks: readonly Pick<PowerRankedDeck, 'deck_id' | 'deck_name' | 'power'>[], reveals: number): number {
+  const pile = powerPile(decks, NARROW_MAP).spots.reduce((end, spot) => Math.max(end, pileDropDelay(spot) + PILE_DROP.run), 0);
+  return Math.max(pile, rankRevealDelay(reveals) + RANK_REVEAL.run);
+}
+
+// ---------------------------------------------------------------------------------------------
+// The list, grouped by the band each deck plays in
+// ---------------------------------------------------------------------------------------------
+
+/** A move since the last game night: which way and by how much, "0.2". */
+export interface PowerMove {
+  up: boolean;
+  text: string;
+}
+
+/** Null when it held. */
+export function powerMove(move: number | null | undefined): PowerMove | null {
+  if (move == null || !Number.isFinite(move)) return null;
+  const text = Math.abs(move).toFixed(1);
+  if (text === '0.0') return null;
+  return { up: move > 0, text };
+}
+
+export interface RankRow {
+  deck: PowerRankedDeck;
+  /** Its place in the whole pod */
+  rank: number;
+  mine: boolean;
+  /** "Bracket 4 list": the rules bracket of its list, only when the deck plays in a different band */
+  listTag: string | null;
+  move: PowerMove | null;
+}
+
+export interface RankGroup {
+  bracket: PowerBand['bracket'];
+  /** "Bracket 4" */
+  title: string;
+  /** "Optimized" */
+  name: string;
+  /** "Power 7–9" */
+  range: string;
+  rows: RankRow[];
+  /** The precon line goes before this row (the end when it is `rows.length`); -1 for none in this group */
+  precon: number;
+}
+
+/** "Bracket 4 list" when the list's rules bracket is not the band the deck plays in; null otherwise. */
+export function listBracketTag(deck: Pick<PowerRankedDeck, 'bracket' | 'power'>): string | null {
+  return deck.bracket != null && deck.bracket !== powerBand(deck.power) ? `Bracket ${deck.bracket} list` : null;
+}
+
+/** The decks a chip keeps, cut into the bands they play in, strongest band first; empty bands are left out.
+ *  The precon line sits where today's divider does: before the first deck under the median. */
+export function rankGroups(
+  decks: readonly PowerRankedDeck[],
+  filter: PowerFilter,
+  viewerId: string | null,
+  mark: PowerPreconMark | null | undefined,
+): RankGroup[] {
+  const rows = filterRankings(decks, filter, viewerId);
+  const divider = preconDivider(rows, mark);
+  const groups: RankGroup[] = [];
+  rows.forEach(({ deck, rank }, index) => {
+    const bracket = powerBand(deck.power);
+    let group = groups[groups.length - 1];
+    if (!group || group.bracket !== bracket) {
+      group = { bracket, title: `Bracket ${bracket}`, name: BRACKET_NAMES[bracket], range: powerBandRange(bracket), rows: [], precon: -1 };
+      groups.push(group);
+    }
+    if (index === divider) group.precon = group.rows.length;
+    group.rows.push({
+      deck,
+      rank,
+      mine: viewerId != null && deck.player_id === viewerId,
+      listTag: listBracketTag(deck),
+      move: powerMove(deck.move),
+    });
+  });
+  if (divider === rows.length && groups.length > 0) groups[groups.length - 1].precon = groups[groups.length - 1].rows.length;
+  return groups;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -802,8 +979,8 @@ export interface PowerTrend {
 export function powerTrend(history: PowerHistory | null | undefined, rules: number | null | undefined): PowerTrend | null {
   if (!history || history.games.length === 0) return null;
   const values = [history.start, ...history.games.map((game) => game.power)];
-  let lowest = playsLike(Math.min(...values));
-  let highest = playsLike(Math.max(...values));
+  let lowest: number = powerBand(Math.min(...values));
+  let highest: number = powerBand(Math.max(...values));
   if (lowest === highest) {
     const band = POWER_BANDS[lowest - 1];
     const mean = values.reduce((a, b) => a + b, 0) / values.length;
