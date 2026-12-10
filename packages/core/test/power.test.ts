@@ -13,6 +13,8 @@ import {
   powerText,
   metaText,
   pilotText,
+  rankHasList,
+  chartDecks,
   performanceText,
   powerFigures,
   rarityForPlace,
@@ -466,6 +468,16 @@ describe('rank groups', () => {
     expect(rankGroups(decks, { ...all, found: new Set(['wheel', 'pauper']) }, 'me').map((g) => [g.bracket, g.rows.map((r) => r.rank)])).toEqual([[4, [2]], [1, [9]]]);
     expect(rankGroups(decks, { ...all, mine: true }, null)).toEqual([]);
     expect(rankGroups(decks, { ...all, bracket: 5, mine: true }, 'me')).toEqual([]);
+  });
+
+  it('narrows to decks with a list, keeping pod ranks, and draws only their dots', () => {
+    const listed = decks.map((d) => (['wheel', 'turns', 'king'].includes(d.deck_id) ? { ...d, bracket: 3 } : d));
+    expect(rankGroups(listed, { ...all, lists: true }, 'me').map((g) => [g.bracket, g.rows.map((r) => r.rank)])).toEqual([[4, [2]], [3, [5]], [2, [8]]]);
+    expect(rankGroups(listed, { ...all, lists: false }, 'me').flatMap((g) => g.rows)).toHaveLength(9);
+    expect(chartDecks(listed, true).map((d) => d.deck_id)).toEqual(['wheel', 'turns', 'king']);
+    expect(chartDecks(listed, false)).toHaveLength(9);
+    expect(rankHasList({ bracket: 2 })).toBe(true);
+    expect(rankHasList({ bracket: null })).toBe(false);
   });
 
   it('puts a power on the rung half a point under it', () => {

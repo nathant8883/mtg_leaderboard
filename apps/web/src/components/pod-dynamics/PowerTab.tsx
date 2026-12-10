@@ -1,4 +1,5 @@
 import {
+  chartDecks,
   findDecks,
   powerDotChart,
   powerFilters,
@@ -59,6 +60,7 @@ export function PowerTab() {
   const scope = toAll ? 'all' : season;
 
   const [filter, setFilter] = useState<PowerFilter>('all');
+  const [lists, setLists] = useState(true);
   const [bracket, setBracket] = useState<number | null>(null);
   const [layout, setLayout] = useState<RankLayout>('tiles');
   const [searching, setSearching] = useState(false);
@@ -80,6 +82,8 @@ export function PowerTab() {
   if (data && !started) {
     setStarted(true);
     const plays = rankBracketOf(data.decks, from);
+    // A deck without a list shows itself
+    if (data.decks.some((d) => d.deck_id === from && d.bracket == null)) setLists(false);
     if (plays != null) {
       setBracket(plays);
       setPeek(from);
@@ -87,8 +91,8 @@ export function PowerTab() {
   }
 
   const found = useMemo(() => (decks && searching ? findDecks(decks, query) : null), [decks, searching, query]);
-  const view = useMemo<RankView>(() => ({ bracket, mine: filter === 'mine', found }), [bracket, filter, found]);
-  const chart = useMemo(() => powerDotChart(decks ?? [], viewerId), [decks, viewerId]);
+  const view = useMemo<RankView>(() => ({ bracket, mine: filter === 'mine', found, lists }), [bracket, filter, found, lists]);
+  const chart = useMemo(() => powerDotChart(chartDecks(decks ?? [], lists), viewerId), [decks, lists, viewerId]);
   const groups = useMemo(() => (decks ? rankGroups(decks, view, viewerId) : []), [decks, view, viewerId]);
 
   // A card closes when what the page shows changes under it
@@ -193,6 +197,9 @@ export function PowerTab() {
                 {f.label}
               </Chip>
             ))}
+            <Chip on={lists} onClick={() => narrow(() => setLists((on) => !on))}>
+              With lists
+            </Chip>
             <IconButton
               icon={searching ? 'close' : 'search'}
               label={searching ? 'Close' : 'Search'}

@@ -1,6 +1,7 @@
 import {
   LADDER,
   RANK_REVEAL,
+  chartDecks,
   findDecks,
   ladderTile,
   peekPlace,
@@ -115,6 +116,7 @@ export function PowerRankingsScreen({ from, header }: { from: string | null; hea
   }, []);
 
   const [filter, setFilter] = useState<PowerFilter>('all');
+  const [lists, setLists] = useState(true);
   const [bracket, setBracket] = useState<number | null>(null);
   const [layoutMode, setLayoutMode] = useState<RankLayout>('tiles');
   const [searching, setSearching] = useState(false);
@@ -131,12 +133,14 @@ export function PowerRankingsScreen({ from, header }: { from: string | null; hea
   if (data && !started) {
     setStarted(true);
     const plays = rankBracketOf(data.decks, from);
+    // A deck without a list shows itself
+    if (data.decks.some((d) => d.deck_id === from && d.bracket == null)) setLists(false);
     if (plays != null) setBracket(plays);
   }
 
   const found = useMemo(() => (decks && searching ? findDecks(decks, query) : null), [decks, searching, query]);
-  const view = useMemo<RankView>(() => ({ bracket, mine: filter === 'mine', found }), [bracket, filter, found]);
-  const chart = useMemo(() => powerDotChart(decks ?? [], viewerId), [decks, viewerId]);
+  const view = useMemo<RankView>(() => ({ bracket, mine: filter === 'mine', found, lists }), [bracket, filter, found, lists]);
+  const chart = useMemo(() => powerDotChart(chartDecks(decks ?? [], lists), viewerId), [decks, lists, viewerId]);
   const groups = useMemo(() => (decks ? rankGroups(decks, view, viewerId) : []), [decks, view, viewerId]);
 
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
@@ -280,6 +284,9 @@ export function PowerRankingsScreen({ from, header }: { from: string | null; hea
                 {f.label}
               </Chip>
             ))}
+            <Chip on={lists} onPress={() => narrow(() => setLists((on) => !on))}>
+              With lists
+            </Chip>
             <IconButton
               icon={searching ? 'close' : 'search'}
               label={searching ? 'Close' : 'Search'}

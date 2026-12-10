@@ -637,6 +637,18 @@ export interface RankView {
   bracket: number | null;
   mine: boolean;
   found: ReadonlySet<string> | null;
+  /** Only decks with a list (With lists) */
+  lists?: boolean;
+}
+
+/** Whether a ranked deck has a list: only a list gives it a bracket. */
+export function rankHasList(deck: Pick<PowerRankedDeck, 'bracket'>): boolean {
+  return deck.bracket != null;
+}
+
+/** The decks the dot chart draws: with With lists on, only those with a list. */
+export function chartDecks<T extends Pick<PowerRankedDeck, 'bracket'>>(decks: readonly T[], lists: boolean): readonly T[] {
+  return lists ? decks.filter(rankHasList) : decks;
 }
 
 /** A dot fades when its deck is not among what the page shows; every deck keeps its dot. */
@@ -753,13 +765,14 @@ export function findDecks(
 }
 
 /** The decks the page shows, cut into the brackets they play in, strongest first, each as rungs; empty brackets
- *  are left out. Rank runs through the whole pod. */
+ *  are left out. Rank runs through the whole pod, as on a deck's own Power tab. */
 export function rankGroups(decks: readonly PowerRankedDeck[], view: RankView, viewerId: string | null): RankGroup[] {
   const groups: RankGroup[] = [];
   filterRankings(decks, view.mine ? 'mine' : 'all', viewerId).forEach(({ deck, rank }) => {
     const bracket = powerBand(deck.power);
     if (view.bracket != null && bracket !== view.bracket) return;
     if (view.found != null && !view.found.has(deck.deck_id)) return;
+    if (view.lists && !rankHasList(deck)) return;
     let group = groups[groups.length - 1];
     if (!group || group.bracket !== bracket) {
       group = { bracket, title: `Bracket ${bracket}`, rows: [], rungs: [] };
