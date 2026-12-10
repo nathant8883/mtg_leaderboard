@@ -25,6 +25,18 @@ import {
   POWER_AXIS,
   preconDivider,
   stripLeft,
+  POWER_BANDS,
+  PILE_PIN,
+  PILE_STEP,
+  pileBounce,
+  pileDropDelay,
+  pileDropFrame,
+  powerBand,
+  powerBandRange,
+  powerPile,
+  rankGroups,
+  rankRevealDelay,
+  rankRevealFrame,
   type PowerPrecons,
   type PowerSalt,
   type DeckBracket,
@@ -267,22 +279,102 @@ describe('rank, salt, record and numbers', () => {
 
 describe('rankings filters', () => {
   const deck = (id: string, player: string, power: number, b: number | null): PowerRankedDeck => ({
-    deck_id: id, deck_name: id, commander: id, commander_image_url: null, player_id: player, player_name: player, power, bracket: b,
+    deck_id: id, deck_name: id, commander: id, commander_image_url: null, player_id: player, player_name: player, power, bracket: b, move: null,
   });
   const decks = [deck('a', 'me', 9, 4), deck('b', 'you', 8, 3), deck('c', 'me', 7, null), deck('d', 'you', 6, 3)];
-  it('offers All decks, Mine and one chip per bracket, ascending', () => {
-    expect(powerFilters(decks)).toEqual([
+  it('offers All decks and Mine; the groups take the brackets', () => {
+    expect(powerFilters()).toEqual([
       { value: 'all', label: 'All decks' },
       { value: 'mine', label: 'Mine' },
-      { value: 'b3', label: 'B3' },
-      { value: 'b4', label: 'B4' },
     ]);
   });
   it('keeps pod ranks when filtered', () => {
     expect(filterRankings(decks, 'mine', 'me').map(({ deck, rank }) => [deck.deck_id, rank])).toEqual([['a', 1], ['c', 3]]);
-    expect(filterRankings(decks, 'b3', 'me').map(({ rank }) => rank)).toEqual([2, 4]);
     expect(filterRankings(decks, 'all', null).map(({ rank }) => rank)).toEqual([1, 2, 3, 4]);
     expect(filterRankings(decks, 'mine', null)).toEqual([]);
+  });
+});
+
+describe('the bracket band', () => {
+  it('gives each bracket its share of 1 to 10, a boundary going up', () => {
+    expect([1, 2.9, 3, 4.9, 5, 6.9, 7, 8.9, 9, 10].map(powerBand)).toEqual([1, 1, 2, 2, 3, 3, 4, 4, 5, 5]);
+    expect(POWER_BANDS.map((b) => b.to - b.from)).toEqual([2, 2, 2, 2, 1]);
+    expect(powerBandRange(5)).toBe('Power 9–10');
+    expect(powerBandRange(3)).toBe('Power 5–7');
+    expect(powerBandRange(7)).toBe('');
+  });
+});
+
+describe('the pod map', () => {
+  const deck = (id: string, power: number) => ({ deck_id: id, deck_name: id, power });
+
+  it('piles decks that would touch, weakest first, and keeps pins inside the map', () => {
+    const pile = powerPile([deck('high', 10), deck('b', 5.5), deck('a', 5.5), deck('c', 5.6), deck('low', 1)], 350);
+    expect(pile.spots.map((s) => [s.deck_id, s.order, s.level])).toEqual([
+      ['low', 0, 0], ['a', 1, 0], ['b', 2, 1], ['c', 3, 2], ['high', 4, 0],
+    ]);
+    expect(pile.spots[0].left).toBe(0);
+    expect(pile.spots[4].left).toBe(350 - PILE_PIN);
+    expect(pile.spots[1].left).toBeCloseTo(175 - PILE_PIN / 2);
+    expect(pile.height).toBe(2 * PILE_STEP + PILE_PIN);
+  });
+
+  it('lays nothing out for no decks', () => {
+    expect(powerPile([], 350)).toEqual({ spots: [], height: 0 });
+  });
+
+  it('drops each pin in with a slight overshoot, the groups after', () => {
+    const spot = { order: 2, level: 1 };
+    expect(pileDropDelay(spot)).toBe(150 + 2 * 55 + 40);
+    expect(pileDropFrame(0, spot)).toEqual({ opacity: 0, y: -70 });
+    expect(pileDropFrame(300 + 420, spot)).toEqual({ opacity: 1, y: -0 });
+    expect(pileBounce(0.7)).toBeCloseTo(1.06);
+    expect(pileDropFrame(300 + 0.7 * 420, spot).y).toBeCloseTo(4.2);
+    expect(rankRevealDelay(2)).toBe(1880);
+    expect(rankRevealFrame(0, 0)).toEqual({ opacity: 0, y: 14 });
+    expect(rankRevealFrame(1700 + 380, 0)).toEqual({ opacity: 1, y: 0 });
+  });
+});
+
+describe('rank groups', () => {
+  const deck = (id: string, player: string, power: number, bracket: number | null, move: number | null = null): PowerRankedDeck => ({
+    deck_id: id, deck_name: id, commander: id, commander_image_url: null, player_id: player, player_name: player, power, bracket, move,
+  });
+  const decks = [
+    deck('zur', 'theo', 9.2, 4, 0.2), deck('wheel', 'theo', 8.2, 4), deck('ninja', 'me', 7.3, 4, 0.2),
+    deck('goblin', 'owen', 6.9, 3, -0.1), deck('turns', 'me', 6.1, 4, -0.1), deck('mono', 'owen', 4.4, 2),
+    deck('king', 'me', 4.1, 2, 0.04), deck('pauper', 'owen', 2.2, 1),
+  ];
+  const mark = { median: 4.2, low: 3.4, high: 4.9 };
+
+  it('cuts the pod into the bands its decks play in, ranked through the whole pod', () => {
+    const groups = rankGroups(decks, 'all', 'me', mark);
+    expect(groups.map((g) => [g.title, g.name, g.range, g.rows.map((r) => r.rank)])).toEqual([
+      ['Bracket 5', 'cEDH', 'Power 9–10', [1]],
+      ['Bracket 4', 'Optimized', 'Power 7–9', [2, 3]],
+      ['Bracket 3', 'Upgraded', 'Power 5–7', [4, 5]],
+      ['Bracket 2', 'Core', 'Power 3–5', [6, 7]],
+      ['Bracket 1', 'Exhibition', 'Power 1–3', [8]],
+    ]);
+  });
+
+  it('tags a list only when the deck plays in another band, and shows only real moves', () => {
+    const rows = rankGroups(decks, 'all', 'me', mark).flatMap((g) => g.rows);
+    expect(rows.map((r) => r.listTag)).toEqual(['Bracket 4 list', null, null, null, 'Bracket 4 list', null, null, null]);
+    expect(rows.map((r) => r.move)).toEqual([
+      { up: true, text: '0.2' }, null, { up: true, text: '0.2' }, { up: false, text: '0.1' }, { up: false, text: '0.1' }, null, null, null,
+    ]);
+    expect(rows.filter((r) => r.mine).map((r) => r.deck.deck_id)).toEqual(['ninja', 'turns', 'king']);
+  });
+
+  it('puts the precon line before the first deck under the median, and skips empty bands on Mine', () => {
+    const all = rankGroups(decks, 'all', 'me', mark);
+    expect(all.map((g) => g.precon)).toEqual([-1, -1, -1, 1, -1]);
+    const mine = rankGroups(decks, 'mine', 'me', mark);
+    expect(mine.map((g) => [g.bracket, g.rows.map((r) => r.rank), g.precon])).toEqual([[4, [3], -1], [3, [5], -1], [2, [7], 0]]);
+    expect(rankGroups(decks, 'all', 'me', { median: 1.5, low: 1, high: 2 }).map((g) => g.precon)).toEqual([-1, -1, -1, -1, 1]);
+    expect(rankGroups(decks, 'all', 'me', null).every((g) => g.precon === -1)).toBe(true);
+    expect(rankGroups(decks, 'mine', null, mark)).toEqual([]);
   });
 });
 

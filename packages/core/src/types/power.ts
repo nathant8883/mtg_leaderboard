@@ -138,7 +138,10 @@ export interface PowerRankedDeck {
   player_id: string;
   player_name: string;
   power: number;
+  /** The rules bracket of its list; null without one */
   bracket: number | null;
+  /** Power now minus before the pod's last game night, one decimal; null when it held or the deck is new */
+  move: number | null;
 }
 
 /** `GET /power/rankings?season=all|current`: power, highest first */
