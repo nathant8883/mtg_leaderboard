@@ -15,6 +15,7 @@ import { FavoriteFigures } from '@/features/stats/FavoriteFigures';
 import { useAllTimeElo, useBadges, useCurrentPod, useDeckPowers } from '@/features/stats/meData';
 import { ProfileGames } from '@/features/stats/ProfileGames';
 import { ProfileRivals } from '@/features/stats/ProfileRivals';
+import { ProfileStyle } from '@/features/stats/ProfileStyle';
 import { RecapPrompt } from '@/features/stats/RecapView';
 import { useSeason } from '@/features/stats/season';
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
@@ -26,6 +27,7 @@ const TABS = [
   { value: 'decks', label: 'Decks' },
   { value: 'games', label: 'Games' },
   { value: 'rivals', label: 'Rivals' },
+  { value: 'style', label: 'Style' },
 ] as const;
 type Tab = (typeof TABS)[number]['value'];
 
@@ -48,7 +50,7 @@ export default function MeScreen() {
   const styles = useStyles();
   const { player } = useAuth();
   const params = useLocalSearchParams<{ tab?: string; deck?: string }>();
-  const tab: Tab = params.tab === 'games' || params.tab === 'rivals' ? params.tab : 'decks';
+  const tab: Tab = params.tab === 'games' || params.tab === 'rivals' || params.tab === 'style' ? params.tab : 'decks';
   const deckParam = params.deck || null;
   const { seasonParam } = useSeason();
   const { podId, pod } = useCurrentPod();
@@ -167,6 +169,7 @@ export default function MeScreen() {
         )}
         {tab === 'games' && <ProfileGames playerId={playerId} />}
         {tab === 'rivals' && <ProfileRivals playerId={playerId} playerName={name} playerPhoto={photo} />}
+        {tab === 'style' && <ProfileStyle playerId={playerId} style={styles.styleTab} />}
       </View>
 
 
@@ -183,6 +186,7 @@ export default function MeScreen() {
 }
 
 const useStyles = makeStyles(({ radius, space }) => ({
+  styleTab: { marginTop: 20 },
   identity: { flexDirection: 'row', alignItems: 'center', gap: space[4], marginTop: space[2] },
   face: { borderRadius: radius.full },
   words: { flex: 1, minWidth: 0 },

@@ -11,6 +11,7 @@ import { playerApi, podDynamicsApi, type PlayerDetail as PlayerDetailType } from
 import { ArtHero, Avatar, avatarSrc, Button, DeckRail, DeckTile, EmptyState, HeadToHead, IconFigures, LoadFailed } from '../ui';
 import { FavoriteFigures } from './FavoriteFigures';
 import { ProfileBadges } from './me/ProfileBadges';
+import { ProfileStyle } from './me/ProfileStyle';
 import SeasonSelector from './SeasonSelector';
 
 /** Another player's page: their best deck's art, their figures, you against them, their decks and badges. */
@@ -160,6 +161,11 @@ function PlayerDetail() {
           ))}
         </DeckRail>
       )}
+
+      <section className="mt-[30px]">
+        <h2 className="mb-3 type-display-s">Style</h2>
+        <ProfileStyle playerId={loaded.player_id} playerName={name} viewerId={me?.id} />
+      </section>
 
       <ProfileBadges playerId={loaded.player_id} />
     </>

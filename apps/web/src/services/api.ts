@@ -3,7 +3,7 @@ import type { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { authService } from './auth';
 import { dataChanged } from './queryCache';
 import { accessTokenExpired } from '@podpal/core';
-import type { CreateMatchRequest, DeckPower, GameSave, Match, MatchPlayer, PowerRankings, RecordedGame, SeasonAwardType, SeasonBadgeRef } from '@podpal/core';
+import type { CreateMatchRequest, DeckPower, GameSave, Match, MatchPlayer, PlayerStyle, PowerRankings, RecordedGame, SeasonAwardType, SeasonBadgeRef } from '@podpal/core';
 
 export type { CreateMatchRequest, Match, MatchPlayer, SeasonAwardType, SeasonBadgeRef };
 
@@ -803,6 +803,11 @@ export const decklistApi = {
 
 // Deck power: the Power tab and the pod's power rankings
 export const powerApi = {
+  /** A player's style from their listed decks, and the pod's spread. */
+  style: async (playerId: string): Promise<PlayerStyle> => {
+    const response = await api.get(`/power/style/${playerId}`);
+    return response.data;
+  },
   deck: async (deckId: string): Promise<DeckPower> => {
     const response = await api.get(`/power/decks/${deckId}`);
     return response.data;

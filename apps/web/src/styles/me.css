@@ -215,4 +215,169 @@
   [data-theme='night'] .me-date {
     color-scheme: dark;
   }
+
+  /* ---------- Style: how a player builds, from their lists ---------- */
+
+  .me-style-key {
+    display: flex;
+    gap: var(--space-4);
+    margin-top: 22px;
+    font: var(--type-label);
+    color: var(--color-text-secondary);
+  }
+  .me-style-key > span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .me-style-key .me-style-pin {
+    position: static;
+    transform: none;
+  }
+  .me-style-line {
+    margin-top: 18px;
+  }
+  /* A line from the pod's lowest list to its highest: the pod's average a ring, you orange, them white */
+  .me-style-track {
+    position: relative;
+    height: 22px;
+    margin-top: 6px;
+  }
+  .me-style-track::before,
+  .me-style-fill {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 50%;
+    height: 3px;
+    border-radius: 2px;
+    transform: translateY(-50%);
+  }
+  .me-style-track::before {
+    right: 0;
+    background: var(--color-line-subtle);
+  }
+  .me-style-fill {
+    background: var(--color-accent);
+    opacity: 0.55;
+  }
+  .me-style-pin {
+    position: absolute;
+    top: 50%;
+    display: block;
+    width: 14px;
+    height: 14px;
+    border-radius: var(--radius-full);
+    transform: translate(-50%, -50%);
+  }
+  .me-style-track .me-style-pin--me,
+  .me-style-track .me-style-pin--them {
+    width: 20px;
+    height: 20px;
+  }
+  .me-style-pin--me {
+    background: var(--color-accent);
+  }
+  .me-style-pin--them {
+    background: var(--color-text-primary);
+  }
+  .me-style-pin--pod {
+    border: 2px solid var(--color-text-tertiary);
+    background: var(--color-bg-canvas);
+  }
+  .me-style-ends {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 2px;
+    color: var(--color-text-tertiary);
+  }
+
+  .me-style-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  /* Strategy: one bar, a segment a word, labelled when it has room */
+  .me-style-mix {
+    display: flex;
+    gap: 3px;
+    height: 30px;
+    margin-top: 14px;
+    border-radius: var(--radius-xs);
+    overflow: hidden;
+  }
+  .me-style-mix > span {
+    display: flex;
+    align-items: center;
+    min-width: 6px;
+    padding: 0 8px;
+    overflow: hidden;
+    white-space: nowrap;
+    font: var(--type-label);
+    font-weight: 600;
+    color: var(--color-text-inverse);
+  }
+  .me-style-legend {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px var(--space-6);
+    margin-top: 14px;
+  }
+  .me-style-legend > div {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: var(--type-body);
+    color: var(--color-text-secondary);
+  }
+  .me-style-legend i {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+  }
+  .me-style-legend b {
+    margin-left: auto;
+    font: var(--type-stat-s);
+    color: var(--color-text-primary);
+  }
+
+  /* Colours: how many of their listed decks carry each */
+  .me-style-cols {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: end;
+    gap: 8px;
+    margin-top: 18px;
+  }
+  .me-style-cols > div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .me-style-cols small {
+    font: var(--type-caption);
+    color: var(--color-text-secondary);
+  }
+  .me-style-cols > div > span:not(.pp-pips) {
+    align-self: stretch;
+    border-radius: 4px;
+  }
+  .me-style-identity {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+    padding: 14px var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-surface);
+  }
+  .me-style-identity > b {
+    font: var(--type-title);
+  }
+  .me-style-identity > span:last-child {
+    margin-left: auto;
+    font: var(--type-label);
+    color: var(--color-text-secondary);
+  }
 }

@@ -4,7 +4,7 @@
  */
 import { TAB_PARAM, routes } from '../../routes';
 
-export const ME_TABS = ['decks', 'games', 'rivals'] as const;
+export const ME_TABS = ['decks', 'games', 'rivals', 'style'] as const;
 export type MeTab = (typeof ME_TABS)[number];
 
 /** The query parameter that opens the deck sheet: a deck's id to edit it, `new` to add one. */

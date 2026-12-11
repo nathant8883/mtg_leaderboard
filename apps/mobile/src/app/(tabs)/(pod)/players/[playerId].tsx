@@ -5,6 +5,7 @@ import { Redirect, Stack, useLocalSearchParams } from 'expo-router';
 import { View } from 'react-native';
 
 import { ProfileBadges } from '@/features/stats/Badges';
+import { ProfileStyle } from '@/features/stats/ProfileStyle';
 import { FavoriteFigures } from '@/features/stats/FavoriteFigures';
 import { SeasonSelector } from '@/features/stats/SeasonSelector';
 import { useAllTimeElo, useBadges } from '@/features/stats/meData';
@@ -131,6 +132,13 @@ export default function PlayerScreen() {
         </DeckRail>
       )}
 
+      <View style={styles.style}>
+        <Text variant="displayS" accessibilityRole="header" style={styles.styleTitle}>
+          Style
+        </Text>
+        <ProfileStyle playerId={loaded.player_id} playerName={name} viewerId={me?.id} />
+      </View>
+
       <ProfileBadges playerId={loaded.player_id} />
     </Screen>
   );
@@ -145,5 +153,7 @@ const useStyles = makeStyles(({ space }) => ({
   versus: { marginTop: 22 },
   versusBar: { marginTop: 34 },
   rail: { marginTop: 22 },
+  style: { marginTop: 30 },
+  styleTitle: { marginBottom: 12 },
   disabled: { opacity: 0.55 },
 }));

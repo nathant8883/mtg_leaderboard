@@ -8,6 +8,7 @@ import { DECK_PARAM, ME_TABS, NEW_DECK, meAddress, type MeTab } from '../compone
 import { ProfileBadges } from '../components/me/ProfileBadges';
 import { ProfileGames } from '../components/me/ProfileGames';
 import { ProfileRivals } from '../components/me/ProfileRivals';
+import { ProfileStyle } from '../components/me/ProfileStyle';
 import PendingDeckReview from '../components/PendingDeckReview';
 import ProfileEditModal from '../components/ProfileEditModal';
 import SeasonSelector from '../components/SeasonSelector';
@@ -22,7 +23,7 @@ import { AddDeckTile, Avatar, DeckGrid, DeckTile, Figures, IconButton, Segmented
 import { NotFound } from './NotFound';
 import { FavoriteFigures } from '../components/FavoriteFigures';
 
-const TAB_LABELS: Record<MeTab, string> = { decks: 'Decks', games: 'Games', rivals: 'Rivals' };
+const TAB_LABELS: Record<MeTab, string> = { decks: 'Decks', games: 'Games', rivals: 'Rivals', style: 'Style' };
 
 function asDeck(stats: PlayerDeckStats, playerId: string): Deck {
   return {
@@ -205,6 +206,7 @@ function Profile() {
         )}
         {tab === 'games' && <ProfileGames playerId={playerId} />}
         {tab === 'rivals' && <ProfileRivals playerId={playerId} playerName={name} playerPhoto={photo} />}
+        {tab === 'style' && <ProfileStyle playerId={playerId} className="mt-5" />}
       </div>
 
 
