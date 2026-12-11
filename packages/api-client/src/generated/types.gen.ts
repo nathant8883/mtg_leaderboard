@@ -3788,6 +3788,22 @@ export type PlayerStateUpdate = {
 };
 
 /**
+ * PlayerStyle
+ */
+export type PlayerStyle = {
+    /**
+     * Decks
+     */
+    decks: Array<StyleDeck>;
+    /**
+     * Player Id
+     */
+    player_id: string;
+    pod: StylePod | null;
+    [key: string]: unknown;
+};
+
+/**
  * PlayerSummary
  */
 export type PlayerSummary = {
@@ -5472,6 +5488,77 @@ export type StartPodMatchResponse = {
      * Pod Index
      */
     pod_index: number;
+    [key: string]: unknown;
+};
+
+/**
+ * StyleDeck
+ */
+export type StyleDeck = {
+    /**
+     * Bracket
+     */
+    bracket: number | null;
+    /**
+     * Colors
+     */
+    colors: Array<string>;
+    /**
+     * Deck Id
+     */
+    deck_id: string;
+    /**
+     * Deck Name
+     */
+    deck_name: string;
+    /**
+     * Interaction
+     */
+    interaction: number;
+    /**
+     * Speed
+     */
+    speed: number;
+    /**
+     * Strategy
+     */
+    strategy: 'combo' | 'control' | 'creatures' | 'big_mana' | 'midrange';
+    [key: string]: unknown;
+};
+
+/**
+ * StylePod
+ */
+export type StylePod = {
+    /**
+     * Decks
+     */
+    decks: number;
+    interaction: StyleSpread;
+    speed: StyleSpread;
+    [key: string]: unknown;
+};
+
+/**
+ * StyleSpread
+ */
+export type StyleSpread = {
+    /**
+     * Max
+     */
+    max: number;
+    /**
+     * Mean
+     */
+    mean: number;
+    /**
+     * Min
+     */
+    min: number;
+    /**
+     * Sd
+     */
+    sd: number;
     [key: string]: unknown;
 };
 
@@ -9193,6 +9280,36 @@ export type PowerGetPowerRankingsResponses = {
 };
 
 export type PowerGetPowerRankingsResponse = PowerGetPowerRankingsResponses[keyof PowerGetPowerRankingsResponses];
+
+export type PowerGetPlayerStyleData = {
+    body?: never;
+    path: {
+        /**
+         * Player Id
+         */
+        player_id: string;
+    };
+    query?: never;
+    url: '/api/v1/power/style/{player_id}';
+};
+
+export type PowerGetPlayerStyleErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type PowerGetPlayerStyleError = PowerGetPlayerStyleErrors[keyof PowerGetPlayerStyleErrors];
+
+export type PowerGetPlayerStyleResponses = {
+    /**
+     * Successful Response
+     */
+    200: PlayerStyle;
+};
+
+export type PowerGetPlayerStyleResponse = PowerGetPlayerStyleResponses[keyof PowerGetPlayerStyleResponses];
 
 export type PushAddTargetData = {
     body: PushTargetRequest;

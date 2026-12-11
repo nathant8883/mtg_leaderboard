@@ -28,6 +28,7 @@ from app.services.power.list_score import list_score
 from app.services.power.ratings import (
     MU_BASE, POINTS_PER_POWER, DeckRating, PlayerRating, performance, replay, to_power)
 from app.services.power.scale import shown, stretch
+from app.services.power.style import deck_style
 from app.services.seasons import SeasonScope, current_season, season_today
 
 DEFAULT_L_REF = 5.0
@@ -64,6 +65,8 @@ class PodEntry:
     moves: dict[str, float] = field(default_factory=dict)
     # Each pilot's skill in the composite rating, by player id
     players: dict[str, PlayerRating] = field(default_factory=dict)
+    # Each listed deck's style (deck_style) with its colours, by deck id
+    styles: dict[str, dict[str, Any]] = field(default_factory=dict)
 
 
 _cache: dict[tuple[str, Any], PodEntry] = {}
@@ -200,9 +203,12 @@ async def _build(pod_id: str, scope: SeasonScope) -> Optional[PodEntry]:
         salts = await salt_for({c.name for dl in lists for c in played(dl.cards)})
         salt_ranking = [(dl.deck_id, salt_sum(dl.cards, salts)) for dl in lists if dl.deck_id in enabled]
         salt_ranking.sort(key=lambda r: (-r[1], info[r[0]].deck_name.lower()))
+    colours = {str(d.id): list(d.colors or []) for d in decks}
+    styles = {dl.deck_id: {**deck_style(dl.cards, scores[dl.deck_id]), "colors": colours.get(dl.deck_id, [])}
+              for dl in lists if dl.deck_id in scores}
     return PodEntry(members=tuple(sorted(pod.member_ids)), pod_deck_ids=set(deck_ids), l_ref=l_ref, scores=scores,
                     brackets=brackets, ratings=ratings, ranking=ranked, info=info, salt_ranking=salt_ranking,
-                    moves=moves, players=rated.players)
+                    moves=moves, players=rated.players, styles=styles)
 
 
 async def _entry(pod_id: Optional[str], scope: SeasonScope) -> Optional[PodEntry]:
@@ -386,6 +392,37 @@ async def pod_rankings(viewer: Optional[Player], scope: SeasonScope) -> dict[str
             "bracket": (entry.brackets.get(deck_id) or {}).get("bracket"),
             "move": entry.moves.get(deck_id),
         })
+    return out
+
+
+def _spread(values: list[float]) -> Optional[dict[str, float]]:
+    if not values:
+        return None
+    m = mean(values)
+    return {"mean": m, "sd": (sum((v - m) ** 2 for v in values) / len(values)) ** 0.5, "min": min(values), "max": max(values)}
+
+
+async def player_style(player_id: str, viewer: Optional[Player]) -> dict[str, Any]:
+    """The Style tab: each of the player's enabled listed decks in the pod (the viewer's, else the player's own),
+    and the spread of every enabled listed deck in that pod. From lists alone, so all-time and unweighted."""
+    player = await Player.get(PydanticObjectId(player_id)) if PydanticObjectId.is_valid(player_id) else None
+    pod_id = (viewer.current_pod_id if viewer else None) or (player.current_pod_id if player else None)
+    entry = await _entry(pod_id, SeasonScope(kind="all")) if player else None
+    out: dict[str, Any] = {"player_id": player_id, "decks": [], "pod": None}
+    if entry is None:
+        return out
+    live = {str(d.id): d for d in await Deck.find({"_id": {"$in": [PydanticObjectId(d) for d in entry.styles]}}).to_list()}
+    listed = {d: s for d, s in entry.styles.items()
+              if d in entry.pod_deck_ids and d in live and not getattr(live[d], "disabled", False)}
+    for deck_id, style in sorted(listed.items(), key=lambda r: live[r[0]].name.lower()):
+        if live[deck_id].player_id != player_id:
+            continue
+        out["decks"].append({"deck_id": deck_id, "deck_name": live[deck_id].name, "speed": style["speed"],
+                             "interaction": style["interaction"], "strategy": style["strategy"],
+                             "colors": style["colors"], "bracket": (entry.brackets.get(deck_id) or {}).get("bracket")})
+    if listed:
+        out["pod"] = {"decks": len(listed), "speed": _spread([s["speed"] for s in listed.values()]),
+                      "interaction": _spread([s["interaction"] for s in listed.values()])}
     return out
 
 

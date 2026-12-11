@@ -6979,6 +6979,39 @@
         "title": "PlayerStateUpdate",
         "type": "object"
       },
+      "PlayerStyle": {
+        "additionalProperties": true,
+        "properties": {
+          "decks": {
+            "items": {
+              "$ref": "#/components/schemas/StyleDeck"
+            },
+            "title": "Decks",
+            "type": "array"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "string"
+          },
+          "pod": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StylePod"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "player_id",
+          "decks",
+          "pod"
+        ],
+        "title": "PlayerStyle",
+        "type": "object"
+      },
       "PlayerSummary": {
         "additionalProperties": true,
         "properties": {
@@ -9868,6 +9901,118 @@
         "title": "StartPodMatchResponse",
         "type": "object"
       },
+      "StyleDeck": {
+        "additionalProperties": true,
+        "properties": {
+          "bracket": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bracket"
+          },
+          "colors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Colors",
+            "type": "array"
+          },
+          "deck_id": {
+            "title": "Deck Id",
+            "type": "string"
+          },
+          "deck_name": {
+            "title": "Deck Name",
+            "type": "string"
+          },
+          "interaction": {
+            "title": "Interaction",
+            "type": "number"
+          },
+          "speed": {
+            "title": "Speed",
+            "type": "number"
+          },
+          "strategy": {
+            "enum": [
+              "combo",
+              "control",
+              "creatures",
+              "big_mana",
+              "midrange"
+            ],
+            "title": "Strategy",
+            "type": "string"
+          }
+        },
+        "required": [
+          "deck_id",
+          "deck_name",
+          "speed",
+          "interaction",
+          "strategy",
+          "colors",
+          "bracket"
+        ],
+        "title": "StyleDeck",
+        "type": "object"
+      },
+      "StylePod": {
+        "additionalProperties": true,
+        "properties": {
+          "decks": {
+            "title": "Decks",
+            "type": "integer"
+          },
+          "interaction": {
+            "$ref": "#/components/schemas/StyleSpread"
+          },
+          "speed": {
+            "$ref": "#/components/schemas/StyleSpread"
+          }
+        },
+        "required": [
+          "decks",
+          "speed",
+          "interaction"
+        ],
+        "title": "StylePod",
+        "type": "object"
+      },
+      "StyleSpread": {
+        "additionalProperties": true,
+        "properties": {
+          "max": {
+            "title": "Max",
+            "type": "number"
+          },
+          "mean": {
+            "title": "Mean",
+            "type": "number"
+          },
+          "min": {
+            "title": "Min",
+            "type": "number"
+          },
+          "sd": {
+            "title": "Sd",
+            "type": "number"
+          }
+        },
+        "required": [
+          "mean",
+          "sd",
+          "min",
+          "max"
+        ],
+        "title": "StyleSpread",
+        "type": "object"
+      },
       "SwitchPodResponse": {
         "additionalProperties": true,
         "properties": {
@@ -10631,7 +10776,7 @@
   "info": {
     "description": "API for tracking MTG Commander games and leaderboards",
     "title": "Pod Pal API",
-    "version": "3.3.8"
+    "version": "3.3.15"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -16321,6 +16466,53 @@
           }
         ],
         "summary": "Get Power Rankings",
+        "tags": [
+          "power"
+        ]
+      }
+    },
+    "/api/v1/power/style/{player_id}": {
+      "get": {
+        "operationId": "power-get_player_style",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "player_id",
+            "required": true,
+            "schema": {
+              "title": "Player Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerStyle"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Player Style",
         "tags": [
           "power"
         ]

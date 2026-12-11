@@ -135,3 +135,32 @@ class PowerRankings(ApiModel):
     current_season: Optional[PowerSeason]
     decks: List[PowerRankedDeck]
     precons: Optional[PowerPreconMark]  # where a recent precon's list scores
+
+
+class StyleDeck(ApiModel):
+    deck_id: str
+    deck_name: str
+    speed: float  # 0 to 1, from the list: a low curve, cheap ramp, fast mana, combo odds by turn 6
+    interaction: float  # 0 to 1, from the list's interaction and free interaction
+    strategy: Literal["combo", "control", "creatures", "big_mana", "midrange"]
+    colors: List[str]
+    bracket: Optional[int]  # the rules bracket of its list
+
+
+class StyleSpread(ApiModel):
+    mean: float
+    sd: float
+    min: float
+    max: float
+
+
+class StylePod(ApiModel):
+    decks: int  # the pod's enabled listed decks
+    speed: StyleSpread
+    interaction: StyleSpread
+
+
+class PlayerStyle(ApiModel):
+    player_id: str
+    decks: List[StyleDeck]  # the player's enabled listed decks in the pod, by name
+    pod: Optional[StylePod]  # null when the pod has no listed deck

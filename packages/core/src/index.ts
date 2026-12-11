@@ -62,6 +62,7 @@ export * from './utils/accessToken';
 export * from './areas/home';
 export * from './areas/stats';
 export * from './areas/me';
+export * from './areas/style';
 export * from './areas/games';
 export * from './areas/play';
 export * from './areas/admin';
