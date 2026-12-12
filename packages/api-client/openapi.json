@@ -2084,6 +2084,51 @@
         "title": "DeckTotals",
         "type": "object"
       },
+      "DiceResponse": {
+        "additionalProperties": true,
+        "properties": {
+          "dice": {
+            "title": "Dice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dice"
+        ],
+        "title": "DiceResponse",
+        "type": "object"
+      },
+      "DiceUpdate": {
+        "properties": {
+          "dice": {
+            "enum": [
+              "standard",
+              "obsidian",
+              "bone",
+              "brass",
+              "marble",
+              "neon",
+              "nixie",
+              "flap",
+              "molten",
+              "void",
+              "storm",
+              "prism",
+              "slime",
+              "mech",
+              "idol",
+              "gremlin"
+            ],
+            "title": "Dice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dice"
+        ],
+        "title": "DiceUpdate",
+        "type": "object"
+      },
       "DiscordChannel": {
         "additionalProperties": true,
         "properties": {
@@ -3820,6 +3865,17 @@
               }
             ],
             "title": "Deleted At"
+          },
+          "dice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dice"
           },
           "discord_id": {
             "anyOf": [
@@ -5688,6 +5744,17 @@
             "title": "Deck Ids",
             "type": "array"
           },
+          "dice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dice"
+          },
           "discord_username": {
             "anyOf": [
               {
@@ -5709,6 +5776,11 @@
               }
             ],
             "title": "Email"
+          },
+          "has_plus": {
+            "default": false,
+            "title": "Has Plus",
+            "type": "boolean"
           },
           "id": {
             "title": "Id",
@@ -6354,6 +6426,17 @@
               }
             ],
             "title": "Deleted At"
+          },
+          "dice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dice"
           },
           "discord_id": {
             "anyOf": [
@@ -7754,6 +7837,17 @@
             },
             "title": "Deck Ids",
             "type": "array"
+          },
+          "dice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dice"
           },
           "id": {
             "title": "Id",
@@ -11315,7 +11409,7 @@
   "info": {
     "description": "API for tracking MTG Commander games and leaderboards",
     "title": "Pod Pal API",
-    "version": "3.3.17"
+    "version": "3.3.18"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -11706,6 +11800,53 @@
           }
         },
         "summary": "Dev Login",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/api/v1/auth/dice": {
+      "put": {
+        "description": "Pick the die the player rolls for first player. The loud dice need a pod on Pod Pal Plus.",
+        "operationId": "auth-set_dice",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DiceUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiceResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set Dice",
         "tags": [
           "auth"
         ]

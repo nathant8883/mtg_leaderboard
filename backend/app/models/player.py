@@ -46,6 +46,7 @@ class Player(Document):
 
     # Custom kill messages (displayed when this player eliminates someone)
     kill_messages: list[str] = Field(default_factory=list)  # Max 5 messages, 50 chars each
+    dice: Optional[str] = None  # The die they roll for first player (app/services/dice.py); None is Standard
 
     # Admin/permissions
     is_superuser: bool = False  # Can access admin panel and manage all data

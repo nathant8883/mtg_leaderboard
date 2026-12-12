@@ -53,7 +53,13 @@ class MeResponse(ApiModel):
     pod_ids: list[str]
     current_pod_id: str | None
     discord_username: str | None = None
+    dice: str | None = None
+    has_plus: bool = False
     created_at: datetime
+
+
+class DiceResponse(ApiModel):
+    dice: str
 
 
 class LogoutResponse(ApiModel):
@@ -81,6 +87,7 @@ class ExportProfile(ApiModel):
     discord_username: str | None
     custom_avatar: str | None
     kill_messages: list[str]
+    dice: str | None = None
     is_superuser: bool
     is_guest: bool
     deleted_at: datetime | None

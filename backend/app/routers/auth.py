@@ -21,8 +21,10 @@ from app.schemas.auth import (
     ProfileResponse,
     SwitchPodResponse,
     TokenPairResponse,
+    DiceResponse,
 )
 from app.services.account import delete_account, export_account
+from app.services.dice import DICE, LOUD_DICE, has_plus
 from app.services.images import is_image_address
 from app.services.power import pod_power
 from app.services.identity import (
@@ -243,8 +245,23 @@ async def get_me(current_player: Player = Depends(get_current_player)):
         "pod_ids": current_player.pod_ids,
         "current_pod_id": current_player.current_pod_id,
         "discord_username": current_player.discord_username,
+        "dice": current_player.dice,
+        "has_plus": await has_plus(current_player),
         "created_at": current_player.created_at
     }
+
+
+class DiceUpdate(BaseModel):
+    dice: Literal[DICE]  # type: ignore[valid-type]
+
+
+@router.put("/dice", response_model=DiceResponse)
+async def set_dice(update: DiceUpdate, current_player: Player = Depends(get_current_player)):
+    """Pick the die the player rolls for first player. The loud dice need a pod on Pod Pal Plus."""
+    if update.dice in LOUD_DICE and update.dice != current_player.dice and not await has_plus(current_player):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Pod Pal Plus required")
+    await current_player.set({Player.dice: update.dice})
+    return {"dice": update.dice}
 
 
 @router.put("/profile", response_model=ProfileResponse)

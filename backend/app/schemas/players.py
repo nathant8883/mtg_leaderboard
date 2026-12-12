@@ -21,6 +21,7 @@ class PodPlayerResponse(ApiModel):
     picture: str | None
     custom_avatar: str | None
     kill_messages: list[str]
+    dice: str | None = None
     deck_ids: list[str]
     created_at: datetime
 

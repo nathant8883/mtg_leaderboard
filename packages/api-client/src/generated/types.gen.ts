@@ -1120,6 +1120,27 @@ export type DeckTotals = {
 };
 
 /**
+ * DiceResponse
+ */
+export type DiceResponse = {
+    /**
+     * Dice
+     */
+    dice: string;
+    [key: string]: unknown;
+};
+
+/**
+ * DiceUpdate
+ */
+export type DiceUpdate = {
+    /**
+     * Dice
+     */
+    dice: 'standard' | 'obsidian' | 'bone' | 'brass' | 'marble' | 'neon' | 'nixie' | 'flap' | 'molten' | 'void' | 'storm' | 'prism' | 'slime' | 'mech' | 'idol' | 'gremlin';
+};
+
+/**
  * DiscordChannel
  */
 export type DiscordChannel = {
@@ -2150,6 +2171,10 @@ export type ExportProfile = {
      */
     deleted_at: string | null;
     /**
+     * Dice
+     */
+    dice?: string | null;
+    /**
      * Discord Id
      */
     discord_id: string | null;
@@ -3093,6 +3118,10 @@ export type MeResponse = {
      */
     deck_ids: Array<string>;
     /**
+     * Dice
+     */
+    dice?: string | null;
+    /**
      * Discord Username
      */
     discord_username?: string | null;
@@ -3100,6 +3129,10 @@ export type MeResponse = {
      * Email
      */
     email: string | null;
+    /**
+     * Has Plus
+     */
+    has_plus?: boolean;
     /**
      * Id
      */
@@ -3449,6 +3482,10 @@ export type Player = {
      * Deleted At
      */
     deleted_at?: string | null;
+    /**
+     * Dice
+     */
+    dice?: string | null;
     /**
      * Discord Id
      */
@@ -4203,6 +4240,10 @@ export type PodPlayerResponse = {
      * Deck Ids
      */
     deck_ids: Array<string>;
+    /**
+     * Dice
+     */
+    dice?: string | null;
     /**
      * Id
      */
@@ -6470,6 +6511,31 @@ export type AuthDevLoginResponses = {
 };
 
 export type AuthDevLoginResponse = AuthDevLoginResponses[keyof AuthDevLoginResponses];
+
+export type AuthSetDiceData = {
+    body: DiceUpdate;
+    path?: never;
+    query?: never;
+    url: '/api/v1/auth/dice';
+};
+
+export type AuthSetDiceErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type AuthSetDiceError = AuthSetDiceErrors[keyof AuthSetDiceErrors];
+
+export type AuthSetDiceResponses = {
+    /**
+     * Successful Response
+     */
+    200: DiceResponse;
+};
+
+export type AuthSetDiceResponse = AuthSetDiceResponses[keyof AuthSetDiceResponses];
 
 export type AuthGoogleCallbackData = {
     body?: never;

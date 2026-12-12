@@ -81,6 +81,7 @@ async def get_all_players(current_player: Optional[Player] = Depends(get_optiona
             "picture": player.picture,
             "custom_avatar": player.custom_avatar,
             "kill_messages": player.kill_messages,
+            "dice": player.dice,
             "deck_ids": player.deck_ids,
             "created_at": player.created_at
         }

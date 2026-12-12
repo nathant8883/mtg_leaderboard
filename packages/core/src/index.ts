@@ -14,6 +14,12 @@ export * from './game/facing';
 export * from './game/seatGeometry';
 export * from './game/turns';
 
+// Dice: the die each player rolls for first player, drawn the same on web and phones
+export * from './dice/catalog';
+export * from './dice/pen';
+export * from './dice/timing';
+export * from './dice/draw';
+
 // Match request
 export * from './match/buildMatchRequest';
 
