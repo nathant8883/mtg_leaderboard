@@ -73,8 +73,9 @@ export function watchCacheOwner(watcher: () => void): () => void {
   };
 }
 
-/** The buster the cache is saved with: the app version and whose data it is. */
-export const cacheBuster = (player: string | null = owner): string => `${APP_VERSION}:${player ?? ''}`;
+/** The buster the cache is saved with: the app version, the build (a new build can change what an answer
+ *  holds without a new version, as on staging) and whose data it is. */
+export const cacheBuster = (player: string | null = owner): string => `${APP_VERSION}:${__BUILD_ID__}:${player ?? ''}`;
 
 /** The service worker's copies of API answers, which are as much one player's as the cache. */
 export const API_RESPONSE_CACHES = ['api-players-cache', 'api-decks-cache'];

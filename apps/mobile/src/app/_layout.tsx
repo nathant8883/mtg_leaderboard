@@ -2,6 +2,7 @@ import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client
 import { useFonts } from 'expo-font';
 import { Stack, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import * as Updates from 'expo-updates';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { UpdatePrompt } from '@/components/shell/UpdatePrompt';
@@ -67,6 +68,10 @@ function RootNavigator() {
   );
 }
 
+// The saved API cache is thrown away with a new build or a new update: an update can change what an
+// answer holds without changing the app's version
+const CACHE_BUSTER = `${APP_VERSION}:${Updates.updateId ?? 'embedded'}`;
+
 export default function RootLayout() {
   // Embedded in Android and iOS builds (app.json), loaded here everywhere else. The loading screen plays meanwhile.
   const [fontsLoaded, fontsError] = useFonts(fontAssets);
@@ -76,7 +81,7 @@ export default function RootLayout() {
     <GestureHandlerRootView style={{ flex: 1 }}>
       <PersistQueryClientProvider
         client={queryClient}
-        persistOptions={{ persister: queryPersister, maxAge: CACHE_MAX_AGE, buster: APP_VERSION }}
+        persistOptions={{ persister: queryPersister, maxAge: CACHE_MAX_AGE, buster: CACHE_BUSTER }}
       >
         <ThemeProvider>
           {fontsReady ? (
