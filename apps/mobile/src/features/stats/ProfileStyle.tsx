@@ -2,7 +2,6 @@ import {
   cardImageUrl,
   SHAPE_RING,
   STYLE_TYPES,
-  styleBetween,
   styleColourRing,
   styleCommanders,
   styleSalt,
@@ -453,14 +452,15 @@ function Synergy({ data, mine }: { data: PlayerStyle; mine: PlayerStyle | null }
   );
 }
 
+const SALT_FILL = { friendly: 'manaG', mild: 'rarityRare', salty: 'rarityMythic' } as const satisfies Record<string, keyof ThemeColors>;
+
 function Salt({ data, mine }: { data: PlayerStyle; mine: PlayerStyle | null }) {
   const styles = useStyles();
   const { colors, name: themeName } = useTheme();
   const salt = styleSalt(data, mine);
   if (!salt) return null;
   const comparing = salt.mine != null;
-  const pad = (salt.high - salt.low) * 0.06;
-  const at = (value: number) => `${styleBetween(value, salt.low - pad, salt.high + pad) * 100}%` as const;
+  const at = (place: number) => `${place * 100}%` as const;
   const card = salt.saltiest ? cardImageUrl(salt.saltiest) : null;
   return (
     <View style={styles.later}>
@@ -469,18 +469,15 @@ function Salt({ data, mine }: { data: PlayerStyle; mine: PlayerStyle | null }) {
       </Text>
       <View style={[styles.salt, elevationStyle(themeName, 1)]}>
         <View style={styles.saltTop}>
-          <View accessible accessibilityLabel={`Salt ${salt.theirs.toFixed(1)}${comparing ? `, you ${salt.mine!.toFixed(1)}` : ''}, pod ${salt.pod.toFixed(1)}`}>
+          <View accessible accessibilityLabel={`Salt ${salt.theirs.label}${comparing ? `, you ${salt.mine!.label}` : ''}`}>
             <Text variant="life" style={styles.saltBig}>
-              {salt.theirs.toFixed(1)}
+              {salt.theirs.label}
             </Text>
             {comparing ? (
               <Text variant="statS" color="accent" style={styles.saltMine}>
-                {salt.mine!.toFixed(1)}
+                {salt.mine!.label}
               </Text>
             ) : null}
-            <Text variant="caption" color="textTertiary" style={styles.saltPod}>
-              pod {salt.pod.toFixed(1)}
-            </Text>
           </View>
           {salt.saltiest ? (
             <View style={styles.saltCard}>
@@ -497,25 +494,34 @@ function Salt({ data, mine }: { data: PlayerStyle; mine: PlayerStyle | null }) {
           ) : null}
         </View>
         <View style={styles.strip} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
-          <View style={[styles.stripRail, { backgroundColor: colors.lineSubtle }]} />
-          {salt.podSalts.map((value, i) => (
-            <View key={`p${i}`} style={[styles.tickPod, { left: at(value), backgroundColor: colors.textTertiary }]} />
+          {salt.bands.map((band, i) => (
+            <View
+              key={band.tier}
+              style={[
+                styles.band,
+                { left: at(band.start), width: at(band.end - band.start), backgroundColor: colors[SALT_FILL[band.tier]] },
+                i > 0 && { borderLeftWidth: 2, borderLeftColor: colors.bgSurface },
+                i === 0 && styles.bandFirst,
+                i === salt.bands.length - 1 && styles.bandLast,
+              ]}
+            />
           ))}
-          {salt.theirSalts.map((value, i) => (
-            <View key={`t${i}`} style={[styles.tickTheirs, { left: at(value), backgroundColor: comparing ? colors.textPrimary : colors.accent }]} />
+          {salt.pod.map((place, i) => (
+            <View key={`p${i}`} style={[styles.tickPod, { left: at(place), backgroundColor: colors.textTertiary }]} />
           ))}
-          {salt.mineSalts.map((value, i) => (
-            <View key={`m${i}`} style={[styles.tickMine, { left: at(value), backgroundColor: colors.accent }]} />
+          {salt.their.map((place, i) => (
+            <View key={`t${i}`} style={[styles.tickTheirs, { left: at(place), backgroundColor: comparing ? colors.textPrimary : colors.accent }]} />
           ))}
-          <View style={[styles.tickAverage, { left: at(salt.pod), backgroundColor: colors.textSecondary }]} />
+          {salt.mineLists.map((place, i) => (
+            <View key={`m${i}`} style={[styles.tickMine, { left: at(place), backgroundColor: colors.accent }]} />
+          ))}
         </View>
-        <View style={styles.saltEnds}>
-          <Text variant="caption" color="textTertiary">
-            {Math.round(salt.low)}
-          </Text>
-          <Text variant="caption" color="textTertiary">
-            {Math.round(salt.high)}
-          </Text>
+        <View style={styles.saltEnds} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          {salt.bands.map((band) => (
+            <Text key={band.tier} variant="caption" color="textTertiary" align="center" style={{ width: at(band.end - band.start) }}>
+              {band.label}
+            </Text>
+          ))}
         </View>
       </View>
     </View>
@@ -607,19 +613,19 @@ const useStyles = makeStyles(({ colors, radius, space }) => ({
   salt: { marginTop: 12, padding: space[4], borderRadius: radius.sm, backgroundColor: colors.bgSurface },
   saltTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 14 },
   saltBig: { fontSize: 40, lineHeight: 42, letterSpacing: 0 },
-  saltMine: { marginTop: 6, fontSize: 17 },
-  saltPod: { marginTop: 8 },
+  saltMine: { marginTop: 8, fontSize: 17 },
   saltCard: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
   saltWords: { flexShrink: 1, alignItems: 'flex-end', gap: 4 },
   saltName: { fontSize: 14, lineHeight: 17 },
   saltFace: { transform: [{ rotate: '4deg' }] },
   strip: { height: 34, marginTop: 18 },
-  stripRail: { position: 'absolute', left: 0, right: 0, top: 16, height: 2 },
+  band: { position: 'absolute', top: 15, height: 4 },
+  bandFirst: { borderTopLeftRadius: 2, borderBottomLeftRadius: 2 },
+  bandLast: { borderTopRightRadius: 2, borderBottomRightRadius: 2 },
   tickPod: { position: 'absolute', top: 11, width: 3, height: 12, marginLeft: -1.5, borderRadius: 2, opacity: 0.5 },
   tickTheirs: { position: 'absolute', top: 3, width: 3, height: 28, marginLeft: -1.5, borderRadius: 2 },
   tickMine: { position: 'absolute', top: 27, width: 6, height: 6, marginLeft: -3, borderRadius: 3 },
-  tickAverage: { position: 'absolute', top: -2, bottom: -2, width: 2, marginLeft: -1 },
-  saltEnds: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
+  saltEnds: { flexDirection: 'row', marginTop: 4 },
   shape: { marginTop: 26 },
   key: { flexDirection: 'row', gap: space[4], marginTop: 10 },
   keyItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },

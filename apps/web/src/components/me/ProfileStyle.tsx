@@ -2,7 +2,6 @@ import {
   cardImageUrl,
   SHAPE_RING,
   STYLE_TYPES,
-  styleBetween,
   styleColourRing,
   styleCommanders,
   styleSalt,
@@ -359,17 +358,15 @@ function Salt({ style, mine }: { style: PlayerStyle; mine: PlayerStyle | null })
   const salt = styleSalt(style, mine);
   if (!salt) return null;
   const comparing = salt.mine != null;
-  const pad = (salt.high - salt.low) * 0.06;
-  const at = (value: number) => `${styleBetween(value, salt.low - pad, salt.high + pad) * 100}%`;
+  const at = (place: number) => `${place * 100}%`;
   return (
     <section className="mt-[34px]">
       <h3 className="type-display-s">Salt</h3>
       <div className="me-style-salt">
         <div className="me-style-salt__top">
           <div className="me-style-salt__figure">
-            <b>{salt.theirs.toFixed(1)}</b>
-            {comparing ? <span className="me-style-salt__me">{salt.mine!.toFixed(1)}</span> : null}
-            <small>pod {salt.pod.toFixed(1)}</small>
+            <b>{salt.theirs.label}</b>
+            {comparing ? <span className="me-style-salt__me">{salt.mine!.label}</span> : null}
           </div>
           {salt.saltiest ? (
             <div className="me-style-salt__card">
@@ -386,20 +383,25 @@ function Salt({ style, mine }: { style: PlayerStyle; mine: PlayerStyle | null })
           ) : null}
         </div>
         <div className="me-style-salt__strip" aria-hidden="true">
-          {salt.podSalts.map((value, i) => (
-            <i key={`p${i}`} className="me-style-salt__pod" style={{ left: at(value) }} />
+          {salt.bands.map((band) => (
+            <s key={band.tier} className={`me-style-salt__band me-style-salt__band--${band.tier}`} style={{ left: at(band.start), width: at(band.end - band.start) }} />
           ))}
-          {salt.theirSalts.map((value, i) => (
-            <i key={`t${i}`} className={comparing ? 'me-style-salt__their me-style-salt__their--them' : 'me-style-salt__their'} style={{ left: at(value) }} />
+          {salt.pod.map((place, i) => (
+            <i key={`p${i}`} className="me-style-salt__pod" style={{ left: at(place) }} />
           ))}
-          {salt.mineSalts.map((value, i) => (
-            <i key={`m${i}`} className="me-style-salt__mine" style={{ left: at(value) }} />
+          {salt.their.map((place, i) => (
+            <i key={`t${i}`} className={comparing ? 'me-style-salt__their me-style-salt__their--them' : 'me-style-salt__their'} style={{ left: at(place) }} />
           ))}
-          <u style={{ left: at(salt.pod) }} />
+          {salt.mineLists.map((place, i) => (
+            <i key={`m${i}`} className="me-style-salt__mine" style={{ left: at(place) }} />
+          ))}
         </div>
         <div className="me-style-salt__ends" aria-hidden="true">
-          <span>{Math.round(salt.low)}</span>
-          <span>{Math.round(salt.high)}</span>
+          {salt.bands.map((band) => (
+            <span key={band.tier} style={{ width: at(band.end - band.start) }}>
+              {band.label}
+            </span>
+          ))}
         </div>
       </div>
     </section>

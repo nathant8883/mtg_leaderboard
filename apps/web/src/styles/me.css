@@ -584,16 +584,10 @@
   }
   .me-style-salt__me {
     display: block;
-    margin-top: 6px;
+    margin-top: 8px;
     font: 700 17px/1 var(--font-ui);
     font-stretch: var(--font-stretch-condensed);
     color: var(--color-accent);
-  }
-  .me-style-salt__figure small {
-    display: block;
-    margin-top: 8px;
-    font: var(--type-caption);
-    color: var(--color-text-tertiary);
   }
   .me-style-salt__card {
     display: flex;
@@ -623,14 +617,27 @@
     height: 34px;
     margin-top: 18px;
   }
-  .me-style-salt__strip::before {
-    content: '';
+  .me-style-salt__band {
     position: absolute;
-    left: 0;
-    right: 0;
-    top: 16px;
-    height: 2px;
-    background: var(--color-line-subtle);
+    top: 15px;
+    height: 4px;
+    border-left: 2px solid var(--color-bg-surface);
+  }
+  .me-style-salt__band:first-child {
+    border-left: 0;
+    border-radius: 2px 0 0 2px;
+  }
+  .me-style-salt__band:nth-child(3) {
+    border-radius: 0 2px 2px 0;
+  }
+  .me-style-salt__band--friendly {
+    background: var(--color-mana-g);
+  }
+  .me-style-salt__band--mild {
+    background: var(--color-rarity-rare);
+  }
+  .me-style-salt__band--salty {
+    background: var(--color-rarity-mythic);
   }
   .me-style-salt__strip > i {
     position: absolute;
@@ -660,20 +667,14 @@
     border-radius: 50%;
     background: var(--color-accent);
   }
-  .me-style-salt__strip > u {
-    position: absolute;
-    top: -2px;
-    bottom: -2px;
-    width: 2px;
-    margin-left: -1px;
-    background: var(--color-text-secondary);
-  }
   .me-style-salt__ends {
     display: flex;
-    justify-content: space-between;
     margin-top: 4px;
     font: 500 11px/1 var(--font-ui);
     color: var(--color-text-tertiary);
+  }
+  .me-style-salt__ends > span {
+    text-align: center;
   }
 
   /* Decks: a colour ring with the most common identity inside, then the strategies */

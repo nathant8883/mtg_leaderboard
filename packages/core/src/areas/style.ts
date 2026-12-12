@@ -382,37 +382,55 @@ export function styleSynergy(style: PlayerStyle, mine: PlayerStyle | null): Styl
   };
 }
 
+export type SaltTier = 'friendly' | 'mild' | 'salty';
+
+/** Salt Sum tiers: Friendly below 35, Mild to 45, Salty from 45 */
+export const SALT_TIERS: readonly { tier: SaltTier; label: string; from: number }[] = [
+  { tier: 'friendly', label: 'Friendly', from: -Infinity },
+  { tier: 'mild', label: 'Mild', from: 35 },
+  { tier: 'salty', label: 'Salty', from: 45 },
+];
+
+export function saltTier(sum: number): { tier: SaltTier; label: string } {
+  const found = [...SALT_TIERS].reverse().find((t) => sum >= t.from)!;
+  return { tier: found.tier, label: found.label };
+}
+
 export interface StyleSalt {
-  theirs: number;
-  mine: number | null;
-  pod: number;
-  /** The strip's ends: the pod's lowest and highest Salt Sum */
-  low: number;
-  high: number;
-  podSalts: number[];
-  theirSalts: number[];
-  mineSalts: number[];
+  theirs: { tier: SaltTier; label: string };
+  mine: { tier: SaltTier; label: string } | null;
+  /** The strip's three bands, each from and to a place 0 to 1 */
+  bands: { tier: SaltTier; label: string; start: number; end: number }[];
+  /** Every list's place on the strip, 0 to 1 */
+  pod: number[];
+  their: number[];
+  /** The viewer's lists, on someone else's page */
+  mineLists: number[];
   saltiest: { name: string; scryfall_id: string | null; decks: number; of: number } | null;
 }
 
-/** Salt: their average Salt Sum against the pod's, every list on a strip, and their saltiest card. */
+/** Salt: their tier, every list on a strip across the three tiers, and their saltiest card. */
 export function styleSalt(style: PlayerStyle, mine: PlayerStyle | null): StyleSalt | null {
   const pod = style.pod?.salt;
   const theirSalts = style.decks.flatMap((d) => (d.salt == null ? [] : [d.salt]));
   if (!pod || !style.pod || theirSalts.length === 0) return null;
   const viewer = viewerOf(style, mine);
   const mineSalts = viewer ? viewer.decks.flatMap((d) => (d.salt == null ? [] : [d.salt])) : [];
-  const saltiest = style.saltiest ? { name: style.saltiest.name, scryfall_id: style.saltiest.scryfall_id, decks: style.saltiest.decks, of: style.decks.length } : null;
+  const own = average(mineSalts);
+  // The strip reaches past both tier lines and every list in the pod
+  const low = Math.min(pod.min, SALT_TIERS[1].from - 10);
+  const high = Math.max(pod.max, SALT_TIERS[2].from + 10);
+  const pad = (high - low) * 0.04;
+  const place = (value: number) => styleBetween(value, low - pad, high + pad);
+  const lines = [0, place(SALT_TIERS[1].from), place(SALT_TIERS[2].from), 1];
   return {
-    theirs: average(theirSalts)!,
-    mine: average(mineSalts),
-    pod: pod.mean,
-    low: pod.min,
-    high: pod.max,
-    podSalts: style.pod.salts,
-    theirSalts,
-    mineSalts,
-    saltiest,
+    theirs: saltTier(average(theirSalts)!),
+    mine: own == null ? null : saltTier(own),
+    bands: SALT_TIERS.map((t, i) => ({ tier: t.tier, label: t.label, start: lines[i], end: lines[i + 1] })),
+    pod: style.pod.salts.map(place),
+    their: theirSalts.map(place),
+    mineLists: mineSalts.map(place),
+    saltiest: style.saltiest ? { name: style.saltiest.name, scryfall_id: style.saltiest.scryfall_id, decks: style.saltiest.decks, of: style.decks.length } : null,
   };
 }
 

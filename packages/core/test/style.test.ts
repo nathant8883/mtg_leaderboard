@@ -4,6 +4,7 @@ import {
   styleColours,
   shapeReach,
   styleCommanders,
+  saltTier,
   styleSalt,
   styleSynergy,
   styleTypes,
@@ -157,10 +158,19 @@ describe('style', () => {
     expect(styleSynergy(style([deck('x', { synergy: null })]), null)).toBeNull();
   });
 
-  it('sets their salt against the pod\'s, with their saltiest card', () => {
-    const theirs = { ...style([deck('a', { salt: 50 }), deck('b', { salt: 30 })], 'jess'), saltiest: { name: 'Rhystic Study', scryfall_id: 'x', salt: 2.8, decks: 2 } };
-    const salt = styleSalt(theirs, style([deck('c', { salt: 44 })], 'me'))!;
-    expect(salt).toMatchObject({ theirs: 40, mine: 44, pod: 40.3, low: 24, high: 56, theirSalts: [50, 30], mineSalts: [44] });
+  it('reads salt as a tier, with every list on a strip across the three', () => {
+    expect([30, 35, 44.9, 45, 60].map((v) => saltTier(v).label)).toEqual(['Friendly', 'Mild', 'Mild', 'Salty', 'Salty']);
+    const theirs = { ...style([deck('a', { salt: 50 }), deck('b', { salt: 44 })], 'jess'), saltiest: { name: 'Rhystic Study', scryfall_id: 'x', salt: 2.8, decks: 2 } };
+    const salt = styleSalt(theirs, style([deck('c', { salt: 30 })], 'me'))!;
+    expect(salt.theirs.label).toBe('Salty');
+    expect(salt.mine?.label).toBe('Friendly');
+    expect(salt.bands.map((b) => b.label)).toEqual(['Friendly', 'Mild', 'Salty']);
+    expect(salt.bands[0].start).toBe(0);
+    expect(salt.bands[2].end).toBe(1);
+    expect(salt.bands[1].end).toBe(salt.bands[2].start);
+    expect(salt.their[0]).toBeGreaterThan(salt.bands[2].start);
+    expect(salt.mineLists[0]).toBeLessThan(salt.bands[1].start);
+    expect(salt.pod).toHaveLength(3);
     expect(salt.saltiest).toEqual({ name: 'Rhystic Study', scryfall_id: 'x', decks: 2, of: 2 });
     expect(styleSalt(style([deck('x', { salt: null })]), null)).toBeNull();
   });
