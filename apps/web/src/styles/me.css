@@ -496,7 +496,7 @@
     position: relative;
     width: 100%;
     max-width: 350px;
-    aspect-ratio: 350 / 222;
+    aspect-ratio: 350 / 200;
     margin: 12px auto 0;
   }
   .me-style-dial svg {
@@ -563,30 +563,6 @@
       0 0 0 2px var(--color-text-primary),
       var(--elevation-1);
   }
-  .me-style-dial__figure {
-    position: absolute;
-    left: 0;
-    right: 0;
-    top: 88%;
-    display: flex;
-    align-items: baseline;
-    justify-content: center;
-    gap: 10px;
-  }
-  .me-style-dial__figure b {
-    font: 700 28px/1 var(--font-ui);
-    font-stretch: var(--font-stretch-condensed);
-    color: var(--color-text-primary);
-  }
-  .me-style-dial__figure b.me-style-dial__figure-me {
-    font-size: 17px;
-    color: var(--color-accent);
-  }
-  .me-style-dial__figure span {
-    font: var(--type-caption);
-    color: var(--color-text-tertiary);
-  }
-
   /* Salt: their Salt Sum against the pod's, every list on a strip, and their saltiest card */
   .me-style-salt {
     margin-top: 12px;

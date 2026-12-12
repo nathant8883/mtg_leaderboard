@@ -379,8 +379,8 @@ function InThe99({ data, mine, name }: { data: PlayerStyle; mine: PlayerStyle | 
   );
 }
 
-// The Synergy dial: 350 by 222, centred at (175, 168), the track 102 out
-const DIAL = { w: 350, h: 222, cx: 175, cy: 168, r: 128 };
+// The Synergy dial: 350 by 200, centred at (175, 168), the track 102 out
+const DIAL = { w: 350, h: 200, cx: 175, cy: 168, r: 128 };
 function dialPoint(value: number, radius: number) {
   const a = Math.PI * (1 - value);
   return { x: DIAL.cx + radius * Math.cos(a), y: DIAL.cy - radius * Math.sin(a) };
@@ -390,8 +390,6 @@ function dialArc(radius: number) {
   const b = dialPoint(1, radius);
   return `M${a.x.toFixed(1)},${a.y.toFixed(1)} A${radius},${radius} 0 0 1 ${b.x.toFixed(1)},${b.y.toFixed(1)}`;
 }
-const pct = (value: number) => `${Math.round(value * 100)}%`;
-
 function Synergy({ data, mine }: { data: PlayerStyle; mine: PlayerStyle | null }) {
   const styles = useStyles();
   const { colors, type, name: themeName } = useTheme();
@@ -412,12 +410,7 @@ function Synergy({ data, mine }: { data: PlayerStyle; mine: PlayerStyle | null }
       <Text variant="displayS" accessibilityRole="header">
         Synergy
       </Text>
-      <View
-        style={styles.dial}
-        accessible
-        accessibilityRole="image"
-        accessibilityLabel={`Synergy ${pct(dial.theirs)}${dial.mine != null ? `, you ${pct(dial.mine)}` : ''}, pod ${pct(dial.pod)}`}
-      >
+      <View style={styles.dial} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
         <Svg width="100%" height="100%" viewBox={`0 0 ${DIAL.w} ${DIAL.h}`} style={styles.fill}>
           <Path d={dialArc(track)} stroke={colors.bgRaised} strokeWidth={14} strokeLinecap="round" fill="none" />
           {Array.from({ length: 9 }, (_, i) => {
@@ -441,7 +434,7 @@ function Synergy({ data, mine }: { data: PlayerStyle; mine: PlayerStyle | null }
           </SvgText>
         </Svg>
         {dial.decks.map((deck, i) => {
-          const at = dialPoint(deck.value, DIAL.r + (i % 2 === 0 ? 8 : 32));
+          const at = dialPoint(deck.place, DIAL.r + (i % 2 === 0 ? 8 : 32));
           return (
             <View
               key={deck.deckId}
@@ -455,19 +448,6 @@ function Synergy({ data, mine }: { data: PlayerStyle; mine: PlayerStyle | null }
             </View>
           );
         })}
-        <View style={styles.dialFigure}>
-          <Text variant="statL" style={styles.dialBig}>
-            {pct(dial.theirs)}
-          </Text>
-          {comparing ? (
-            <Text variant="statS" color="accent" style={styles.dialMine}>
-              {pct(dial.mine!)}
-            </Text>
-          ) : null}
-          <Text variant="caption" color="textTertiary">
-            pod {pct(dial.pod)}
-          </Text>
-        </View>
       </View>
     </View>
   );
@@ -621,12 +601,9 @@ const useStyles = makeStyles(({ colors, radius, space }) => ({
   typeLabel: { flex: 1 },
   typeFigure: { minWidth: 34, textAlign: 'right' },
   typePod: { minWidth: 64, textAlign: 'right' },
-  dial: { width: '100%', maxWidth: 350, aspectRatio: 350 / 222, alignSelf: 'center', marginTop: 12 },
+  dial: { width: '100%', maxWidth: 350, aspectRatio: 350 / 200, alignSelf: 'center', marginTop: 12 },
   fill: { position: 'absolute', left: 0, top: 0 },
   dialDeck: { position: 'absolute', width: 28, height: 28, marginLeft: -14, marginTop: -14, borderRadius: 14, borderWidth: 2, overflow: 'hidden' },
-  dialFigure: { position: 'absolute', left: 0, right: 0, top: '86%', flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 10 },
-  dialBig: { fontSize: 28, lineHeight: 30 },
-  dialMine: { fontSize: 17 },
   salt: { marginTop: 12, padding: space[4], borderRadius: radius.sm, backgroundColor: colors.bgSurface },
   saltTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 14 },
   saltBig: { fontSize: 40, lineHeight: 42, letterSpacing: 0 },

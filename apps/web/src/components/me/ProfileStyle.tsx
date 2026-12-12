@@ -291,8 +291,8 @@ function Key({ name }: { name?: string }) {
   );
 }
 
-// The Synergy dial: 350 by 222, centred at (175, 168), the track 102 out
-const DIAL = { w: 350, h: 222, cx: 175, cy: 168, r: 128 };
+// The Synergy dial: 350 by 200, centred at (175, 168), the track 102 out
+const DIAL = { w: 350, h: 200, cx: 175, cy: 168, r: 128 };
 function dialPoint(value: number, radius: number) {
   const a = Math.PI * (1 - value);
   return { x: DIAL.cx + radius * Math.cos(a), y: DIAL.cy - radius * Math.sin(a) };
@@ -302,8 +302,6 @@ function dialArc(radius: number) {
   const b = dialPoint(1, radius);
   return `M${a.x.toFixed(1)},${a.y.toFixed(1)} A${radius},${radius} 0 0 1 ${b.x.toFixed(1)},${b.y.toFixed(1)}`;
 }
-const pct = (value: number) => `${Math.round(value * 100)}%`;
-
 function Synergy({ style, mine }: { style: PlayerStyle; mine: PlayerStyle | null }) {
   const dial = styleSynergy(style, mine);
   if (!dial) return null;
@@ -319,7 +317,7 @@ function Synergy({ style, mine }: { style: PlayerStyle; mine: PlayerStyle | null
   return (
     <section className="mt-[34px]">
       <h3 className="type-display-s">Synergy</h3>
-      <div className="me-style-dial" role="img" aria-label={`Synergy ${pct(dial.theirs)}${dial.mine != null ? `, you ${pct(dial.mine)}` : ''}, pod ${pct(dial.pod)}`}>
+      <div className="me-style-dial" aria-hidden="true">
         <svg viewBox={`0 0 ${DIAL.w} ${DIAL.h}`}>
           <path d={dialArc(track)} className="me-style-dial__track" />
           {Array.from({ length: 9 }, (_, i) => {
@@ -343,7 +341,7 @@ function Synergy({ style, mine }: { style: PlayerStyle; mine: PlayerStyle | null
           </text>
         </svg>
         {dial.decks.map((deck, i) => {
-          const at = dialPoint(deck.value, DIAL.r + (i % 2 === 0 ? 8 : 32));
+          const at = dialPoint(deck.place, DIAL.r + (i % 2 === 0 ? 8 : 32));
           return (
             <span
               key={deck.deckId}
@@ -352,11 +350,6 @@ function Synergy({ style, mine }: { style: PlayerStyle; mine: PlayerStyle | null
             />
           );
         })}
-        <div className="me-style-dial__figure">
-          <b>{pct(dial.theirs)}</b>
-          {comparing ? <b className="me-style-dial__figure-me">{pct(dial.mine!)}</b> : null}
-          <span>pod {pct(dial.pod)}</span>
-        </div>
       </div>
     </section>
   );

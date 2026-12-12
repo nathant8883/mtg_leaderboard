@@ -353,9 +353,10 @@ export function styleTypes(style: PlayerStyle, mine: PlayerStyle | null): { rows
   return { rows, theirs: typeCells(theirs), mine: own ? typeCells(own) : null };
 }
 
+/** Synergy on the dial: every place runs 0 (the pod's least on-theme list) to 1 (its most on-theme). */
 export interface StyleSynergy {
-  /** Each deck at its synergy, 0 (goodstuff) to 1 (on-theme), lowest first */
-  decks: { deckId: string; art: string | null; value: number }[];
+  /** Each deck, lowest first */
+  decks: { deckId: string; art: string | null; place: number }[];
   theirs: number;
   mine: number | null;
   /** The viewer's decks, on someone else's page */
@@ -363,19 +364,21 @@ export interface StyleSynergy {
   pod: number;
 }
 
-/** Synergy: each deck on the dial, their average and the pod's. */
+/** Synergy: each deck on a dial from the pod's least on-theme list to its most, their average and the pod's. */
 export function styleSynergy(style: PlayerStyle, mine: PlayerStyle | null): StyleSynergy | null {
   const pod = style.pod?.synergy;
-  const decks = style.decks.flatMap((d) => (d.synergy == null ? [] : [{ deckId: d.deck_id, art: d.commander_image_url, value: d.synergy }]));
-  if (!pod || decks.length === 0) return null;
+  const values = style.decks.flatMap((d) => (d.synergy == null ? [] : [{ deckId: d.deck_id, art: d.commander_image_url, value: d.synergy }]));
+  if (!pod || values.length === 0) return null;
+  const place = (value: number) => styleBetween(value, pod.min, pod.max);
   const viewer = viewerOf(style, mine);
-  const mineDecks = viewer ? viewer.decks.flatMap((d) => (d.synergy == null ? [] : [d.synergy])) : [];
+  const mineValues = viewer ? viewer.decks.flatMap((d) => (d.synergy == null ? [] : [d.synergy])) : [];
+  const own = average(mineValues);
   return {
-    decks: decks.sort((a, b) => a.value - b.value),
-    theirs: average(decks.map((d) => d.value))!,
-    mine: average(mineDecks),
-    mineDecks,
-    pod: pod.mean,
+    decks: values.sort((a, b) => a.value - b.value).map((d) => ({ deckId: d.deckId, art: d.art, place: place(d.value) })),
+    theirs: place(average(values.map((d) => d.value))!),
+    mine: own == null ? null : place(own),
+    mineDecks: mineValues.map(place),
+    pod: place(pod.mean),
   };
 }
 

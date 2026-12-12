@@ -143,13 +143,17 @@ describe('style', () => {
     expect(styleTypes(mine, mine)?.mine).toBeNull();
   });
 
-  it('puts each deck on the synergy dial with their average and the pod\'s', () => {
+  it('puts each deck on a synergy dial from the pod\'s least on-theme list to its most', () => {
     const theirs = style([deck('a', { synergy: 0.7 }), deck('b', { synergy: 0.5 }), deck('c', { synergy: null })], 'jess');
     const mine = style([deck('d', { synergy: 0.3 })], 'me');
     const dial = styleSynergy(theirs, mine)!;
+    // The pod's lists run 0.2 to 0.8
     expect(dial.decks.map((d) => d.deckId)).toEqual(['b', 'a']);
-    expect(dial.theirs).toBeCloseTo(0.6);
-    expect(dial).toMatchObject({ mine: 0.3, mineDecks: [0.3], pod: 0.48 });
+    expect(dial.decks.map((d) => d.place)).toEqual([expect.closeTo(0.5), expect.closeTo(5 / 6)]);
+    expect(dial.theirs).toBeCloseTo(4 / 6);
+    expect(dial.mine).toBeCloseTo(1 / 6);
+    expect(dial.mineDecks[0]).toBeCloseTo(1 / 6);
+    expect(dial.pod).toBeCloseTo(0.28 / 0.6);
     expect(styleSynergy(style([deck('x', { synergy: null })]), null)).toBeNull();
   });
 
