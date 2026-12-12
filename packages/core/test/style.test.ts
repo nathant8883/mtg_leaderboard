@@ -5,10 +5,11 @@ import {
   styleBrackets,
   styleColours,
   styleIdentity,
-  stylePower,
-  styleConstruction,
-  styleLinePlace,
-  styleLines,
+  shapeReach,
+  SHAPE_RING,
+  styleColourRing,
+  styleShape,
+  styleStandouts,
   styleRead,
   styleSpeedWord,
   styleStrategies,
@@ -44,26 +45,6 @@ const pod = {
 const style = (decks: StyleDeck[], player = 'me'): PlayerStyle => ({ player_id: player, decks, pod });
 
 describe('style', () => {
-  it('places a value on a line from the pod\'s lowest list to its highest', () => {
-    expect(styleLinePlace(0.05, pod.speed)).toBe(0);
-    expect(styleLinePlace(0.45, pod.speed)).toBe(1);
-    expect(styleLinePlace(0.25, pod.speed)).toBeCloseTo(0.5);
-    expect(styleLinePlace(0.9, pod.speed)).toBe(1);
-    expect(styleLinePlace(0.3, { mean: 0.3, sd: 0, min: 0.3, max: 0.3 })).toBe(0.5);
-  });
-
-  it('draws their dot, the viewer\'s on someone else\'s page, and the pod\'s average', () => {
-    const theirs = style([deck('a', { speed: 0.45 }), deck('b', { speed: 0.25 })], 'jess');
-    const mine = style([deck('c', { speed: 0.05, interaction: 0.9 })], 'me');
-    const [speed, interaction] = styleLines(theirs, mine);
-    expect(speed).toMatchObject({ key: 'speed', label: 'Speed', low: 'Slow', high: 'Fast', mine: 0, pod: 0.5 });
-    expect(speed.theirs).toBeCloseTo(0.75);
-    expect(interaction).toMatchObject({ label: 'Interaction', low: 'Light', high: 'Heavy', mine: 1 });
-    expect(styleLines(mine, mine).every((line) => line.mine == null)).toBe(true);
-    expect(styleLines(style([]), null)).toEqual([]);
-    expect(styleLines({ ...style([deck('a')]), pod: null }, null)).toEqual([]);
-  });
-
   it('reads Fast or Slow only when Speed leans half a spread from the pod', () => {
     expect(styleSpeedWord(style([deck('a', { speed: 0.31 })]))).toBe('Fast');
     expect(styleSpeedWord(style([deck('a', { speed: 0.29 })]))).toBeNull();
@@ -101,29 +82,42 @@ describe('style', () => {
     expect(styleBrackets([deck('a', { bracket: null })])).toBeNull();
   });
 
-  it('gives their average list score and its range against the pod, with the viewer\'s on someone else\'s page', () => {
-    const theirs = style([deck('a', { list: 4 }), deck('b', { list: 6.5 })], 'jess');
-    const mine = style([deck('c', { list: 6 })], 'me');
-    expect(stylePower(theirs, mine)).toEqual({ theirs: 5.25, mine: 6, pod: 5, low: 4, high: 6.5 });
-    expect(stylePower(mine, mine)?.mine).toBeNull();
-    expect(stylePower(style([]), null)).toBeNull();
+
+  it('puts each spoke out by how far they lean from the pod, the pod on its ring', () => {
+    expect(shapeReach(0)).toBeCloseTo(SHAPE_RING);
+    expect(shapeReach(1)).toBeCloseTo(88 / 92);
+    expect(shapeReach(5)).toBe(1);
+    expect(shapeReach(-5)).toBeCloseTo(12 / 92);
+    const theirs = style([deck('a', { list: 6, counts: counts({ interaction: 14 }) })], 'jess');
+    const mine = style([deck('c', { list: 4 })], 'me');
+    const spokes = styleShape(theirs, mine);
+    expect(spokes.map((s) => s.label)).toEqual([
+      'Speed', 'Deck list', 'Game Changers', 'Combo by turn 6', 'Tutors', 'Interaction', 'Free interaction', 'Card draw', 'Cheap ramp', 'Curve',
+    ]);
+    const list = spokes.find((s) => s.key === 'list')!;
+    expect(list.value).toBe('6.0');
+    expect(list.theirs).toBeCloseTo(shapeReach(1));
+    expect(list.mine).toBeCloseTo(shapeReach(-1));
+    expect(spokes.find((s) => s.key === 'speed')?.value).toBe('');
+    expect(spokes.find((s) => s.key === 'combo_odds')?.value).toBe('0%');
+    expect(styleShape(mine, mine).every((s) => s.mine == null)).toBe(true);
+    expect(styleShape(style([]), null)).toEqual([]);
   });
 
-  it('gives each Construction count per list against the pod, faint where nobody has any', () => {
-    const theirs = style([deck('a', { counts: counts({ interaction: 20, combo_odds: 0.18 }) }), deck('b', { counts: counts({ interaction: 10, combo_odds: null }) })], 'jess');
-    const mine = style([deck('c', { counts: counts({ interaction: 5 }) })], 'me');
-    const rows = styleConstruction(theirs, mine);
-    expect(rows.map((r) => r.label)).toEqual([
-      'Game Changers', 'Combos', 'Combo by turn 6', 'Fast mana', 'Tutors', 'Interaction', 'Free interaction', 'Card draw', 'Cheap ramp', 'Curve',
+  it('names the three traits furthest from the pod, with numbers', () => {
+    const theirs = style([deck('a', { list: 6, counts: counts({ interaction: 18, curve: 3.2, tutors: 1.6, combos: 0.3, free_interaction: 0.6, draw_engines: 8 }) })], 'jess');
+    const mine = style([deck('c', { counts: counts({ interaction: 9 }) })], 'me');
+    const rows = styleStandouts(theirs, mine);
+    expect(rows.map((r) => r.words)).toEqual(['More interaction', 'Higher Deck list', 'Lower curve']);
+    expect(rows[0]).toMatchObject({ up: true, theirs: '18.0', mine: '9.0', pod: '10.0' });
+    expect(rows[2]).toMatchObject({ up: false, theirs: '3.2', pod: '3.4' });
+  });
+
+  it('shares the colour ring out by colour, from the top', () => {
+    const ring = styleColourRing([deck('a', { colors: ['U', 'B'] }), deck('b', { colors: ['U'] })]);
+    expect(ring).toEqual([
+      { color: 'U', count: 2, start: 0, end: 2 / 3 },
+      { color: 'B', count: 1, start: 2 / 3, end: 1 },
     ]);
-    const interaction = rows.find((r) => r.key === 'interaction')!;
-    expect(interaction).toMatchObject({ theirs: '15.0', mine: '5.0', pod: '10.0', minePlace: 0 });
-    expect(interaction.theirsPlace).toBeCloseTo(10 / 15);
-    expect(interaction.podPlace).toBeCloseTo(5 / 15);
-    expect(rows.find((r) => r.key === 'combo_odds')).toMatchObject({ theirs: '18%', pod: '4%' });
-    expect(rows.find((r) => r.key === 'fast_mana')?.dim).toBe(true);
-    expect(rows.find((r) => r.key === 'tutors')?.dim).toBe(false);
-    expect(styleConstruction(mine, mine).every((r) => r.mine == null)).toBe(true);
-    expect(styleConstruction(style([]), null)).toEqual([]);
   });
 });

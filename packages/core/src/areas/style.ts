@@ -77,43 +77,6 @@ export function styleAverage(decks: readonly StyleDeck[], key: 'speed' | 'intera
   return average(decks.map((deck) => deck[key]));
 }
 
-/** Where a value sits on a line that runs from the pod's lowest list to its highest, 0 to 1. */
-export function styleLinePlace(value: number, spread: StyleSpread): number {
-  if (!(spread.max > spread.min)) return 0.5;
-  return Math.min(1, Math.max(0, (value - spread.min) / (spread.max - spread.min)));
-}
-
-/** A line of the Style section: their dot, the viewer's (on someone else's page), and the pod's average. */
-export interface StyleLine {
-  key: 'speed' | 'interaction';
-  label: string;
-  low: string;
-  high: string;
-  theirs: number;
-  mine: number | null;
-  pod: number;
-}
-
-/** Speed and Interaction; empty without listed decks. `mine` is the viewer's own style on someone else's page. */
-export function styleLines(style: PlayerStyle, mine: PlayerStyle | null): StyleLine[] {
-  const pod = style.pod;
-  if (!pod || style.decks.length === 0) return [];
-  const words = { speed: ['Speed', 'Slow', 'Fast'], interaction: ['Interaction', 'Light', 'Heavy'] } as const;
-  return (['speed', 'interaction'] as const).map((key) => {
-    const theirs = styleAverage(style.decks, key)!;
-    const own = mine && mine.player_id !== style.player_id ? styleAverage(mine.decks, key) : null;
-    return {
-      key,
-      label: words[key][0],
-      low: words[key][1],
-      high: words[key][2],
-      theirs: styleLinePlace(theirs, pod[key]),
-      mine: own == null ? null : styleLinePlace(own, pod[key]),
-      pod: styleLinePlace(pod[key].mean, pod[key]),
-    };
-  });
-}
-
 /** Fast or Slow when their average leans from the pod's by half a spread or more; null in the middle. */
 export function styleSpeedWord(style: PlayerStyle): 'Fast' | 'Slow' | null {
   const speed = styleAverage(style.decks, 'speed');
@@ -203,81 +166,156 @@ export function styleRead(style: PlayerStyle): { title: string; sub: string } | 
 }
 
 // ---------------------------------------------------------------------------------------------
-// Power and Construction: the lists' scores and counts against the pod's
+// Shape: every trait against the pod, in the spread of the pod's lists
 // ---------------------------------------------------------------------------------------------
 
-export interface StylePower {
-  /** Their average Deck list score */
-  theirs: number;
-  /** The viewer's, on someone else's page */
-  mine: number | null;
-  pod: number;
-  /** The lowest and highest of their decks' list scores */
-  low: number;
-  high: number;
+type TraitKey = 'speed' | 'list' | keyof StyleCounts;
+
+interface Trait {
+  key: TraitKey;
+  label: string;
+  /** Said when they sit above the pod, and below it */
+  more: string;
+  less: string;
+  /** How the number reads; speed has none */
+  format: 'one' | 'percent' | null;
 }
 
-/** Their average Deck list score and its range, against the pod's average; null without listed decks. */
-export function stylePower(style: PlayerStyle, mine: PlayerStyle | null): StylePower | null {
-  if (!style.pod || style.decks.length === 0) return null;
-  const scores = style.decks.map((deck) => deck.list);
-  const own = mine && mine.player_id !== style.player_id && mine.decks.length > 0 ? average(mine.decks.map((d) => d.list)) : null;
-  return { theirs: average(scores)!, mine: own, pod: style.pod.list.mean, low: Math.min(...scores), high: Math.max(...scores) };
-}
-
-const CONSTRUCTION_ROWS: { key: keyof StyleCounts; label: string; percent?: boolean }[] = [
-  { key: 'game_changers', label: 'Game Changers' },
-  { key: 'combos', label: 'Combos' },
-  { key: 'combo_odds', label: 'Combo by turn 6', percent: true },
-  { key: 'fast_mana', label: 'Fast mana' },
-  { key: 'tutors', label: 'Tutors' },
-  { key: 'interaction', label: 'Interaction' },
-  { key: 'free_interaction', label: 'Free interaction' },
-  { key: 'draw_engines', label: 'Card draw' },
-  { key: 'ramp', label: 'Cheap ramp' },
-  { key: 'curve', label: 'Curve' },
+const TRAITS: Trait[] = [
+  { key: 'speed', label: 'Speed', more: 'Faster', less: 'Slower', format: null },
+  { key: 'list', label: 'Deck list', more: 'Higher Deck list', less: 'Lower Deck list', format: 'one' },
+  { key: 'game_changers', label: 'Game Changers', more: 'More Game Changers', less: 'Fewer Game Changers', format: 'one' },
+  { key: 'combos', label: 'Combos', more: 'More combos', less: 'Fewer combos', format: 'one' },
+  { key: 'combo_odds', label: 'Combo by turn 6', more: 'More early combos', less: 'Fewer early combos', format: 'percent' },
+  { key: 'fast_mana', label: 'Fast mana', more: 'More fast mana', less: 'Less fast mana', format: 'one' },
+  { key: 'tutors', label: 'Tutors', more: 'More tutors', less: 'Fewer tutors', format: 'one' },
+  { key: 'interaction', label: 'Interaction', more: 'More interaction', less: 'Less interaction', format: 'one' },
+  { key: 'free_interaction', label: 'Free interaction', more: 'More free interaction', less: 'Less free interaction', format: 'one' },
+  { key: 'draw_engines', label: 'Card draw', more: 'More card draw', less: 'Less card draw', format: 'one' },
+  { key: 'ramp', label: 'Cheap ramp', more: 'More ramp', less: 'Less ramp', format: 'one' },
+  { key: 'curve', label: 'Curve', more: 'Higher curve', less: 'Lower curve', format: 'one' },
 ];
 
-export interface StyleConstructionRow {
-  key: keyof StyleCounts;
-  label: string;
-  theirs: string;
-  mine: string | null;
-  pod: string;
-  /** On a track from the pod's lowest list to its highest, 0 to 1 */
-  theirsPlace: number;
-  minePlace: number | null;
-  podPlace: number;
-  /** Nobody here has any, and the pod barely does: drawn faint */
-  dim: boolean;
+/** The Shape's spokes, clockwise from the top. */
+export const SHAPE_SPOKES: readonly TraitKey[] = [
+  'speed', 'list', 'game_changers', 'combo_odds', 'tutors', 'interaction', 'free_interaction', 'draw_engines', 'ramp', 'curve',
+];
+
+/** The Shape's geometry, as parts of its radius: the pod's ring, one spread of the pod's lists, the least a point sits out. */
+export const SHAPE_RING = 52 / 92;
+export const SHAPE_SD = 36 / 92;
+export const SHAPE_MIN = 12 / 92;
+
+function playerValue(decks: readonly StyleDeck[], key: TraitKey): number | null {
+  if (key === 'speed') return average(decks.map((d) => d.speed));
+  if (key === 'list') return average(decks.map((d) => d.list));
+  return average(decks.map((d) => d.counts[key]).filter((v): v is number => v != null));
 }
 
-function countAverage(decks: readonly StyleDeck[], key: keyof StyleCounts): number | null {
-  return average(decks.map((deck) => deck.counts[key]).filter((v): v is number => v != null));
+function podSpread(pod: NonNullable<PlayerStyle['pod']>, key: TraitKey): StyleSpread | null {
+  if (key === 'speed') return pod.speed;
+  if (key === 'list') return pod.list;
+  return pod.counts[key];
 }
 
-/** Each Construction count: their average per list, the viewer's on someone else's page, and the pod's, placed on
- *  a track from the pod's lowest list to its highest. A row the pod has no figure for is left out. */
-export function styleConstruction(style: PlayerStyle, mine: PlayerStyle | null): StyleConstructionRow[] {
+function traitText(trait: Trait, value: number): string {
+  if (trait.format === 'percent') return `${Math.round(value * 100)}%`;
+  return trait.format === 'one' ? value.toFixed(1) : '';
+}
+
+interface TraitRead {
+  trait: Trait;
+  theirs: number;
+  mine: number | null;
+  spread: StyleSpread;
+  /** How far theirs sits from the pod's average, in the spread of the pod's lists */
+  lean: number;
+  mineLean: number | null;
+}
+
+function traitReads(style: PlayerStyle, mine: PlayerStyle | null): TraitRead[] {
   const pod = style.pod;
   if (!pod || style.decks.length === 0) return [];
   const viewer = mine && mine.player_id !== style.player_id && mine.decks.length > 0 ? mine : null;
-  return CONSTRUCTION_ROWS.flatMap(({ key, label, percent }) => {
-    const spread = pod.counts[key];
-    const theirs = countAverage(style.decks, key);
+  return TRAITS.flatMap((trait) => {
+    const spread = podSpread(pod, trait.key);
+    const theirs = playerValue(style.decks, trait.key);
     if (!spread || theirs == null) return [];
-    const own = viewer ? countAverage(viewer.decks, key) : null;
-    const text = (value: number) => (percent ? `${Math.round(value * 100)}%` : value.toFixed(1));
+    const own = viewer ? playerValue(viewer.decks, trait.key) : null;
+    const lean = (value: number) => (spread.sd > 0 ? (value - spread.mean) / spread.sd : 0);
+    return [{ trait, theirs, mine: own, spread, lean: lean(theirs), mineLean: own == null ? null : lean(own) }];
+  });
+}
+
+export interface ShapeSpoke {
+  key: TraitKey;
+  label: string;
+  /** Their number, as the spoke's label shows it ('' for Speed) */
+  value: string;
+  /** Out from the centre, as a part of the radius: the pod's ring is SHAPE_RING */
+  theirs: number;
+  mine: number | null;
+  /** One of the three traits furthest from the pod */
+  standout: boolean;
+}
+
+/** Where a lean puts a point on its spoke. */
+export function shapeReach(lean: number): number {
+  return Math.min(1, Math.max(SHAPE_MIN, SHAPE_RING + lean * SHAPE_SD));
+}
+
+/** Every spoke of the Shape, theirs and (on someone else's page) the viewer's; empty without listed decks. */
+export function styleShape(style: PlayerStyle, mine: PlayerStyle | null): ShapeSpoke[] {
+  const reads = traitReads(style, mine);
+  const standouts = new Set(styleStandouts(style, mine).map((row) => row.key));
+  return SHAPE_SPOKES.flatMap((key) => {
+    const read = reads.find((r) => r.trait.key === key);
+    if (!read) return [];
     return [{
       key,
-      label,
-      theirs: text(theirs),
-      mine: own == null ? null : text(own),
-      pod: text(spread.mean),
-      theirsPlace: styleLinePlace(theirs, spread),
-      minePlace: own == null ? null : styleLinePlace(own, spread),
-      podPlace: styleLinePlace(spread.mean, spread),
-      dim: theirs === 0 && (own ?? 0) === 0 && spread.mean < 0.5,
+      label: read.trait.label,
+      value: traitText(read.trait, read.theirs),
+      theirs: shapeReach(read.lean),
+      mine: read.mineLean == null ? null : shapeReach(read.mineLean),
+      standout: standouts.has(key),
     }];
+  });
+}
+
+export interface StyleStandout {
+  key: TraitKey;
+  /** "More card draw", "Lower curve" */
+  words: string;
+  up: boolean;
+  theirs: string;
+  mine: string | null;
+  pod: string;
+}
+
+/** The three traits with numbers that sit furthest from the pod, in the spread of the pod's lists. */
+export function styleStandouts(style: PlayerStyle, mine: PlayerStyle | null, count = 3): StyleStandout[] {
+  return traitReads(style, mine)
+    .filter((read) => read.trait.format != null && read.lean !== 0)
+    .sort((a, b) => Math.abs(b.lean) - Math.abs(a.lean))
+    .slice(0, count)
+    .map((read) => ({
+      key: read.trait.key,
+      words: read.lean > 0 ? read.trait.more : read.trait.less,
+      up: read.lean > 0,
+      theirs: traitText(read.trait, read.theirs),
+      mine: read.mine == null ? null : traitText(read.trait, read.mine),
+      pod: traitText(read.trait, read.spread.mean),
+    }));
+}
+
+/** The Decks ring: each colour's share of their decks' colours, from the top clockwise, as parts of the circle. */
+export function styleColourRing(decks: readonly StyleDeck[]): { color: string; count: number; start: number; end: number }[] {
+  const colours = styleColours(decks).filter((c) => c.count > 0);
+  const total = colours.reduce((sum, c) => sum + c.count, 0);
+  let at = 0;
+  return colours.map((c) => {
+    const start = at;
+    at += c.count / total;
+    return { ...c, start, end: at };
   });
 }
