@@ -206,7 +206,9 @@ function Profile() {
         )}
         {tab === 'games' && <ProfileGames playerId={playerId} />}
         {tab === 'rivals' && <ProfileRivals playerId={playerId} playerName={name} playerPhoto={photo} />}
-        {tab === 'style' && <ProfileStyle playerId={playerId} className="mt-5" />}
+        {tab === 'style' && (
+          <ProfileStyle playerId={playerId} onCommanders={() => navigate(meAddress({ tab: 'decks' }), { replace: true })} className="mt-5" />
+        )}
       </div>
 
 

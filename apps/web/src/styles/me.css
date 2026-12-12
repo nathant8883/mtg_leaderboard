@@ -364,6 +364,342 @@
     color: var(--color-text-tertiary);
   }
 
+  /* Under the read: the commanders the style is built from */
+  .me-style-cmdz {
+    display: flex;
+    align-items: center;
+    margin-top: 14px;
+    padding: 0 0 0 6px;
+    border: 0;
+    background: none;
+    --ring: var(--color-accent);
+  }
+  .me-style-cmdz--them {
+    --ring: var(--color-text-primary);
+  }
+  button.me-style-cmdz {
+    cursor: pointer;
+  }
+  .me-style-cmdz > span {
+    position: relative;
+    width: 34px;
+    height: 34px;
+    margin-left: -6px;
+    border-radius: 50%;
+    background-color: var(--color-bg-raised);
+    background-size: cover;
+    background-position: center 25%;
+    box-shadow:
+      0 0 0 2px var(--color-bg-canvas),
+      0 0 0 3.5px var(--ring);
+  }
+  .me-style-cmdz > b {
+    margin-left: 10px;
+    font: 700 15px/1 var(--font-ui);
+    font-stretch: var(--font-stretch-condensed);
+    color: var(--color-text-secondary);
+  }
+
+  /* In the 99: 99 squares by type, and each type against the pod */
+  .me-style-waffle {
+    display: grid;
+    grid-template-columns: repeat(11, 14px);
+    grid-auto-rows: 14px;
+    gap: 2px;
+  }
+  .me-style-waffle--s {
+    grid-template-columns: repeat(11, 13px);
+    grid-auto-rows: 13px;
+  }
+  .me-style-waffle > i {
+    border-radius: 3px;
+  }
+  .me-style-waffle--s > i {
+    border-radius: 2px;
+  }
+  .me-style-waffles {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 12px;
+  }
+  .me-style-waffles > div {
+    padding-top: 8px;
+  }
+  .me-style-waffles__them {
+    box-shadow: inset 0 3px 0 var(--color-text-primary);
+  }
+  .me-style-waffles__me {
+    box-shadow: inset 0 3px 0 var(--color-accent);
+  }
+  .me-style-99 {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 18px;
+    margin-top: 14px;
+  }
+  .me-style-99--compare {
+    grid-template-columns: 1fr;
+    margin-top: 18px;
+  }
+  .me-style-types {
+    display: grid;
+    gap: 10px;
+  }
+  .me-style-types > div {
+    display: grid;
+    grid-template-columns: 10px 1fr 34px 34px;
+    align-items: center;
+    gap: 7px;
+    font: var(--type-caption);
+    color: var(--color-text-secondary);
+  }
+  .me-style-99--compare .me-style-types > div {
+    grid-template-columns: 12px 1fr 44px 44px 64px;
+    font: var(--type-label);
+  }
+  .me-style-types i {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+  }
+  .me-style-types b {
+    text-align: right;
+    font: 700 15px/1 var(--font-ui);
+    font-stretch: var(--font-stretch-condensed);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-primary);
+  }
+  .me-style-types b.me-style-types__me {
+    color: var(--color-accent);
+  }
+  .me-style-types small {
+    text-align: right;
+    font: var(--type-caption);
+    color: var(--color-text-tertiary);
+  }
+  .me-style-types em {
+    text-align: right;
+    font: 700 13px/1 var(--font-ui);
+    font-style: normal;
+    font-stretch: var(--font-stretch-condensed);
+  }
+  .me-style-types__up {
+    color: var(--color-rarity-mythic);
+  }
+  .me-style-types__down {
+    color: var(--color-mana-u);
+  }
+
+  /* Synergy: each deck on a dial from goodstuff to on-theme */
+  .me-style-dial {
+    position: relative;
+    width: 100%;
+    max-width: 350px;
+    aspect-ratio: 350 / 222;
+    margin: 12px auto 0;
+  }
+  .me-style-dial svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+  .me-style-dial__track {
+    fill: none;
+    stroke: var(--color-bg-raised);
+    stroke-width: 14;
+    stroke-linecap: round;
+  }
+  .me-style-dial__tick {
+    stroke: var(--color-bg-canvas);
+    stroke-width: 2;
+  }
+  .me-style-dial__pod {
+    fill: var(--color-bg-canvas);
+    stroke: var(--color-text-tertiary);
+    stroke-width: 2.5;
+  }
+  .me-style-dial__mine {
+    fill: var(--color-accent);
+  }
+  .me-style-dial__needle {
+    stroke: var(--color-accent);
+    stroke-width: 4;
+    stroke-linecap: round;
+  }
+  .me-style-dial__needle--them {
+    stroke: var(--color-text-primary);
+  }
+  .me-style-dial__needle--me {
+    stroke-width: 3;
+  }
+  .me-style-dial__hub {
+    fill: var(--color-accent);
+  }
+  .me-style-dial__hub--them {
+    fill: var(--color-text-primary);
+  }
+  .me-style-dial__end {
+    font: 600 11px/1 var(--font-ui);
+    fill: var(--color-text-tertiary);
+  }
+  .me-style-dial__deck {
+    position: absolute;
+    width: 28px;
+    height: 28px;
+    margin: -14px 0 0 -14px;
+    border-radius: 50%;
+    background-color: var(--color-bg-raised);
+    background-size: cover;
+    background-position: center 25%;
+    box-shadow:
+      0 0 0 2px var(--color-accent),
+      var(--elevation-1);
+  }
+  .me-style-dial__deck--them {
+    box-shadow:
+      0 0 0 2px var(--color-text-primary),
+      var(--elevation-1);
+  }
+  .me-style-dial__figure {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 88%;
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 10px;
+  }
+  .me-style-dial__figure b {
+    font: 700 28px/1 var(--font-ui);
+    font-stretch: var(--font-stretch-condensed);
+    color: var(--color-text-primary);
+  }
+  .me-style-dial__figure b.me-style-dial__figure-me {
+    font-size: 17px;
+    color: var(--color-accent);
+  }
+  .me-style-dial__figure span {
+    font: var(--type-caption);
+    color: var(--color-text-tertiary);
+  }
+
+  /* Salt: their Salt Sum against the pod's, every list on a strip, and their saltiest card */
+  .me-style-salt {
+    margin-top: 12px;
+    padding: var(--space-4);
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-surface);
+    box-shadow: var(--elevation-1);
+  }
+  .me-style-salt__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+  }
+  .me-style-salt__figure b {
+    display: block;
+    font: 800 40px/0.9 var(--font-display);
+    color: var(--color-text-primary);
+  }
+  .me-style-salt__me {
+    display: block;
+    margin-top: 6px;
+    font: 700 17px/1 var(--font-ui);
+    font-stretch: var(--font-stretch-condensed);
+    color: var(--color-accent);
+  }
+  .me-style-salt__figure small {
+    display: block;
+    margin-top: 8px;
+    font: var(--type-caption);
+    color: var(--color-text-tertiary);
+  }
+  .me-style-salt__card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+    text-align: right;
+  }
+  .me-style-salt__card b {
+    display: block;
+    font: 600 14px/1.2 var(--font-ui);
+    color: var(--color-text-primary);
+  }
+  .me-style-salt__card small {
+    display: block;
+    margin-top: 4px;
+    font: var(--type-caption);
+    color: var(--color-text-secondary);
+  }
+  .me-style-salt__face {
+    flex: none;
+    width: 58px;
+    transform: rotate(4deg);
+  }
+  .me-style-salt__strip {
+    position: relative;
+    height: 34px;
+    margin-top: 18px;
+  }
+  .me-style-salt__strip::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 16px;
+    height: 2px;
+    background: var(--color-line-subtle);
+  }
+  .me-style-salt__strip > i {
+    position: absolute;
+    width: 3px;
+    margin-left: -1.5px;
+    border-radius: 2px;
+  }
+  .me-style-salt__pod {
+    top: 11px;
+    height: 12px;
+    background: var(--color-text-tertiary);
+    opacity: 0.5;
+  }
+  .me-style-salt__their {
+    top: 3px;
+    height: 28px;
+    background: var(--color-accent);
+  }
+  .me-style-salt__their--them {
+    background: var(--color-text-primary);
+  }
+  .me-style-salt__strip > i.me-style-salt__mine {
+    top: 27px;
+    width: 6px;
+    height: 6px;
+    margin-left: -3px;
+    border-radius: 50%;
+    background: var(--color-accent);
+  }
+  .me-style-salt__strip > u {
+    position: absolute;
+    top: -2px;
+    bottom: -2px;
+    width: 2px;
+    margin-left: -1px;
+    background: var(--color-text-secondary);
+  }
+  .me-style-salt__ends {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 4px;
+    font: 500 11px/1 var(--font-ui);
+    color: var(--color-text-tertiary);
+  }
+
   /* Decks: a colour ring with the most common identity inside, then the strategies */
   .me-style-head {
     display: flex;

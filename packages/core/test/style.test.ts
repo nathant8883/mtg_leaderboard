@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  styleBrackets,
   styleColours,
   shapeReach,
+  styleCommanders,
+  styleSalt,
+  styleSynergy,
+  styleTypes,
+  typeCells,
   SHAPE_RING,
   styleColourRing,
   styleShape,
@@ -13,12 +17,16 @@ import {
   styleStrategies,
   type PlayerStyle,
   type StyleCounts,
+  type StyleTypes,
   type StyleDeck,
 } from '../src';
 
 const deck = (id: string, over: Partial<StyleDeck> = {}): StyleDeck => ({
-  deck_id: id, deck_name: id, speed: 0.25, interaction: 0.5, strategy: 'midrange', colors: ['U', 'B'], bracket: 3, list: 5, counts: counts(), ...over,
+  deck_id: id, deck_name: id, speed: 0.25, interaction: 0.5, strategy: 'midrange', colors: ['U', 'B'], bracket: 3, list: 5, counts: counts(), commander_image_url: `art-${id}`, types: types(), synergy: 0.5, salt: 40, ...over,
 });
+function types(over: Partial<StyleTypes> = {}): StyleTypes {
+  return { lands: 36, creatures: 28, spells: 19, artifacts: 10, enchantments: 6, planeswalkers: 0, ...over };
+}
 function counts(over: Partial<StyleCounts> = {}): StyleCounts {
   return { game_changers: 1, combos: 0, fast_mana: 0, tutors: 1, interaction: 10, free_interaction: 0, draw_engines: 6, ramp: 8, combo_odds: 0, curve: 3, ...over };
 }
@@ -39,6 +47,17 @@ const pod = {
     combo_odds: { mean: 0.04, sd: 0.1, min: 0, max: 0.4 },
     curve: { mean: 3.4, sd: 0.4, min: 2.6, max: 4.4 },
   },
+  types: {
+    lands: { mean: 35.8, sd: 2.5, min: 29, max: 42 },
+    creatures: { mean: 27.6, sd: 7.5, min: 9, max: 39 },
+    spells: { mean: 18.9, sd: 6.2, min: 9, max: 32 },
+    artifacts: { mean: 10.9, sd: 7.2, min: 3, max: 40 },
+    enchantments: { mean: 8.6, sd: 4.8, min: 2, max: 30 },
+    planeswalkers: { mean: 0.4, sd: 0.6, min: 0, max: 2 },
+  },
+  synergy: { mean: 0.48, sd: 0.1, min: 0.2, max: 0.8 },
+  salt: { mean: 40.3, sd: 8, min: 24, max: 56 },
+  salts: [24, 40, 56],
 };
 const style = (decks: StyleDeck[], player = 'me'): PlayerStyle => ({ player_id: player, decks, pod });
 
@@ -56,15 +75,10 @@ describe('style', () => {
     expect(styleStrategies([])).toEqual([]);
   });
 
-  it('reads the title from Speed and the main strategy, with its brackets under it', () => {
-    expect(styleRead(style([deck('a', { speed: 0.4, strategy: 'combo', bracket: 4 }), deck('b', { speed: 0.4, strategy: 'combo' })]))).toEqual({
-      title: 'Fast combo',
-      sub: 'Bracket 3–4',
-    });
-    expect(styleRead(style([deck('a', { bracket: null })]))).toEqual({ title: 'Midrange', sub: '' });
+  it('reads the title from Speed and the main strategy', () => {
+    expect(styleRead(style([deck('a', { speed: 0.4, strategy: 'combo' }), deck('b', { speed: 0.4, strategy: 'combo' })]))).toEqual({ title: 'Fast combo' });
+    expect(styleRead(style([deck('a')]))).toEqual({ title: 'Midrange' });
     expect(styleRead(style([]))).toBeNull();
-    expect(styleBrackets([deck('a'), deck('b')])).toBe('Bracket 3');
-    expect(styleBrackets([deck('a', { bracket: null })])).toBeNull();
   });
 
 
@@ -104,5 +118,46 @@ describe('style', () => {
       { color: 'U', count: 2, start: 0, end: 2 / 3 },
       { color: 'B', count: 1, start: 2 / 3, end: 1 },
     ]);
+  });
+
+  it('shows up to seven commanders and counts the rest', () => {
+    const decks = Array.from({ length: 9 }, (_, i) => deck(`d${i}`, i === 2 ? { commander_image_url: null } : {}));
+    const row = styleCommanders(decks);
+    expect(row.arts).toHaveLength(7);
+    expect(row.more).toBe(1);
+    expect(row.arts.map((a) => a.deckId)).not.toContain('d2');
+  });
+
+  it('shares 99 squares out by type and sets their 99 against the pod', () => {
+    expect(typeCells({ lands: 36, creatures: 28, spells: 19, artifacts: 10, enchantments: 6, planeswalkers: 0 })).toHaveLength(99);
+    const cells = typeCells({ lands: 1, creatures: 1, spells: 1, artifacts: 0, enchantments: 0, planeswalkers: 0 });
+    expect(cells.filter((c) => c === 'lands')).toHaveLength(33);
+    expect(typeCells({ lands: 0, creatures: 0, spells: 0, artifacts: 0, enchantments: 0, planeswalkers: 0 })).toEqual([]);
+    const theirs = style([deck('a', { types: types({ creatures: 34 }) })], 'jess');
+    const mine = style([deck('b')], 'me');
+    const result = styleTypes(theirs, mine)!;
+    expect(result.rows.find((r) => r.key === 'creatures')).toMatchObject({ theirs: '34.0', mine: '28.0', pod: '27.6', difference: '+6.4', up: true });
+    expect(result.rows.find((r) => r.key === 'lands')?.difference).toBeNull();
+    expect(result.theirs).toHaveLength(99);
+    expect(result.mine).toHaveLength(99);
+    expect(styleTypes(mine, mine)?.mine).toBeNull();
+  });
+
+  it('puts each deck on the synergy dial with their average and the pod\'s', () => {
+    const theirs = style([deck('a', { synergy: 0.7 }), deck('b', { synergy: 0.5 }), deck('c', { synergy: null })], 'jess');
+    const mine = style([deck('d', { synergy: 0.3 })], 'me');
+    const dial = styleSynergy(theirs, mine)!;
+    expect(dial.decks.map((d) => d.deckId)).toEqual(['b', 'a']);
+    expect(dial.theirs).toBeCloseTo(0.6);
+    expect(dial).toMatchObject({ mine: 0.3, mineDecks: [0.3], pod: 0.48 });
+    expect(styleSynergy(style([deck('x', { synergy: null })]), null)).toBeNull();
+  });
+
+  it('sets their salt against the pod\'s, with their saltiest card', () => {
+    const theirs = { ...style([deck('a', { salt: 50 }), deck('b', { salt: 30 })], 'jess'), saltiest: { name: 'Rhystic Study', scryfall_id: 'x', salt: 2.8, decks: 2 } };
+    const salt = styleSalt(theirs, style([deck('c', { salt: 44 })], 'me'))!;
+    expect(salt).toMatchObject({ theirs: 40, mine: 44, pod: 40.3, low: 24, high: 56, theirSalts: [50, 30], mineSalts: [44] });
+    expect(salt.saltiest).toEqual({ name: 'Rhystic Study', scryfall_id: 'x', decks: 2, of: 2 });
+    expect(styleSalt(style([deck('x', { salt: null })]), null)).toBeNull();
   });
 });

@@ -3800,6 +3800,7 @@ export type PlayerStyle = {
      */
     player_id: string;
     pod: StylePod | null;
+    saltiest?: StyleSaltiest | null;
     [key: string]: unknown;
 };
 
@@ -5569,6 +5570,10 @@ export type StyleDeck = {
      * Colors
      */
     colors: Array<string>;
+    /**
+     * Commander Image Url
+     */
+    commander_image_url: string | null;
     counts: StyleCounts;
     /**
      * Deck Id
@@ -5587,6 +5592,10 @@ export type StyleDeck = {
      */
     list: number;
     /**
+     * Salt
+     */
+    salt: number | null;
+    /**
      * Speed
      */
     speed: number;
@@ -5594,6 +5603,11 @@ export type StyleDeck = {
      * Strategy
      */
     strategy: 'combo' | 'control' | 'creatures' | 'big_mana' | 'midrange';
+    /**
+     * Synergy
+     */
+    synergy: number | null;
+    types: StyleTypes;
     [key: string]: unknown;
 };
 
@@ -5608,7 +5622,39 @@ export type StylePod = {
     decks: number;
     interaction: StyleSpread;
     list: StyleSpread;
+    salt: StyleSpread | null;
+    /**
+     * Salts
+     */
+    salts: Array<number>;
     speed: StyleSpread;
+    synergy: StyleSpread | null;
+    types: StyleTypeSpreads;
+    [key: string]: unknown;
+};
+
+/**
+ * StyleSaltiest
+ *
+ * The card that adds the most salt across a player's lists.
+ */
+export type StyleSaltiest = {
+    /**
+     * Decks
+     */
+    decks: number;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Salt
+     */
+    salt: number;
+    /**
+     * Scryfall Id
+     */
+    scryfall_id: string | null;
     [key: string]: unknown;
 };
 
@@ -5632,6 +5678,52 @@ export type StyleSpread = {
      * Sd
      */
     sd: number;
+    [key: string]: unknown;
+};
+
+/**
+ * StyleTypeSpreads
+ */
+export type StyleTypeSpreads = {
+    artifacts: StyleSpread;
+    creatures: StyleSpread;
+    enchantments: StyleSpread;
+    lands: StyleSpread;
+    planeswalkers: StyleSpread;
+    spells: StyleSpread;
+    [key: string]: unknown;
+};
+
+/**
+ * StyleTypes
+ *
+ * The 99 by type, the commander out, each card once by its front face's first type that fits.
+ */
+export type StyleTypes = {
+    /**
+     * Artifacts
+     */
+    artifacts: number;
+    /**
+     * Creatures
+     */
+    creatures: number;
+    /**
+     * Enchantments
+     */
+    enchantments: number;
+    /**
+     * Lands
+     */
+    lands: number;
+    /**
+     * Planeswalkers
+     */
+    planeswalkers: number;
+    /**
+     * Spells
+     */
+    spells: number;
     [key: string]: unknown;
 };
 

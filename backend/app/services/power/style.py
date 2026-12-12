@@ -81,3 +81,40 @@ def construction(score: dict[str, Any]) -> dict[str, Optional[float]]:
     out["combo_odds"] = (parts.get("combos") or {}).get("value")
     out["curve"] = (parts.get("curve") or {}).get("value")
     return out
+
+
+# A card's one type in the 99, the first that fits: an artifact creature is a creature, an artifact land a land
+CARD_TYPES = (("lands", "Land"), ("creatures", "Creature"), ("planeswalkers", "Planeswalker"),
+              ("spells", "Instant"), ("spells", "Sorcery"), ("artifacts", "Artifact"), ("enchantments", "Enchantment"))
+TYPE_KEYS = ("lands", "creatures", "spells", "artifacts", "enchantments", "planeswalkers")
+
+
+def card_types(cards: list[DeckCard]) -> dict[str, int]:
+    """The 99 by type, the commander left out and a card counted once, by its front face's first type that fits."""
+    out = {key: 0 for key in TYPE_KEYS}
+    for c in played(cards):
+        if c.board == "commander":
+            continue
+        front = _front(c.type_line)
+        key = next((key for key, word in CARD_TYPES if word in front), None)
+        if key:
+            out[key] += c.quantity
+    return out
+
+
+def synergy(score: dict[str, Any]) -> Optional[float]:
+    """The share of the list its commander's page counts as on-theme, 0 to 1."""
+    return next((c.get("value") for c in score["components"] if c["key"] == "synergy"), None)
+
+
+SALTY_KEPT = 12  # a list's saltiest cards kept for its player's saltiest card
+
+
+def salty_cards(cards: list[DeckCard], salts: dict[str, float]) -> list[dict[str, Any]]:
+    """A list's saltiest played cards, saltiest first, with a printing to show."""
+    seen: dict[str, dict[str, Any]] = {}
+    for c in played(cards):
+        salt = salts.get(c.name, 0.0)
+        if salt > 0 and c.name not in seen:
+            seen[c.name] = {"name": c.name, "salt": salt, "scryfall_id": c.scryfall_id}
+    return sorted(seen.values(), key=lambda r: (-r["salt"], r["name"]))[:SALTY_KEPT]

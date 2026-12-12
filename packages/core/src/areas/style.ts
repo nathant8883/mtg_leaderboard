@@ -32,7 +32,17 @@ export interface StyleDeck {
   /** Its Deck list score, 1 to 10 */
   list: number;
   counts: StyleCounts;
+  commander_image_url: string | null;
+  /** The 99 by type */
+  types: StyleTypes;
+  /** The share its commander's page counts as on-theme, 0 to 1 */
+  synergy: number | null;
+  /** Its Salt Sum */
+  salt: number | null;
 }
+
+export type StyleTypeKey = 'lands' | 'creatures' | 'spells' | 'artifacts' | 'enchantments' | 'planeswalkers';
+export type StyleTypes = Record<StyleTypeKey, number>;
 
 export interface StyleSpread {
   mean: number;
@@ -52,7 +62,14 @@ export interface PlayerStyle {
     list: StyleSpread;
     /** Each count's spread over the pod's listed decks */
     counts: Record<keyof StyleCounts, StyleSpread | null>;
+    types: Record<StyleTypeKey, StyleSpread>;
+    synergy: StyleSpread | null;
+    salt: StyleSpread | null;
+    /** Every listed deck's Salt Sum, lowest first */
+    salts: number[];
   } | null;
+  /** The card that adds the most salt across their lists */
+  saltiest?: { name: string; scryfall_id: string | null; salt: number; decks: number } | null;
 }
 
 export const STRATEGY_LABELS: Record<StyleStrategy, string> = {
@@ -103,22 +120,12 @@ export function styleColours(decks: readonly StyleDeck[]): { color: string; coun
   return ['W', 'U', 'B', 'R', 'G'].map((color) => ({ color, count: decks.filter((d) => d.colors.includes(color)).length }));
 }
 
-/** "Bracket 3–4", "Bracket 2"; null when no listed deck has one. */
-export function styleBrackets(decks: readonly StyleDeck[]): string | null {
-  const brackets = decks.map((d) => d.bracket).filter((b): b is number => b != null);
-  if (brackets.length === 0) return null;
-  const [low, high] = [Math.min(...brackets), Math.max(...brackets)];
-  return low === high ? `Bracket ${low}` : `Bracket ${low}–${high}`;
-}
-
-/** The read across the top: "Fast combo", or the strategy alone when Speed doesn't lean; and the line under it,
- *  their most common colours and their brackets. Null without listed decks. */
-export function styleRead(style: PlayerStyle): { title: string; sub: string } | null {
+export function styleRead(style: PlayerStyle): { title: string } | null {
   const [main] = styleStrategies(style.decks);
   if (!main) return null;
   const speed = styleSpeedWord(style);
   const title = speed ? `${speed} ${main.label.toLowerCase()}` : main.label;
-  return { title, sub: styleBrackets(style.decks) ?? '' };
+  return { title };
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -274,4 +281,139 @@ export function styleColourRing(decks: readonly StyleDeck[]): { color: string; c
     at += c.count / total;
     return { ...c, start, end: at };
   });
+}
+
+// ---------------------------------------------------------------------------------------------
+// From the lists: the commanders, the 99 by type, synergy and salt
+// ---------------------------------------------------------------------------------------------
+
+const viewerOf = (style: PlayerStyle, mine: PlayerStyle | null) =>
+  mine && mine.player_id !== style.player_id && mine.decks.length > 0 ? mine : null;
+
+/** The commanders' art under the read, up to `most`, and how many more there are. */
+export function styleCommanders(decks: readonly StyleDeck[], most = 7): { arts: { deckId: string; url: string }[]; more: number } {
+  const all = decks.flatMap((d) => (d.commander_image_url ? [{ deckId: d.deck_id, url: d.commander_image_url }] : []));
+  return { arts: all.slice(0, most), more: Math.max(0, all.length - most) };
+}
+
+export const STYLE_TYPES: readonly { key: StyleTypeKey; label: string }[] = [
+  { key: 'lands', label: 'Lands' },
+  { key: 'creatures', label: 'Creatures' },
+  { key: 'spells', label: 'Instants, sorceries' },
+  { key: 'artifacts', label: 'Artifacts' },
+  { key: 'enchantments', label: 'Enchantments' },
+  { key: 'planeswalkers', label: 'Planeswalkers' },
+];
+
+function averageTypes(decks: readonly StyleDeck[]): StyleTypes {
+  return Object.fromEntries(STYLE_TYPES.map(({ key }) => [key, average(decks.map((d) => d.types[key])) ?? 0])) as StyleTypes;
+}
+
+/** 99 squares shared out by type, largest remainders first, in the types' order. */
+export function typeCells(types: StyleTypes): StyleTypeKey[] {
+  const total = STYLE_TYPES.reduce((sum, { key }) => sum + types[key], 0);
+  if (total <= 0) return [];
+  const exact = STYLE_TYPES.map(({ key }) => (types[key] / total) * 99);
+  const counts = exact.map(Math.floor);
+  const order = exact.map((_, i) => i).sort((a, b) => exact[b] - Math.floor(exact[b]) - (exact[a] - Math.floor(exact[a])) || a - b);
+  for (const i of order.slice(0, 99 - counts.reduce((a, b) => a + b, 0))) counts[i] += 1;
+  return STYLE_TYPES.flatMap(({ key }, i) => Array<StyleTypeKey>(counts[i]).fill(key));
+}
+
+export interface StyleTypeRow {
+  key: StyleTypeKey;
+  label: string;
+  theirs: string;
+  mine: string | null;
+  pod: string;
+  /** Theirs less the pod's, when it's a card or more: "+5.7", "−6.2" */
+  difference: string | null;
+  up: boolean;
+}
+
+/** In the 99: their average list by type against the pod's, and the viewer's on someone else's page. */
+export function styleTypes(style: PlayerStyle, mine: PlayerStyle | null): { rows: StyleTypeRow[]; theirs: StyleTypeKey[]; mine: StyleTypeKey[] | null } | null {
+  const pod = style.pod;
+  if (!pod || style.decks.length === 0) return null;
+  const viewer = viewerOf(style, mine);
+  const theirs = averageTypes(style.decks);
+  const own = viewer ? averageTypes(viewer.decks) : null;
+  const rows = STYLE_TYPES.map(({ key, label }) => {
+    const gap = theirs[key] - pod.types[key].mean;
+    return {
+      key,
+      label,
+      theirs: theirs[key].toFixed(1),
+      mine: own ? own[key].toFixed(1) : null,
+      pod: pod.types[key].mean.toFixed(1),
+      difference: Math.abs(gap) >= 1 ? `${gap > 0 ? '+' : '−'}${Math.abs(gap).toFixed(1)}` : null,
+      up: gap > 0,
+    };
+  });
+  return { rows, theirs: typeCells(theirs), mine: own ? typeCells(own) : null };
+}
+
+export interface StyleSynergy {
+  /** Each deck at its synergy, 0 (goodstuff) to 1 (on-theme), lowest first */
+  decks: { deckId: string; art: string | null; value: number }[];
+  theirs: number;
+  mine: number | null;
+  /** The viewer's decks, on someone else's page */
+  mineDecks: number[];
+  pod: number;
+}
+
+/** Synergy: each deck on the dial, their average and the pod's. */
+export function styleSynergy(style: PlayerStyle, mine: PlayerStyle | null): StyleSynergy | null {
+  const pod = style.pod?.synergy;
+  const decks = style.decks.flatMap((d) => (d.synergy == null ? [] : [{ deckId: d.deck_id, art: d.commander_image_url, value: d.synergy }]));
+  if (!pod || decks.length === 0) return null;
+  const viewer = viewerOf(style, mine);
+  const mineDecks = viewer ? viewer.decks.flatMap((d) => (d.synergy == null ? [] : [d.synergy])) : [];
+  return {
+    decks: decks.sort((a, b) => a.value - b.value),
+    theirs: average(decks.map((d) => d.value))!,
+    mine: average(mineDecks),
+    mineDecks,
+    pod: pod.mean,
+  };
+}
+
+export interface StyleSalt {
+  theirs: number;
+  mine: number | null;
+  pod: number;
+  /** The strip's ends: the pod's lowest and highest Salt Sum */
+  low: number;
+  high: number;
+  podSalts: number[];
+  theirSalts: number[];
+  mineSalts: number[];
+  saltiest: { name: string; scryfall_id: string | null; decks: number; of: number } | null;
+}
+
+/** Salt: their average Salt Sum against the pod's, every list on a strip, and their saltiest card. */
+export function styleSalt(style: PlayerStyle, mine: PlayerStyle | null): StyleSalt | null {
+  const pod = style.pod?.salt;
+  const theirSalts = style.decks.flatMap((d) => (d.salt == null ? [] : [d.salt]));
+  if (!pod || !style.pod || theirSalts.length === 0) return null;
+  const viewer = viewerOf(style, mine);
+  const mineSalts = viewer ? viewer.decks.flatMap((d) => (d.salt == null ? [] : [d.salt])) : [];
+  const saltiest = style.saltiest ? { name: style.saltiest.name, scryfall_id: style.saltiest.scryfall_id, decks: style.saltiest.decks, of: style.decks.length } : null;
+  return {
+    theirs: average(theirSalts)!,
+    mine: average(mineSalts),
+    pod: pod.mean,
+    low: pod.min,
+    high: pod.max,
+    podSalts: style.pod.salts,
+    theirSalts,
+    mineSalts,
+    saltiest,
+  };
+}
+
+/** Where a value sits between two ends, 0 to 1. */
+export function styleBetween(value: number, low: number, high: number): number {
+  return high > low ? Math.min(1, Math.max(0, (value - low) / (high - low))) : 0.5;
 }

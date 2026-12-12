@@ -151,6 +151,16 @@ class StyleCounts(ApiModel):
     curve: Optional[float]
 
 
+class StyleTypes(ApiModel):
+    """The 99 by type, the commander out, each card once by its front face's first type that fits."""
+    lands: float
+    creatures: float
+    spells: float  # instants and sorceries
+    artifacts: float
+    enchantments: float
+    planeswalkers: float
+
+
 class StyleDeck(ApiModel):
     deck_id: str
     deck_name: str
@@ -161,6 +171,10 @@ class StyleDeck(ApiModel):
     bracket: Optional[int]  # the rules bracket of its list
     list: float  # its Deck list score, 1 to 10 as the Power tab shows it
     counts: StyleCounts
+    commander_image_url: Optional[str]
+    types: StyleTypes  # the 99 by type
+    synergy: Optional[float]  # the share its commander's page counts as on-theme, 0 to 1
+    salt: Optional[float]  # its Salt Sum; null with card salt off
 
 
 class StyleSpread(ApiModel):
@@ -184,15 +198,37 @@ class StyleCountSpreads(ApiModel):
 
 
 
+class StyleTypeSpreads(ApiModel):
+    lands: StyleSpread
+    creatures: StyleSpread
+    spells: StyleSpread
+    artifacts: StyleSpread
+    enchantments: StyleSpread
+    planeswalkers: StyleSpread
+
+
+class StyleSaltiest(ApiModel):
+    """The card that adds the most salt across a player's lists."""
+    name: str
+    scryfall_id: Optional[str]
+    salt: float
+    decks: int  # of their listed decks with it
+
+
 class StylePod(ApiModel):
     decks: int  # the pod's enabled listed decks
     speed: StyleSpread
     interaction: StyleSpread
     list: StyleSpread
     counts: StyleCountSpreads  # each count's spread over the pod's listed decks
+    types: StyleTypeSpreads
+    synergy: Optional[StyleSpread]
+    salt: Optional[StyleSpread]
+    salts: List[float]  # every listed deck's Salt Sum, lowest first
 
 
 class PlayerStyle(ApiModel):
     player_id: str
     decks: List[StyleDeck]  # the player's enabled listed decks in the pod, by name
     pod: Optional[StylePod]  # null when the pod has no listed deck
+    saltiest: Optional[StyleSaltiest] = None

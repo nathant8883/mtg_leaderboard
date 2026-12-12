@@ -28,7 +28,7 @@ from app.services.power.list_score import list_score
 from app.services.power.ratings import (
     MU_BASE, POINTS_PER_POWER, DeckRating, PlayerRating, performance, replay, to_power)
 from app.services.power.scale import shown, stretch
-from app.services.power.style import construction, deck_style
+from app.services.power.style import TYPE_KEYS, card_types, construction, deck_style, salty_cards, synergy
 from app.services.seasons import SeasonScope, current_season, season_today
 
 DEFAULT_L_REF = 5.0
@@ -199,13 +199,19 @@ async def _build(pod_id: str, scope: SeasonScope) -> Optional[PodEntry]:
     moves = _moves(matches, powers, ratings, scores, l_ref, scope)
 
     salt_ranking: list[tuple[str, float]] = []
+    salts: dict[str, float] = {}
     if settings.edhrec_card_salt:
         salts = await salt_for({c.name for dl in lists for c in played(dl.cards)})
         salt_ranking = [(dl.deck_id, salt_sum(dl.cards, salts)) for dl in lists if dl.deck_id in enabled]
         salt_ranking.sort(key=lambda r: (-r[1], info[r[0]].deck_name.lower()))
     colours = {str(d.id): list(d.colors or []) for d in decks}
+    arts = {str(d.id): d.commander_image_url for d in decks}
     styles = {dl.deck_id: {**deck_style(dl.cards, scores[dl.deck_id]), "colors": colours.get(dl.deck_id, []),
-                           "list": shown(scores[dl.deck_id]["exact"]), "counts": construction(scores[dl.deck_id])}
+                           "list": shown(scores[dl.deck_id]["exact"]), "counts": construction(scores[dl.deck_id]),
+                           "commander_image_url": arts.get(dl.deck_id), "types": card_types(dl.cards),
+                           "synergy": synergy(scores[dl.deck_id]),
+                           "salt": salt_sum(dl.cards, salts) if settings.edhrec_card_salt else None,
+                           "salty": salty_cards(dl.cards, salts), "hidden": dl.visibility == "hidden"}
               for dl in lists if dl.deck_id in scores}
     return PodEntry(members=tuple(sorted(pod.member_ids)), pod_deck_ids=set(deck_ids), l_ref=l_ref, scores=scores,
                     brackets=brackets, ratings=ratings, ranking=ranked, info=info, salt_ranking=salt_ranking,
@@ -409,7 +415,7 @@ async def player_style(player_id: str, viewer: Optional[Player]) -> dict[str, An
     player = await Player.get(PydanticObjectId(player_id)) if PydanticObjectId.is_valid(player_id) else None
     pod_id = (viewer.current_pod_id if viewer else None) or (player.current_pod_id if player else None)
     entry = await _entry(pod_id, SeasonScope(kind="all")) if player else None
-    out: dict[str, Any] = {"player_id": player_id, "decks": [], "pod": None}
+    out: dict[str, Any] = {"player_id": player_id, "decks": [], "pod": None, "saltiest": None}
     if entry is None:
         return out
     live = {str(d.id): d for d in await Deck.find({"_id": {"$in": [PydanticObjectId(d) for d in entry.styles]}}).to_list()}
@@ -421,15 +427,40 @@ async def player_style(player_id: str, viewer: Optional[Player]) -> dict[str, An
         out["decks"].append({"deck_id": deck_id, "deck_name": live[deck_id].name, "speed": style["speed"],
                              "interaction": style["interaction"], "strategy": style["strategy"],
                              "colors": style["colors"], "bracket": (entry.brackets.get(deck_id) or {}).get("bracket"),
-                             "list": style["list"], "counts": style["counts"]})
+                             "list": style["list"], "counts": style["counts"],
+                             "commander_image_url": style["commander_image_url"], "types": style["types"],
+                             "synergy": style["synergy"], "salt": style["salt"]})
+    out["saltiest"] = _saltiest([listed[d["deck_id"]] for d in out["decks"]],
+                                shown_all=viewer is not None and str(viewer.id) == player_id)
     if listed:
         keys = list(next(iter(listed.values()))["counts"])
         out["pod"] = {"decks": len(listed), "speed": _spread([s["speed"] for s in listed.values()]),
                       "interaction": _spread([s["interaction"] for s in listed.values()]),
                       "list": _spread([s["list"] for s in listed.values()]),
                       "counts": {k: _spread([s["counts"][k] for s in listed.values() if s["counts"][k] is not None])
-                                 for k in keys}}
+                                 for k in keys},
+                      "types": {k: _spread([s["types"][k] for s in listed.values()]) for k in TYPE_KEYS},
+                      "synergy": _spread([s["synergy"] for s in listed.values() if s["synergy"] is not None]),
+                      "salt": _spread([s["salt"] for s in listed.values() if s["salt"] is not None]),
+                      "salts": sorted(round(s["salt"], 1) for s in listed.values() if s["salt"] is not None)}
     return out
+
+
+def _saltiest(styles: list[dict[str, Any]], shown_all: bool) -> Optional[dict[str, Any]]:
+    """The card that adds the most salt across a player's lists: its salt times the lists it's in. A hidden list's
+    cards count only for its owner."""
+    found: dict[str, dict[str, Any]] = {}
+    for style in styles:
+        if style["hidden"] and not shown_all:
+            continue
+        for card in style["salty"]:
+            row = found.setdefault(card["name"], {**card, "decks": 0})
+            row["decks"] += 1
+            row["scryfall_id"] = row["scryfall_id"] or card["scryfall_id"]
+    if not found:
+        return None
+    top = max(found.values(), key=lambda r: (r["salt"] * r["decks"], r["salt"], r["name"]))
+    return {"name": top["name"], "scryfall_id": top["scryfall_id"], "salt": round(top["salt"], 2), "decks": top["decks"]}
 
 
 @dataclass

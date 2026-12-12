@@ -3,7 +3,7 @@ import pytest
 
 from app.models.player import Deck
 from app.services.decklists.common import make_card
-from app.services.power.style import creature_count, deck_style
+from app.services.power.style import card_types, creature_count, deck_style
 from tests.conftest import auth
 from tests.test_power_endpoint import seed, setup  # noqa: F401 (the module's fixture: fakes and a clear cache)
 
@@ -91,7 +91,7 @@ async def test_style_without_listed_decks_or_a_viewer(client):
     # Signed out: the player's own pod
     assert [d["deck_name"] for d in (await style(client, str(s["alice"].id)))["decks"]] == ["Modest", "Strong"]
     unknown = await style(client, "not-an-id")
-    assert unknown == {"player_id": "not-an-id", "decks": [], "pod": None}
+    assert unknown == {"player_id": "not-an-id", "decks": [], "pod": None, "saltiest": None}
 
 
 @pytest.mark.asyncio
@@ -122,3 +122,40 @@ async def test_style_carries_each_lists_score_and_construction_and_the_pods_aver
     assert pod["counts"]["interaction"]["mean"] == pytest.approx(0.5)
     assert pod["counts"]["interaction"]["min"] == 0 and pod["counts"]["interaction"]["max"] == 1
     assert pod["counts"]["game_changers"]["mean"] == pytest.approx((4 + 0 + 1 + 0) / 4)
+
+
+def test_the_99_counts_each_card_once_by_its_first_type():
+    cards = deck(creatures=4)  # two plain creatures, two artifact creatures
+    extra = [("Sol Ring", "Artifact"), ("Lightning Bolt", "Instant"), ("Rhythm", "Enchantment"), ("Ponder", "Sorcery"),
+             ("Jace", "Legendary Planeswalker — Jace"), ("Vault", "Artifact Land"), ("Bard", "Enchantment Creature — Human")]
+    for name, line in extra:
+        c = make_card(name, 1, "mainboard")
+        c.type_line = line
+        cards.append(c)
+    assert card_types(cards) == {"lands": 31, "creatures": 5, "spells": 3, "artifacts": 1, "enchantments": 1,
+                                 "planeswalkers": 1}
+
+
+@pytest.mark.asyncio
+async def test_style_carries_art_types_synergy_salt_and_the_saltiest_card(client):
+    s = await seed()
+    alice = await style(client, str(s["alice"].id), s["bob"])
+    strong = next(d for d in alice["decks"] if d["deck_name"] == "Strong")
+    assert strong["commander_image_url"] == "https://img/Strong.jpg"
+    assert set(strong["types"]) == {"lands", "creatures", "spells", "artifacts", "enchantments", "planeswalkers"}
+    assert strong["salt"] == pytest.approx(2.82 + 1.9, abs=0.05)
+    assert strong["synergy"] is None or 0 <= strong["synergy"] <= 1
+    assert alice["saltiest"] == {"name": "Rhystic Study", "scryfall_id": None, "salt": 2.82, "decks": 1}
+    pod = alice["pod"]
+    assert pod["salt"]["max"] >= strong["salt"] and len(pod["salts"]) == pod["decks"]
+    assert pod["salts"] == sorted(pod["salts"])
+    assert set(pod["types"]) == {"lands", "creatures", "spells", "artifacts", "enchantments", "planeswalkers"}
+
+
+@pytest.mark.asyncio
+async def test_a_hidden_lists_cards_are_never_its_saltiest_for_others(client):
+    s = await seed()
+    seen = await style(client, str(s["bob"].id), s["alice"])
+    assert seen["saltiest"]["name"] == "Rhystic Study"  # from Other; Hidden's secret card is saltier
+    own = await style(client, str(s["bob"].id), s["bob"])
+    assert own["saltiest"]["salt"] == 3.0  # the owner sees their hidden list's card

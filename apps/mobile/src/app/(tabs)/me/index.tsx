@@ -169,7 +169,7 @@ export default function MeScreen() {
         )}
         {tab === 'games' && <ProfileGames playerId={playerId} />}
         {tab === 'rivals' && <ProfileRivals playerId={playerId} playerName={name} playerPhoto={photo} />}
-        {tab === 'style' && <ProfileStyle playerId={playerId} style={styles.styleTab} />}
+        {tab === 'style' && <ProfileStyle playerId={playerId} onCommanders={() => router.setParams({ tab: undefined })} style={styles.styleTab} />}
       </View>
 
 

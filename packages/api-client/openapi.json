@@ -7002,6 +7002,16 @@
                 "type": "null"
               }
             ]
+          },
+          "saltiest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StyleSaltiest"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -10171,6 +10181,17 @@
             "title": "Colors",
             "type": "array"
           },
+          "commander_image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commander Image Url"
+          },
           "counts": {
             "$ref": "#/components/schemas/StyleCounts"
           },
@@ -10190,6 +10211,17 @@
             "title": "List",
             "type": "number"
           },
+          "salt": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Salt"
+          },
           "speed": {
             "title": "Speed",
             "type": "number"
@@ -10204,6 +10236,20 @@
             ],
             "title": "Strategy",
             "type": "string"
+          },
+          "synergy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Synergy"
+          },
+          "types": {
+            "$ref": "#/components/schemas/StyleTypes"
           }
         },
         "required": [
@@ -10215,7 +10261,11 @@
           "colors",
           "bracket",
           "list",
-          "counts"
+          "counts",
+          "commander_image_url",
+          "types",
+          "synergy",
+          "salt"
         ],
         "title": "StyleDeck",
         "type": "object"
@@ -10236,8 +10286,38 @@
           "list": {
             "$ref": "#/components/schemas/StyleSpread"
           },
+          "salt": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StyleSpread"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "salts": {
+            "items": {
+              "type": "number"
+            },
+            "title": "Salts",
+            "type": "array"
+          },
           "speed": {
             "$ref": "#/components/schemas/StyleSpread"
+          },
+          "synergy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StyleSpread"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "types": {
+            "$ref": "#/components/schemas/StyleTypeSpreads"
           }
         },
         "required": [
@@ -10245,9 +10325,50 @@
           "speed",
           "interaction",
           "list",
-          "counts"
+          "counts",
+          "types",
+          "synergy",
+          "salt",
+          "salts"
         ],
         "title": "StylePod",
+        "type": "object"
+      },
+      "StyleSaltiest": {
+        "additionalProperties": true,
+        "description": "The card that adds the most salt across a player's lists.",
+        "properties": {
+          "decks": {
+            "title": "Decks",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "salt": {
+            "title": "Salt",
+            "type": "number"
+          },
+          "scryfall_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scryfall Id"
+          }
+        },
+        "required": [
+          "name",
+          "scryfall_id",
+          "salt",
+          "decks"
+        ],
+        "title": "StyleSaltiest",
         "type": "object"
       },
       "StyleSpread": {
@@ -10277,6 +10398,79 @@
           "max"
         ],
         "title": "StyleSpread",
+        "type": "object"
+      },
+      "StyleTypeSpreads": {
+        "additionalProperties": true,
+        "properties": {
+          "artifacts": {
+            "$ref": "#/components/schemas/StyleSpread"
+          },
+          "creatures": {
+            "$ref": "#/components/schemas/StyleSpread"
+          },
+          "enchantments": {
+            "$ref": "#/components/schemas/StyleSpread"
+          },
+          "lands": {
+            "$ref": "#/components/schemas/StyleSpread"
+          },
+          "planeswalkers": {
+            "$ref": "#/components/schemas/StyleSpread"
+          },
+          "spells": {
+            "$ref": "#/components/schemas/StyleSpread"
+          }
+        },
+        "required": [
+          "lands",
+          "creatures",
+          "spells",
+          "artifacts",
+          "enchantments",
+          "planeswalkers"
+        ],
+        "title": "StyleTypeSpreads",
+        "type": "object"
+      },
+      "StyleTypes": {
+        "additionalProperties": true,
+        "description": "The 99 by type, the commander out, each card once by its front face's first type that fits.",
+        "properties": {
+          "artifacts": {
+            "title": "Artifacts",
+            "type": "number"
+          },
+          "creatures": {
+            "title": "Creatures",
+            "type": "number"
+          },
+          "enchantments": {
+            "title": "Enchantments",
+            "type": "number"
+          },
+          "lands": {
+            "title": "Lands",
+            "type": "number"
+          },
+          "planeswalkers": {
+            "title": "Planeswalkers",
+            "type": "number"
+          },
+          "spells": {
+            "title": "Spells",
+            "type": "number"
+          }
+        },
+        "required": [
+          "lands",
+          "creatures",
+          "spells",
+          "artifacts",
+          "enchantments",
+          "planeswalkers"
+        ],
+        "title": "StyleTypes",
         "type": "object"
       },
       "SwitchPodResponse": {

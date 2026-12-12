@@ -1,6 +1,13 @@
 import {
+  cardImageUrl,
   SHAPE_RING,
+  STYLE_TYPES,
+  styleBetween,
   styleColourRing,
+  styleCommanders,
+  styleSalt,
+  styleSynergy,
+  styleTypes,
   styleRead,
   styleShape,
   styleStandouts,
@@ -8,15 +15,17 @@ import {
   type PlayerStyle,
   type ShapeSpoke,
   type StyleStrategy,
+  type StyleTypeKey,
 } from '@podpal/core';
 import { powerGetPlayerStyleOptions } from '@podpal/api-client/query';
 import { manaKey } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
-import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image } from 'expo-image';
+import { Pressable, View, type StyleProp, type ViewStyle } from 'react-native';
 import Svg, { Circle, G, Line, Path, Polygon, Text as SvgText } from 'react-native-svg';
 
 import { makeStyles, useTheme, type ThemeColors } from '@/theme';
-import { EmptyState, LoadFailed, Loading, Text } from '@/ui';
+import { CardFace, elevationStyle, EmptyState, LoadFailed, Loading, Text } from '@/ui';
 
 interface ProfileStyleProps {
   playerId: string;
@@ -24,14 +33,15 @@ interface ProfileStyleProps {
   playerName?: string;
   /** The viewer, whose shape sits over theirs on someone else's page */
   viewerId?: string | null;
+  /** Tapping the commanders under the read: to their decks */
+  onCommanders?: () => void;
   style?: StyleProp<ViewStyle>;
 }
 
 /** How a player builds, from their listed decks: the read, their Shape against the pod, the traits furthest from
  *  it, and their decks' colours and strategies. On someone else's page the viewer's shape and numbers sit beside
  *  theirs. */
-export function ProfileStyle({ playerId, playerName, viewerId, style }: ProfileStyleProps) {
-  const styles = useStyles();
+export function ProfileStyle({ playerId, playerName, viewerId, onCommanders, style }: ProfileStyleProps) {
   const other = viewerId && viewerId !== playerId ? viewerId : null;
   const theirs = useQuery(powerGetPlayerStyleOptions({ path: { player_id: playerId } }));
   const mine = useQuery({ ...powerGetPlayerStyleOptions({ path: { player_id: other ?? '' } }), enabled: other != null });
@@ -51,13 +61,12 @@ export function ProfileStyle({ playerId, playerName, viewerId, style }: ProfileS
       <Text variant="displayL" accessibilityRole="header">
         {read.title}
       </Text>
-      {read.sub ? (
-        <Text color="textSecondary" style={styles.sub}>
-          {read.sub}
-        </Text>
-      ) : null}
+      <Commanders data={data} comparing={other != null} onPress={onCommanders} />
       <Shape spokes={spokes} comparing={comparing} name={playerName} />
       <MostDifferent data={data} mine={viewer} />
+      <InThe99 data={data} mine={viewer} name={playerName} />
+      <Synergy data={data} mine={viewer} />
+      <Salt data={data} mine={viewer} />
       <Decks data={data} />
     </View>
   );
@@ -233,6 +242,306 @@ function MostDifferent({ data, mine }: { data: PlayerStyle; mine: PlayerStyle | 
   );
 }
 
+function Commanders({ data, comparing, onPress }: { data: PlayerStyle; comparing: boolean; onPress?: () => void }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const { arts, more } = styleCommanders(data.decks);
+  if (arts.length === 0) return null;
+  const ring = comparing ? colors.textPrimary : colors.accent;
+  const faces = (
+    <>
+      {arts.map((art, i) => (
+        <View key={art.deckId} style={[styles.cmd, { borderColor: ring, zIndex: 20 - i }, i > 0 && styles.cmdNext]}>
+          <Image source={art.url} style={styles.cmdArt} contentFit="cover" contentPosition={{ top: '25%' }} />
+        </View>
+      ))}
+      {more > 0 ? (
+        <Text variant="statS" color="textSecondary" style={styles.cmdMore}>
+          +{more}
+        </Text>
+      ) : null}
+    </>
+  );
+  return onPress ? (
+    <Pressable onPress={onPress} accessibilityRole="button" accessibilityLabel="Decks" style={styles.cmds}>
+      {faces}
+    </Pressable>
+  ) : (
+    <View style={styles.cmds} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      {faces}
+    </View>
+  );
+}
+
+const TYPE_FILL: Record<StyleTypeKey, keyof ThemeColors> = {
+  lands: 'manaB',
+  creatures: 'manaG',
+  spells: 'manaU',
+  artifacts: 'manaC',
+  enchantments: 'manaW',
+  planeswalkers: 'rarityMythic',
+};
+
+function Waffle({ cells, cell }: { cells: StyleTypeKey[]; cell: number }) {
+  const { colors } = useTheme();
+  const gap = 2;
+  return (
+    <View style={{ width: cell * 11 + gap * 10, flexDirection: 'row', flexWrap: 'wrap', gap }}>
+      {cells.map((key, i) => (
+        <View key={i} style={{ width: cell, height: cell, borderRadius: cell > 13 ? 3 : 2, backgroundColor: colors[TYPE_FILL[key]] }} />
+      ))}
+    </View>
+  );
+}
+
+function Key({ name }: { name?: string }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  return (
+    <View style={styles.key}>
+      <View style={styles.keyItem}>
+        <View style={[styles.swatch, { backgroundColor: colors.textPrimary }]} />
+        <Text variant="label" color="textSecondary">
+          {name ?? ''}
+        </Text>
+      </View>
+      <View style={styles.keyItem}>
+        <View style={[styles.swatch, { backgroundColor: colors.accent }]} />
+        <Text variant="label" color="textSecondary">
+          You
+        </Text>
+      </View>
+    </View>
+  );
+}
+
+function InThe99({ data, mine, name }: { data: PlayerStyle; mine: PlayerStyle | null; name?: string }) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const types = styleTypes(data, mine);
+  if (!types || types.theirs.length === 0) return null;
+  const comparing = types.mine != null;
+  const said = types.rows.map((row) => `${row.label} ${row.theirs}${row.mine ? `, you ${row.mine}` : ''}, pod ${row.pod}`).join('; ');
+  const rows = (
+    <View style={styles.types}>
+      {types.rows.map((row) => (
+        <View key={row.key} style={styles.typeRow}>
+          <View style={[styles.typeSwatch, { backgroundColor: colors[TYPE_FILL[row.key]] }]} />
+          <Text variant={comparing ? 'label' : 'caption'} color="textSecondary" style={styles.typeLabel} numberOfLines={1}>
+            {STYLE_TYPES.find((t) => t.key === row.key)!.label}
+          </Text>
+          <Text variant="statS" style={styles.typeFigure}>
+            {row.theirs}
+          </Text>
+          {comparing ? (
+            <>
+              <Text variant="statS" color="accent" style={styles.typeFigure}>
+                {row.mine}
+              </Text>
+              <Text variant="caption" color="textTertiary" style={styles.typePod}>
+                pod {row.pod}
+              </Text>
+            </>
+          ) : (
+            <Text variant="statS" style={[styles.typeFigure, { fontSize: 13, color: row.up ? colors.rarityMythic : colors.manaU }]}>
+              {row.difference ?? ''}
+            </Text>
+          )}
+        </View>
+      ))}
+    </View>
+  );
+  return (
+    <View style={styles.later} accessible accessibilityLabel={`In the 99: ${said}`}>
+      <Text variant="displayS" accessibilityRole="header">
+        In the 99
+      </Text>
+      {comparing ? (
+        <>
+          <Key name={name} />
+          <View style={styles.waffles}>
+            <View style={[styles.waffleTop, { borderTopColor: colors.textPrimary }]}>
+              <Waffle cells={types.theirs} cell={13} />
+            </View>
+            <View style={[styles.waffleTop, { borderTopColor: colors.accent }]}>
+              <Waffle cells={types.mine!} cell={13} />
+            </View>
+          </View>
+          <View style={styles.typesBelow}>{rows}</View>
+        </>
+      ) : (
+        <View style={styles.ninetyNine}>
+          <Waffle cells={types.theirs} cell={14} />
+          {rows}
+        </View>
+      )}
+    </View>
+  );
+}
+
+// The Synergy dial: 350 by 222, centred at (175, 168), the track 102 out
+const DIAL = { w: 350, h: 222, cx: 175, cy: 168, r: 128 };
+function dialPoint(value: number, radius: number) {
+  const a = Math.PI * (1 - value);
+  return { x: DIAL.cx + radius * Math.cos(a), y: DIAL.cy - radius * Math.sin(a) };
+}
+function dialArc(radius: number) {
+  const a = dialPoint(0, radius);
+  const b = dialPoint(1, radius);
+  return `M${a.x.toFixed(1)},${a.y.toFixed(1)} A${radius},${radius} 0 0 1 ${b.x.toFixed(1)},${b.y.toFixed(1)}`;
+}
+const pct = (value: number) => `${Math.round(value * 100)}%`;
+
+function Synergy({ data, mine }: { data: PlayerStyle; mine: PlayerStyle | null }) {
+  const styles = useStyles();
+  const { colors, type, name: themeName } = useTheme();
+  const dial = styleSynergy(data, mine);
+  if (!dial) return null;
+  const comparing = dial.mine != null;
+  const track = DIAL.r - 26;
+  const needle = (value: number, color: string, width: number) => {
+    const end = dialPoint(value, DIAL.r - 44);
+    return <Line x1={DIAL.cx} y1={DIAL.cy} x2={end.x} y2={end.y} stroke={color} strokeWidth={width} strokeLinecap="round" />;
+  };
+  const podAt = dialPoint(dial.pod, track);
+  const left = dialPoint(0, track);
+  const right = dialPoint(1, track);
+  const ring = comparing ? colors.textPrimary : colors.accent;
+  return (
+    <View style={styles.later}>
+      <Text variant="displayS" accessibilityRole="header">
+        Synergy
+      </Text>
+      <View
+        style={styles.dial}
+        accessible
+        accessibilityRole="image"
+        accessibilityLabel={`Synergy ${pct(dial.theirs)}${dial.mine != null ? `, you ${pct(dial.mine)}` : ''}, pod ${pct(dial.pod)}`}
+      >
+        <Svg width="100%" height="100%" viewBox={`0 0 ${DIAL.w} ${DIAL.h}`} style={styles.fill}>
+          <Path d={dialArc(track)} stroke={colors.bgRaised} strokeWidth={14} strokeLinecap="round" fill="none" />
+          {Array.from({ length: 9 }, (_, i) => {
+            const a = dialPoint((i + 1) / 10, DIAL.r - 36);
+            const b = dialPoint((i + 1) / 10, DIAL.r - 16);
+            return <Line key={i} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={colors.bgCanvas} strokeWidth={2} />;
+          })}
+          {dial.mineDecks.map((value, i) => {
+            const at = dialPoint(value, track);
+            return <Circle key={i} cx={at.x} cy={at.y} r={4} fill={colors.accent} />;
+          })}
+          <Circle cx={podAt.x} cy={podAt.y} r={9} fill={colors.bgCanvas} stroke={colors.textTertiary} strokeWidth={2.5} />
+          {comparing ? needle(dial.mine!, colors.accent, 3) : null}
+          {needle(dial.theirs, ring, 4)}
+          <Circle cx={DIAL.cx} cy={DIAL.cy} r={7} fill={ring} />
+          <SvgText x={left.x} y={DIAL.cy + 22} textAnchor="middle" fontFamily={type.title.fontFamily} fontSize={11} fill={colors.textTertiary}>
+            Goodstuff
+          </SvgText>
+          <SvgText x={right.x} y={DIAL.cy + 22} textAnchor="middle" fontFamily={type.title.fontFamily} fontSize={11} fill={colors.textTertiary}>
+            On-theme
+          </SvgText>
+        </Svg>
+        {dial.decks.map((deck, i) => {
+          const at = dialPoint(deck.value, DIAL.r + (i % 2 === 0 ? 8 : 32));
+          return (
+            <View
+              key={deck.deckId}
+              style={[
+                styles.dialDeck,
+                elevationStyle(themeName, 1),
+                { left: `${(at.x / DIAL.w) * 100}%`, top: `${(at.y / DIAL.h) * 100}%`, borderColor: ring },
+              ]}
+            >
+              {deck.art ? <Image source={deck.art} style={styles.cmdArt} contentFit="cover" contentPosition={{ top: '25%' }} /> : null}
+            </View>
+          );
+        })}
+        <View style={styles.dialFigure}>
+          <Text variant="statL" style={styles.dialBig}>
+            {pct(dial.theirs)}
+          </Text>
+          {comparing ? (
+            <Text variant="statS" color="accent" style={styles.dialMine}>
+              {pct(dial.mine!)}
+            </Text>
+          ) : null}
+          <Text variant="caption" color="textTertiary">
+            pod {pct(dial.pod)}
+          </Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
+function Salt({ data, mine }: { data: PlayerStyle; mine: PlayerStyle | null }) {
+  const styles = useStyles();
+  const { colors, name: themeName } = useTheme();
+  const salt = styleSalt(data, mine);
+  if (!salt) return null;
+  const comparing = salt.mine != null;
+  const pad = (salt.high - salt.low) * 0.06;
+  const at = (value: number) => `${styleBetween(value, salt.low - pad, salt.high + pad) * 100}%` as const;
+  const card = salt.saltiest ? cardImageUrl(salt.saltiest) : null;
+  return (
+    <View style={styles.later}>
+      <Text variant="displayS" accessibilityRole="header">
+        Salt
+      </Text>
+      <View style={[styles.salt, elevationStyle(themeName, 1)]}>
+        <View style={styles.saltTop}>
+          <View accessible accessibilityLabel={`Salt ${salt.theirs.toFixed(1)}${comparing ? `, you ${salt.mine!.toFixed(1)}` : ''}, pod ${salt.pod.toFixed(1)}`}>
+            <Text variant="life" style={styles.saltBig}>
+              {salt.theirs.toFixed(1)}
+            </Text>
+            {comparing ? (
+              <Text variant="statS" color="accent" style={styles.saltMine}>
+                {salt.mine!.toFixed(1)}
+              </Text>
+            ) : null}
+            <Text variant="caption" color="textTertiary" style={styles.saltPod}>
+              pod {salt.pod.toFixed(1)}
+            </Text>
+          </View>
+          {salt.saltiest ? (
+            <View style={styles.saltCard}>
+              <View style={styles.saltWords}>
+                <Text variant="title" style={styles.saltName} numberOfLines={2} align="right">
+                  {salt.saltiest.name}
+                </Text>
+                <Text variant="caption" color="textSecondary" align="right">
+                  {salt.saltiest.decks} of {salt.saltiest.of} decks
+                </Text>
+              </View>
+              <CardFace src={card} name={salt.saltiest.name} width={58} style={styles.saltFace} />
+            </View>
+          ) : null}
+        </View>
+        <View style={styles.strip} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+          <View style={[styles.stripRail, { backgroundColor: colors.lineSubtle }]} />
+          {salt.podSalts.map((value, i) => (
+            <View key={`p${i}`} style={[styles.tickPod, { left: at(value), backgroundColor: colors.textTertiary }]} />
+          ))}
+          {salt.theirSalts.map((value, i) => (
+            <View key={`t${i}`} style={[styles.tickTheirs, { left: at(value), backgroundColor: comparing ? colors.textPrimary : colors.accent }]} />
+          ))}
+          {salt.mineSalts.map((value, i) => (
+            <View key={`m${i}`} style={[styles.tickMine, { left: at(value), backgroundColor: colors.accent }]} />
+          ))}
+          <View style={[styles.tickAverage, { left: at(salt.pod), backgroundColor: colors.textSecondary }]} />
+        </View>
+        <View style={styles.saltEnds}>
+          <Text variant="caption" color="textTertiary">
+            {Math.round(salt.low)}
+          </Text>
+          <Text variant="caption" color="textTertiary">
+            {Math.round(salt.high)}
+          </Text>
+        </View>
+      </View>
+    </View>
+  );
+}
+
 const STRATEGY_FILL: Record<StyleStrategy, keyof ThemeColors> = {
   combo: 'rarityMythic',
   control: 'manaU',
@@ -296,7 +605,44 @@ function Decks({ data }: { data: PlayerStyle }) {
 }
 
 const useStyles = makeStyles(({ colors, radius, space }) => ({
-  sub: { marginTop: 6 },
+  cmds: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', marginTop: 14, paddingLeft: 3 },
+  cmd: { width: 38, height: 38, borderRadius: 19, borderWidth: 1.5, padding: 2, backgroundColor: colors.bgCanvas },
+  cmdNext: { marginLeft: -9 },
+  cmdArt: { flex: 1, borderRadius: 999, backgroundColor: colors.bgRaised },
+  cmdMore: { marginLeft: 10 },
+  later: { marginTop: 34 },
+  waffles: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 12 },
+  waffleTop: { paddingTop: 8, borderTopWidth: 3 },
+  ninetyNine: { flexDirection: 'row', alignItems: 'center', gap: 18, marginTop: 14 },
+  types: { flex: 1, gap: 10 },
+  typesBelow: { marginTop: 18 },
+  typeRow: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  typeSwatch: { width: 10, height: 10, borderRadius: 3 },
+  typeLabel: { flex: 1 },
+  typeFigure: { minWidth: 34, textAlign: 'right' },
+  typePod: { minWidth: 64, textAlign: 'right' },
+  dial: { width: '100%', maxWidth: 350, aspectRatio: 350 / 222, alignSelf: 'center', marginTop: 12 },
+  fill: { position: 'absolute', left: 0, top: 0 },
+  dialDeck: { position: 'absolute', width: 28, height: 28, marginLeft: -14, marginTop: -14, borderRadius: 14, borderWidth: 2, overflow: 'hidden' },
+  dialFigure: { position: 'absolute', left: 0, right: 0, top: '86%', flexDirection: 'row', alignItems: 'baseline', justifyContent: 'center', gap: 10 },
+  dialBig: { fontSize: 28, lineHeight: 30 },
+  dialMine: { fontSize: 17 },
+  salt: { marginTop: 12, padding: space[4], borderRadius: radius.sm, backgroundColor: colors.bgSurface },
+  saltTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 14 },
+  saltBig: { fontSize: 40, lineHeight: 42, letterSpacing: 0 },
+  saltMine: { marginTop: 6, fontSize: 17 },
+  saltPod: { marginTop: 8 },
+  saltCard: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
+  saltWords: { flexShrink: 1, alignItems: 'flex-end', gap: 4 },
+  saltName: { fontSize: 14, lineHeight: 17 },
+  saltFace: { transform: [{ rotate: '4deg' }] },
+  strip: { height: 34, marginTop: 18 },
+  stripRail: { position: 'absolute', left: 0, right: 0, top: 16, height: 2 },
+  tickPod: { position: 'absolute', top: 11, width: 3, height: 12, marginLeft: -1.5, borderRadius: 2, opacity: 0.5 },
+  tickTheirs: { position: 'absolute', top: 3, width: 3, height: 28, marginLeft: -1.5, borderRadius: 2 },
+  tickMine: { position: 'absolute', top: 27, width: 6, height: 6, marginLeft: -3, borderRadius: 3 },
+  tickAverage: { position: 'absolute', top: -2, bottom: -2, width: 2, marginLeft: -1 },
+  saltEnds: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 },
   shape: { marginTop: 26 },
   key: { flexDirection: 'row', gap: space[4], marginTop: 10 },
   keyItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
