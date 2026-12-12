@@ -168,7 +168,12 @@ describe('style', () => {
     expect(salt.bands[0].start).toBe(0);
     expect(salt.bands[2].end).toBe(1);
     expect(salt.bands[1].end).toBe(salt.bands[2].start);
-    expect(salt.their[0]).toBeGreaterThan(salt.bands[2].start);
+    expect(salt.their.map((d) => [d.deckId, d.above])).toEqual([
+      ['b', true],
+      ['a', false],
+    ]);
+    expect(salt.their[1].place).toBeGreaterThan(salt.bands[2].start);
+    expect(salt.their[0].art).toBe('art-b');
     expect(salt.mineLists[0]).toBeLessThan(salt.bands[1].start);
     expect(salt.pod).toHaveLength(3);
     expect(salt.saltiest).toEqual({ name: 'Rhystic Study', scryfall_id: 'x', decks: 2, of: 2 });

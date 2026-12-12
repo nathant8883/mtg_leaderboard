@@ -509,9 +509,17 @@ function Salt({ data, mine }: { data: PlayerStyle; mine: PlayerStyle | null }) {
           {salt.pod.map((place, i) => (
             <View key={`p${i}`} style={[styles.tickPod, { left: at(place), backgroundColor: colors.textTertiary }]} />
           ))}
-          {salt.their.map((place, i) => (
-            <View key={`t${i}`} style={[styles.tickTheirs, { left: at(place), backgroundColor: comparing ? colors.textPrimary : colors.accent }]} />
-          ))}
+          {salt.their.map((deck) => {
+            const ring = comparing ? colors.textPrimary : colors.accent;
+            return (
+              <View key={deck.deckId} style={[styles.saltDeck, deck.above ? styles.saltDeckAbove : styles.saltDeckBelow, { left: at(deck.place) }]}>
+                <View style={[styles.saltDeckArt, { borderColor: ring }]}>
+                  {deck.art ? <Image source={deck.art} style={styles.cmdArt} contentFit="cover" contentPosition={{ top: '25%' }} /> : null}
+                </View>
+                <View style={[styles.saltStem, { backgroundColor: ring }]} />
+              </View>
+            );
+          })}
           {salt.mineLists.map((place, i) => (
             <View key={`m${i}`} style={[styles.tickMine, { left: at(place), backgroundColor: colors.accent }]} />
           ))}
@@ -618,13 +626,17 @@ const useStyles = makeStyles(({ colors, radius, space }) => ({
   saltWords: { flexShrink: 1, alignItems: 'flex-end', gap: 4 },
   saltName: { fontSize: 14, lineHeight: 17 },
   saltFace: { transform: [{ rotate: '4deg' }] },
-  strip: { height: 34, marginTop: 18 },
-  band: { position: 'absolute', top: 15, height: 4 },
+  strip: { height: 76, marginTop: 14 },
+  band: { position: 'absolute', top: 36, height: 4 },
   bandFirst: { borderTopLeftRadius: 2, borderBottomLeftRadius: 2 },
   bandLast: { borderTopRightRadius: 2, borderBottomRightRadius: 2 },
-  tickPod: { position: 'absolute', top: 11, width: 3, height: 12, marginLeft: -1.5, borderRadius: 2, opacity: 0.5 },
-  tickTheirs: { position: 'absolute', top: 3, width: 3, height: 28, marginLeft: -1.5, borderRadius: 2 },
-  tickMine: { position: 'absolute', top: 27, width: 6, height: 6, marginLeft: -3, borderRadius: 3 },
+  tickPod: { position: 'absolute', top: 32, width: 3, height: 12, marginLeft: -1.5, borderRadius: 2, opacity: 0.5 },
+  saltDeck: { position: 'absolute', width: 28, marginLeft: -14, alignItems: 'center' },
+  saltDeckAbove: { top: 0 },
+  saltDeckBelow: { top: 40, flexDirection: 'column-reverse' },
+  saltDeckArt: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, overflow: 'hidden', backgroundColor: colors.bgRaised },
+  saltStem: { width: 2, height: 8 },
+  tickMine: { position: 'absolute', top: 35, width: 6, height: 6, marginLeft: -3, borderRadius: 3 },
   saltEnds: { flexDirection: 'row', marginTop: 4 },
   shape: { marginTop: 26 },
   key: { flexDirection: 'row', gap: space[4], marginTop: 10 },

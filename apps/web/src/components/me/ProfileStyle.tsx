@@ -389,8 +389,16 @@ function Salt({ style, mine }: { style: PlayerStyle; mine: PlayerStyle | null })
           {salt.pod.map((place, i) => (
             <i key={`p${i}`} className="me-style-salt__pod" style={{ left: at(place) }} />
           ))}
-          {salt.their.map((place, i) => (
-            <i key={`t${i}`} className={comparing ? 'me-style-salt__their me-style-salt__their--them' : 'me-style-salt__their'} style={{ left: at(place) }} />
+          {salt.their.map((deck) => (
+            <span
+              key={deck.deckId}
+              className={['me-style-salt__deck', deck.above ? 'me-style-salt__deck--above' : 'me-style-salt__deck--below', comparing ? 'me-style-salt__deck--them' : '']
+                .filter(Boolean)
+                .join(' ')}
+              style={{ left: at(deck.place) }}
+            >
+              <span style={{ backgroundImage: deck.art ? `url(${deck.art})` : undefined }} />
+            </span>
           ))}
           {salt.mineLists.map((place, i) => (
             <i key={`m${i}`} className="me-style-salt__mine" style={{ left: at(place) }} />

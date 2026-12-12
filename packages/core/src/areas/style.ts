@@ -403,7 +403,8 @@ export interface StyleSalt {
   bands: { tier: SaltTier; label: string; start: number; end: number }[];
   /** Every list's place on the strip, 0 to 1 */
   pod: number[];
-  their: number[];
+  /** Their decks on the strip, lowest first, every other one above it */
+  their: { deckId: string; art: string | null; place: number; above: boolean }[];
   /** The viewer's lists, on someone else's page */
   mineLists: number[];
   saltiest: { name: string; scryfall_id: string | null; decks: number; of: number } | null;
@@ -412,7 +413,8 @@ export interface StyleSalt {
 /** Salt: their tier, every list on a strip across the three tiers, and their saltiest card. */
 export function styleSalt(style: PlayerStyle, mine: PlayerStyle | null): StyleSalt | null {
   const pod = style.pod?.salt;
-  const theirSalts = style.decks.flatMap((d) => (d.salt == null ? [] : [d.salt]));
+  const listed = style.decks.flatMap((d) => (d.salt == null ? [] : [{ deckId: d.deck_id, art: d.commander_image_url, salt: d.salt }]));
+  const theirSalts = listed.map((d) => d.salt);
   if (!pod || !style.pod || theirSalts.length === 0) return null;
   const viewer = viewerOf(style, mine);
   const mineSalts = viewer ? viewer.decks.flatMap((d) => (d.salt == null ? [] : [d.salt])) : [];
@@ -428,7 +430,9 @@ export function styleSalt(style: PlayerStyle, mine: PlayerStyle | null): StyleSa
     mine: own == null ? null : saltTier(own),
     bands: SALT_TIERS.map((t, i) => ({ tier: t.tier, label: t.label, start: lines[i], end: lines[i + 1] })),
     pod: style.pod.salts.map(place),
-    their: theirSalts.map(place),
+    their: listed
+      .sort((a, b) => a.salt - b.salt)
+      .map((d, i) => ({ deckId: d.deckId, art: d.art, place: place(d.salt), above: i % 2 === 0 })),
     mineLists: mineSalts.map(place),
     saltiest: style.saltiest ? { name: style.saltiest.name, scryfall_id: style.saltiest.scryfall_id, decks: style.saltiest.decks, of: style.decks.length } : null,
   };
