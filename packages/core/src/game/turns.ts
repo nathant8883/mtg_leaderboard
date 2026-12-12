@@ -4,7 +4,8 @@
  * whoever went first, skipping players who are out. Times are kept as timestamps, so a clock
  * keeps running while the app is away and a saved game picks it up again.
  */
-import type { SeatGeometry } from './seatGeometry';
+import type { Facing } from '../types/game';
+import { placeSeats, seatGeometry, type SeatGeometry } from './seatGeometry';
 
 export interface TurnClock {
   /** The clocks are running */
@@ -79,4 +80,33 @@ export function nextTurn(order: readonly number[], from: number, isOut: (positio
     if (!isOut(position)) return position;
   }
   return from;
+}
+
+/** The seats as a game sits them (placeSeats()): each slot's position mapped to its player. */
+function seated(geometry: SeatGeometry, positions: readonly number[]): Map<number, number> {
+  return new Map(placeSeats(geometry, positions).flatMap((slot) => (slot.occupant == null ? [] : [[slot.position, slot.occupant] as const])));
+}
+
+/** A live game's turn order: its players clockwise round the table, in the seats they sit in. */
+export function tableTurnOrder(playerCount: number, facing: Facing, positions: readonly number[]): number[] {
+  const geometry = seatGeometry(playerCount, facing);
+  return turnOrder(geometry, positions, seated(geometry, positions));
+}
+
+/**
+ * Which way the centre button's pointer aims at a player's seat, in degrees clockwise from
+ * straight up (CSS rotate()), -180 to 180, on a table `width` by `height`.
+ */
+export function turnPointer(playerCount: number, facing: Facing, positions: readonly number[], player: number, width: number, height: number): number {
+  const geometry = seatGeometry(playerCount, facing);
+  const slotPosition = [...seated(geometry, positions)].find(([, occupant]) => occupant === player)?.[0];
+  const slot = geometry.slots.find((s) => s.position === slotPosition);
+  if (!slot) return 0;
+  const total = geometry.columns.reduce((sum, w) => sum + w, 0);
+  const left = geometry.columns.slice(0, slot.col - 1).reduce((sum, w) => sum + w, 0);
+  const span = geometry.columns.slice(slot.col - 1, slot.col - 1 + slot.colSpan).reduce((sum, w) => sum + w, 0);
+  const x = ((left + span / 2) / total - 0.5) * width;
+  const y = ((slot.row - 1 + slot.rowSpan / 2) / 2 - 0.5) * height;
+  const deg = (Math.atan2(y, x) * 180) / Math.PI + 90;
+  return deg > 180 ? deg - 360 : deg;
 }

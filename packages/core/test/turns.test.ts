@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { buildMatchRequest } from '../src/match/buildMatchRequest';
 import { createInitialGameState, gameReducer } from '../src/game/gameReducer';
 import { placeSeats, seatGeometry } from '../src/game/seatGeometry';
-import { formatTurnTime, turnOrder, turnTime } from '../src/game/turns';
+import { formatTurnTime, tableTurnOrder, turnOrder, turnPointer, turnTime } from '../src/game/turns';
 import type { PlayerSlot } from '../src/types/game';
 
 const around = (count: number, facing: 'across' | 'outward' | 'oneway') => {
@@ -96,5 +96,16 @@ describe('turn timers', () => {
 
   it('writes a clock as m:ss', () => {
     expect([0, 9, 75, 600, 3725].map(formatTurnTime)).toEqual(['0:00', '0:09', '1:15', '10:00', '1:02:05']);
+  });
+
+  it('orders a live game by the seats its players sit in, and aims the pointer at them', () => {
+    expect(from1(tableTurnOrder(4, 'across', [1, 2, 3, 4]))).toEqual([1, 2, 4, 3]);
+    expect(from1(tableTurnOrder(3, 'across', [1, 3, 4]))).toEqual([1, 4, 3]);
+    // 4 across on 844 by 390: seat 1 is up and left, seat 4 down and right
+    expect(turnPointer(4, 'across', [1, 2, 3, 4], 1, 844, 390)).toBeCloseTo(-65.2, 0);
+    expect(turnPointer(4, 'across', [1, 2, 3, 4], 4, 844, 390)).toBeCloseTo(114.8, 0);
+    // The left end facing outward: straight left
+    const left = seatGeometry(6, 'outward').slots.find((s) => s.rotation === 90)!.position;
+    expect(turnPointer(6, 'outward', [1, 2, 3, 4, 5, 6], left, 844, 390)).toBeCloseTo(-90, 5);
   });
 });
