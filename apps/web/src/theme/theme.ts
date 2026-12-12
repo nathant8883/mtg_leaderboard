@@ -20,9 +20,9 @@ const isPreference = (value: unknown): value is ThemePreference => value === 'sy
 export function readPreference(): ThemePreference {
   try {
     const stored = localStorage.getItem(THEME_STORAGE_KEY);
-    return isPreference(stored) ? stored : 'system';
+    return isPreference(stored) ? stored : 'night';
   } catch {
-    return 'system';
+    return 'night';
   }
 }
 

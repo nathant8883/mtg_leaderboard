@@ -4,11 +4,11 @@ import { describe, expect, it } from 'vitest';
 import { appThemes, parsePreference, resolveThemeName, THEME_PREFERENCES } from '@/theme/theme';
 
 describe('theme preference', () => {
-  it('defaults to system for anything not stored as night or day', () => {
-    expect(parsePreference(null)).toBe('system');
-    expect(parsePreference(undefined)).toBe('system');
-    expect(parsePreference('')).toBe('system');
-    expect(parsePreference('dark')).toBe('system');
+  it('defaults to night for anything not stored as system, night or day', () => {
+    expect(parsePreference(null)).toBe('night');
+    expect(parsePreference(undefined)).toBe('night');
+    expect(parsePreference('')).toBe('night');
+    expect(parsePreference('dark')).toBe('night');
     expect(parsePreference('system')).toBe('system');
     expect(parsePreference('night')).toBe('night');
     expect(parsePreference('day')).toBe('day');

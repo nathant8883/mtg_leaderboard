@@ -191,7 +191,7 @@ await player.delete()                     # Delete document
 
 **Styling (v2, "Command Zone", Graphite):**
 - **Tokens** are `packages/tokens` (`src/index.ts` is the source; `tokens.css` and `tailwind.css` are generated with `npm run generate -w @podpal/tokens`, never edited by hand). See `packages/tokens/README.md`.
-- **Theme:** night and day, picked by `data-theme` on `<html>` (set in `index.html` before first paint; `useTheme()` in `apps/web/src/theme` reads and sets System, Night or Day). Every colour is a token, so a screen follows the theme by itself.
+- **Theme:** night and day, picked by `data-theme` on `<html>` (set in `index.html` before first paint; `useTheme()` in `apps/web/src/theme` reads and sets System, Night or Day; Night until someone picks). Every colour is a token, so a screen follows the theme by itself.
 - **Colours:** graphite with one orange accent; 1st mythic, 2nd rare, 3rd uncommon; mana colours for identity. Utilities read `bg-bg-surface`, `text-text-primary`, `border-line-subtle`, `text-accent`, `text-rarity-mythic`, `bg-mana-w`; in CSS `var(--color-bg-surface)`. No hex colours, no purple, and no gradients except scrims over art.
 - **Fonts:** Eczar (names, titles, big numbers) and Archivo (everything else, condensed for figures), self-hosted woff2 in `apps/web/public/fonts` (`src/theme/fonts.css`). One class per text style: `type-display-l`, `type-title`, `type-body`, `type-label`, `type-caption`, `type-stat-m`.
 - **Rounded scale:** `rounded-xs` 4, `rounded-sm` 8, `rounded-md` 14, `rounded-sheet` 24 are the token radii.

@@ -30,8 +30,9 @@ export const THEME_STORAGE_KEY = 'podpal.theme';
 
 export const THEME_PREFERENCES: readonly ThemePreference[] = ['system', 'night', 'day'];
 
+/** What's stored, or night when nothing (or nothing known) is: night is the default. */
 export function parsePreference(stored: string | null | undefined): ThemePreference {
-  return stored === 'night' || stored === 'day' ? stored : 'system';
+  return stored === 'system' || stored === 'night' || stored === 'day' ? stored : 'night';
 }
 
 /** `scheme` is what the OS reports; anything but light is night. */

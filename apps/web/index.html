@@ -20,12 +20,9 @@
         try {
           stored = localStorage.getItem('podpal.theme');
         } catch (e) {}
+        // Night unless Day was picked, or System was and the device is light
         var theme =
-          stored === 'night' || stored === 'day'
-            ? stored
-            : window.matchMedia('(prefers-color-scheme: light)').matches
-              ? 'day'
-              : 'night';
+          stored === 'day' || (stored === 'system' && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'day' : 'night';
         document.documentElement.setAttribute('data-theme', theme);
         document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'day' ? '#ececea' : '#121315');
       })();

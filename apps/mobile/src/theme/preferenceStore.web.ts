@@ -5,7 +5,7 @@ export function loadPreference(): ThemePreference {
   try {
     return parsePreference(localStorage.getItem(THEME_STORAGE_KEY));
   } catch {
-    return 'system';
+    return 'night';
   }
 }
 
