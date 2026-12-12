@@ -126,6 +126,7 @@ export interface TablePlayer {
   picture?: string | null;
   custom_avatar?: string | null;
   kill_messages?: string[] | null;
+  dice?: string | null;
 }
 
 /** The parts of a pod's deck a table is checked against */
@@ -183,6 +184,7 @@ export function restoreLastTable(
       restored.borrowedFromPlayerName = players.get(deck.player_id)?.name ?? seat.borrowedFromPlayerName ?? null;
     }
     if (player.kill_messages && player.kill_messages.length > 0) restored.killMessages = [...player.kill_messages];
+    if (player.dice) restored.dice = player.dice;
     seats.push(restored);
   }
   if (seats.length === 0) return null;

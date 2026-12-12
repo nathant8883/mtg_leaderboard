@@ -55,7 +55,7 @@ function slot(position: number, extra: Partial<PlayerSlot> = {}): PlayerSlot {
 }
 
 const POD_PLAYERS: TablePlayer[] = [
-  { id: 'p1', name: 'Nathan', picture: 'https://photo.test/nathan.jpg', kill_messages: ['Tapped out'] },
+  { id: 'p1', name: 'Nathan', picture: 'https://photo.test/nathan.jpg', kill_messages: ['Tapped out'], dice: 'molten' },
   { id: 'p2', name: 'Jess', custom_avatar: 'data:image/png;base64,AAAA', picture: 'https://photo.test/jess.jpg' },
   { id: 'p3', name: 'Priya' },
   { id: 'p4', name: 'Theo' },
@@ -208,7 +208,7 @@ describe('restoreLastTable', () => {
     ]);
   });
 
-  it('uses the names, art and kill messages the pod has today', () => {
+  it('uses the names, art, kill messages and dice the pod has today', () => {
     const restored = restoreLastTable(table([slot(1), slot(3)]), { players: POD_PLAYERS, decks: POD_DECKS })!;
     expect(restored.players[0]).toEqual({
       position: 1,
@@ -220,10 +220,12 @@ describe('restoreLastTable', () => {
       commanderImageUrl: 'https://art.test/yuriko.jpg',
       isGuest: false,
       killMessages: ['Tapped out'],
+      dice: 'molten',
     });
     // No art on the deck is an empty address, as the tracker stores it
     expect(restored.players[1].commanderImageUrl).toBe('');
     expect(restored.players[1].killMessages).toBeUndefined();
+    expect(restored.players[1].dice).toBeUndefined();
   });
 
   it('fills a table rebuilt from a match, which has no commander names', () => {

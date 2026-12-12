@@ -212,6 +212,10 @@ const set = {
   stop: [
     ['rect', { x: 5.5, y: 5.5, width: 13, height: 13, rx: 1.25 }],
   ],
+  lock: [
+    ['rect', { x: 5, y: 10.5, width: 14, height: 10, rx: 1.5 }],
+    ['path', { d: 'M8.25 10.5V8a3.75 3.75 0 0 1 7.5 0v2.5' }],
+  ],
 } satisfies Record<string, IconNode[]>;
 
 export type IconName = keyof typeof set;

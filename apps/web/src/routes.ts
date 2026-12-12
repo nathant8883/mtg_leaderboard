@@ -31,6 +31,7 @@ export const paths = {
   linkDiscord: '/link/discord',
   me: '/me',
   settings: '/me/settings',
+  customize: '/me/customize',
   matchTracker: '/match-tracker',
   login: '/login',
   privacy: '/privacy',
@@ -98,6 +99,8 @@ export const routes = {
   /** Your own profile. */
   me: () => paths.me,
   settings: () => paths.settings,
+  /** The die you roll for first player. */
+  customize: () => paths.customize,
   /** The tracker: new game, seats, the live game, the winner. */
   matchTracker: () => paths.matchTracker,
   /** The tracker in Quick Play, which needs no account. */
@@ -154,6 +157,7 @@ const SHELL: readonly (ShellPlace & { path: string })[] = [
   { path: paths.linkDiscord, tab: null, bar: true },
   { path: paths.me, tab: 'me', bar: true },
   { path: paths.settings, tab: 'me', bar: true },
+  { path: paths.customize, tab: 'me', bar: true },
   { path: paths.admin, tab: 'me', bar: false },
   { path: paths.adminNewGame, tab: 'me', bar: false },
   { path: paths.adminGame, tab: 'me', bar: false },

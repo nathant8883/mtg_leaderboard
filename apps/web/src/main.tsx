@@ -29,6 +29,7 @@ import { NightEdit } from './pages/NightEdit.tsx'
 import { NightPage } from './pages/NightPage.tsx'
 import { LinkDiscord } from './pages/LinkDiscord.tsx'
 import { Settings } from './pages/Settings.tsx'
+import Customize from './pages/Customize.tsx'
 import { PodPage } from './pages/PodPage.tsx'
 import { MePage } from './pages/MePage.tsx'
 import { DeckPage } from './pages/DeckPage.tsx'
@@ -112,6 +113,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path={paths.events} element={<EventsList />} />
               <Route path={`${paths.me}/*`} element={<MePage />} />
               <Route path={paths.settings} element={<Settings />} />
+              <Route path={paths.customize} element={<Customize />} />
 
               {/* Moved in v2 */}
               <Route path="/pod-dynamics" element={<Moved to={paths.stats} />} />

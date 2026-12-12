@@ -35,7 +35,7 @@ type SelectionPhase =
   | { type: 'grid' }
   | { type: 'player-select'; position: number }
   | { type: 'guest-name'; position: number }
-  | { type: 'deck-select'; position: number; playerId: string; playerName: string; killMessages?: string[] };
+  | { type: 'deck-select'; position: number; playerId: string; playerName: string; killMessages?: string[]; dice?: string | null };
 
 function PlayerAssignment({ playerCount, players: initialPlayers, layout, facing = 'across', onComplete, onBack, allowedPlayerIds, hideGuestOption, onDeckSelected, isDraft, eventId, draftDecks, onDraftDeckRegistered }: PlayerAssignmentProps) {
   const [players, setPlayers] = useState<PlayerSlot[]>(initialPlayers);
@@ -165,6 +165,7 @@ function PlayerAssignment({ playerCount, players: initialPlayers, layout, facing
         commanderImageUrl: '',
         isGuest: false,
         killMessages: player.kill_messages,
+        dice: player.dice,
       };
       setPlayers(updatedPlayers);
       setSelectionPhase({ type: 'grid' });
@@ -176,6 +177,7 @@ function PlayerAssignment({ playerCount, players: initialPlayers, layout, facing
         playerId: player.id!,
         playerName: player.name,
         killMessages: player.kill_messages,
+        dice: player.dice,
       });
     }
   };
@@ -218,7 +220,7 @@ function PlayerAssignment({ playerCount, players: initialPlayers, layout, facing
   const handleDeckSelect = (deck: Deck) => {
     if (selectionPhase.type !== 'deck-select') return;
 
-    const { position, playerId, playerName, killMessages } = selectionPhase;
+    const { position, playerId, playerName, killMessages, dice } = selectionPhase;
     const updatedPlayers = [...players];
     updatedPlayers[position - 1] = {
       position,
@@ -230,6 +232,7 @@ function PlayerAssignment({ playerCount, players: initialPlayers, layout, facing
       commanderImageUrl: deck.commander_image_url || '',
       isGuest: false,
       killMessages,
+      dice,
     };
     setPlayers(updatedPlayers);
     setSelectionPhase({ type: 'grid' });
@@ -241,7 +244,7 @@ function PlayerAssignment({ playerCount, players: initialPlayers, layout, facing
   const handleBorrowSelect = (deck: Deck, ownerId: string, ownerName: string) => {
     if (selectionPhase.type !== 'deck-select') return;
 
-    const { position, playerId, playerName, killMessages } = selectionPhase;
+    const { position, playerId, playerName, killMessages, dice } = selectionPhase;
     const updatedPlayers = [...players];
     updatedPlayers[position - 1] = {
       position,
@@ -253,6 +256,7 @@ function PlayerAssignment({ playerCount, players: initialPlayers, layout, facing
       commanderImageUrl: deck.commander_image_url || '',
       isGuest: false,
       killMessages,
+      dice,
       borrowedFromPlayerId: ownerId,
       borrowedFromPlayerName: ownerName,
     };

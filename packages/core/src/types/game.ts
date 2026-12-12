@@ -22,6 +22,7 @@ export interface PlayerSlot {
   commanderImageUrl: string;
   isGuest: boolean;
   killMessages?: string[];  // Custom messages displayed when this player eliminates someone
+  dice?: string | null;  // The die they roll for first player (dieOf reads it); none is Standard
   borrowedFromPlayerId?: string | null;
   borrowedFromPlayerName?: string | null;
 }

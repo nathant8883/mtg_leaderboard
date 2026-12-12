@@ -22,6 +22,8 @@ export interface LastTableSeat {
   borrowedFromPlayerId?: string | null;
   borrowedFromPlayerName?: string | null;
   killMessages?: string[];
+  /** The player's die, read fresh from the pod when the table comes back (not kept on the device) */
+  dice?: string | null;
 }
 
 export interface LastTable {

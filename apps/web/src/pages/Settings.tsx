@@ -122,6 +122,7 @@ export function Settings() {
         {signedIn && (
           <Group>
             <Row plain title="Edit profile" chevron onClick={() => setEditingProfile(true)} />
+            <Row plain title="Customize" chevron to={routes.customize()} />
             <NotificationsRow />
             {currentPlayer.discord_username ? (
               <Row

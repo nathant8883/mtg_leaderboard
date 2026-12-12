@@ -12,6 +12,10 @@ interface Player {
   picture?: string;
   custom_avatar?: string;
   kill_messages?: string[];
+  /** The die they roll for first player; none is Standard */
+  dice?: string | null;
+  /** In a pod on Pod Pal Plus (or a superuser): the loud dice are theirs to pick */
+  has_plus?: boolean;
   deck_ids: string[];
   pod_ids?: string[];
   current_pod_id?: string;

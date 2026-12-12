@@ -11,7 +11,11 @@ import {
   initialDiceRollState,
   isLethalCommanderDamage,
   rollDie,
+  rollSchedule,
   seatFrameDelta,
+  TIE_HOLD_MS,
+  TIE_ROLL_MS,
+  WIN_HOLD_MS,
   tableTurnOrder,
   turnPointer,
   turnTime,
@@ -22,6 +26,7 @@ import {
   type PlayerSlot,
 } from '@podpal/core';
 import { getSeatColor } from './smash-select';
+import { SeatDie } from './SeatDie';
 import { TurnClockPill } from './TurnClockPill';
 import { hubOf, seatPanel, seatTable } from './seatLayout';
 import { usePressAndHold } from './usePressAndHold';
@@ -60,7 +65,8 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
   const [diceRoll, dispatchDice] = useReducer(diceRollReducer, initialDiceRollState);
   const diceRollPhase = diceRoll.phase;
   const diceStates = diceRoll.dice;
-  const rollIntervalRef = useRef<number | null>(null);
+  // The roll's timers: each die's landing and the reveal
+  const rollTimers = useRef<number[]>([]);
 
   // Press-and-hold input for the +/- buttons (multi-touch safe, un-stickable).
   const pressControls = usePressAndHold();
@@ -187,91 +193,55 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
     dispatchGame({ type: 'setFirstPlayer', position });
   };
 
-  // Dice roll functions for first player selection
-  const startRolling = (positionsToRoll?: number[]) => {
-    const positions = positionsToRoll || players.map(p => p.position);
+  // Dice roll for first player: @podpal/core plans when each die lands as the roll starts, so
+  // every seat's die (SeatDie) is drawn from the same moment on web and phones
+  const clearRollTimers = () => {
+    rollTimers.current.forEach(timer => clearTimeout(timer));
+    rollTimers.current = [];
+  };
 
-    rollIntervalRef.current = window.setInterval(() => {
-      dispatchDice({ type: 'tick', values: rollFaces(positions) });
-    }, 50);
+  const rollPositions = (positions: number[], tiebreak: boolean) => {
+    clearRollTimers();
+    const now = Date.now();
+    const { lands, revealAt } = rollSchedule(positions, Math.random, tiebreak ? TIE_ROLL_MS : undefined);
+    const values = rollFaces(positions);
+    dispatchDice(tiebreak
+      ? { type: 'startTiebreaker', positions, values, now, lands }
+      : { type: 'start', values, now, lands });
+    positions.forEach(position => {
+      rollTimers.current.push(window.setTimeout(() => {
+        dispatchDice({ type: 'stopDie', position, value: rollDie(Math.random()) });
+      }, lands[position]));
+    });
+    rollTimers.current.push(window.setTimeout(() => {
+      dispatchDice({ type: 'reveal', positions, now: Date.now() });
+    }, revealAt));
   };
 
   const handleStartRoll = () => {
     if (diceRollPhase !== 'idle') return;
-
-    // Initialize dice states for all players
-    dispatchDice({ type: 'start', values: rollFaces(players.map(p => p.position)) });
-
-    startRolling();
-
-    // After 1.5s, start stopping dice sequentially
-    setTimeout(() => {
-      stopDiceSequentially();
-    }, 1500);
+    rollPositions(players.map(p => p.position), false);
   };
 
-  const stopDiceSequentially = (positionsToStop?: number[]) => {
-    if (rollIntervalRef.current) {
-      clearInterval(rollIntervalRef.current);
-      rollIntervalRef.current = null;
-    }
-
-    dispatchDice({ type: 'beginStopping' });
-
-    const positions = positionsToStop || players.map(p => p.position);
-    // Shuffle for random stop order
-    const shuffledPositions = [...positions].sort(() => Math.random() - 0.5);
-
-    shuffledPositions.forEach((position, index) => {
-      setTimeout(() => {
-        dispatchDice({ type: 'stopDie', position, value: rollDie(Math.random()) });
-
-        // After last die stops, determine winner
-        if (index === shuffledPositions.length - 1) {
-          setTimeout(() => {
-            dispatchDice({ type: 'reveal', positions });
-          }, 300);
-        }
-      }, index * 200);
-    });
-  };
-
-  const handleTiebreakerRoll = (tiedPositions: number[]) => {
-    // Reset only tied dice
-    dispatchDice({ type: 'startTiebreaker', positions: tiedPositions, values: rollFaces(tiedPositions) });
-    startRolling(tiedPositions);
-
-    // Shorter roll time for tiebreaker
-    setTimeout(() => {
-      stopDiceSequentially(tiedPositions);
-    }, 1200);
-  };
-
-  // Once the dice are revealed: celebrate then select the winner, or re-roll the ties
+  // Once the dice are revealed: the winner's die plays its win, then they go first; or the ties re-roll
   useEffect(() => {
     const outcome = diceRoll.outcome;
     if (!outcome) return;
     if (outcome.type === 'winner') {
-      setTimeout(() => {
+      rollTimers.current.push(window.setTimeout(() => {
         handleSelectFirstPlayer(outcome.position);
-      }, 1500);
+      }, WIN_HOLD_MS));
     } else {
-      setTimeout(() => {
-        handleTiebreakerRoll(outcome.positions);
-      }, 1000);
+      rollTimers.current.push(window.setTimeout(() => {
+        rollPositions(outcome.positions, true);
+      }, TIE_HOLD_MS));
     }
     // Fires once per reveal; the handlers only read refs and stable props
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [diceRoll.outcome]);
 
-  // Cleanup dice roll interval on unmount
-  useEffect(() => {
-    return () => {
-      if (rollIntervalRef.current) {
-        clearInterval(rollIntervalRef.current);
-      }
-    };
-  }, []);
+  // A roll still going when the game closes stops with it
+  useEffect(() => clearRollTimers, []);
 
   // Re-roll for first player (accessible from menu)
   const handleRerollFirstPlayer = () => {
@@ -889,32 +859,19 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
                 )}
               </div>
 
-              {/* First Player Selection Mode - Show selection overlay or dice block */}
+              {/* First Player Selection Mode: the choice waiting, then every seat's own die rolling */}
               {selectingFirstPlayer && (
-                <>
-                  <div className="absolute inset-0 bg-black/50 z-[5]" />
-                  {diceRollPhase === 'idle' ? (
-                    // Show tap to choose text when waiting for roll
+                diceRollPhase === 'idle' ? (
+                  <>
+                    <div className="absolute inset-0 bg-black/50 z-[5]" />
                     <div className="absolute top-1/2 left-0 right-0 z-[6] -translate-y-1/2 text-center pointer-events-none flex flex-col vertical-stack">
                       <div className="text-lg font-bold text-white mb-1">Tap or roll to choose</div>
                       <div className="text-base font-semibold text-white">first player</div>
                     </div>
-                  ) : diceStates[player.position] ? (
-                    // Show dice block when rolling
-                    <div
-                      className={`dice-block ${
-                        diceStates[player.position].isWinner ? 'winner' :
-                        diceStates[player.position].isTied ? 'tied' :
-                        diceStates[player.position].isStopped ? 'stopped' :
-                        'rolling'
-                      }`}
-                    >
-                      <span className="dice-number">
-                        {diceStates[player.position].currentValue}
-                      </span>
-                    </div>
-                  ) : null}
-                </>
+                  </>
+                ) : diceStates[player.position] ? (
+                  <SeatDie die={player.dice} seat={player.position} state={diceStates[player.position]} />
+                ) : null
               )}
 
               {/* Normal Life Tracking Mode */}

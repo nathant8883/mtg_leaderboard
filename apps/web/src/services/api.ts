@@ -81,6 +81,7 @@ export interface Player {
   picture?: string;
   custom_avatar?: string;
   kill_messages?: string[];  // Custom messages displayed when this player eliminates someone (max 5, 50 chars each)
+  dice?: string | null;  // The die they roll for first player; none is Standard
   pod_ids?: string[];
   current_pod_id?: string;
   is_superuser?: boolean;
@@ -133,6 +134,12 @@ export const playerApi = {
     const response = await api.post('/players/guest', null, {
       params: { name }
     });
+    return response.data;
+  },
+
+  /** Pick the die the signed-in player rolls for first player */
+  setDice: async (dice: string): Promise<{ dice: string }> => {
+    const response = await api.put('/auth/dice', { dice });
     return response.data;
   },
 
