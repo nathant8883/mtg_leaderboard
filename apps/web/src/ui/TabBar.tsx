@@ -1,4 +1,4 @@
-import type { CSSProperties, HTMLAttributes, MouseEvent } from 'react';
+import { useRef, type CSSProperties, type HTMLAttributes, type MouseEvent } from 'react';
 
 import { Icon, type IconName } from './Icon';
 import { cx } from './internal/cx';
@@ -44,6 +44,8 @@ export interface TabBarProps extends Omit<HTMLAttributes<HTMLElement>, 'onSelect
   playLabel?: string;
   /** The disc is there but cannot be pressed. */
   playDisabled?: boolean;
+  /** Holding the disc down. The press that follows does nothing. */
+  onPlayHold?: () => void;
   /** Pinned to the bottom of the screen. Set false to place it inside a positioned parent. Default true. */
   fixed?: boolean;
   /**
@@ -62,12 +64,14 @@ export function TabBar({
   hide,
   playLabel = 'New game',
   playDisabled,
+  onPlayHold,
   fixed = true,
   safeAreaBottom,
   className,
   style,
   ...rest
 }: TabBarProps) {
+  const hold = useHold(onPlayHold);
   const sized: CSSProperties | undefined =
     safeAreaBottom != null ? { ...style, ['--pp-safe-bottom' as string]: `${safeAreaBottom}px` } : style;
 
@@ -101,7 +105,14 @@ export function TabBar({
         <Pressable
           as="button"
           to={to?.play}
-          onClick={onSelect ? (event) => onSelect('play', event) : undefined}
+          onClick={(event) => {
+            if (hold.used()) {
+              event.preventDefault();
+              return;
+            }
+            onSelect?.('play', event);
+          }}
+          {...hold.handlers}
           disabled={playDisabled}
           aria-label={playLabel}
           aria-current={active === 'play' ? 'page' : undefined}
@@ -113,4 +124,39 @@ export function TabBar({
       {TABS.slice(2).map(tab)}
     </nav>
   );
+}
+
+const HOLD_MS = 500;
+
+/** A long press on a button: its handlers, and whether the click that follows came from one. */
+function useHold(onHold: (() => void) | undefined) {
+  const timer = useRef<number | null>(null);
+  const fired = useRef(false);
+  const stop = () => {
+    if (timer.current != null) window.clearTimeout(timer.current);
+    timer.current = null;
+  };
+  if (!onHold) return { handlers: {}, used: () => false };
+  return {
+    handlers: {
+      onPointerDown: () => {
+        fired.current = false;
+        stop();
+        timer.current = window.setTimeout(() => {
+          fired.current = true;
+          navigator.vibrate?.(12);
+          onHold();
+        }, HOLD_MS);
+      },
+      onPointerUp: stop,
+      onPointerLeave: stop,
+      onPointerCancel: stop,
+      onContextMenu: (event: MouseEvent<HTMLElement>) => event.preventDefault(),
+    },
+    used: () => {
+      const was = fired.current;
+      fired.current = false;
+      return was;
+    },
+  };
 }

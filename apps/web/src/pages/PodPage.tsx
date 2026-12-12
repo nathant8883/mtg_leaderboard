@@ -1,18 +1,18 @@
-import { inviteShareText } from '@podpal/core';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 
+import { PodCode } from '../components/pod/PodCode';
 import { PodInviteSheet } from '../components/pod/PodInviteSheet';
 import { PodManagementModal } from '../components/PodManagementModal';
 import { useAuth } from '../contexts/AuthContext';
 import { usePod } from '../contexts/PodContext';
 import { routes } from '../routes';
 import { leaderboardApi, podApi, type PodMember } from '../services/api';
-import { Avatar, avatarSrc, Button, Icon, IconButton, IconFigures, showToast, TopBar, type IconFigure } from '../ui';
+import { Avatar, avatarSrc, Icon, IconButton, IconFigures, showToast, TopBar, type IconFigure } from '../ui';
 
 /**
  * The current pod's page: its picture and name, how many players and games, and its members
- * as a grid of faces. Admins also get the Invite tile and the invite code with Share. The
+ * as a grid of faces, and the invite code with Share. Admins also get the Invite tile. The
  * button at the top opens pod management.
  */
 export function PodPage() {
@@ -22,7 +22,6 @@ export function PodPage() {
   const [members, setMembers] = useState<PodMember[] | null>(null);
   // undefined while it loads, null when it could not be loaded
   const [games, setGames] = useState<number | null | undefined>(undefined);
-  const [code, setCode] = useState<string | null>(null);
   const [managing, setManaging] = useState(false);
   const [inviting, setInviting] = useState(false);
   const [pickChannel, setPickChannel] = useState(false);
@@ -70,7 +69,6 @@ export function PodPage() {
   useEffect(() => {
     setMembers(null);
     setGames(undefined);
-    setCode(null);
     if (!podId) return;
     let stale = false;
     loadMembers();
@@ -84,43 +82,12 @@ export function PodPage() {
         console.error('Error loading pod games:', error);
         if (!stale) setGames(null);
       });
-    // The code is the admins' to read: a member who is not one has no code row
-    if (isAdmin) {
-      podApi
-        .getInviteCode(podId)
-        .then((answer) => {
-          if (!stale) setCode(answer.invite_code);
-        })
-        .catch((error) => console.error('Error loading invite code:', error));
-    }
     return () => {
       stale = true;
     };
-  }, [podId, isAdmin, loadMembers]);
+  }, [podId, loadMembers]);
 
   if (!currentPod) return loading ? null : <Navigate to={routes.home()} replace />;
-
-  const share = async () => {
-    if (!code) return;
-    const text = inviteShareText(currentPod.name, code);
-    const url = window.location.origin;
-    if (typeof navigator.share === 'function') {
-      try {
-        await navigator.share({ title: 'PodPal', text, url });
-        return;
-      } catch (error) {
-        // Closing the share sheet is an answer; anything else falls back to copying
-        if ((error as { name?: string } | null)?.name === 'AbortError') return;
-      }
-    }
-    try {
-      await navigator.clipboard.writeText(`${text} ${url}`);
-      showToast('Invite copied');
-    } catch (error) {
-      console.error('Error copying invite:', error);
-      showToast("Couldn't copy the invite");
-    }
-  };
 
   const figures: IconFigure[] = [{ key: 'players', value: members?.length ?? currentPod.member_count ?? 0, word: 'players' }];
   if (games != null) figures.push({ key: 'games', value: games, word: games === 1 ? 'game' : 'games' });
@@ -165,16 +132,7 @@ export function PodPage() {
         ) : null}
       </div>
 
-      {isAdmin && code ? (
-        <div className="home-pod__code">
-          <span className="home-pod__code-text" aria-label={`Invite code ${code}`}>
-            {code}
-          </span>
-          <Button variant="secondary" size="s" icon="share" onClick={share}>
-            Share
-          </Button>
-        </div>
-      ) : null}
+      {podId ? <PodCode podId={podId} podName={currentPod.name} /> : null}
 
       <PodManagementModal
         open={managing}

@@ -5,7 +5,7 @@ import { Keyboard, Platform } from 'react-native';
 import { useTheme } from '@/theme';
 import { TAB_KEYS, TabBar, tabBarHeight, type TabBarProps, type TabKey } from '@/ui/TabBar';
 
-export interface RouterTabBarProps extends BottomTabBarProps, Pick<TabBarProps, 'onPlay' | 'playLabel' | 'playDisabled' | 'style'> {
+export interface RouterTabBarProps extends BottomTabBarProps, Pick<TabBarProps, 'onPlay' | 'onPlayLongPress' | 'playLabel' | 'playDisabled' | 'style'> {
   /** The route name of each tab, as the tabs layout names its screens. */
   routes: Record<TabKey, string>;
   /** Numbers on the tabs. A tab without one here takes its screen's `tabBarBadge` option. */

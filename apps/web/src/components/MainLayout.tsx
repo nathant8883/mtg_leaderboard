@@ -17,6 +17,7 @@ import { Banner, TabBar, showToast, type TabBarKey } from '../ui';
 import InstallPrompt from './InstallPrompt';
 import type { Shell } from './MainLayout.context';
 import MatchForm from './MatchForm';
+import { PodCodeSheet } from './pod/PodCode';
 import { PageTransition } from './PageTransition';
 import SeasonRecapPrompt from './SeasonRecapPrompt';
 import SyncQueue from './SyncQueue';
@@ -49,6 +50,7 @@ export function MainLayout() {
 
   const [showMatchForm, setShowMatchForm] = useState(false);
   const [showSyncQueue, setShowSyncQueue] = useState(false);
+  const [showCode, setShowCode] = useState(false);
   const [unsynced, setUnsynced] = useState(0);
 
   const signedIn = !isGuest && !!currentPlayer && !currentPlayer.is_guest;
@@ -220,6 +222,10 @@ export function MainLayout() {
 
       <SeasonRecapPrompt />
 
+      {currentPod?.id && !isGuest ? (
+        <PodCodeSheet open={showCode} podId={currentPod.id} podName={currentPod.name} onClose={() => setShowCode(false)} />
+      ) : null}
+
       {showMatchForm && (
         <MatchForm onSubmit={handleRecordMatch} onCancel={() => setShowMatchForm(false)} players={players} decks={decks} />
       )}
@@ -255,6 +261,7 @@ export function MainLayout() {
           hide={isGuest ? ['events'] : undefined}
           playLabel="Play"
           playDisabled={!isGuest && !!currentPlayer && !currentPod}
+          onPlayHold={currentPod?.id && !isGuest ? () => setShowCode(true) : undefined}
         />
       )}
     </div>

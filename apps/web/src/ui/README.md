@@ -239,7 +239,7 @@ if (await confirm({ title: `Delete ${deck.name}?`, action: 'Delete' })) await re
 
 ## Tab bar
 
-**`TabBar`**: Pod, Stats, the raised disc, Events, Me. `active` (`pod` | `stats` | `events` | `me` | `play` | null), `to` (a route per entry: they become links), `onSelect(key, event)`, `counts` (a number on a tab's icon; 0 draws nothing), `hide` (tabs this person does not have; each keeps its place empty so the disc stays in the middle), `playLabel` (the disc's name, default "New game"), `playDisabled`, `fixed` (default true: pinned to the bottom of the screen), `safeAreaBottom` (px, for previews). It adds the device's bottom safe area to its height and keeps to the app's column on a wide screen.
+**`TabBar`**: Pod, Stats, the raised disc, Events, Me. `active` (`pod` | `stats` | `events` | `me` | `play` | null), `to` (a route per entry: they become links), `onSelect(key, event)`, `counts` (a number on a tab's icon; 0 draws nothing), `hide` (tabs this person does not have; each keeps its place empty so the disc stays in the middle), `playLabel` (the disc's name, default "New game"), `playDisabled`, `onPlayHold` (holding the disc down; the press that follows does nothing), `fixed` (default true: pinned to the bottom of the screen), `safeAreaBottom` (px, for previews). It adds the device's bottom safe area to its height and keeps to the app's column on a wide screen.
 
 The app's one tab bar is drawn by the shell (`components/MainLayout.tsx`); a page never draws its own. `shellPlace` in `src/routes.ts` says which tab a path lights and which paths have no bar.
 

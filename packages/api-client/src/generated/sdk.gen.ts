@@ -1340,7 +1340,7 @@ export const podsInviteToPod = <ThrowOnError extends boolean = false>(options: O
 /**
  * Get Invite Code
  *
- * Get the pod's invite code (admins only, like sending invites)
+ * Get the pod's invite code: any member can pass it on
  */
 export const podsGetInviteCode = <ThrowOnError extends boolean = false>(options: Options<PodsGetInviteCodeData, ThrowOnError>): RequestResult<PodsGetInviteCodeResponses, PodsGetInviteCodeErrors, ThrowOnError> => (options.client ?? client).get<PodsGetInviteCodeResponses, PodsGetInviteCodeErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],

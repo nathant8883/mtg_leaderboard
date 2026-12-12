@@ -775,16 +775,16 @@ async def get_invite_code(
     pod_id: PydanticObjectId,
     current_player: Player = Depends(get_current_player)
 ):
-    """Get the pod's invite code (admins only, like sending invites)"""
+    """Get the pod's invite code: any member can pass it on"""
     pod = await Pod.get(pod_id)
     if not pod:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pod not found")
 
-    # Check admin access
-    if str(current_player.id) not in pod.admin_ids and not current_player.is_superuser:
+    player_id = str(current_player.id)
+    if player_id not in pod.member_ids and player_id not in pod.admin_ids and not current_player.is_superuser:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Pod admin access required"
+            detail="Pod member access required"
         )
 
     return {"invite_code": await ensure_invite_code(pod)}

@@ -101,31 +101,27 @@ async def test_codes_are_unique_across_pods(client, monkeypatch):
 # --- who can read it -----------------------------------------------------------
 
 @pytest.mark.asyncio
-async def test_code_is_read_by_those_who_can_invite(client):
+async def test_code_is_read_by_every_member(client):
     admin, member, outsider = [await make_player(n) for n in ("Alice", "Bob", "Eve")]
     root = await make_player("Root", is_superuser=True)
     pod = await make_pod(admin, member)
     url = f"/api/pods/{pod.id}/invite-code"
 
     assert (await client.get(url)).status_code == 401
-    assert (await client.get(url, headers=auth(member))).status_code == 403
     assert (await client.get(url, headers=auth(outsider))).status_code == 403
     assert (await Pod.get(pod.id)).invite_code is None
 
+    as_member = await client.get(url, headers=auth(member))
     as_admin = await client.get(url, headers=auth(admin))
     as_root = await client.get(url, headers=auth(root))
-    assert as_admin.status_code == 200 and as_root.status_code == 200
-    assert as_admin.json() == as_root.json()
+    assert as_member.status_code == 200 and as_admin.status_code == 200 and as_root.status_code == 200
+    assert as_member.json() == as_admin.json() == as_root.json()
 
-    # The same people POST /pods/{pod_id}/invite lets through
+    # Sending an invite stays with admins
     for who, allowed in [(admin, True), (root, True), (member, False), (outsider, False)]:
         invite = await client.post(f"/api/pods/{pod.id}/invite", headers=auth(who),
                                    params={"invitee_email": f"for-{who.name.lower()}@example.com"})
         assert (invite.status_code == 201) is allowed
-
-    # A member made admin can read it too
-    assert (await client.post(f"/api/pods/{pod.id}/members/{member.id}/promote", headers=auth(admin))).status_code == 200
-    assert (await client.get(url, headers=auth(member))).json() == as_admin.json()
 
     missing = await client.get(f"/api/pods/{PydanticObjectId()}/invite-code", headers=auth(admin))
     assert missing.status_code == 404
@@ -159,7 +155,7 @@ async def test_join_with_code(client):
     assert (await client.get(f"/api/pods/{pod.id}/members", headers=auth(bob))).status_code == 200
     switched = await client.post("/api/auth/switch-pod", params={"pod_id": str(pod.id)}, headers=auth(bob))
     assert switched.status_code == 200
-    assert (await client.get(f"/api/pods/{pod.id}/invite-code", headers=auth(bob))).status_code == 403
+    assert (await client.get(f"/api/pods/{pod.id}/invite-code", headers=auth(bob))).json() == {"invite_code": "KTR-492"}
 
 
 @pytest.mark.asyncio

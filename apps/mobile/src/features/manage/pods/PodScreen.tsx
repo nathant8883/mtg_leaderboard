@@ -4,25 +4,22 @@
  * top opens pod management.
  */
 import { leaderboardGetDashboardStatsOptions, podsGetInviteCodeOptions, podsGetPodMembersOptions, podsGetUserPodsOptions } from '@podpal/api-client/query';
-import { inviteShareText } from '@podpal/core';
 import { useQuery } from '@tanstack/react-query';
-import * as Clipboard from 'expo-clipboard';
 import { router, Stack } from 'expo-router';
 import { useState } from 'react';
-import { Share, View } from 'react-native';
+import { View } from 'react-native';
 
 import { apiErrorMessage } from '@/features/manage/apiError';
 import { useLeaveOrDeletePod } from '@/features/manage/pods/leavePod';
+import { PodCode } from '@/features/manage/pods/PodCode';
 import { useSwitchPod } from '@/features/manage/podSwitch';
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
 import { useAuth } from '@/lib/auth/AuthProvider';
-import { API_URL } from '@/lib/config';
 import { makeStyles, useTheme } from '@/theme';
 import {
   Avatar,
   avatarSrc,
   Button,
-  elevationStyle,
   EmptyState,
   Icon,
   IconButton,
@@ -40,18 +37,18 @@ const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
 export function PodScreen({ podId }: { podId: string }) {
   const styles = useStyles();
-  const { colors, name: theme } = useTheme();
+  const { colors } = useTheme();
   const { player } = useAuth();
   const pods = useQuery(podsGetUserPodsOptions());
   const members = useQuery(podsGetPodMembersOptions({ path: { pod_id: podId } }));
   const pod = pods.data?.find((one) => one.id === podId);
   const isCurrent = player?.current_pod_id === podId;
-  // Managing is the admins' (and a superuser's); the code is the admins' alone to read
+  // Managing is the admins' (and a superuser's); every member has the code
   const canManage = !!pod?.is_admin || !!player?.is_superuser;
   // Every game the pod has played, not only this season's. The stats are the current pod's.
   const games = useQuery({ ...leaderboardGetDashboardStatsOptions({ query: { season: 'all' } }), enabled: isCurrent });
-  const code = useQuery({ ...podsGetInviteCodeOptions({ path: { pod_id: podId } }), enabled: !!pod?.is_admin, retry: false });
-  const { refreshing, onRefresh } = usePullToRefresh([pods, members, ...(isCurrent ? [games] : []), ...(pod?.is_admin ? [code] : [])]);
+  const code = useQuery({ ...podsGetInviteCodeOptions({ path: { pod_id: podId } }), enabled: !!pod, retry: false });
+  const { refreshing, onRefresh } = usePullToRefresh([pods, members, ...(isCurrent ? [games] : []), ...(pod ? [code] : [])]);
   const switchPod = useSwitchPod();
   const [more, setMore] = useState(false);
   const leaving = useLeaveOrDeletePod(pod, () => setMore(false));
@@ -73,26 +70,6 @@ export function PodScreen({ podId }: { podId: string }) {
       </>
     );
   }
-
-  const inviteCode = pod.is_admin ? code.data?.invite_code : undefined;
-
-  const share = async () => {
-    if (!inviteCode) return;
-    const message = `${inviteShareText(pod.name, inviteCode)} ${API_URL}`;
-    try {
-      // The words and the link go in `message` alone: iOS would show a `url` beside it twice
-      await Share.share({ message });
-      return;
-    } catch {
-      // No share sheet here: copy it instead
-    }
-    try {
-      await Clipboard.setStringAsync(message);
-      showToast('Invite copied');
-    } catch {
-      showToast("Couldn't copy the invite");
-    }
-  };
 
   const count = members.data?.length ?? pod.member_count;
   const figures: IconFigure[] = [{ key: 'players', value: count, word: count === 1 ? 'player' : 'players' }];
@@ -168,16 +145,7 @@ export function PodScreen({ podId }: { podId: string }) {
           ) : null}
         </View>
 
-        {inviteCode ? (
-          <View style={[styles.code, elevationStyle(theme, 1)]}>
-            <Text style={styles.codeText} selectable accessibilityLabel={`Invite code ${inviteCode}`}>
-              {inviteCode}
-            </Text>
-            <Button variant="secondary" size="s" icon="share" onPress={() => void share()}>
-              Share
-            </Button>
-          </View>
-        ) : null}
+        <PodCode podId={podId} podName={pod.name} />
       </Screen>
 
       <Sheet open={more} onClose={() => setMore(false)} title={pod.name}>
@@ -201,18 +169,5 @@ const useStyles = makeStyles(({ colors, radius, space, type }) => ({
   memberName: { maxWidth: '100%' },
   // On the pod's admins
   crown: { position: 'absolute', top: -6, right: space[3] },
-  code: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: space[3],
-    marginTop: 26,
-    paddingVertical: space[3],
-    paddingRight: space[3],
-    paddingLeft: space[4],
-    borderRadius: radius.sm,
-    backgroundColor: colors.bgSurface,
-  },
-  codeText: { flexShrink: 1, fontFamily: type.statL.fontFamily, fontSize: 24, lineHeight: 28, letterSpacing: 1.4, color: colors.textPrimary, fontVariant: ['tabular-nums'] },
   sheet: { gap: space[2], paddingTop: space[3], paddingBottom: space[4] },
 }));

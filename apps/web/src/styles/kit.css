@@ -2079,6 +2079,9 @@
   .pp-tabbar__disc {
     display: grid;
     place-items: center;
+    /* Held down it opens the pod code, not the browser's own menu */
+    -webkit-touch-callout: none;
+    user-select: none;
     width: 60px;
     height: 60px;
     margin-top: -26px;

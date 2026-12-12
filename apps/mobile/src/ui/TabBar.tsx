@@ -62,6 +62,8 @@ export interface TabBarProps {
   onLongPress?: (tab: TabKey) => void;
   /** The raised disc: a new game. */
   onPlay: () => void;
+  /** Holding the disc down. */
+  onPlayLongPress?: () => void;
   /** A number on a tab's icon. 0 draws nothing. */
   counts?: Partial<Record<TabKey, number>>;
   /** Tabs this person does not have. Each keeps its place empty so the disc stays in the middle. */
@@ -79,7 +81,7 @@ export interface TabBarProps {
  * draws and reports taps; `RouterTabBar` wires it to expo-router's tabs. The disc stands
  * above the bar's top edge and the bar overlaps the screen above it by that much.
  */
-export function TabBar({ active, onSelect, onLongPress, onPlay, counts, hide, playLabel = 'New game', playDisabled = false, safeAreaBottom, style }: TabBarProps) {
+export function TabBar({ active, onSelect, onLongPress, onPlay, onPlayLongPress, counts, hide, playLabel = 'New game', playDisabled = false, safeAreaBottom, style }: TabBarProps) {
   const styles = useStyles();
   const { colors, size } = useTheme();
   const insets = useSafeAreaInsets();
@@ -133,6 +135,7 @@ export function TabBar({ active, onSelect, onLongPress, onPlay, counts, hide, pl
         <View style={[styles.discRing, !playDisabled && styles.discShadow]}>
           <Press
             onPress={onPlay}
+            onLongPress={onPlayLongPress}
             disabled={playDisabled}
             scale={0.96}
             label={playLabel}

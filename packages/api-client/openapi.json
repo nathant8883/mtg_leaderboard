@@ -11236,7 +11236,7 @@
   "info": {
     "description": "API for tracking MTG Commander games and leaderboards",
     "title": "Pod Pal API",
-    "version": "3.3.15"
+    "version": "3.3.16"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -16516,7 +16516,7 @@
     },
     "/api/v1/pods/{pod_id}/invite-code": {
       "get": {
-        "description": "Get the pod's invite code (admins only, like sending invites)",
+        "description": "Get the pod's invite code: any member can pass it on",
         "operationId": "pods-get_invite_code",
         "parameters": [
           {

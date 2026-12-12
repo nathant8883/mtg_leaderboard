@@ -2280,7 +2280,7 @@ export const podsGetInviteCodeQueryKey = (options: Options<PodsGetInviteCodeData
 /**
  * Get Invite Code
  *
- * Get the pod's invite code (admins only, like sending invites)
+ * Get the pod's invite code: any member can pass it on
  */
 export const podsGetInviteCodeOptions = (options: Options<PodsGetInviteCodeData>) => queryOptions<PodsGetInviteCodeResponse, PodsGetInviteCodeError, PodsGetInviteCodeResponse, ReturnType<typeof podsGetInviteCodeQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
