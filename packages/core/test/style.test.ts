@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  colourWords,
   styleBrackets,
   styleColours,
-  styleIdentity,
   shapeReach,
   SHAPE_RING,
   styleColourRing,
@@ -58,25 +56,12 @@ describe('style', () => {
     expect(styleStrategies([])).toEqual([]);
   });
 
-  it('writes colours as words and names the most common identity', () => {
-    expect(colourWords(['B', 'U'])).toBe('Blue-black');
-    expect(colourWords(['G'])).toBe('Mono-green');
-    expect(colourWords([])).toBe('Colourless');
-    expect(colourWords(['W', 'U', 'B', 'R', 'G'])).toBe('Five-colour');
-    expect(colourWords(['G', 'W', 'B'])).toBe('White-black-green');
-    const decks = [deck('a'), deck('b', { colors: ['B', 'U'] }), deck('c', { colors: ['W'] }), deck('d', { colors: [] })];
-    expect(styleIdentity(decks)).toEqual({ colors: ['U', 'B'], name: 'Dimir', count: 2, of: 4 });
-    expect(styleIdentity([deck('a', { colors: ['W', 'B'] }), deck('b', { colors: ['G'] })])?.name).toBe('Mono-Green');
-    expect(styleIdentity([])).toBeNull();
-    expect(styleColours(decks)).toEqual([{ color: 'W', count: 1 }, { color: 'U', count: 2 }, { color: 'B', count: 2 }, { color: 'R', count: 0 }, { color: 'G', count: 0 }]);
-  });
-
-  it('reads the title from Speed and the main strategy, with colours and brackets under it', () => {
+  it('reads the title from Speed and the main strategy, with its brackets under it', () => {
     expect(styleRead(style([deck('a', { speed: 0.4, strategy: 'combo', bracket: 4 }), deck('b', { speed: 0.4, strategy: 'combo' })]))).toEqual({
       title: 'Fast combo',
-      sub: 'Blue-black · Bracket 3–4',
+      sub: 'Bracket 3–4',
     });
-    expect(styleRead(style([deck('a', { bracket: null })]))).toEqual({ title: 'Midrange', sub: 'Blue-black' });
+    expect(styleRead(style([deck('a', { bracket: null })]))).toEqual({ title: 'Midrange', sub: '' });
     expect(styleRead(style([]))).toBeNull();
     expect(styleBrackets([deck('a'), deck('b')])).toBe('Bracket 3');
     expect(styleBrackets([deck('a', { bracket: null })])).toBeNull();

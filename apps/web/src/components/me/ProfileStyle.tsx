@@ -1,7 +1,6 @@
 import {
   SHAPE_RING,
   styleColourRing,
-  styleIdentity,
   styleRead,
   styleShape,
   styleStandouts,
@@ -185,6 +184,8 @@ const STRATEGY_FILL: Record<StyleStrategy, string> = {
   midrange: 'var(--color-mana-c)',
 };
 
+const COLOUR_NAMES: Record<string, string> = { W: 'White', U: 'Blue', B: 'Black', R: 'Red', G: 'Green' };
+
 const RING_R = 62;
 
 function arc(start: number, end: number) {
@@ -199,7 +200,6 @@ function arc(start: number, end: number) {
 
 function Decks({ style }: { style: PlayerStyle }) {
   const ring = styleColourRing(style.decks);
-  const identity = styleIdentity(style.decks);
   const strategies = styleStrategies(style.decks);
   const total = style.decks.length;
   return (
@@ -211,20 +211,10 @@ function Decks({ style }: { style: PlayerStyle }) {
         </span>
       </div>
       <div className="me-style-decks">
-        <svg viewBox="0 0 150 150" className="me-style-ring" role="img" aria-label={identity ? `${identity.name}, ${identity.count} of ${identity.of}` : undefined}>
+        <svg viewBox="0 0 150 150" className="me-style-ring" role="img" aria-label={ring.map((part) => `${COLOUR_NAMES[part.color]} ${part.count}`).join(', ')}>
           {ring.map((part) => (
             <path key={part.color} d={arc(part.start, part.end)} stroke={`var(--color-mana-${part.color.toLowerCase()})`} />
           ))}
-          {identity ? (
-            <>
-              <text x="75" y="74" textAnchor="middle" className="me-style-ring__name">
-                {identity.name}
-              </text>
-              <text x="75" y="91" textAnchor="middle" className="me-style-ring__count">
-                {identity.count} of {identity.of}
-              </text>
-            </>
-          ) : null}
         </svg>
         <div className="me-style-legend">
           {strategies.map((row) => (

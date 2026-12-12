@@ -2,7 +2,6 @@
 // The Style tab: how a player builds, from their listed decks alone, each deck counted once
 // ---------------------------------------------------------------------------------------------
 
-import { getColorIdentityName as identityName, sortManaColors } from '../utils/manaColors';
 
 export type StyleStrategy = 'combo' | 'control' | 'creatures' | 'big_mana' | 'midrange';
 
@@ -99,47 +98,6 @@ export function styleStrategies(decks: readonly StyleDeck[]): StyleStrategyCount
     .sort((a, b) => b.count - a.count || STRATEGY_ORDER.indexOf(a.key) - STRATEGY_ORDER.indexOf(b.key));
 }
 
-const COLOUR_WORDS: Record<string, string> = { W: 'white', U: 'blue', B: 'black', R: 'red', G: 'green' };
-
-/** "Blue-black", "Mono-green", "Colourless", "Five-colour". */
-export function colourWords(colors: readonly string[]): string {
-  const sorted = sortManaColors([...new Set(colors)].filter((c) => c in COLOUR_WORDS));
-  if (sorted.length === 0) return 'Colourless';
-  if (sorted.length === 5) return 'Five-colour';
-  const text = sorted.length === 1 ? `mono-${COLOUR_WORDS[sorted[0]]}` : sorted.map((c) => COLOUR_WORDS[c]).join('-');
-  return text.charAt(0).toUpperCase() + text.slice(1);
-}
-
-export interface StyleIdentity {
-  /** WUBRG order */
-  colors: string[];
-  /** "Dimir", "Mono-Blue", "Colourless" */
-  name: string;
-  count: number;
-  of: number;
-}
-
-/** Their most common colour identity across their listed decks; ties go to the fewer colours, then WUBRG order. */
-export function styleIdentity(decks: readonly StyleDeck[]): StyleIdentity | null {
-  if (decks.length === 0) return null;
-  const counts = new Map<string, { colors: string[]; count: number }>();
-  for (const deck of decks) {
-    const colors = sortManaColors([...new Set(deck.colors)].filter((c) => c in COLOUR_WORDS));
-    const key = colors.join('');
-    counts.set(key, { colors, count: (counts.get(key)?.count ?? 0) + 1 });
-  }
-  const order = 'WUBRG';
-  const rank = (colors: string[]) => colors.map((c) => order.indexOf(c));
-  const [top] = [...counts.values()].sort((a, b) => {
-    if (b.count !== a.count) return b.count - a.count;
-    if (a.colors.length !== b.colors.length) return a.colors.length - b.colors.length;
-    const [ra, rb] = [rank(a.colors), rank(b.colors)];
-    for (let i = 0; i < ra.length; i++) if (ra[i] !== rb[i]) return ra[i] - rb[i];
-    return 0;
-  });
-  return { colors: top.colors, name: top.colors.length === 0 ? 'Colourless' : identityName(top.colors.join('')), count: top.count, of: decks.length };
-}
-
 /** How many of their listed decks carry each colour, in WUBRG order. */
 export function styleColours(decks: readonly StyleDeck[]): { color: string; count: number }[] {
   return ['W', 'U', 'B', 'R', 'G'].map((color) => ({ color, count: decks.filter((d) => d.colors.includes(color)).length }));
@@ -160,9 +118,7 @@ export function styleRead(style: PlayerStyle): { title: string; sub: string } | 
   if (!main) return null;
   const speed = styleSpeedWord(style);
   const title = speed ? `${speed} ${main.label.toLowerCase()}` : main.label;
-  const identity = styleIdentity(style.decks);
-  const sub = [identity ? colourWords(identity.colors) : null, styleBrackets(style.decks)].filter(Boolean).join(' · ');
-  return { title, sub };
+  return { title, sub: styleBrackets(style.decks) ?? '' };
 }
 
 // ---------------------------------------------------------------------------------------------

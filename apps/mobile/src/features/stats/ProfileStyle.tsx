@@ -1,7 +1,6 @@
 import {
   SHAPE_RING,
   styleColourRing,
-  styleIdentity,
   styleRead,
   styleShape,
   styleStandouts,
@@ -242,6 +241,8 @@ const STRATEGY_FILL: Record<StyleStrategy, keyof ThemeColors> = {
   midrange: 'manaC',
 };
 
+const COLOUR_NAMES: Record<string, string> = { W: 'White', U: 'Blue', B: 'Black', R: 'Red', G: 'Green' };
+
 const RING_R = 62;
 
 function arc(start: number, end: number) {
@@ -256,9 +257,8 @@ function arc(start: number, end: number) {
 
 function Decks({ data }: { data: PlayerStyle }) {
   const styles = useStyles();
-  const { colors, type } = useTheme();
+  const { colors } = useTheme();
   const ring = styleColourRing(data.decks);
-  const identity = styleIdentity(data.decks);
   const strategies = styleStrategies(data.decks);
   const total = data.decks.length;
   return (
@@ -272,21 +272,11 @@ function Decks({ data }: { data: PlayerStyle }) {
         </Text>
       </View>
       <View style={styles.decks}>
-        <View accessible accessibilityRole="image" accessibilityLabel={identity ? `${identity.name}, ${identity.count} of ${identity.of}` : undefined}>
+        <View accessible accessibilityRole="image" accessibilityLabel={ring.map((part) => `${COLOUR_NAMES[part.color]} ${part.count}`).join(', ')}>
           <Svg width={150} height={150} viewBox="0 0 150 150">
             {ring.map((part) => (
               <Path key={part.color} d={arc(part.start, part.end)} stroke={colors[manaKey[part.color as keyof typeof manaKey]]} strokeWidth={20} fill="none" />
             ))}
-            {identity ? (
-              <>
-                <SvgText x={75} y={74} textAnchor="middle" fontFamily={type.title.fontFamily} fontSize={16} fill={colors.textPrimary}>
-                  {identity.name}
-                </SvgText>
-                <SvgText x={75} y={91} textAnchor="middle" fontFamily={type.label.fontFamily} fontSize={12} fill={colors.textSecondary}>
-                  {`${identity.count} of ${identity.of}`}
-                </SvgText>
-              </>
-            ) : null}
           </Svg>
         </View>
         <View style={styles.legend}>
