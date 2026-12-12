@@ -1,3 +1,5 @@
+import type { TurnClock } from '../game/turns';
+
 export type LayoutType = 'table';
 
 /**
@@ -44,6 +46,8 @@ export interface ActiveGameState {
   startTime: Date;
   elapsedSeconds: number;
   firstPlayerPosition?: number; // Position of player who went first (for analytics)
+  /** Turn timers, once switched on in this game */
+  turnClock?: TurnClock;
   playerStates: Record<number, PlayerGameState>; // keyed by position
 }
 

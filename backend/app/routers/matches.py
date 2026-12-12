@@ -1,7 +1,7 @@
 from typing import Any
 from fastapi import APIRouter, HTTPException, status, Depends
 from beanie import PydanticObjectId
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from datetime import date, datetime
 from typing import Optional
 
@@ -19,6 +19,12 @@ from app.services.game_nights.linking import night_for_match, game_night_changed
 router = APIRouter()
 
 
+class TurnTime(BaseModel):
+    """One player's turns from the live game's turn timers"""
+    seconds: int = Field(ge=0)
+    turns: int = Field(ge=0)
+
+
 class CreateMatchRequest(BaseModel):
     """Request body for creating a match"""
     player_deck_pairs: list[dict[str, Any]]  # [{"player_id": "...", "deck_id": "...", "borrowed_from_player_id"?: "...", "is_alt_win"?: bool}, ...]
@@ -31,6 +37,7 @@ class CreateMatchRequest(BaseModel):
     elimination_details: dict[str, dict] | None = None  # Maps player_id to {eliminated_by_player_id?, elimination_type}
     pod_id: str | None = None  # The pod to record it in (one of the caller's); the current pod when left out
     started_at: datetime | None = None  # When the game started; places it in the pod's game night
+    turn_times: dict[str, TurnTime] | None = None  # Maps player_id to their turns, when the turn timers were on
 
 
 class UpdateMatchRequest(BaseModel):
@@ -80,6 +87,8 @@ async def serialize_matches(matches: list[Match]) -> list[dict]:
             "is_alt_win": p.is_alt_win,
             "borrowed_from_player_id": p.borrowed_from_player_id,
             "borrowed_from_player_name": p.borrowed_from_player_name,
+            "turn_seconds": p.turn_seconds,
+            "turns": p.turns,
             "commander_image_url": images.get(p.deck_id),
             "elo_change": entry.elo_change if entry else None,
             "elo_after": entry.elo_after if entry else None,
@@ -228,6 +237,7 @@ async def create_match(
 
         # Get elimination details for this player (who killed them / did they scoop)
         elim_detail = request.elimination_details.get(player_id, {}) if request.elimination_details else {}
+        turn_time = request.turn_times.get(player_id) if request.turn_times else None
 
         match_players.append(MatchPlayer(
             player_id=player_id,
@@ -242,6 +252,8 @@ async def create_match(
             is_alt_win=bool(pair.get("is_alt_win")) and is_winner,
             borrowed_from_player_id=borrowed_from_player_id,
             borrowed_from_player_name=borrowed_from_player_name,
+            turn_seconds=turn_time.seconds if turn_time else None,
+            turns=turn_time.turns if turn_time else None,
         ))
 
     # Validate winner is in the match
@@ -483,6 +495,9 @@ async def update_match(
                 is_alt_win=is_alt_win,
                 borrowed_from_player_id=borrowed_from_player_id,
                 borrowed_from_player_name=borrowed_from_player_name,
+                # Turn times are the live game's record: kept for whoever is still in the game
+                turn_seconds=prev.turn_seconds if prev else None,
+                turns=prev.turns if prev else None,
             ))
 
         # Validate winner is in the match

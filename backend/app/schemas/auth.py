@@ -122,6 +122,8 @@ class ExportMatchPlayer(ApiModel):
     is_alt_win: bool
     borrowed_from_player_id: str | None
     borrowed_from_player_name: str | None
+    turn_seconds: int | None = None
+    turns: int | None = None
 
 
 class ExportMatch(ApiModel):

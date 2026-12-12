@@ -236,6 +236,50 @@ async def check_move_to_another_pod():
     assert err.value.status_code == 404
 
 
+async def check_turn_times_saved_and_kept():
+    """The live game's turn timers: each player's time and turns are saved, and an edit keeps them."""
+    ann, ann_decks = await make_player("Ann", 1)
+    ben, ben_decks = await make_player("Ben", 1)
+    cal, cal_decks = await make_player("Cal", 1)
+    pairs = [
+        {"player_id": str(ann.id), "deck_id": str(ann_decks[0].id)},
+        {"player_id": str(ben.id), "deck_id": str(ben_decks[0].id)},
+        {"player_id": str(cal.id), "deck_id": str(cal_decks[0].id)},
+    ]
+    created = await create_match(
+        CreateMatchRequest(
+            player_deck_pairs=pairs,
+            winner_player_id=str(ann.id),
+            winner_deck_id=pairs[0]["deck_id"],
+            match_date=date(2026, 12, 12),
+            turn_times={str(ann.id): {"seconds": 940, "turns": 9}, str(ben.id): {"seconds": 1205, "turns": 9}},
+        ),
+        current_player=None,
+    )
+    times = lambda result: {p["player_name"]: (p["turn_seconds"], p["turns"]) for p in result["players"]}
+    assert times(created) == {"Ann": (940, 9), "Ben": (1205, 9), "Cal": (None, None)}
+
+    admin = await Player(name="Admin", is_superuser=True).insert()
+    match = await Match.find_one()
+    edited = await update_match(
+        match.id,
+        UpdateMatchRequest(player_deck_pairs=pairs, winner_player_id=str(ben.id), winner_deck_id=pairs[1]["deck_id"]),
+        current_player=admin,
+    )
+    assert times(edited) == times(created)
+
+    # A game without the timers has none
+    plain = await create_match(
+        CreateMatchRequest(player_deck_pairs=pairs, winner_player_id=str(ann.id), winner_deck_id=pairs[0]["deck_id"], match_date=date(2026, 12, 12)),
+        current_player=None,
+    )
+    assert set(times(plain).values()) == {(None, None)}
+
+    with pytest.raises(ValueError):
+        CreateMatchRequest(player_deck_pairs=pairs, winner_player_id=str(ann.id), winner_deck_id=pairs[0]["deck_id"],
+                           match_date=date(2026, 12, 12), turn_times={str(ann.id): {"seconds": -1, "turns": 1}})
+
+
 @pytest.mark.parametrize("check", [
     check_new_game_alt_win,
     check_move_to_another_pod,
@@ -244,6 +288,7 @@ async def check_move_to_another_pod():
     check_winner_change_swaps_places,
     check_borrow_set_and_removed_seat,
     check_draft_deck_edit,
+    check_turn_times_saved_and_kept,
 ])
 def test_match_edit(check):
     if not asyncio.run(run_with_test_db(check)):

@@ -1331,6 +1331,20 @@
             ],
             "title": "Started At"
           },
+          "turn_times": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "$ref": "#/components/schemas/TurnTime"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turn Times"
+          },
           "winner_deck_id": {
             "title": "Winner Deck Id",
             "type": "string"
@@ -3671,6 +3685,28 @@
           "player_name": {
             "title": "Player Name",
             "type": "string"
+          },
+          "turn_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turn Seconds"
+          },
+          "turns": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turns"
           }
         },
         "required": [
@@ -5350,6 +5386,28 @@
           "player_name": {
             "title": "Player Name",
             "type": "string"
+          },
+          "turn_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turn Seconds"
+          },
+          "turns": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Turns"
           }
         },
         "required": [
@@ -10527,6 +10585,27 @@
         "title": "TokenPairResponse",
         "type": "object"
       },
+      "TurnTime": {
+        "description": "One player's turns from the live game's turn timers",
+        "properties": {
+          "seconds": {
+            "minimum": 0.0,
+            "title": "Seconds",
+            "type": "integer"
+          },
+          "turns": {
+            "minimum": 0.0,
+            "title": "Turns",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seconds",
+          "turns"
+        ],
+        "title": "TurnTime",
+        "type": "object"
+      },
       "UpdateGameStateRequest": {
         "description": "Game state update from match host's phone",
         "properties": {
@@ -11236,7 +11315,7 @@
   "info": {
     "description": "API for tracking MTG Commander games and leaderboards",
     "title": "Pod Pal API",
-    "version": "3.3.16"
+    "version": "3.3.17"
   },
   "openapi": "3.1.0",
   "paths": {

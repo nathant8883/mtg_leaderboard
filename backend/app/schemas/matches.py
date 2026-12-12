@@ -17,6 +17,8 @@ class MatchPlayerResponse(ApiModel):
     is_alt_win: bool = False  # The winner won by an alternative win condition
     borrowed_from_player_id: str | None
     borrowed_from_player_name: str | None
+    turn_seconds: int | None = None  # Time on their turns, when the turn timers were on
+    turns: int | None = None
     commander_image_url: str | None  # Current art of the deck played (None for draft/deleted decks)
     elo_change: float | None  # None when the match isn't Elo-rated (no pod)
     elo_after: float | None

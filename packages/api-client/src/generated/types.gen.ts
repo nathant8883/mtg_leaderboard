@@ -764,6 +764,12 @@ export type CreateMatchRequest = {
      */
     started_at?: string | null;
     /**
+     * Turn Times
+     */
+    turn_times?: {
+        [key: string]: TurnTime;
+    } | null;
+    /**
      * Winner Deck Id
      */
     winner_deck_id: string;
@@ -2081,6 +2087,14 @@ export type ExportMatchPlayer = {
      * Player Name
      */
     player_name: string;
+    /**
+     * Turn Seconds
+     */
+    turn_seconds?: number | null;
+    /**
+     * Turns
+     */
+    turns?: number | null;
     [key: string]: unknown;
 };
 
@@ -2925,6 +2939,14 @@ export type MatchPlayerResponse = {
      * Player Name
      */
     player_name: string;
+    /**
+     * Turn Seconds
+     */
+    turn_seconds?: number | null;
+    /**
+     * Turns
+     */
+    turns?: number | null;
     [key: string]: unknown;
 };
 
@@ -5767,6 +5789,22 @@ export type TokenPairResponse = {
      */
     token_type: 'bearer';
     [key: string]: unknown;
+};
+
+/**
+ * TurnTime
+ *
+ * One player's turns from the live game's turn timers
+ */
+export type TurnTime = {
+    /**
+     * Seconds
+     */
+    seconds: number;
+    /**
+     * Turns
+     */
+    turns: number;
 };
 
 /**

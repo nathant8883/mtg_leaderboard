@@ -1,3 +1,4 @@
+import { bankTurn } from '../game/turns';
 import type { ActiveGameState, PlayerSlot } from '../types/game';
 import type { CreateMatchRequest, EliminationDetail, PlayerDeckPair } from '../types/match';
 import { toLocalDateString } from '../utils/localDate';
@@ -8,6 +9,8 @@ export interface BuildMatchRequestOptions {
    * tracker does; the event match tracker historically never did. Default true.
    */
   includeBorrowedDecks?: boolean;
+  /** Now (ms), for a turn clock still running. Default Date.now(). */
+  now?: number;
 }
 
 /**
@@ -83,6 +86,17 @@ export function buildMatchRequest(
     }
   }
 
+  // Turn timers: each registered player's time and turns, the running turn counted to now
+  let turnTimes: CreateMatchRequest['turn_times'];
+  if (gameState.turnClock) {
+    const clock = bankTurn(gameState.turnClock, options.now ?? Date.now());
+    turnTimes = {};
+    for (const player of players) {
+      if (!player.playerId || !player.deckId || !(player.position in gameState.playerStates)) continue;
+      turnTimes[player.playerId] = { seconds: Math.round((clock.spent[player.position] ?? 0) / 1000), turns: clock.turns[player.position] ?? 0 };
+    }
+  }
+
   // When the game started: places it in the pod's game night. A restored game can carry the time as a string
   const started = new Date(gameState.startTime);
   const startedAt = Number.isNaN(started.getTime()) ? undefined : started.toISOString();
@@ -97,6 +111,7 @@ export function buildMatchRequest(
     elimination_orders: Object.keys(eliminationOrders).length > 0 ? eliminationOrders : undefined,
     elimination_details: Object.keys(eliminationDetails).length > 0 ? eliminationDetails : undefined,
     started_at: startedAt,
+    ...(turnTimes ? { turn_times: turnTimes } : {}),
   };
 }
 

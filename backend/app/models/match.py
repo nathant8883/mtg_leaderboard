@@ -18,6 +18,8 @@ class MatchPlayer(BaseModel):
     is_alt_win: bool = False  # True if this match ended via alternative win condition
     borrowed_from_player_id: Optional[str] = None  # If set, deck was borrowed from this player
     borrowed_from_player_name: Optional[str] = None  # Snapshot of lender's name at match creation
+    turn_seconds: Optional[int] = None  # Time on their turns, from the live game's turn timers (None when they were off)
+    turns: Optional[int] = None  # How many turns they took, likewise
 
 
 class Match(Document):

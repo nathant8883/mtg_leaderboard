@@ -12,6 +12,7 @@ export * from './game/selectors';
 export * from './game/diceRoll';
 export * from './game/facing';
 export * from './game/seatGeometry';
+export * from './game/turns';
 
 // Match request
 export * from './match/buildMatchRequest';

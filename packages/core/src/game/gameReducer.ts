@@ -1,4 +1,5 @@
 import type { ActiveGameState, PlayerGameState } from '../types/game';
+import { bankTurn, nextTurn } from './turns';
 
 /** Commander damage from a single opponent at or above this is lethal */
 export const COMMANDER_DAMAGE_LETHAL = 21;
@@ -24,7 +25,14 @@ export type GameAction =
   | { type: 'forceEliminate'; position: number; now: number }
   | { type: 'setFirstPlayer'; position: number }
   | { type: 'clearFirstPlayer' }
-  | { type: 'setElapsedSeconds'; seconds: number };
+  | { type: 'setElapsedSeconds'; seconds: number }
+  /** Turn timers on: `order` is the seats clockwise (turnOrder()). The first turn is whoever went first. */
+  | { type: 'turnTimersOn'; order: number[]; now: number }
+  | { type: 'turnTimersOff'; now: number }
+  /** The centre button: the turn passes clockwise to the next player still in */
+  | { type: 'passTurn'; now: number }
+  /** A seat's clock tapped: it is that seat's turn after all, running turn and all */
+  | { type: 'handTurn'; position: number; now: number };
 
 export function createPlayerGameState(startingLife: number): PlayerGameState {
   return {
@@ -167,5 +175,53 @@ export function gameReducer(state: ActiveGameState, action: GameAction): ActiveG
 
     case 'setElapsedSeconds':
       return { ...state, elapsedSeconds: action.seconds };
+
+    case 'turnTimersOn': {
+      const clock = state.turnClock;
+      if (clock?.on) return state;
+      if (clock?.active != null) return { ...state, turnClock: { ...clock, on: true, since: action.now } };
+      const isOut = (position: number) => state.playerStates[position]?.eliminated ?? true;
+      const first =
+        state.firstPlayerPosition != null && action.order.includes(state.firstPlayerPosition) && !isOut(state.firstPlayerPosition)
+          ? state.firstPlayerPosition
+          : action.order.find((position) => !isOut(position));
+      if (first == null) return state;
+      return {
+        ...state,
+        turnClock: { on: true, order: action.order, active: first, since: action.now, spent: clock?.spent ?? {}, turns: { ...clock?.turns, [first]: (clock?.turns[first] ?? 0) + 1 } },
+      };
+    }
+
+    case 'turnTimersOff': {
+      const clock = state.turnClock;
+      if (!clock?.on) return state;
+      return { ...state, turnClock: { ...bankTurn(clock, action.now), on: false, since: null } };
+    }
+
+    case 'passTurn': {
+      const clock = state.turnClock;
+      if (!clock?.on || clock.active == null) return state;
+      const next = nextTurn(clock.order, clock.active, (position) => state.playerStates[position]?.eliminated ?? true);
+      const banked = bankTurn(clock, action.now);
+      return { ...state, turnClock: { ...banked, active: next, since: action.now, turns: { ...banked.turns, [next]: (banked.turns[next] ?? 0) + 1 } } };
+    }
+
+    case 'handTurn': {
+      const clock = state.turnClock;
+      if (!clock?.on || clock.active == null || clock.active === action.position || clock.since == null) return state;
+      // The running turn was this seat's all along: its time and its count move over
+      const from = clock.active;
+      const running = Math.max(0, action.now - clock.since);
+      return {
+        ...state,
+        turnClock: {
+          ...clock,
+          active: action.position,
+          since: action.now,
+          spent: { ...clock.spent, [action.position]: (clock.spent[action.position] ?? 0) + running },
+          turns: { ...clock.turns, [from]: Math.max(0, (clock.turns[from] ?? 0) - 1), [action.position]: (clock.turns[action.position] ?? 0) + 1 },
+        },
+      };
+    }
   }
 }
