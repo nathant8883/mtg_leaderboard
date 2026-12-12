@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { gameTurns } from '../src/areas/games';
 import { buildMatchRequest } from '../src/match/buildMatchRequest';
 import { createInitialGameState, gameReducer } from '../src/game/gameReducer';
 import { placeSeats, seatGeometry } from '../src/game/seatGeometry';
@@ -107,5 +108,18 @@ describe('turn timers', () => {
     // The left end facing outward: straight left
     const left = seatGeometry(6, 'outward').slots.find((s) => s.rotation === 90)!.position;
     expect(turnPointer(6, 'outward', [1, 2, 3, 4, 5, 6], left, 844, 390)).toBeCloseTo(-90, 5);
+  });
+
+  it('lists each player\'s turns on the game page in finishing order', () => {
+    const seat = (id: string, place: number, seconds: number | null, turns: number | null) => ({
+      player_id: id, player_name: id, elimination_order: place, is_winner: place === 1, turn_seconds: seconds, turns,
+    });
+    const game = { winner_player_id: 'jess', players: [seat('owen', 3, 1265, 8), seat('jess', 1, 1870, 10), seat('nathan', 2, 1722, 1), seat('guest', 4, null, null)] };
+    expect(gameTurns(game).map((r) => [r.seat.player_id, r.time, r.turns, Number(r.share.toFixed(2))])).toEqual([
+      ['jess', '31:10', '10 turns', 1],
+      ['nathan', '28:42', '1 turn', 0.92],
+      ['owen', '21:05', '8 turns', 0.68],
+    ]);
+    expect(gameTurns({ winner_player_id: 'a', players: [seat('a', 1, null, null)] })).toEqual([]);
   });
 });

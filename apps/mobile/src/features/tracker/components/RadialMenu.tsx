@@ -42,6 +42,7 @@ function Pill({
   background,
   label,
   onPress,
+  checked,
   children,
 }: {
   index: number;
@@ -49,6 +50,8 @@ function Pill({
   background: string;
   label?: string;
   onPress?: () => void;
+  /** A switch's state, for screen readers */
+  checked?: boolean;
   children: ReactNode;
 }) {
   const shown = useSharedValue(0);
@@ -75,8 +78,9 @@ function Pill({
   return (
     <Animated.View style={[styles.pillPlace, motion]} pointerEvents={state === 'open' ? 'auto' : 'none'}>
       <Pressable
-        accessibilityRole={onPress ? 'button' : 'text'}
+        accessibilityRole={checked !== undefined ? 'switch' : onPress ? 'button' : 'text'}
         accessibilityLabel={label}
+        accessibilityState={checked !== undefined ? { checked } : undefined}
         disabled={!onPress}
         onPress={onPress}
         style={({ pressed }) => [styles.pill, { backgroundImage: background }, pressed && styles.pressed]}
@@ -94,6 +98,8 @@ export function RadialMenu({
   onEndGame,
   onExitGame,
   onReroll,
+  turns,
+  onTurns,
 }: {
   state: MenuState;
   seconds: number;
@@ -101,12 +107,21 @@ export function RadialMenu({
   onEndGame: () => void;
   onExitGame: () => void;
   onReroll: () => void;
+  /** Turn timers are on */
+  turns: boolean;
+  /** The clock pill's Turns switch */
+  onTurns: () => void;
 }) {
   return (
     <MenuFrame state={state} onDismiss={onDismiss}>
-      <Pill index={0} state={state} background={DARK} label={`Time ${formatDuration(seconds)}`}>
+      <Pill index={0} state={state} background={DARK} label="Turns" checked={turns} onPress={onTurns}>
         <Clock color="#FFFFFF" size={14} style={styles.clockIcon} />
         <Text style={[styles.pillText, styles.tabular]}>{formatDuration(seconds)}</Text>
+        <View style={styles.sep} />
+        <Text style={styles.pillText}>Turns</Text>
+        <View style={[styles.switch, turns && styles.switchOn]}>
+          <View style={[styles.knob, turns && styles.knobOn]} />
+        </View>
       </Pill>
       <Pill index={1} state={state} background={PURPLE} label="End game" onPress={onEndGame}>
         <Text style={styles.pillText}>End game</Text>
@@ -221,4 +236,10 @@ const styles = StyleSheet.create({
   tabular: { fontVariant: ['tabular-nums'] },
   rerollText: { color: '#1a1b1e', fontWeight: '700' },
   clockIcon: { opacity: 0.8 },
+  // The clock pill's Turns switch
+  sep: { width: 1, height: 16, marginHorizontal: 2, backgroundColor: 'rgba(255, 255, 255, 0.25)' },
+  switch: { width: 30, height: 18, borderRadius: 9, backgroundColor: 'rgba(255, 255, 255, 0.22)' },
+  switchOn: { backgroundColor: '#22c55e' },
+  knob: { position: 'absolute', top: 2, left: 2, width: 14, height: 14, borderRadius: 7, backgroundColor: '#FFFFFF' },
+  knobOn: { left: 14 },
 });

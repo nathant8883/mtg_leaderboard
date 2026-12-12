@@ -1,3 +1,4 @@
+import { formatTurnTime } from '../game/turns';
 /**
  * Shared logic for the games and events screens, used by both the web and the native app:
  * the games list (filters, weeks, the words on a row), a game's page (placings, the date
@@ -83,6 +84,9 @@ export interface GameSeat {
   is_winner?: boolean | null;
   /** Finishing place: 1 is the winner */
   elimination_order?: number | null;
+  /** Time on their turns and how many, when the turn timers were on */
+  turn_seconds?: number | null;
+  turns?: number | null;
   eliminated_by_player_id?: string | null;
   /** "kill" or "scoop" */
   elimination_type?: string | null;
@@ -617,4 +621,25 @@ export function eventNextStep(event: EventProgress): 'advance' | 'complete' | nu
   const round = event.rounds.find((candidate) => candidate.round_number === event.current_round);
   if (!round || round.pods.length === 0 || !round.pods.every((pod) => pod.match_status === 'completed')) return null;
   return event.current_round >= event.round_count ? 'complete' : 'advance';
+}
+
+export interface GameTurnRow<S extends GameSeat = GameSeat> {
+  seat: S;
+  /** "31:10" */
+  time: string;
+  /** "10 turns" */
+  turns: string;
+  /** Their time against the longest, 0 to 1, for the bar */
+  share: number;
+}
+
+/** Turns: each player's time on their turns and how many, in finishing order. Empty without the turn timers. */
+export function gameTurns<S extends GameSeat>(game: Game<S>): GameTurnRow<S>[] {
+  const timed = gamePlacings(game).filter(({ seat }) => seat.turn_seconds != null);
+  const longest = Math.max(1, ...timed.map(({ seat }) => seat.turn_seconds ?? 0));
+  return timed.map(({ seat }) => {
+    const seconds = seat.turn_seconds ?? 0;
+    const turns = seat.turns ?? 0;
+    return { seat, time: formatTurnTime(seconds), turns: `${turns} ${turns === 1 ? 'turn' : 'turns'}`, share: seconds / longest };
+  });
 }

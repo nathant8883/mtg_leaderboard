@@ -1,4 +1,4 @@
-import { getFacing, type MatchState } from '@podpal/core';
+import { gameReducer, getFacing, tableTurnOrder, turnTime, type MatchState } from '@podpal/core';
 import { describe, expect, it } from 'vitest';
 
 import { isTopRow, slotRows } from '@/features/tracker/layout';
@@ -58,6 +58,18 @@ describe('match flow', () => {
     expect(restored?.gameState?.startTime).toBeInstanceOf(Date);
     expect(restored?.gameState?.startTime.getTime()).toBe(NOW.getTime());
     expect(restored).toEqual(state);
+  });
+
+  it('keeps running turn clocks through a save', () => {
+    const state = startQuickPlay(newMatchState(true), 4, 40, NOW);
+    let game = gameReducer(state.gameState!, { type: 'turnTimersOn', order: tableTurnOrder(4, 'across', [1, 2, 3, 4]), now: 1000 });
+    game = gameReducer(game, { type: 'passTurn', now: 31_000 });
+    const restored = deserializeMatchState(serializeMatchState({ ...state, gameState: game }))!;
+    const clock = restored.gameState!.turnClock!;
+    expect(clock).toMatchObject({ on: true, active: 2, since: 31_000 });
+    // The clock ran on while the app was away
+    expect(turnTime(clock, 2, 91_000)).toEqual({ turn: 60, total: 60 });
+    expect(turnTime(clock, 1, 91_000)).toEqual({ turn: null, total: 30 });
   });
 
   it('rejects unreadable saves', () => {

@@ -1,4 +1,4 @@
-import { formatGameLength, gameDateFigure, gamePlacings, gameStory, gameWinner, type RecordedGame } from '@podpal/core';
+import { formatGameLength, gameDateFigure, gamePlacings, gameStory, gameTurns, gameWinner, type RecordedGame } from '@podpal/core';
 import { useEffect, useMemo, useState } from 'react';
 import { useParams } from 'react-router-dom';
 
@@ -90,6 +90,7 @@ function MatchDetail() {
   const winner = gameWinner(match);
   const placings = gamePlacings(match);
   const story = gameStory(match);
+  const turns = gameTurns(match);
   const date = gameDateFigure(match.match_date, today);
   const length = formatGameLength(match.duration_seconds);
 
@@ -133,6 +134,25 @@ function MatchDetail() {
           ))}
         </Group>
       </Section>
+
+      {turns.length > 0 && (
+        <Section title="Turns">
+          <div className="games-turns">
+            {turns.map(({ seat, time, turns: count, share }) => (
+              <div key={seat.player_id} className="games-turns__row">
+                <span className="type-body text-text-primary">{seat.player_name}</span>
+                <span className="games-turns__bar" aria-hidden="true">
+                  <i style={{ width: `${share * 100}%` }} />
+                </span>
+                <span className="games-turns__time">
+                  <b className="type-stat-m">{time}</b>
+                  <small className="type-caption text-text-secondary">{count}</small>
+                </span>
+              </div>
+            ))}
+          </div>
+        </Section>
+      )}
 
       {story.length > 0 && (
         <Section title="How it went">

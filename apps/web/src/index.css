@@ -739,6 +739,252 @@
     flex-direction: column-reverse !important;
   }
 
+  /* ==================== TURN TIMERS ====================
+     A chess clock, counting up (ActiveGame.tsx, TurnClockPill.tsx; Milo's turn timers).
+     Whose turn it is: a white frame and glow on their seat, the rest a little dimmer. Each
+     seat's clock sits on the player's own edge of the seat, reading for them. The centre
+     button wears the turn's seat colours and points at it; a tap passes, a hold opens the
+     menu. With the timers off none of this is drawn. */
+
+  .player-slot.turn-on {
+    box-shadow: inset 0 0 0 4px #fff, 0 0 18px 4px rgba(255, 255, 255, 0.55);
+  }
+
+  .turn-frame {
+    position: absolute;
+    inset: 0;
+    z-index: 12;
+    border-radius: 16px;
+    pointer-events: none;
+    container: turnframe / size;
+  }
+
+  .player-slot.turn-dim .turn-frame {
+    background: rgba(0, 0, 0, 0.24);
+  }
+
+  /* Facing across the far row turns every piece of a seat on its own: the frame and its
+     clock go with the seat as one, so they read for the player across the table */
+  .players-grid.layout-table .player-slot .turn-frame,
+  .players-grid.layout-table .player-slot .turn-frame * {
+    transform: none !important;
+  }
+
+  .turn-clock {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 7px;
+    width: fit-content;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    height: 28px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 14px;
+    white-space: nowrap;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    background: rgba(0, 0, 0, 0.32);
+    color: rgba(255, 255, 255, 0.92);
+    pointer-events: auto;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .turn-clock:disabled {
+    cursor: default;
+  }
+
+  .turn-clock .turn-clock-label {
+    font-weight: 500;
+    opacity: 0.75;
+  }
+
+  .turn-clock.on {
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 17px;
+    background: #fff;
+    color: #15161a;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  }
+
+  .turn-clock.on svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .turn-clock.on .turn-clock-now {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.2px;
+  }
+
+  .turn-clock.on .turn-clock-sep {
+    width: 1px;
+    height: 16px;
+    background: rgba(0, 0, 0, 0.2);
+  }
+
+  .turn-clock.on .turn-clock-label {
+    opacity: 0.6;
+  }
+
+  .turn-clock.out {
+    opacity: 0.55;
+  }
+
+  /* A short seat (a small phone, or six at the table) */
+  @container turnframe (max-height: 169px) {
+    .turn-clock {
+      bottom: 5px;
+      height: 24px;
+      padding: 0 10px;
+      font-size: 12px;
+    }
+
+    .turn-clock.on {
+      height: 28px;
+      padding: 0 12px;
+    }
+
+    .turn-clock.on .turn-clock-now {
+      font-size: 17px;
+    }
+
+    .turn-clock.on svg {
+      width: 15px;
+      height: 15px;
+    }
+  }
+
+  /* The centre button while it passes the turn */
+  .floating-menu-btn.turn-mode {
+    width: 76px;
+    height: 76px;
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+
+  .floating-menu-btn.turn-mode::before {
+    background: var(--turn-ring);
+    animation: none;
+  }
+
+  .floating-menu-btn.turn-mode .turn-core {
+    position: absolute;
+    inset: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 50%;
+    background: #16171b;
+    color: #fff;
+  }
+
+  .floating-menu-btn.turn-mode .turn-core svg {
+    width: 30px;
+    height: 30px;
+    stroke-width: 2.6;
+  }
+
+  .floating-menu-btn.turn-mode .turn-wedge {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+  }
+
+  .floating-menu-btn.turn-mode .turn-wedge i {
+    position: absolute;
+    left: -9px;
+    top: -54px;
+    border-left: 9px solid transparent;
+    border-right: 9px solid transparent;
+    border-bottom: 12px solid #fff;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.5));
+  }
+
+  .floating-menu-btn.turn-mode .turn-hold {
+    position: absolute;
+    inset: -6px;
+    width: 88px;
+    height: 88px;
+    transform: rotate(-90deg);
+    pointer-events: none;
+  }
+
+  .floating-menu-btn.turn-mode .turn-hold circle {
+    fill: none;
+    stroke-width: 5;
+  }
+
+  .floating-menu-btn.turn-mode .turn-hold circle:first-child {
+    stroke: rgba(255, 255, 255, 0.25);
+  }
+
+  .floating-menu-btn.turn-mode .turn-hold circle:last-child {
+    stroke: #fff;
+    stroke-linecap: round;
+    stroke-dasharray: 257.6;
+    stroke-dashoffset: 257.6;
+    animation: turnHold 0.5s linear forwards;
+  }
+
+  @keyframes turnHold {
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+
+  /* The switch in the game clock's pill */
+  .radial-pill.timer-pill {
+    cursor: pointer;
+  }
+
+  .radial-pill.timer-pill .turns-sep {
+    width: 1px;
+    height: 16px;
+    margin: 0 2px;
+    background: rgba(255, 255, 255, 0.25);
+  }
+
+  .radial-pill.timer-pill .turns-switch {
+    position: relative;
+    width: 30px;
+    height: 18px;
+    border-radius: 9px;
+    background: rgba(255, 255, 255, 0.22);
+    transition: background 0.2s ease;
+  }
+
+  .radial-pill.timer-pill .turns-switch::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fff;
+    transition: left 0.2s ease;
+  }
+
+  .radial-pill.timer-pill.turns-on .turns-switch {
+    background: #22c55e;
+  }
+
+  .radial-pill.timer-pill.turns-on .turns-switch::after {
+    left: 14px;
+  }
+
   /* ==================== FACING: OUTWARD AND ONE WAY ====================
      Facing across is everything above and below, untouched: its grid is
      .layout-table.players-N and none of those rules match this one.

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useReducer } from 'react';
-import { Crown, Sword, Heart, Skull, X, Clock, Dices, Flag } from 'lucide-react';
+import { Crown, Sword, Heart, Skull, X, Clock, Dices, Flag, RotateCw } from 'lucide-react';
 import {
   diceRollReducer,
   gameReducer,
@@ -12,6 +12,9 @@ import {
   isLethalCommanderDamage,
   rollDie,
   seatFrameDelta,
+  tableTurnOrder,
+  turnPointer,
+  turnTime,
   type ActiveGameState,
   type Facing,
   type GameAction,
@@ -19,6 +22,7 @@ import {
   type PlayerSlot,
 } from '@podpal/core';
 import { getSeatColor } from './smash-select';
+import { TurnClockPill } from './TurnClockPill';
 import { hubOf, seatPanel, seatTable } from './seatLayout';
 import { usePressAndHold } from './usePressAndHold';
 
@@ -133,6 +137,23 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  // Turn timers: a chess clock, counting up. Tap the centre to pass the turn, hold it for the menu.
+  const turnClock = gameState.turnClock;
+  const turnsOn = !!turnClock?.on && turnClock.active != null;
+  const toggleTurns = () => {
+    const now = Date.now();
+    if (gameStateRef.current.turnClock?.on) dispatchGame({ type: 'turnTimersOff', now });
+    else dispatchGame({ type: 'turnTimersOn', order: tableTurnOrder(players.length, facing, players.map(p => p.position)), now });
+  };
+  const [hubHolding, setHubHolding] = useState(false);
+  const hubHoldTimer = useRef<number | null>(null);
+  const hubHeld = useRef(false);
+  const stopHubHold = () => {
+    if (hubHoldTimer.current != null) window.clearTimeout(hubHoldTimer.current);
+    hubHoldTimer.current = null;
+    setHubHolding(false);
   };
 
   // Handle menu button click with spin animation
@@ -278,7 +299,8 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
       if (isQuickPlay && winner) {
         setQuickPlayWinner(winner);
       } else {
-        const finalState = gameReducer(state, { type: 'setElapsedSeconds', seconds: timer });
+        // The turn clocks stop when the game does
+        const finalState = gameReducer(gameReducer(state, { type: 'setElapsedSeconds', seconds: timer }), { type: 'turnTimersOff', now: Date.now() });
         onGameComplete(winnerPosition, finalState);
       }
     }
@@ -561,6 +583,14 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
   const totalSlots = getTotalSlots(playerCount);
   const allSlots = table ? table.positions : Array.from({ length: totalSlots }, (_, i) => i + 1);
 
+  // The centre button passes the turn while the turn timers run, the menu is shut and nothing else has it
+  const hubPasses = turnsOn && !commanderDamageMode && !selectingFirstPlayer && menuState === 'closed';
+  const activeColor = getSeatColor(turnClock?.active ?? 1);
+  const pointer = turnsOn
+    ? turnPointer(playerCount, facing, players.map(p => p.position), turnClock!.active!, window.innerWidth, window.innerHeight)
+    : 0;
+  const clockNow = Date.now();
+
   return (
     <div className="live-game min-h-screen flex flex-col">
       {/* Menu Backdrop */}
@@ -574,10 +604,13 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
       {/* Radial Pill Menu */}
       <div className={`radial-menu ${menuState === 'open' ? 'open' : ''} ${menuState === 'closing' ? 'closing' : ''}`}>
         {/* Timer - Top */}
-        <div className="radial-pill timer-pill">
+        <button type="button" className={`radial-pill timer-pill${turnClock?.on ? ' turns-on' : ''}`} onClick={toggleTurns} aria-pressed={!!turnClock?.on}>
           <Clock className="timer-icon" />
           <span className="timer-value">{formatTime(timer)}</span>
-        </div>
+          <span className="turns-sep" />
+          <span>Turns</span>
+          <span className="turns-switch" />
+        </button>
 
         {/* End Game - Bottom Left */}
         <button
@@ -617,17 +650,53 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
       {/* Floating Center Button - Roll/Logo/X or Exit Commander Damage Mode */}
       <div className="floating-menu-btn-wrapper">
         <button
-          className={`floating-menu-btn ${selectingFirstPlayer && diceRollPhase === 'idle' ? 'roll-mode' : ''} ${commanderDamageMode ? 'commander-mode-exit' : ''} ${menuState === 'spinning' ? 'spinning' : ''} ${menuState === 'open' || menuState === 'closing' ? 'menu-open' : ''}`}
+          className={`floating-menu-btn ${selectingFirstPlayer && diceRollPhase === 'idle' ? 'roll-mode' : ''} ${commanderDamageMode ? 'commander-mode-exit' : ''} ${menuState === 'spinning' ? 'spinning' : ''} ${menuState === 'open' || menuState === 'closing' ? 'menu-open' : ''}${hubPasses ? ' turn-mode' : ''}${hubHolding ? ' turn-holding' : ''}`}
+          style={hubPasses ? ({ '--turn-ring': `radial-gradient(circle at top left, ${activeColor.primary} 0%, ${activeColor.mid} 50%, ${activeColor.dark} 100%)` } as React.CSSProperties) : undefined}
+          onPointerDown={() => {
+            if (!hubPasses) return;
+            hubHeld.current = false;
+            setHubHolding(true);
+            hubHoldTimer.current = window.setTimeout(() => {
+              hubHeld.current = true;
+              stopHubHold();
+              handleMenuButtonClick();
+            }, 500);
+          }}
+          onPointerUp={stopHubHold}
+          onPointerLeave={stopHubHold}
+          onPointerCancel={stopHubHold}
+          onContextMenu={(e) => hubPasses && e.preventDefault()}
           onClick={() => {
+            if (hubHeld.current) {
+              hubHeld.current = false;
+              return;
+            }
             if (selectingFirstPlayer && diceRollPhase === 'idle') {
               handleStartRoll();
+            } else if (hubPasses) {
+              dispatchGame({ type: 'passTurn', now: Date.now() });
             } else {
               handleMenuButtonClick();
             }
           }}
           disabled={selectingFirstPlayer && diceRollPhase !== 'idle'}
         >
-          {selectingFirstPlayer && diceRollPhase === 'idle' ? (
+          {hubPasses ? (
+            <>
+              <span className="turn-core">
+                <RotateCw />
+              </span>
+              <span className="turn-wedge" style={{ transform: `rotate(${pointer}deg)` }}>
+                <i />
+              </span>
+              {hubHolding && (
+                <svg className="turn-hold" viewBox="0 0 88 88" aria-hidden="true">
+                  <circle cx="44" cy="44" r="41" />
+                  <circle cx="44" cy="44" r="41" />
+                </svg>
+              )}
+            </>
+          ) : selectingFirstPlayer && diceRollPhase === 'idle' ? (
             <Dices className="w-8 h-8" />
           ) : commanderDamageMode ? (
             <Sword className="w-8 h-8" />
@@ -679,7 +748,7 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
           return (
             <div
               key={player.position}
-              className={`player-card player-slot ${playerState.eliminated ? 'eliminated' : ''} ${playerState.eliminated && playerState.eliminationConfirmed ? 'elimination-confirmed' : ''} ${commanderDamageMode ? 'commander-damage-mode' : ''} ${isTrackingPlayer ? 'tracking-player' : ''} ${selectingFirstPlayer && diceRollPhase === 'idle' ? 'cursor-pointer' : ''}${panel ? ` ${panel.className}` : ''}`}
+              className={`player-card player-slot ${playerState.eliminated ? 'eliminated' : ''} ${playerState.eliminated && playerState.eliminationConfirmed ? 'elimination-confirmed' : ''} ${commanderDamageMode ? 'commander-damage-mode' : ''} ${isTrackingPlayer ? 'tracking-player' : ''} ${selectingFirstPlayer && diceRollPhase === 'idle' ? 'cursor-pointer' : ''}${panel ? ` ${panel.className}` : ''}${turnsOn ? (turnClock!.active === player.position ? ' turn-on' : ' turn-dim') : ''}`}
               style={panel?.style}
               onTouchStart={(e) => !commanderDamageMode && !selectingFirstPlayer && handleTouchStart(e, player)}
               onTouchMove={(e) => !commanderDamageMode && !selectingFirstPlayer && handleTouchMove(e)}
@@ -761,6 +830,19 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
                       <div className="elimination-title">ELIMINATED</div>
                       <div className="elimination-info">{getKillDisplay(players, playerState.eliminatedByPlayerId, player.position)}</div>
                     </div>
+                  )}
+                </div>
+              )}
+
+              {/* Turn timers: whose turn it is and each player's clock, on their own edge */}
+              {turnsOn && (
+                <div className="turn-frame">
+                  {!isTrackingPlayer && !(playerState.eliminated && !playerState.eliminationConfirmed) && (
+                    <TurnClockPill
+                      time={turnTime(turnClock!, player.position, clockNow)}
+                      out={playerState.eliminated}
+                      onHand={turnClock!.active === player.position || playerState.eliminated ? undefined : () => dispatchGame({ type: 'handTurn', position: player.position, now: Date.now() })}
+                    />
                   )}
                 </div>
               )}
@@ -974,7 +1056,7 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
                         setQuickPlayWinner(player);
                       } else {
                         // Normal mode: save match and go to winner screen
-                        const finalState = gameReducer(gameState, { type: 'setElapsedSeconds', seconds: timer });
+                        const finalState = gameReducer(gameReducer(gameState, { type: 'setElapsedSeconds', seconds: timer }), { type: 'turnTimersOff', now: Date.now() });
                         onGameComplete(player.position, finalState);
                       }
                     }}

@@ -1,6 +1,6 @@
 import { matchesDeleteMatch, matchesGetMatch, type MatchResponse } from '@podpal/api-client';
 import { matchesGetMatchQueryKey, podsGetUserPodsOptions } from '@podpal/api-client/query';
-import { formatGameLength, gameDateFigure, gamePlacings, gameStory, gameWinner } from '@podpal/core';
+import { formatGameLength, gameDateFigure, gamePlacings, gameStory, gameTurns, gameWinner } from '@podpal/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -30,6 +30,7 @@ import {
   Sheet,
   SheetActions,
   showToast,
+  Text,
   TopBar,
 } from '@/ui';
 
@@ -109,6 +110,7 @@ function GamePage({ match, refreshing, onRefresh }: { match: MatchResponse; refr
   const winner = gameWinner(match);
   const placings = gamePlacings(match);
   const story = gameStory(match);
+  const turns = gameTurns(match);
   const date = gameDateFigure(match.match_date, today);
   const length = formatGameLength(match.duration_seconds);
 
@@ -179,6 +181,32 @@ function GamePage({ match, refreshing, onRefresh }: { match: MatchResponse; refr
         </Group>
       </Section>
 
+      {turns.length > 0 ? (
+        <Section title="Turns">
+          {turns.map(({ seat, time, turns: count, share }, i) => (
+            <View
+              key={`${seat.player_id}-${seat.deck_id}`}
+              style={[styles.turnRow, i > 0 && styles.turnDivided]}
+              accessible
+              accessibilityLabel={`${seat.player_name}, ${time}, ${count}`}
+            >
+              <Text variant="body" style={styles.turnName} numberOfLines={1}>
+                {seat.player_name}
+              </Text>
+              <View style={styles.turnTrack}>
+                <View style={[styles.turnBar, { width: `${share * 100}%` }]} />
+              </View>
+              <View style={styles.turnFigures}>
+                <Text variant="statS">{time}</Text>
+                <Text variant="caption" color="textSecondary">
+                  {count}
+                </Text>
+              </View>
+            </View>
+          ))}
+        </Section>
+      ) : null}
+
       {story.length > 0 ? (
         <Section title="How it went">
           <GameStory steps={story} />
@@ -216,8 +244,15 @@ function GamePage({ match, refreshing, onRefresh }: { match: MatchResponse; refr
   );
 }
 
-const useStyles = makeStyles(({ space }) => ({
+const useStyles = makeStyles(({ colors, space }) => ({
   empty: { marginTop: space[4] },
+  // Turns: name, a bar against the longest, the time over the turns. Every bar the same colour: nobody is ranked
+  turnRow: { flexDirection: 'row', alignItems: 'center', gap: space[4], paddingVertical: space[3] },
+  turnDivided: { borderTopWidth: 1, borderTopColor: colors.lineSubtle },
+  turnName: { width: 84 },
+  turnTrack: { flex: 1, height: 8, borderRadius: 4, backgroundColor: colors.bgRaised, overflow: 'hidden' },
+  turnBar: { height: 8, borderRadius: 4, backgroundColor: colors.textTertiary },
+  turnFigures: { alignItems: 'flex-end', minWidth: 64 },
   figures: { marginTop: 18 },
   placings: { marginTop: 24 },
   // Where the place numeral would be, for a player whose place was not recorded

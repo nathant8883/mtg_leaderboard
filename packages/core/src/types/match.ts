@@ -37,6 +37,9 @@ export interface MatchPlayer {
   elimination_type?: EliminationType;  // Type of elimination
   borrowed_from_player_id?: string;
   borrowed_from_player_name?: string;
+  /** Time on their turns, when the live game's turn timers were on */
+  turn_seconds?: number | null;
+  turns?: number | null;
 }
 
 export interface Match {

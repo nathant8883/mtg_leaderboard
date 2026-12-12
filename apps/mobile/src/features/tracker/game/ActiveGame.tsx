@@ -13,6 +13,9 @@ import {
   initialDiceRollState,
   isLethalCommanderDamage,
   rollDie,
+  tableTurnOrder,
+  turnPointer,
+  turnTime,
   type ActiveGameState,
   type Facing,
   type GameAction,
@@ -21,15 +24,17 @@ import {
 import { Image } from 'expo-image';
 import { Crown, Dices, Sword, X } from 'lucide-react-native';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import { BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
 import { CenterButton } from '@/features/tracker/components/CenterButton';
 import { MENU_CLOSE_MS, MENU_SPIN_MS, RadialMenu, useMenuSpin, type MenuState } from '@/features/tracker/components/RadialMenu';
 import { CloseButton, Overlay, PillButton, Title, trackerColors } from '@/features/tracker/components/primitives';
-import { TableGrid } from '@/features/tracker/components/TableGrid';
+import { TableCentre, TableGrid } from '@/features/tracker/components/TableGrid';
+import { TurnButton } from '@/features/tracker/components/TurnButton';
 import { SeatCard, type SeatMode } from '@/features/tracker/game/SeatCard';
+import { TurnFrame } from '@/features/tracker/game/TurnFrame';
 import { createLatestState } from '@/features/tracker/game/latestState';
-import { hapticForTransition, selectionHaptic } from '@/features/tracker/haptics';
+import { hapticForTransition, lifeTickHaptic, selectionHaptic } from '@/features/tracker/haptics';
 import { rotationOf, tableLayout } from '@/features/tracker/layout';
 import { colors, radii, spacing } from '@/features/tracker/liveGameTheme';
 
@@ -142,10 +147,16 @@ export function ActiveGame({
   );
 
   // Clock: display every second, written into the saved game every few seconds
+  // `now` is the turn clocks' time: it moves with the same tick, and with every turn action
+  const [now, setNow] = useState(timestamp);
   useEffect(() => {
-    const interval = setInterval(() => setSeconds((s) => s + 1), 1000);
+    const interval = setInterval(() => {
+      setSeconds((s) => s + 1);
+      setNow(timestamp());
+    }, 1000);
     return () => clearInterval(interval);
   }, []);
+
   useEffect(() => {
     if (seconds > 0 && seconds % CLOCK_SAVE_EVERY_S === 0) {
       dispatchGame({ type: 'setElapsedSeconds', seconds });
@@ -160,7 +171,9 @@ export function ActiveGame({
       if (winner) setQuickWinner(winner);
       return;
     }
-    onGameComplete(winnerPosition, gameReducer(state, { type: 'setElapsedSeconds', seconds: secondsRef.current }));
+    // The turn clocks stop with the game: time on the winner screen isn't anyone's turn
+    const timed = gameReducer(state, { type: 'setElapsedSeconds', seconds: secondsRef.current });
+    onGameComplete(winnerPosition, gameReducer(timed, { type: 'turnTimersOff', now: timestamp() }));
   };
 
   /** One player left and every elimination confirmed */
@@ -329,6 +342,36 @@ export function ActiveGame({
     }, 100);
   };
 
+  // ---- turn timers: a chess clock, one seat at a time ----------------------
+
+  const [tableSize, setTableSize] = useState<{ width: number; height: number } | null>(null);
+  const measureTable = (event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout;
+    setTableSize((prev) => (prev && prev.width === width && prev.height === height ? prev : { width, height }));
+  };
+
+  /** A turn action at the time it happened, the clocks drawn from then */
+  const turnAction = (action: (at: number) => GameAction) => {
+    const at = timestamp();
+    setNow(at);
+    dispatchGame(action(at));
+  };
+
+  const toggleTurns = () => {
+    selectionHaptic();
+    if (latest.current.turnClock?.on) {
+      turnAction((at) => ({ type: 'turnTimersOff', now: at }));
+    } else {
+      const order = tableTurnOrder(playerCount, facing, players.map((p) => p.position));
+      turnAction((at) => ({ type: 'turnTimersOn', order, now: at }));
+    }
+  };
+
+  const passTurn = () => {
+    lifeTickHaptic();
+    turnAction((at) => ({ type: 'passTurn', now: at }));
+  };
+
   // ---- hardware back: close what's open, else ask to exit -----------------
 
   useEffect(() => {
@@ -380,6 +423,17 @@ export function ActiveGame({
 
   const eliminatePlayer = confirmEliminate !== null ? byPosition.get(confirmEliminate) : undefined;
 
+  // Turn timers draw while they run, outside the first-player pick; the seconds tick redraws them
+  const clock = gameState.turnClock?.on && !selectingFirst ? gameState.turnClock : null;
+  const turnHub =
+    clock && clock.active !== null && tracking === null && menuState === 'closed'
+      ? {
+          position: clock.active,
+          pointer: tableSize ? turnPointer(playerCount, facing, players.map((p) => p.position), clock.active, tableSize.width, tableSize.height) : 0,
+          name: byPosition.get(clock.active)?.playerName ?? '',
+        }
+      : null;
+
   return (
     <View style={styles.screen}>
       <TableGrid
@@ -389,7 +443,7 @@ export function ActiveGame({
           if (!player) return null;
           const position = player.position;
           const state = gameState.playerStates[position];
-          return (
+          const card = (
             <SeatCard
               player={player}
               state={state}
@@ -412,8 +466,32 @@ export function ActiveGame({
               onForceEliminate={() => setConfirmEliminate(position)}
             />
           );
+          if (!clock) return card;
+          const time = turnTime(clock, position, now);
+          return (
+            <View style={styles.seat}>
+              {card}
+              <TurnFrame
+                active={clock.active === position}
+                out={state.eliminated}
+                turn={time.turn}
+                total={time.total}
+                // Hidden on the seat whose commander damage is open, and while "Who took them out?" asks
+                showClock={tracking !== position && !(state.eliminated && !state.eliminationConfirmed)}
+                onTake={() => {
+                  selectionHaptic();
+                  turnAction((at) => ({ type: 'handTurn', position, now: at }));
+                }}
+              />
+            </View>
+          );
         }}
       />
+
+      {/* The table's size, for the turn pointer's aim */}
+      <TableCentre>
+        <View style={StyleSheet.absoluteFill} onLayout={measureTable} pointerEvents="none" />
+      </TableCentre>
 
       <RadialMenu
         state={menuState}
@@ -422,11 +500,17 @@ export function ActiveGame({
         onEndGame={() => { closeMenu(); setShowWinnerSelect(true); }}
         onExitGame={() => { closeMenu(); setConfirmExit(true); }}
         onReroll={reroll}
+        turns={!!gameState.turnClock?.on}
+        onTurns={toggleTurns}
       />
 
-      <CenterButton label={center.label} tone={center.tone} disabled={rolling} turn={menuTurn} onPress={center.onPress}>
-        {center.icon}
-      </CenterButton>
+      {turnHub ? (
+        <TurnButton position={turnHub.position} pointer={turnHub.pointer} label={`Pass, ${turnHub.name}`} onPass={passTurn} onHold={toggleMenu} />
+      ) : (
+        <CenterButton label={center.label} tone={center.tone} disabled={rolling} turn={menuTurn} onPress={center.onPress}>
+          {center.icon}
+        </CenterButton>
+      )}
 
       {showWinnerSelect && (
         <Overlay onDismiss={() => setShowWinnerSelect(false)} panelStyle={styles.wide}>
@@ -503,6 +587,7 @@ export function ActiveGame({
 }
 
 const styles = StyleSheet.create({
+  seat: { flex: 1 },
   screen: { flex: 1, backgroundColor: '#000' },
   wide: { maxWidth: 640 },
   menuRow: { flexDirection: 'row', gap: spacing.sm },
