@@ -208,7 +208,7 @@ class StyleTypeSpreads(ApiModel):
 
 
 class StyleSaltiest(ApiModel):
-    """The card that adds the most salt across a player's lists."""
+    """The saltiest card across a player's lists."""
     name: str
     scryfall_id: Optional[str]
     salt: float

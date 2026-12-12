@@ -5636,7 +5636,7 @@ export type StylePod = {
 /**
  * StyleSaltiest
  *
- * The card that adds the most salt across a player's lists.
+ * The saltiest card across a player's lists.
  */
 export type StyleSaltiest = {
     /**

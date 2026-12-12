@@ -10336,7 +10336,7 @@
       },
       "StyleSaltiest": {
         "additionalProperties": true,
-        "description": "The card that adds the most salt across a player's lists.",
+        "description": "The saltiest card across a player's lists.",
         "properties": {
           "decks": {
             "title": "Decks",

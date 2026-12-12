@@ -68,7 +68,7 @@ export interface PlayerStyle {
     /** Every listed deck's Salt Sum, lowest first */
     salts: number[];
   } | null;
-  /** The card that adds the most salt across their lists */
+  /** The saltiest card across their lists */
   saltiest?: { name: string; scryfall_id: string | null; salt: number; decks: number } | null;
 }
 

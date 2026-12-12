@@ -447,8 +447,8 @@ async def player_style(player_id: str, viewer: Optional[Player]) -> dict[str, An
 
 
 def _saltiest(styles: list[dict[str, Any]], shown_all: bool) -> Optional[dict[str, Any]]:
-    """The card that adds the most salt across a player's lists: its salt times the lists it's in. A hidden list's
-    cards count only for its owner."""
+    """The saltiest card across a player's lists, the one in more of them on a tie (salt times lists made it Sol Ring
+    for everyone). A hidden list's cards count only for its owner."""
     found: dict[str, dict[str, Any]] = {}
     for style in styles:
         if style["hidden"] and not shown_all:
@@ -459,7 +459,7 @@ def _saltiest(styles: list[dict[str, Any]], shown_all: bool) -> Optional[dict[st
             row["scryfall_id"] = row["scryfall_id"] or card["scryfall_id"]
     if not found:
         return None
-    top = max(found.values(), key=lambda r: (r["salt"] * r["decks"], r["salt"], r["name"]))
+    top = max(found.values(), key=lambda r: (r["salt"], r["decks"], r["name"]))
     return {"name": top["name"], "scryfall_id": top["scryfall_id"], "salt": round(top["salt"], 2), "decks": top["decks"]}
 
 
