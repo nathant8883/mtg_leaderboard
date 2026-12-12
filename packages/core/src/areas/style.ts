@@ -6,6 +6,20 @@ import { getColorIdentityName as identityName, sortManaColors } from '../utils/m
 
 export type StyleStrategy = 'combo' | 'control' | 'creatures' | 'big_mana' | 'midrange';
 
+/** A list's Construction counts (for the pod, an average per list), its combo odds by turn 6 and its curve. */
+export interface StyleCounts {
+  game_changers: number | null;
+  combos: number | null;
+  fast_mana: number | null;
+  tutors: number | null;
+  interaction: number | null;
+  free_interaction: number | null;
+  draw_engines: number | null;
+  ramp: number | null;
+  combo_odds: number | null;
+  curve: number | null;
+}
+
 export interface StyleDeck {
   deck_id: string;
   deck_name: string;
@@ -16,6 +30,9 @@ export interface StyleDeck {
   strategy: StyleStrategy;
   colors: string[];
   bracket: number | null;
+  /** Its Deck list score, 1 to 10 */
+  list: number;
+  counts: StyleCounts;
 }
 
 export interface StyleSpread {
@@ -29,7 +46,14 @@ export interface StyleSpread {
 export interface PlayerStyle {
   player_id: string;
   decks: StyleDeck[];
-  pod: { decks: number; speed: StyleSpread; interaction: StyleSpread } | null;
+  pod: {
+    decks: number;
+    speed: StyleSpread;
+    interaction: StyleSpread;
+    list: StyleSpread;
+    /** Each count's spread over the pod's listed decks */
+    counts: Record<keyof StyleCounts, StyleSpread | null>;
+  } | null;
 }
 
 export const STRATEGY_LABELS: Record<StyleStrategy, string> = {
@@ -176,4 +200,84 @@ export function styleRead(style: PlayerStyle): { title: string; sub: string } | 
   const identity = styleIdentity(style.decks);
   const sub = [identity ? colourWords(identity.colors) : null, styleBrackets(style.decks)].filter(Boolean).join(' · ');
   return { title, sub };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Power and Construction: the lists' scores and counts against the pod's
+// ---------------------------------------------------------------------------------------------
+
+export interface StylePower {
+  /** Their average Deck list score */
+  theirs: number;
+  /** The viewer's, on someone else's page */
+  mine: number | null;
+  pod: number;
+  /** The lowest and highest of their decks' list scores */
+  low: number;
+  high: number;
+}
+
+/** Their average Deck list score and its range, against the pod's average; null without listed decks. */
+export function stylePower(style: PlayerStyle, mine: PlayerStyle | null): StylePower | null {
+  if (!style.pod || style.decks.length === 0) return null;
+  const scores = style.decks.map((deck) => deck.list);
+  const own = mine && mine.player_id !== style.player_id && mine.decks.length > 0 ? average(mine.decks.map((d) => d.list)) : null;
+  return { theirs: average(scores)!, mine: own, pod: style.pod.list.mean, low: Math.min(...scores), high: Math.max(...scores) };
+}
+
+const CONSTRUCTION_ROWS: { key: keyof StyleCounts; label: string; percent?: boolean }[] = [
+  { key: 'game_changers', label: 'Game Changers' },
+  { key: 'combos', label: 'Combos' },
+  { key: 'combo_odds', label: 'Combo by turn 6', percent: true },
+  { key: 'fast_mana', label: 'Fast mana' },
+  { key: 'tutors', label: 'Tutors' },
+  { key: 'interaction', label: 'Interaction' },
+  { key: 'free_interaction', label: 'Free interaction' },
+  { key: 'draw_engines', label: 'Card draw' },
+  { key: 'ramp', label: 'Cheap ramp' },
+  { key: 'curve', label: 'Curve' },
+];
+
+export interface StyleConstructionRow {
+  key: keyof StyleCounts;
+  label: string;
+  theirs: string;
+  mine: string | null;
+  pod: string;
+  /** On a track from the pod's lowest list to its highest, 0 to 1 */
+  theirsPlace: number;
+  minePlace: number | null;
+  podPlace: number;
+  /** Nobody here has any, and the pod barely does: drawn faint */
+  dim: boolean;
+}
+
+function countAverage(decks: readonly StyleDeck[], key: keyof StyleCounts): number | null {
+  return average(decks.map((deck) => deck.counts[key]).filter((v): v is number => v != null));
+}
+
+/** Each Construction count: their average per list, the viewer's on someone else's page, and the pod's, placed on
+ *  a track from the pod's lowest list to its highest. A row the pod has no figure for is left out. */
+export function styleConstruction(style: PlayerStyle, mine: PlayerStyle | null): StyleConstructionRow[] {
+  const pod = style.pod;
+  if (!pod || style.decks.length === 0) return [];
+  const viewer = mine && mine.player_id !== style.player_id && mine.decks.length > 0 ? mine : null;
+  return CONSTRUCTION_ROWS.flatMap(({ key, label, percent }) => {
+    const spread = pod.counts[key];
+    const theirs = countAverage(style.decks, key);
+    if (!spread || theirs == null) return [];
+    const own = viewer ? countAverage(viewer.decks, key) : null;
+    const text = (value: number) => (percent ? `${Math.round(value * 100)}%` : value.toFixed(1));
+    return [{
+      key,
+      label,
+      theirs: text(theirs),
+      mine: own == null ? null : text(own),
+      pod: text(spread.mean),
+      theirsPlace: styleLinePlace(theirs, spread),
+      minePlace: own == null ? null : styleLinePlace(own, spread),
+      podPlace: styleLinePlace(spread.mean, spread),
+      dim: theirs === 0 && (own ?? 0) === 0 && spread.mean < 0.5,
+    }];
+  });
 }

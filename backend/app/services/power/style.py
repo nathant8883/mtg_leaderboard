@@ -69,3 +69,15 @@ def deck_style(cards: list[DeckCard], score: dict[str, Any]) -> dict[str, Any]:
     else:
         strategy = "midrange"
     return {"speed": speed, "interaction": interaction, "strategy": strategy}
+
+
+CONSTRUCTION = ("game_changers", "combos", "fast_mana", "tutors", "interaction", "free_interaction", "draw_engines", "ramp")
+
+
+def construction(score: dict[str, Any]) -> dict[str, Optional[float]]:
+    """A list's counts as the deck Power tab's Construction shows them, its combo odds by turn 6 and its curve."""
+    parts = {c["key"]: c for c in score["components"]}
+    out: dict[str, Optional[float]] = {key: float(parts[key]["count"]) if key in parts else 0.0 for key in CONSTRUCTION}
+    out["combo_odds"] = (parts.get("combos") or {}).get("value")
+    out["curve"] = (parts.get("curve") or {}).get("value")
+    return out

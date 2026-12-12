@@ -380,4 +380,120 @@
     font: var(--type-label);
     color: var(--color-text-secondary);
   }
+
+  /* Power: their average list score and the pod's, then their range on the bracket band */
+  .me-style-figs {
+    display: flex;
+    margin-top: 14px;
+  }
+  .me-style-figs > div {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-left: var(--space-4);
+    border-left: 1px solid var(--color-line-subtle);
+  }
+  .me-style-figs > div:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .me-style-figs b {
+    font: var(--type-stat-l);
+    color: var(--color-text-primary);
+  }
+  .me-style-figs span {
+    font: var(--type-label);
+    color: var(--color-text-secondary);
+  }
+  .me-style-fig--me b {
+    color: var(--color-accent);
+  }
+  .me-style-fig--pod b {
+    color: var(--color-text-tertiary);
+  }
+  .me-style-onband {
+    position: relative;
+    height: 22px;
+    margin-bottom: 6px;
+  }
+  .me-style-range {
+    position: absolute;
+    top: 50%;
+    min-width: 4px;
+    height: 8px;
+    border-radius: 4px;
+    background: var(--color-accent);
+    opacity: 0.45;
+    transform: translateY(-50%);
+  }
+  .me-style-range--them {
+    background: var(--color-text-tertiary);
+  }
+
+  /* Construction: each count per list against the pod's, on a track from its lowest list to its highest */
+  .me-style-build {
+    margin-top: 14px;
+    padding: 4px var(--space-4);
+    border-radius: var(--radius-md);
+    background: var(--color-bg-surface);
+  }
+  .me-style-build__row {
+    padding: 12px 0 10px;
+    border-top: 1px solid var(--color-line-subtle);
+  }
+  .me-style-build__row:first-child {
+    border-top: 0;
+  }
+  .me-style-build__row--dim {
+    opacity: 0.45;
+  }
+  .me-style-build__line {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+  }
+  .me-style-build__line > span {
+    flex: 1;
+    min-width: 0;
+    font: var(--type-body);
+    color: var(--color-text-secondary);
+  }
+  .me-style-build__line > b {
+    font: var(--type-stat-s);
+    font-size: 17px;
+    color: var(--color-text-primary);
+  }
+  .me-style-build__line > b.me-style-build__me {
+    color: var(--color-accent);
+  }
+  .me-style-build__line > small {
+    min-width: 58px;
+    text-align: right;
+    font: var(--type-caption);
+    color: var(--color-text-tertiary);
+  }
+  .me-style-build__track {
+    position: relative;
+    height: 16px;
+    margin-top: 6px;
+  }
+  .me-style-build__track::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: 1px;
+    background: var(--color-line-strong);
+  }
+  .me-style-build__track .me-style-pin {
+    width: 10px;
+    height: 10px;
+  }
+  .me-style-build__track .me-style-pin--me,
+  .me-style-build__track .me-style-pin--them {
+    width: 12px;
+    height: 12px;
+  }
 }

@@ -1,11 +1,25 @@
-import { styleColours, styleIdentity, styleLines, styleRead, styleStrategies, type PlayerStyle, type StyleLine, type StyleStrategy } from '@podpal/core';
+import {
+  powerLeft,
+  powerText,
+  styleColours,
+  styleConstruction,
+  styleIdentity,
+  styleLines,
+  stylePower,
+  styleRead,
+  styleStrategies,
+  type PlayerStyle,
+  type StyleConstructionRow,
+  type StyleLine,
+  type StyleStrategy,
+} from '@podpal/core';
 import { useQuery } from '@tanstack/react-query';
 import type { CSSProperties } from 'react';
 
 import { usePod } from '../../contexts/PodContext';
 import { powerApi } from '../../services/api';
 import { podKey } from '../../services/queryCache';
-import { EmptyState, LoadFailed, Loading, ManaPips } from '../../ui';
+import { BracketBand, EmptyState, LoadFailed, Loading, ManaPips } from '../../ui';
 
 interface ProfileStyleProps {
   playerId: string;
@@ -61,6 +75,8 @@ export function ProfileStyle({ playerId, playerName, viewerId, className }: Prof
         <StyleLineRow key={line.key} line={line} you={comparing ? line.mine : line.theirs} them={comparing ? line.theirs : null} name={playerName} />
       ))}
 
+      <Power style={style} mine={mine.data ?? null} name={playerName} />
+      <Construction style={style} mine={mine.data ?? null} name={playerName} />
       <Strategies style={style} />
       <Colours style={style} />
     </div>
@@ -87,6 +103,76 @@ function StyleLineRow({ line, you, them, name }: { line: StyleLine; you: number 
       <div className="me-style-ends type-caption">
         <span>{line.low}</span>
         <span>{line.high}</span>
+      </div>
+    </div>
+  );
+}
+
+function Power({ style, mine, name }: { style: PlayerStyle; mine: PlayerStyle | null; name?: string }) {
+  const power = stylePower(style, mine);
+  if (!power) return null;
+  const figures = [
+    { key: 'theirs', value: power.theirs, label: power.mine != null ? (name ?? 'Them') : 'Deck list', tone: '' },
+    ...(power.mine != null ? [{ key: 'mine', value: power.mine, label: 'You', tone: 'me-style-fig--me' }] : []),
+    { key: 'pod', value: power.pod, label: 'Pod', tone: 'me-style-fig--pod' },
+  ];
+  const comparing = power.mine != null;
+  return (
+    <section className="mt-[30px]">
+      <h3 className="type-display-s">Power</h3>
+      <div className="me-style-figs">
+        {figures.map((figure) => (
+          <div key={figure.key} className={figure.tone}>
+            <b>{powerText(figure.value)}</b>
+            <span>{figure.label}</span>
+          </div>
+        ))}
+      </div>
+      <BracketBand className="mt-5">
+        <div className="me-style-onband">
+          <span
+            className={`me-style-range${comparing ? ' me-style-range--them' : ''}`}
+            style={{ left: `${powerLeft(power.low)}%`, width: `${powerLeft(power.high) - powerLeft(power.low)}%` }}
+          />
+          <i className="me-style-pin me-style-pin--pod" style={{ left: `${powerLeft(power.pod)}%` }} />
+          {comparing ? <i className="me-style-pin me-style-pin--me" style={{ left: `${powerLeft(power.mine!)}%` }} /> : null}
+          <i className={`me-style-pin ${comparing ? 'me-style-pin--them' : 'me-style-pin--me'}`} style={{ left: `${powerLeft(power.theirs)}%` }} />
+        </div>
+      </BracketBand>
+    </section>
+  );
+}
+
+function Construction({ style, mine, name }: { style: PlayerStyle; mine: PlayerStyle | null; name?: string }) {
+  const rows = styleConstruction(style, mine);
+  if (rows.length === 0) return null;
+  return (
+    <section className="mt-[30px]">
+      <h3 className="type-display-s">Construction</h3>
+      <div className="me-style-build">
+        {rows.map((row) => (
+          <ConstructionRow key={row.key} row={row} name={name} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function ConstructionRow({ row, name }: { row: StyleConstructionRow; name?: string }) {
+  const comparing = row.mine != null;
+  const said = [comparing ? `${name ?? 'Them'} ${row.theirs}` : row.theirs, comparing ? `you ${row.mine}` : null, `pod ${row.pod}`].filter(Boolean).join(', ');
+  return (
+    <div className={`me-style-build__row${row.dim ? ' me-style-build__row--dim' : ''}`} role="group" aria-label={`${row.label}: ${said}`}>
+      <div className="me-style-build__line" aria-hidden="true">
+        <span>{row.label}</span>
+        <b>{row.theirs}</b>
+        {comparing ? <b className="me-style-build__me">{row.mine}</b> : null}
+        <small>pod {row.pod}</small>
+      </div>
+      <div className="me-style-build__track" aria-hidden="true">
+        <i className="me-style-pin me-style-pin--pod" style={{ left: percent(row.podPlace) }} />
+        {comparing ? <i className="me-style-pin me-style-pin--me" style={{ left: percent(row.minePlace!) }} /> : null}
+        <i className={`me-style-pin ${comparing ? 'me-style-pin--them' : 'me-style-pin--me'}`} style={{ left: percent(row.theirsPlace) }} />
       </div>
     </div>
   );

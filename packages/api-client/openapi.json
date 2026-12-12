@@ -9901,6 +9901,255 @@
         "title": "StartPodMatchResponse",
         "type": "object"
       },
+      "StyleCountSpreads": {
+        "additionalProperties": true,
+        "properties": {
+          "combo_odds": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StyleSpread"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "combos": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StyleSpread"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "curve": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StyleSpread"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "draw_engines": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StyleSpread"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fast_mana": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StyleSpread"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "free_interaction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StyleSpread"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "game_changers": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StyleSpread"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "interaction": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StyleSpread"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ramp": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StyleSpread"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tutors": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StyleSpread"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "game_changers",
+          "combos",
+          "fast_mana",
+          "tutors",
+          "interaction",
+          "free_interaction",
+          "draw_engines",
+          "ramp",
+          "combo_odds",
+          "curve"
+        ],
+        "title": "StyleCountSpreads",
+        "type": "object"
+      },
+      "StyleCounts": {
+        "additionalProperties": true,
+        "description": "A list's Construction counts (an average per list for the pod), its combo odds by turn 6 and its curve.",
+        "properties": {
+          "combo_odds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Combo Odds"
+          },
+          "combos": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Combos"
+          },
+          "curve": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Curve"
+          },
+          "draw_engines": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draw Engines"
+          },
+          "fast_mana": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fast Mana"
+          },
+          "free_interaction": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Free Interaction"
+          },
+          "game_changers": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game Changers"
+          },
+          "interaction": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interaction"
+          },
+          "ramp": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ramp"
+          },
+          "tutors": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tutors"
+          }
+        },
+        "required": [
+          "game_changers",
+          "combos",
+          "fast_mana",
+          "tutors",
+          "interaction",
+          "free_interaction",
+          "draw_engines",
+          "ramp",
+          "combo_odds",
+          "curve"
+        ],
+        "title": "StyleCounts",
+        "type": "object"
+      },
       "StyleDeck": {
         "additionalProperties": true,
         "properties": {
@@ -9922,6 +10171,9 @@
             "title": "Colors",
             "type": "array"
           },
+          "counts": {
+            "$ref": "#/components/schemas/StyleCounts"
+          },
           "deck_id": {
             "title": "Deck Id",
             "type": "string"
@@ -9932,6 +10184,10 @@
           },
           "interaction": {
             "title": "Interaction",
+            "type": "number"
+          },
+          "list": {
+            "title": "List",
             "type": "number"
           },
           "speed": {
@@ -9957,7 +10213,9 @@
           "interaction",
           "strategy",
           "colors",
-          "bracket"
+          "bracket",
+          "list",
+          "counts"
         ],
         "title": "StyleDeck",
         "type": "object"
@@ -9965,11 +10223,17 @@
       "StylePod": {
         "additionalProperties": true,
         "properties": {
+          "counts": {
+            "$ref": "#/components/schemas/StyleCountSpreads"
+          },
           "decks": {
             "title": "Decks",
             "type": "integer"
           },
           "interaction": {
+            "$ref": "#/components/schemas/StyleSpread"
+          },
+          "list": {
             "$ref": "#/components/schemas/StyleSpread"
           },
           "speed": {
@@ -9979,7 +10243,9 @@
         "required": [
           "decks",
           "speed",
-          "interaction"
+          "interaction",
+          "list",
+          "counts"
         ],
         "title": "StylePod",
         "type": "object"

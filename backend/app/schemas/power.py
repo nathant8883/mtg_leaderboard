@@ -137,6 +137,20 @@ class PowerRankings(ApiModel):
     precons: Optional[PowerPreconMark]  # where a recent precon's list scores
 
 
+class StyleCounts(ApiModel):
+    """A list's Construction counts (an average per list for the pod), its combo odds by turn 6 and its curve."""
+    game_changers: Optional[float]
+    combos: Optional[float]
+    fast_mana: Optional[float]
+    tutors: Optional[float]
+    interaction: Optional[float]
+    free_interaction: Optional[float]
+    draw_engines: Optional[float]
+    ramp: Optional[float]
+    combo_odds: Optional[float]
+    curve: Optional[float]
+
+
 class StyleDeck(ApiModel):
     deck_id: str
     deck_name: str
@@ -145,6 +159,8 @@ class StyleDeck(ApiModel):
     strategy: Literal["combo", "control", "creatures", "big_mana", "midrange"]
     colors: List[str]
     bracket: Optional[int]  # the rules bracket of its list
+    list: float  # its Deck list score, 1 to 10 as the Power tab shows it
+    counts: StyleCounts
 
 
 class StyleSpread(ApiModel):
@@ -154,10 +170,26 @@ class StyleSpread(ApiModel):
     max: float
 
 
+class StyleCountSpreads(ApiModel):
+    game_changers: Optional[StyleSpread]
+    combos: Optional[StyleSpread]
+    fast_mana: Optional[StyleSpread]
+    tutors: Optional[StyleSpread]
+    interaction: Optional[StyleSpread]
+    free_interaction: Optional[StyleSpread]
+    draw_engines: Optional[StyleSpread]
+    ramp: Optional[StyleSpread]
+    combo_odds: Optional[StyleSpread]
+    curve: Optional[StyleSpread]
+
+
+
 class StylePod(ApiModel):
     decks: int  # the pod's enabled listed decks
     speed: StyleSpread
     interaction: StyleSpread
+    list: StyleSpread
+    counts: StyleCountSpreads  # each count's spread over the pod's listed decks
 
 
 class PlayerStyle(ApiModel):

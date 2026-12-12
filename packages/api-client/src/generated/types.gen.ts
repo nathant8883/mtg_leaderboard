@@ -5492,6 +5492,72 @@ export type StartPodMatchResponse = {
 };
 
 /**
+ * StyleCountSpreads
+ */
+export type StyleCountSpreads = {
+    combo_odds: StyleSpread | null;
+    combos: StyleSpread | null;
+    curve: StyleSpread | null;
+    draw_engines: StyleSpread | null;
+    fast_mana: StyleSpread | null;
+    free_interaction: StyleSpread | null;
+    game_changers: StyleSpread | null;
+    interaction: StyleSpread | null;
+    ramp: StyleSpread | null;
+    tutors: StyleSpread | null;
+    [key: string]: unknown;
+};
+
+/**
+ * StyleCounts
+ *
+ * A list's Construction counts (an average per list for the pod), its combo odds by turn 6 and its curve.
+ */
+export type StyleCounts = {
+    /**
+     * Combo Odds
+     */
+    combo_odds: number | null;
+    /**
+     * Combos
+     */
+    combos: number | null;
+    /**
+     * Curve
+     */
+    curve: number | null;
+    /**
+     * Draw Engines
+     */
+    draw_engines: number | null;
+    /**
+     * Fast Mana
+     */
+    fast_mana: number | null;
+    /**
+     * Free Interaction
+     */
+    free_interaction: number | null;
+    /**
+     * Game Changers
+     */
+    game_changers: number | null;
+    /**
+     * Interaction
+     */
+    interaction: number | null;
+    /**
+     * Ramp
+     */
+    ramp: number | null;
+    /**
+     * Tutors
+     */
+    tutors: number | null;
+    [key: string]: unknown;
+};
+
+/**
  * StyleDeck
  */
 export type StyleDeck = {
@@ -5503,6 +5569,7 @@ export type StyleDeck = {
      * Colors
      */
     colors: Array<string>;
+    counts: StyleCounts;
     /**
      * Deck Id
      */
@@ -5515,6 +5582,10 @@ export type StyleDeck = {
      * Interaction
      */
     interaction: number;
+    /**
+     * List
+     */
+    list: number;
     /**
      * Speed
      */
@@ -5530,11 +5601,13 @@ export type StyleDeck = {
  * StylePod
  */
 export type StylePod = {
+    counts: StyleCountSpreads;
     /**
      * Decks
      */
     decks: number;
     interaction: StyleSpread;
+    list: StyleSpread;
     speed: StyleSpread;
     [key: string]: unknown;
 };

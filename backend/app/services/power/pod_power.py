@@ -28,7 +28,7 @@ from app.services.power.list_score import list_score
 from app.services.power.ratings import (
     MU_BASE, POINTS_PER_POWER, DeckRating, PlayerRating, performance, replay, to_power)
 from app.services.power.scale import shown, stretch
-from app.services.power.style import deck_style
+from app.services.power.style import construction, deck_style
 from app.services.seasons import SeasonScope, current_season, season_today
 
 DEFAULT_L_REF = 5.0
@@ -204,7 +204,8 @@ async def _build(pod_id: str, scope: SeasonScope) -> Optional[PodEntry]:
         salt_ranking = [(dl.deck_id, salt_sum(dl.cards, salts)) for dl in lists if dl.deck_id in enabled]
         salt_ranking.sort(key=lambda r: (-r[1], info[r[0]].deck_name.lower()))
     colours = {str(d.id): list(d.colors or []) for d in decks}
-    styles = {dl.deck_id: {**deck_style(dl.cards, scores[dl.deck_id]), "colors": colours.get(dl.deck_id, [])}
+    styles = {dl.deck_id: {**deck_style(dl.cards, scores[dl.deck_id]), "colors": colours.get(dl.deck_id, []),
+                           "list": shown(scores[dl.deck_id]["exact"]), "counts": construction(scores[dl.deck_id])}
               for dl in lists if dl.deck_id in scores}
     return PodEntry(members=tuple(sorted(pod.member_ids)), pod_deck_ids=set(deck_ids), l_ref=l_ref, scores=scores,
                     brackets=brackets, ratings=ratings, ranking=ranked, info=info, salt_ranking=salt_ranking,
@@ -419,10 +420,15 @@ async def player_style(player_id: str, viewer: Optional[Player]) -> dict[str, An
             continue
         out["decks"].append({"deck_id": deck_id, "deck_name": live[deck_id].name, "speed": style["speed"],
                              "interaction": style["interaction"], "strategy": style["strategy"],
-                             "colors": style["colors"], "bracket": (entry.brackets.get(deck_id) or {}).get("bracket")})
+                             "colors": style["colors"], "bracket": (entry.brackets.get(deck_id) or {}).get("bracket"),
+                             "list": style["list"], "counts": style["counts"]})
     if listed:
+        keys = list(next(iter(listed.values()))["counts"])
         out["pod"] = {"decks": len(listed), "speed": _spread([s["speed"] for s in listed.values()]),
-                      "interaction": _spread([s["interaction"] for s in listed.values()])}
+                      "interaction": _spread([s["interaction"] for s in listed.values()]),
+                      "list": _spread([s["list"] for s in listed.values()]),
+                      "counts": {k: _spread([s["counts"][k] for s in listed.values() if s["counts"][k] is not None])
+                                 for k in keys}}
     return out
 
 

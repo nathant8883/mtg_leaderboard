@@ -5,19 +5,42 @@ import {
   styleBrackets,
   styleColours,
   styleIdentity,
+  stylePower,
+  styleConstruction,
   styleLinePlace,
   styleLines,
   styleRead,
   styleSpeedWord,
   styleStrategies,
   type PlayerStyle,
+  type StyleCounts,
   type StyleDeck,
 } from '../src';
 
 const deck = (id: string, over: Partial<StyleDeck> = {}): StyleDeck => ({
-  deck_id: id, deck_name: id, speed: 0.25, interaction: 0.5, strategy: 'midrange', colors: ['U', 'B'], bracket: 3, ...over,
+  deck_id: id, deck_name: id, speed: 0.25, interaction: 0.5, strategy: 'midrange', colors: ['U', 'B'], bracket: 3, list: 5, counts: counts(), ...over,
 });
-const pod = { decks: 20, speed: { mean: 0.25, sd: 0.1, min: 0.05, max: 0.45 }, interaction: { mean: 0.5, sd: 0.2, min: 0.1, max: 0.9 } };
+function counts(over: Partial<StyleCounts> = {}): StyleCounts {
+  return { game_changers: 1, combos: 0, fast_mana: 0, tutors: 1, interaction: 10, free_interaction: 0, draw_engines: 6, ramp: 8, combo_odds: 0, curve: 3, ...over };
+}
+const pod = {
+  decks: 20,
+  speed: { mean: 0.25, sd: 0.1, min: 0.05, max: 0.45 },
+  interaction: { mean: 0.5, sd: 0.2, min: 0.1, max: 0.9 },
+  list: { mean: 5, sd: 1, min: 3, max: 7 },
+  counts: {
+    game_changers: { mean: 1, sd: 1, min: 0, max: 3 },
+    combos: { mean: 0.3, sd: 0.5, min: 0, max: 3 },
+    fast_mana: { mean: 0.1, sd: 0.3, min: 0, max: 2 },
+    tutors: { mean: 1.6, sd: 1, min: 0, max: 6 },
+    interaction: { mean: 10, sd: 4, min: 5, max: 20 },
+    free_interaction: { mean: 0.6, sd: 1, min: 0, max: 4 },
+    draw_engines: { mean: 8, sd: 4, min: 1, max: 20 },
+    ramp: { mean: 8, sd: 3, min: 2, max: 14 },
+    combo_odds: { mean: 0.04, sd: 0.1, min: 0, max: 0.4 },
+    curve: { mean: 3.4, sd: 0.4, min: 2.6, max: 4.4 },
+  },
+};
 const style = (decks: StyleDeck[], player = 'me'): PlayerStyle => ({ player_id: player, decks, pod });
 
 describe('style', () => {
@@ -76,5 +99,31 @@ describe('style', () => {
     expect(styleRead(style([]))).toBeNull();
     expect(styleBrackets([deck('a'), deck('b')])).toBe('Bracket 3');
     expect(styleBrackets([deck('a', { bracket: null })])).toBeNull();
+  });
+
+  it('gives their average list score and its range against the pod, with the viewer\'s on someone else\'s page', () => {
+    const theirs = style([deck('a', { list: 4 }), deck('b', { list: 6.5 })], 'jess');
+    const mine = style([deck('c', { list: 6 })], 'me');
+    expect(stylePower(theirs, mine)).toEqual({ theirs: 5.25, mine: 6, pod: 5, low: 4, high: 6.5 });
+    expect(stylePower(mine, mine)?.mine).toBeNull();
+    expect(stylePower(style([]), null)).toBeNull();
+  });
+
+  it('gives each Construction count per list against the pod, faint where nobody has any', () => {
+    const theirs = style([deck('a', { counts: counts({ interaction: 20, combo_odds: 0.18 }) }), deck('b', { counts: counts({ interaction: 10, combo_odds: null }) })], 'jess');
+    const mine = style([deck('c', { counts: counts({ interaction: 5 }) })], 'me');
+    const rows = styleConstruction(theirs, mine);
+    expect(rows.map((r) => r.label)).toEqual([
+      'Game Changers', 'Combos', 'Combo by turn 6', 'Fast mana', 'Tutors', 'Interaction', 'Free interaction', 'Card draw', 'Cheap ramp', 'Curve',
+    ]);
+    const interaction = rows.find((r) => r.key === 'interaction')!;
+    expect(interaction).toMatchObject({ theirs: '15.0', mine: '5.0', pod: '10.0', minePlace: 0 });
+    expect(interaction.theirsPlace).toBeCloseTo(10 / 15);
+    expect(interaction.podPlace).toBeCloseTo(5 / 15);
+    expect(rows.find((r) => r.key === 'combo_odds')).toMatchObject({ theirs: '18%', pod: '4%' });
+    expect(rows.find((r) => r.key === 'fast_mana')?.dim).toBe(true);
+    expect(rows.find((r) => r.key === 'tutors')?.dim).toBe(false);
+    expect(styleConstruction(mine, mine).every((r) => r.mine == null)).toBe(true);
+    expect(styleConstruction(style([]), null)).toEqual([]);
   });
 });
