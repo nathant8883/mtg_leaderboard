@@ -120,7 +120,7 @@ export function LaunchIntro() {
       fill.style.width = `${(f.bar.to - f.bar.from) * 100}%`;
 
       if (f.ring) {
-        ring.style.display = '';
+        ring.style.display = 'block';
         ring.style.left = `${f.ring.x - f.ring.radius}px`;
         ring.style.top = `${f.ring.y - f.ring.radius}px`;
         ring.style.width = ring.style.height = `${f.ring.radius * 2}px`;
@@ -128,7 +128,7 @@ export function LaunchIntro() {
         ring.style.opacity = String(f.ring.opacity);
       } else ring.style.display = 'none';
 
-      him.style.display = f.pal.visible ? '' : 'none';
+      him.style.display = f.pal.visible ? 'block' : 'none';
       him.style.width = `${stage.pal.width}px`;
       him.style.height = `${stage.pal.height}px`;
       him.style.opacity = String(f.pal.opacity);
@@ -141,7 +141,7 @@ export function LaunchIntro() {
           card.style.display = 'none';
           return;
         }
-        card.style.display = '';
+        card.style.display = 'block';
         card.style.width = `${c.width}px`;
         card.style.height = `${c.height}px`;
         card.style.transform = `translate(${c.x - c.width / 2}px, ${c.y - c.height / 2}px) rotate(${c.rotate}deg)`;
@@ -150,7 +150,7 @@ export function LaunchIntro() {
       });
 
       if (f.star) {
-        star.style.display = '';
+        star.style.display = 'block';
         star.style.width = star.style.height = `${f.star.size}px`;
         star.style.transform = `translate(${f.star.x - f.star.size / 2}px, ${f.star.y - f.star.size / 2}px) rotate(${f.star.rotate}deg) scale(${f.star.scale})`;
       } else star.style.display = 'none';
