@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import {
   LAUNCH_INKS,
   LAUNCH_WORDMARK,
+  WIZARD_INTRO,
   launchWordmarkSize,
   wizardIntroFrame,
   wizardIntroLockupTop,
@@ -25,6 +26,29 @@ import { WIZARD_ART } from './wizardArt';
 let startedAt: number | null = null;
 let readyAt: number | null = null;
 let over = false;
+
+/**
+ * The app under the intro waits to draw its page until the intro is still (the wordmark held, or the
+ * reduced-motion frame), so its first render, the heaviest work of a launch, never lands on a frame
+ * that is moving. Open from the start when no intro plays.
+ */
+let appOpen = false;
+const appListeners = new Set<() => void>();
+function openApp() {
+  if (appOpen) return;
+  appOpen = true;
+  appListeners.forEach((listener) => listener());
+}
+const subscribeApp = (listener: () => void) => {
+  appListeners.add(listener);
+  return () => appListeners.delete(listener);
+};
+
+/** The page under the launch intro: drawn once the intro has come to rest */
+export function AfterLaunchIntro({ children }: { children: ReactNode }) {
+  const open = useSyncExternalStore(subscribeApp, () => appOpen || over);
+  return open ? children : null;
+}
 
 const FIVE = [0, 1, 2, 3, 4];
 const DROPS = [
@@ -60,7 +84,6 @@ export function LaunchIntro() {
   useLayoutEffect(() => {
     const el = root.current;
     if (!el || over) return;
-    startedAt ??= performance.now();
     const q = <T extends Element = HTMLElement>(s: string) => el.querySelector(s) as T;
     const knot = q('.play-loading__knot');
     const petals = [...el.querySelectorAll<HTMLElement>('.play-loading__petal')];
@@ -97,8 +120,10 @@ export function LaunchIntro() {
     window.addEventListener('resize', measure);
 
     let request = 0;
+    let live = true;
     const draw = (now: number) => {
       if (!stage) return;
+      startedAt ??= now;
       const ready = readyAt === null ? null : readyAt - (startedAt ?? now);
       const f = wizardIntroFrame(now - (startedAt ?? now), ready, stage, still);
 
@@ -155,6 +180,9 @@ export function LaunchIntro() {
         star.style.transform = `translate(${f.star.x - f.star.size / 2}px, ${f.star.y - f.star.size / 2}px) rotate(${f.star.rotate}deg) scale(${f.star.scale})`;
       } else star.style.display = 'none';
 
+      // Still from here on (the wordmark held, or the reduced-motion frame): the page can draw under it
+      if (now - startedAt >= (still ? WIZARD_INTRO.stillIn : WIZARD_INTRO.beat)) openApp();
+
       el.style.opacity = String(f.intro.opacity);
       if (app) {
         app.style.opacity = String(f.home.opacity);
@@ -163,14 +191,26 @@ export function LaunchIntro() {
 
       if (f.done) {
         over = true;
+        openApp();
         setDone(true);
         return;
       }
       request = requestAnimationFrame(draw);
     };
-    request = requestAnimationFrame(draw);
+    // His pictures decoded and the wordmark's face in before the clock starts, so neither stalls a frame
+    // that moves; until then it holds the launch screen's own frame
+    const pictures = [...el.querySelectorAll('img')].map((img) => img.decode().catch(() => undefined));
+    void Promise.all([...pictures, document.fonts.load(`800 ${em}px Eczar`).catch(() => undefined)]).then(() => {
+      if (!live) return;
+      if (startedAt === null) {
+        knot.style.transform = '';
+        measure();
+      }
+      request = requestAnimationFrame(draw);
+    });
 
     return () => {
+      live = false;
       cancelAnimationFrame(request);
       window.removeEventListener('resize', measure);
       if (app) {
