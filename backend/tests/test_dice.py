@@ -1,10 +1,10 @@
-"""Dice: the die each player rolls for first player. Calm dice are everyone's; the loud ones need a pod
-on Pod Pal Plus, and a die once picked is kept (see conftest for DB setup)"""
+"""Dice: the die each player rolls for first player. Calm dice are everyone's; the rest (loud, tribes,
+colour pairs) need a pod on Pod Pal Plus, and a die once picked is kept (see conftest for DB setup)"""
 import pytest
 
 from app.models.player import Player
 from app.models.pod import Pod
-from app.services.dice import CALM_DICE, LOUD_DICE
+from app.services.dice import CALM_DICE, DICE as ALL_DICE, PLUS_DICE
 from tests.conftest import auth, make_player
 
 pytestmark = pytest.mark.asyncio
@@ -52,8 +52,14 @@ async def test_the_pod_sees_each_players_die(client):
     assert (await client.get("/api/auth/me", headers=auth(bob))).json()["dice"] == "brass"
 
 
-@pytest.mark.parametrize("die", LOUD_DICE)
-async def test_a_loud_die_needs_plus(client, die):
+def test_the_server_has_every_die_core_has():
+    assert len(ALL_DICE) == len(set(ALL_DICE)) == 34
+    assert set(PLUS_DICE) == set(ALL_DICE) - set(CALM_DICE)
+    assert {"angel", "dinosaur", "pair-wu", "pair-gu"} <= set(PLUS_DICE)
+
+
+@pytest.mark.parametrize("die", PLUS_DICE)
+async def test_any_die_but_the_calm_ones_needs_plus(client, die):
     alice = await make_player("Alice")
     await make_pod(alice)
 
@@ -116,3 +122,15 @@ async def test_an_unknown_die_is_refused(client, die):
 
 async def test_signed_out_cannot_pick(client):
     assert (await client.put(DICE, json={"dice": "bone"})).status_code in (401, 403)
+
+
+@pytest.mark.parametrize("die", ["dragon", "pair-rw"])
+async def test_a_tribe_or_pair_die_with_plus_is_kept_when_plus_goes(client, die):
+    alice = await make_player("Alice")
+    pod = await make_pod(alice, plus=True)
+    assert (await client.put(DICE, json={"dice": die}, headers=auth(alice))).status_code == 200
+    await pod.set({Pod.plus: False})
+
+    assert (await client.get("/api/auth/me", headers=auth(alice))).json()["dice"] == die
+    assert (await client.put(DICE, json={"dice": die}, headers=auth(alice))).status_code == 200
+    assert (await client.put(DICE, json={"dice": "elf"}, headers=auth(alice))).status_code == 403

@@ -77,7 +77,7 @@ describe('lookupIn', () => {
 });
 
 /** Enough of Skia and a canvas to watch what the pen does */
-function fake() {
+function fake(fonts = false) {
   const calls: string[] = [];
   const paints: Record<string, unknown>[] = [];
   const builder = () => {
@@ -111,6 +111,7 @@ function fake() {
         setShader: set('shader'),
         setStrokeWidth: set('strokeWidth'),
         setStrokeJoin: set('join'),
+        setStrokeCap: set('cap'),
         setStrokeMiter: set('miter'),
         setPathEffect: set('dash'),
         setImageFilter: set('shadow'),
@@ -119,6 +120,12 @@ function fake() {
     },
     XYWHRect: (x: number, y: number, width: number, height: number) => ({ x, y, width, height }),
     PathEffect: { MakeDash: (intervals: number[], phase: number) => ({ intervals, phase }) },
+    Font: () => ({
+      getGlyphIDs: (text: string) => Array.from(text, () => 0),
+      getGlyphWidths: (ids: number[]) => ids.map(() => 10),
+      getMetrics: () => ({ ascent: -8, descent: 2 }),
+      getSize: () => 10,
+    }),
     ImageFilter: {
       MakeDropShadow: (dx: number, dy: number, sx: number, sy: number) => ({ dx, dy, sx, sy }),
     },
@@ -136,9 +143,10 @@ function fake() {
     drawPath: (path: { fillType: number }) => calls.push(`path ${path.fillType}`),
     clipPath: (path: { fillType: number }, op: number, aa: boolean) => calls.push(`clip ${path.fillType} ${op} ${aa}`),
     drawRect: () => calls.push('rect'),
+    drawText: (text: string, x: number, y: number) => calls.push(`text ${text} ${x} ${y}`),
   };
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const pen = new SkiaPen(Skia as any, canvas as any, () => null, 2);
+  const pen = new SkiaPen(Skia as any, canvas as any, fonts ? () => ({}) as unknown as SkTypeface : () => null, 2);
   return { pen, calls, paints };
 }
 
@@ -241,5 +249,30 @@ describe('SkiaPen', () => {
     pen.fillStyle = g;
     pen.fillRect(0, 0, 1, 1);
     expect(paints[0].shader).toEqual({ linear: [0, 1] });
+  });
+
+  it('caps a stroke as it is told, butt until then', () => {
+    const { pen, paints } = fake();
+    pen.moveTo(0, 0);
+    pen.lineTo(5, 5);
+    pen.stroke();
+    pen.save();
+    pen.lineCap = 'round';
+    pen.stroke();
+    pen.restore();
+    pen.stroke();
+    expect(paints.map((p) => p.cap)).toEqual([0, 1, 0]);
+  });
+
+  it('strokes text where it fills it', () => {
+    const { pen, calls, paints } = fake(true);
+    pen.font = '800 10px Archivo';
+    pen.textAlign = 'center';
+    pen.fillText('17', 0, 0);
+    pen.strokeText('17', 0, 0);
+    const texts = calls.filter((c) => c.startsWith('text'));
+    expect(texts).toHaveLength(2);
+    expect(texts[0]).toBe(texts[1]);
+    expect(paints.map((p) => p.style)).toEqual([0, 1]);
   });
 });

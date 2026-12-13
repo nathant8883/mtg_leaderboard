@@ -9,8 +9,10 @@ import {
   diceRollReducer,
   drawDie,
   initialDiceRollState,
-  isLoudDie,
+  DIE_GROUPS,
+  isPlusDie,
   LOUD_DICE,
+  PAIR_DICE,
   previewFrame,
   restingFrame,
   rollFace,
@@ -18,6 +20,7 @@ import {
   ROLL_MS,
   STOP_GAP_MS,
   REVEAL_AFTER_MS,
+  TRIBE_DICE,
   type Pen,
   type PenGradient,
 } from '../src';
@@ -44,6 +47,7 @@ function recordingPen() {
     strokeStyle: '#000' as Pen['strokeStyle'],
     lineWidth: 1,
     lineJoin: 'miter' as Pen['lineJoin'],
+    lineCap: 'butt' as Pen['lineCap'],
     globalAlpha: 1,
     shadowColor: 'rgba(0,0,0,0)',
     shadowBlur: 0,
@@ -54,12 +58,27 @@ function recordingPen() {
     textBaseline: 'alphabetic' as Pen['textBaseline'],
     lineDashOffset: 0,
   };
+  // The transform as a list of moves, kept by save and restore: a path must be built and drawn
+  // under one transform, as the phones' Skia pen needs (apps/mobile/src/features/dice/skiaPen.ts)
+  let transform = '';
+  const transforms: string[] = [];
+  let pathUnder: string | null = null;
+  const building = new Set(['moveTo', 'lineTo', 'arc', 'arcTo', 'ellipse', 'quadraticCurveTo', 'bezierCurveTo', 'rect', 'closePath']);
   const method = (name: string) => (...args: unknown[]) => {
     finite(name, args);
     calls.push(name);
+    if (name === 'save') transforms.push(transform);
+    if (name === 'restore') transform = transforms.pop() ?? transform;
+    if (name === 'translate' || name === 'rotate' || name === 'scale') transform += `${name}(${args.join(',')})`;
+    if (name === 'beginPath') pathUnder = null;
+    if (building.has(name) || name === 'fill' || name === 'stroke' || name === 'clip') {
+      if (pathUnder === null && building.has(name)) pathUnder = transform;
+      else if (pathUnder !== null && pathUnder !== transform) throw new Error(`${name} on a path built under another transform`);
+    }
     if (name === 'save') maxDepth = Math.max(maxDepth, ++depth);
     if (name === 'restore' && --depth < 0) throw new Error('restore without save');
-    if (name === 'fillText' && !/^(300|700|800|900) \d+(\.\d+)?px (Archivo|Eczar)$/.test(state.font)) throw new Error(`font ${state.font}`);
+    // Only the cuts the phones carry (apps/mobile/src/features/dice/diceFonts.ts)
+    if ((name === 'fillText' || name === 'strokeText') && !/^((300|700|800|900) \d+(\.\d+)?px Archivo|700 \d+(\.\d+)?px Eczar)$/.test(state.font)) throw new Error(`font ${state.font}`);
     if ((name === 'arc' || name === 'ellipse') && (args as number[]).slice(2, name === 'arc' ? 3 : 4).some((r) => r < 0)) throw new Error(`${name} radius < 0`);
   };
   const pen = new Proxy(state, {
@@ -86,10 +105,35 @@ function recordingPen() {
 }
 
 describe('dice catalog', () => {
-  it('has the eight calm and eight loud dice, Standard first', () => {
-    expect(DICE.map((d) => d.id)).toEqual([...CALM_DICE, ...LOUD_DICE]);
+  it('has the calm, loud, tribe and pair dice, Standard first', () => {
+    expect(DICE.map((d) => d.id)).toEqual([...CALM_DICE, ...LOUD_DICE, ...TRIBE_DICE, ...PAIR_DICE]);
     expect(DICE[0].id).toBe('standard');
-    expect(DICE.filter((d) => d.loud).map((d) => d.id)).toEqual([...LOUD_DICE]);
+    expect(new Set(DICE.map((d) => d.id)).size).toBe(34);
+  });
+
+  it('puts every die but the calm eight behind Plus', () => {
+    expect(DICE.filter((d) => !d.plus).map((d) => d.id)).toEqual([...CALM_DICE]);
+    for (const id of [...LOUD_DICE, ...TRIBE_DICE, ...PAIR_DICE]) expect(isPlusDie(id)).toBe(true);
+    expect(isPlusDie('neon')).toBe(false);
+  });
+
+  it('groups them for Customize: Dice, Tribes, Colour pairs', () => {
+    expect(DIE_GROUPS.map((g) => g.title)).toEqual(['Dice', 'Tribes', 'Colour pairs']);
+    expect(DIE_GROUPS.flatMap((g) => g.dice)).toEqual(DICE);
+    expect(DIE_GROUPS[1].dice.map((d) => d.id)).toEqual([...TRIBE_DICE]);
+    expect(DIE_GROUPS[2].dice.map((d) => d.name)).toEqual(['Fliers', 'Mill', 'Sacrifice', 'Stompy', 'Tokens', 'Lifedrain', 'Spells', 'Graveyard', 'Equipment', 'Counters']);
+    expect(DIE_GROUPS[2].dice.map((d) => d.colours)).toEqual([
+      'White–Blue',
+      'Blue–Black',
+      'Black–Red',
+      'Red–Green',
+      'Green–White',
+      'White–Black',
+      'Blue–Red',
+      'Black–Green',
+      'Red–White',
+      'Green–Blue',
+    ]);
   });
 
   it('rolls Standard for no die or one it does not know', () => {
@@ -97,16 +141,20 @@ describe('dice catalog', () => {
     expect(dieOf(undefined)).toBe('standard');
     expect(dieOf('d20')).toBe('standard');
     expect(dieOf('molten')).toBe('molten');
-    expect(isLoudDie('void')).toBe(true);
-    expect(isLoudDie('neon')).toBe(false);
+    expect(dieOf('pair-wu')).toBe('pair-wu');
+    expect(dieOf('pair-uw')).toBe('standard');
   });
 
-  it('lets anyone pick a calm die and a loud one with Plus, or the loud one they have', () => {
+  it('lets anyone pick a calm die and any other with Plus, or the one they have', () => {
     expect(canPickDie('marble', { hasPlus: false })).toBe(true);
     expect(canPickDie('molten', { hasPlus: false })).toBe(false);
     expect(canPickDie('molten', { hasPlus: true })).toBe(true);
     expect(canPickDie('molten', { hasPlus: false, current: 'molten' })).toBe(true);
     expect(canPickDie('void', { hasPlus: false, current: 'molten' })).toBe(false);
+    expect(canPickDie('dragon', { hasPlus: false })).toBe(false);
+    expect(canPickDie('dragon', { hasPlus: true })).toBe(true);
+    expect(canPickDie('pair-rw', { hasPlus: false })).toBe(false);
+    expect(canPickDie('pair-rw', { hasPlus: false, current: 'pair-rw' })).toBe(true);
   });
 });
 
@@ -185,6 +233,23 @@ describe('drawing the dice', () => {
         }
       }
     }
+  });
+
+  it('the test pen catches a path drawn across a transform change', () => {
+    const { pen } = recordingPen();
+    pen.beginPath();
+    pen.moveTo(0, 0);
+    pen.translate(1, 1);
+    expect(() => pen.lineTo(2, 2)).toThrow();
+    const ok = recordingPen().pen;
+    ok.save();
+    ok.translate(1, 1);
+    ok.beginPath();
+    ok.arc(0, 0, 1, 0, 1);
+    ok.save();
+    ok.restore();
+    ok.fill();
+    ok.restore();
   });
 
   it('shows its face once landed (Mech on its seven-segment readout)', () => {

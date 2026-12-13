@@ -1,5 +1,5 @@
 import { authSetDiceMutation } from '@podpal/api-client/query';
-import { canPickDie, DICE, dieOf, dieSkin, previewFrame, restingFrame, type DieId } from '@podpal/core';
+import { canPickDie, DIE_GROUPS, dieOf, dieSkin, previewFrame, restingFrame, type DieId } from '@podpal/core';
 import { useMutation } from '@tanstack/react-query';
 import { useFonts } from 'expo-font';
 import { Redirect, Stack } from 'expo-router';
@@ -61,41 +61,48 @@ export default function CustomizeScreen() {
         </View>
       </View>
 
-      <Section title="Dice">
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rail} contentContainerStyle={styles.railContent}>
-          {DICE.map((skin) => {
-            const on = skin.id === mine;
-            const locked = !canPickDie(skin.id, picker);
-            return (
-              <Press key={skin.id} onPress={() => setOpen(skin.id)} label={skin.name} scale={0.97} style={styles.tile}>
-                <View style={[styles.well, on && styles.wellOn]}>
-                  <DieView width={96} height={96} frame={() => restingFrame(skin.id, skin.seat, 96, 96, 63)} playing={false} />
-                </View>
-                <Text variant="label" style={styles.tileName} numberOfLines={1}>
-                  {skin.name}
-                </Text>
-                <View style={styles.state}>
-                  {on ? (
-                    <>
-                      <Icon name="check" size={14} color={colors.accent} />
-                      <Text variant="caption" color="accent">
-                        On
-                      </Text>
-                    </>
-                  ) : locked ? (
-                    <>
-                      <Icon name="lock" size={13} color={colors.textSecondary} />
-                      <Text variant="caption" color="textSecondary">
-                        Plus
-                      </Text>
-                    </>
+      {DIE_GROUPS.map((group) => (
+        <Section key={group.title} title={group.title}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.rail} contentContainerStyle={styles.railContent}>
+            {group.dice.map((skin) => {
+              const on = skin.id === mine;
+              const locked = !canPickDie(skin.id, picker);
+              return (
+                <Press key={skin.id} onPress={() => setOpen(skin.id)} label={skin.name} scale={0.97} style={styles.tile}>
+                  <View style={[styles.well, on && styles.wellOn]}>
+                    <DieView width={96} height={96} frame={() => restingFrame(skin.id, skin.seat, 96, 96, 63)} playing={false} />
+                  </View>
+                  <Text variant="label" style={styles.tileName} numberOfLines={1}>
+                    {skin.name}
+                  </Text>
+                  {skin.colours ? (
+                    <Text variant="caption" color="textSecondary" style={styles.tileColours} numberOfLines={1}>
+                      {skin.colours}
+                    </Text>
                   ) : null}
-                </View>
-              </Press>
-            );
-          })}
-        </ScrollView>
-      </Section>
+                  <View style={styles.state}>
+                    {on ? (
+                      <>
+                        <Icon name="check" size={14} color={colors.accent} />
+                        <Text variant="caption" color="accent">
+                          On
+                        </Text>
+                      </>
+                    ) : locked ? (
+                      <>
+                        <Icon name="lock" size={13} color={colors.textSecondary} />
+                        <Text variant="caption" color="textSecondary">
+                          Plus
+                        </Text>
+                      </>
+                    ) : null}
+                  </View>
+                </Press>
+              );
+            })}
+          </ScrollView>
+        </Section>
+      ))}
 
       <DiePreview
         die={open}
@@ -144,7 +151,7 @@ function DiePreview({
               {skin.name}
             </Text>
             <Text variant="label" color="textTertiary">
-              Dice
+              {skin.colours ?? 'Dice'}
             </Text>
           </View>
           <View style={styles.previewSeat}>
@@ -213,6 +220,7 @@ const useStyles = makeStyles(({ colors, name, radius, space }) => ({
   well: { height: 96, borderRadius: radius.md, backgroundColor: colors.bgSurface, overflow: 'hidden', ...elevationStyle(name, 1) },
   wellOn: { outlineWidth: 2, outlineColor: colors.accent, outlineStyle: 'solid' },
   tileName: { marginTop: space[2] },
+  tileColours: { marginTop: 2 },
   state: { flexDirection: 'row', alignItems: 'center', gap: space[1], height: 16, marginTop: 4 },
   head: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: 14 },
   previewSeat: { height: PREVIEW_HEIGHT, borderRadius: 16, overflow: 'hidden' },

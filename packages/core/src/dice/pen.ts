@@ -4,7 +4,7 @@
  * on Skia. Everything a die draws goes through these calls, so both draw the same picture.
  *
  * Fonts are named the CSS way, "<weight> <size>px <family>", with family Archivo or Eczar.
- * globalAlpha, shadows, line settings, fill and stroke styles are state kept by save and restore,
+ * globalAlpha, shadows, line settings (width, join, cap, dash), fill and stroke styles are state kept by save and restore,
  * as on a canvas, and none of them multiply: setting one replaces it.
  */
 
@@ -19,6 +19,7 @@ export interface Pen {
   strokeStyle: PenStyle;
   lineWidth: number;
   lineJoin: 'round' | 'bevel' | 'miter';
+  lineCap: 'butt' | 'round' | 'square';
   globalAlpha: number;
   shadowColor: string;
   shadowBlur: number;
@@ -52,6 +53,7 @@ export interface Pen {
   fillRect(x: number, y: number, w: number, h: number): void;
   clearRect(x: number, y: number, w: number, h: number): void;
   fillText(text: string, x: number, y: number): void;
+  strokeText(text: string, x: number, y: number): void;
   setLineDash(segments: number[]): void;
 
   createLinearGradient(x0: number, y0: number, x1: number, y1: number): PenGradient;

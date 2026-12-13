@@ -2,15 +2,17 @@
  * Draw a seat's die at a moment of the first-player roll, on web and phones alike.
  *
  * The scene covers the seat (w by h, origin top left) and the die sits in its middle at `size`.
- * Everything is drawn in Milo's units, where the die is 96, and scaled to fit, so a loud die's
- * win grows and shrinks with the seat. The caller clears the surface and sets up its pixel ratio;
+ * Everything is drawn in Milo's units, where the die is 96 (84 for the colour pairs), and scaled
+ * to fit, so a die's win grows and shrinks with the seat. The caller clears the surface and sets up its pixel ratio;
  * the scene is clipped to the seat's rounded corners.
  */
-import { dieOf, dieSkin, type CalmDieId, type DieId, type LoudDieId } from './catalog';
+import { dieOf, dieSkin, type CalmDieId, type DieId, type LoudDieId, type PairDieId, type TribeDieId } from './catalog';
 import { drawCalmDie } from './calm';
-import { NEVER, rr } from './kit';
-import { drawLoudDie } from './loud';
+import { NEVER, rr, S } from './kit';
+import { drawLoudDie, type LoudMoment } from './loud';
+import { drawPairDie, PAIR_S } from './pairs';
 import type { Pen } from './pen';
+import { drawTribeDie } from './tribes';
 import { rollFace, rollTicks } from './timing';
 import { getSeatColor } from '../utils/seatColors';
 
@@ -44,12 +46,12 @@ export function dieSizeFor(w: number, h: number): number {
 /** Draw the die and what it does to its seat at this moment */
 export function drawDie(p: Pen, f: DieFrame) {
   const skin = dieSkin(f.die);
-  const k = f.size / 96;
+  const k = f.size / (skin.family === 'pair' ? PAIR_S : S);
   const w = f.w / k;
   const h = f.h / k;
   const winAt = f.winAt ?? NEVER;
   const lost = f.lostAt != null && f.t >= f.lostAt;
-  const slow = skin.loud ? 170 : 160;
+  const slow = skin.family === 'calm' ? 160 : 170;
   const value = rollFace(f.t, f.landAt, f.value, f.seat, slow);
 
   p.save();
@@ -57,8 +59,13 @@ export function drawDie(p: Pen, f: DieFrame) {
   rr(p, 0, 0, w, h, (f.radius ?? 16) / k);
   p.clip();
   if (lost) p.globalAlpha = 0.55;
-  if (skin.loud) {
-    drawLoudDie(p, skin.id as LoudDieId, { t: f.t, land: f.landAt, win: winAt, face: value, w, h, seed: f.seat });
+  const moment: LoudMoment = { t: f.t, land: f.landAt, win: winAt, face: value, w, h, seed: f.seat };
+  if (skin.family === 'loud') {
+    drawLoudDie(p, skin.id as LoudDieId, moment);
+  } else if (skin.family === 'tribe') {
+    drawTribeDie(p, skin.id as TribeDieId, moment);
+  } else if (skin.family === 'pair') {
+    drawPairDie(p, skin.id as PairDieId, moment);
   } else {
     const ticks = rollTicks(f.t, f.landAt, slow);
     const prev = ticks.n > 0 ? rollFace(Math.max(0, f.t - ticks.since - 1), f.landAt, null, f.seat, slow) : value;

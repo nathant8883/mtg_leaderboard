@@ -1,4 +1,4 @@
-import { canPickDie, DICE, dieOf, dieSkin, getSeatColor, previewFrame, restingFrame, type DieId } from '@podpal/core';
+import { canPickDie, DIE_GROUPS, dieOf, dieSkin, getSeatColor, previewFrame, restingFrame, type DieId } from '@podpal/core';
 import { useCallback, useState } from 'react';
 import { Navigate } from 'react-router-dom';
 
@@ -36,25 +36,28 @@ function Customize() {
         <DieCanvas className="me-seat__die" still={mine} frame={(w, h) => restingFrame(mine, 1, w, h, 96)} label={dieSkin(mine).name} />
       </div>
 
-      <Section title="Dice" className="mt-6">
-        <div className="me-dice">
-          {DICE.map((skin) => {
-            const on = skin.id === mine;
-            const locked = !canPickDie(skin.id, picker);
-            return (
-              <button key={skin.id} type="button" className={`me-die${on ? ' me-die--on' : ''}`} onClick={() => setOpen(skin.id)}>
-                <span className="me-die__well">
-                  <DieCanvas className="me-die__art" still={skin.id} frame={(w, h) => restingFrame(skin.id, skin.seat, w, h, 63)} />
-                </span>
-                <span className="me-die__name type-label text-text-primary">{skin.name}</span>
-                <span className={`me-die__state type-caption${on ? ' text-accent' : ' text-text-secondary'}`}>
-                  {on ? <><Icon name="check" size={14} />On</> : locked ? <><Icon name="lock" size={13} />Plus</> : null}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </Section>
+      {DIE_GROUPS.map((group) => (
+        <Section key={group.title} title={group.title} className="mt-6">
+          <div className="me-dice">
+            {group.dice.map((skin) => {
+              const on = skin.id === mine;
+              const locked = !canPickDie(skin.id, picker);
+              return (
+                <button key={skin.id} type="button" className={`me-die${on ? ' me-die--on' : ''}`} onClick={() => setOpen(skin.id)}>
+                  <span className="me-die__well">
+                    <DieCanvas className="me-die__art" still={skin.id} frame={(w, h) => restingFrame(skin.id, skin.seat, w, h, 63)} />
+                  </span>
+                  <span className="me-die__name type-label text-text-primary">{skin.name}</span>
+                  {skin.colours && <span className="me-die__colours type-caption text-text-secondary">{skin.colours}</span>}
+                  <span className={`me-die__state type-caption${on ? ' text-accent' : ' text-text-secondary'}`}>
+                    {on ? <><Icon name="check" size={14} />On</> : locked ? <><Icon name="lock" size={13} />Plus</> : null}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </Section>
+      ))}
 
       <DiePreview
         die={open}
@@ -100,7 +103,7 @@ function DiePreview({ die, mine, locked, onClose, onUse }: {
         <div className="me-dicepv">
           <div className="me-dicepv__head">
             <h2 className="type-display-s text-text-primary">{skin.name}</h2>
-            <span className="type-label text-text-tertiary">Dice</span>
+            <span className="type-label text-text-tertiary">{skin.colours ?? 'Dice'}</span>
           </div>
           <div className="me-dicepv__seat" style={seatPaint(seat)}>
             <DieCanvas key={`${skin.id}-${seat}`} className="me-dicepv__art" playing frame={frame} label={skin.name} />

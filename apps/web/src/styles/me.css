@@ -826,6 +826,11 @@
     display: block;
     margin-top: 8px;
   }
+  .me-die__colours {
+    display: block;
+    margin-top: 2px;
+    white-space: nowrap;
+  }
   .me-die__state {
     display: flex;
     align-items: center;

@@ -26,7 +26,7 @@ export interface LoudMoment {
   seed: number;
 }
 
-interface Motion {
+export interface Motion {
   y: number;
   r: number;
   sx: number;
@@ -37,10 +37,10 @@ interface Motion {
   win: number;
 }
 
-const TAU = 6.283185307179586;
+export const TAU = 6.283185307179586;
 
 /** The motion every loud die shares: hops while rolling, a squash on landing, a lift when it wins */
-function motion(m: LoudMoment): Motion {
+export function motion(m: LoudMoment): Motion {
   const { t } = m;
   const p = clamp(t / m.land);
   const hop = t < m.land ? Math.abs(Math.sin(t / 150)) * 26 * (1 - p) : 0;
@@ -52,18 +52,18 @@ function motion(m: LoudMoment): Motion {
 }
 
 /** A shake of the whole scene, starting at `at` */
-const shake = (t: number, at: number, amp: number, dur = 260) => {
+export const shake = (t: number, at: number, amp: number, dur = 260) => {
   const k = seg(t, at, at + dur);
   return k > 0 && k < 1 ? Math.sin(k * 40) * amp * (1 - k) : 0;
 };
 
 /** Particles: born from a seeded list, each a pure function of its age */
-const parts = (n: number, seed: number, fn: (r: () => number, i: number) => void) => {
+export const parts = (n: number, seed: number, fn: (r: () => number, i: number) => void) => {
   const r = seeded(seed);
   for (let i = 0; i < n; i++) fn(r, i);
 };
 
-interface Scene {
+export interface Scene {
   p: Pen;
   m: LoudMoment;
   CX: number;
@@ -89,7 +89,7 @@ function num(p: Pen, v: number, font: string, fill: string, glow: string | null,
 }
 
 /** A ring spreading over the table where the die lands */
-function spread(s: Scene, at: number, color: string, max = 120, wid = 4) {
+export function spread(s: Scene, at: number, color: string, max = 120, wid = 4) {
   const { p, CX, CY } = s;
   const k = seg(s.m.t, at, at + 500);
   if (!k || k >= 1) return;

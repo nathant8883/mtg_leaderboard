@@ -1,7 +1,7 @@
 """Dice: the die a player rolls for first player in the live game.
 
 The ids match @podpal/core's DICE (packages/core/src/dice/catalog.ts). The calm dice are everyone's;
-the loud ones are for players in a pod on Pod Pal Plus. A die once picked is kept.
+the rest (loud, tribes, colour pairs) are for players in a pod on Pod Pal Plus. A die once picked is kept.
 """
 from beanie import PydanticObjectId
 
@@ -10,7 +10,10 @@ from app.models.pod import Pod
 
 CALM_DICE = ("standard", "obsidian", "bone", "brass", "marble", "neon", "nixie", "flap")
 LOUD_DICE = ("molten", "void", "storm", "prism", "slime", "mech", "idol", "gremlin")
-DICE = CALM_DICE + LOUD_DICE
+TRIBE_DICE = ("angel", "vampire", "dragon", "elf", "goblin", "zombie", "merfolk", "dinosaur")
+PAIR_DICE = tuple(f"pair-{p}" for p in ("wu", "ub", "br", "rg", "gw", "wb", "ur", "bg", "rw", "gu"))
+PLUS_DICE = LOUD_DICE + TRIBE_DICE + PAIR_DICE
+DICE = CALM_DICE + PLUS_DICE
 
 
 async def has_plus(player: Player) -> bool:

@@ -29,6 +29,7 @@ const INTERSECT = 1;
 const CLAMP = 0;
 const CLEAR = 0;
 const JOIN: Record<Pen['lineJoin'], number> = { miter: 0, round: 1, bevel: 2 };
+const CAP: Record<Pen['lineCap'], number> = { butt: 0, round: 1, square: 2 };
 
 /** A font the dice ask for: "<weight> <size>px <family>" */
 export type DiceFontLookup = (family: string, weight: number) => SkTypeface | null;
@@ -47,6 +48,7 @@ interface State {
   strokeStyle: PenStyle;
   lineWidth: number;
   lineJoin: Pen['lineJoin'];
+  lineCap: Pen['lineCap'];
   globalAlpha: number;
   shadowColor: string;
   shadowBlur: number;
@@ -65,6 +67,7 @@ const initialState = (): State => ({
   strokeStyle: '#000',
   lineWidth: 1,
   lineJoin: 'miter',
+  lineCap: 'butt',
   globalAlpha: 1,
   shadowColor: 'rgba(0,0,0,0)',
   shadowBlur: 0,
@@ -135,6 +138,8 @@ export class SkiaPen implements Pen {
   set lineWidth(v: number) { if (Number.isFinite(v) && v > 0) this.s.lineWidth = v; }
   get lineJoin() { return this.s.lineJoin; }
   set lineJoin(v: Pen['lineJoin']) { this.s.lineJoin = v; }
+  get lineCap() { return this.s.lineCap; }
+  set lineCap(v: Pen['lineCap']) { if (v in CAP) this.s.lineCap = v; }
   get globalAlpha() { return this.s.globalAlpha; }
   set globalAlpha(v: number) { if (Number.isFinite(v) && v >= 0 && v <= 1) this.s.globalAlpha = v; }
   get shadowColor() { return this.s.shadowColor; }
@@ -280,6 +285,25 @@ export class SkiaPen implements Pen {
   }
 
   fillText(text: string, x: number, y: number) {
+    this.text(text, x, y, FILL);
+  }
+
+  strokeText(text: string, x: number, y: number) {
+    this.text(text, x, y, STROKE);
+  }
+
+  createLinearGradient(x0: number, y0: number, x1: number, y1: number): PenGradient {
+    return gradient('linear', [x0, y0, x1, y1]);
+  }
+
+  createRadialGradient(x0: number, y0: number, r0: number, x1: number, y1: number, r1: number): PenGradient {
+    return gradient('radial', [x0, y0, r0, x1, y1, r1]);
+  }
+
+  // ---- helpers ----
+
+  /** Text where a canvas puts it for the alignment and baseline, filled or stroked */
+  private text(text: string, x: number, y: number, style: number) {
     const font = this.currentFont();
     if (!font) return;
     let dx = 0;
@@ -295,18 +319,8 @@ export class SkiaPen implements Pen {
       const up = -ascent;
       if (up + descent > 0) dy = ((up - descent) / (up + descent)) * (font.getSize() / 2);
     }
-    this.canvas.drawText(text, x + dx, y + dy, this.paint(FILL), font);
+    this.canvas.drawText(text, x + dx, y + dy, this.paint(style), font);
   }
-
-  createLinearGradient(x0: number, y0: number, x1: number, y1: number): PenGradient {
-    return gradient('linear', [x0, y0, x1, y1]);
-  }
-
-  createRadialGradient(x0: number, y0: number, r0: number, x1: number, y1: number, r1: number): PenGradient {
-    return gradient('radial', [x0, y0, r0, x1, y1, r1]);
-  }
-
-  // ---- helpers ----
 
   private built(fillRule: 'nonzero' | 'evenodd') {
     this.path.setFillType(fillRule === 'evenodd' ? EVEN_ODD : WINDING);
@@ -341,6 +355,7 @@ export class SkiaPen implements Pen {
     if (style === STROKE) {
       paint.setStrokeWidth(this.s.lineWidth);
       paint.setStrokeJoin(JOIN[this.s.lineJoin]);
+      paint.setStrokeCap(CAP[this.s.lineCap]);
       paint.setStrokeMiter(10);
       if (this.s.lineDash.length > 0 && this.s.lineDash.some((d) => d > 0)) {
         paint.setPathEffect(Skia.PathEffect.MakeDash(this.s.lineDash, this.s.lineDashOffset));

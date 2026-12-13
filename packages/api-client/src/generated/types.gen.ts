@@ -878,7 +878,7 @@ export type DeckDiceUpdate = {
     /**
      * Dice
      */
-    dice?: 'standard' | 'obsidian' | 'bone' | 'brass' | 'marble' | 'neon' | 'nixie' | 'flap' | 'molten' | 'void' | 'storm' | 'prism' | 'slime' | 'mech' | 'idol' | 'gremlin' | null;
+    dice?: 'standard' | 'obsidian' | 'bone' | 'brass' | 'marble' | 'neon' | 'nixie' | 'flap' | 'molten' | 'void' | 'storm' | 'prism' | 'slime' | 'mech' | 'idol' | 'gremlin' | 'angel' | 'vampire' | 'dragon' | 'elf' | 'goblin' | 'zombie' | 'merfolk' | 'dinosaur' | 'pair-wu' | 'pair-ub' | 'pair-br' | 'pair-rg' | 'pair-gw' | 'pair-wb' | 'pair-ur' | 'pair-bg' | 'pair-rw' | 'pair-gu' | null;
 };
 
 /**
@@ -1155,7 +1155,7 @@ export type DiceUpdate = {
     /**
      * Dice
      */
-    dice: 'standard' | 'obsidian' | 'bone' | 'brass' | 'marble' | 'neon' | 'nixie' | 'flap' | 'molten' | 'void' | 'storm' | 'prism' | 'slime' | 'mech' | 'idol' | 'gremlin';
+    dice: 'standard' | 'obsidian' | 'bone' | 'brass' | 'marble' | 'neon' | 'nixie' | 'flap' | 'molten' | 'void' | 'storm' | 'prism' | 'slime' | 'mech' | 'idol' | 'gremlin' | 'angel' | 'vampire' | 'dragon' | 'elf' | 'goblin' | 'zombie' | 'merfolk' | 'dinosaur' | 'pair-wu' | 'pair-ub' | 'pair-br' | 'pair-rg' | 'pair-gw' | 'pair-wb' | 'pair-ur' | 'pair-bg' | 'pair-rw' | 'pair-gu';
 };
 
 /**
