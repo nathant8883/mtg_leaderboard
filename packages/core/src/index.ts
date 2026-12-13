@@ -9,6 +9,7 @@ export type * from './types/power';
 // Game state
 export * from './game/gameReducer';
 export * from './game/selectors';
+export * from './game/seatMenu';
 export * from './game/diceRoll';
 export * from './game/facing';
 export * from './game/seatGeometry';

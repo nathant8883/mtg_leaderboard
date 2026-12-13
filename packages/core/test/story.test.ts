@@ -379,3 +379,22 @@ describe('storyLabels', () => {
     expect(tags).toEqual(['2nd', '3rd', '4th', '5th', '6th']);
   });
 });
+
+describe('an alternative win', () => {
+  const match: StoryMatch = {
+    winner_player_id: 'jess',
+    players: [
+      seat('jess', 'Jess', { elimination_order: 1, is_winner: true, is_alt_win: true }),
+      seat('nathan', 'Nathan', { elimination_order: 2 }),
+      seat('owen', 'Owen', { elimination_order: 3, elimination_type: 'kill', eliminated_by_player_id: 'jess' }),
+    ],
+  };
+
+  it('has no out line for the players still in, and says Alt win on the win', () => {
+    const steps = buildStory(match);
+    expect(steps.map(s => [s.kind, s.player.id])).toEqual([['knockout', 'owen'], ['win', 'jess']]);
+    expect(steps[1]).toMatchObject({ altWin: true });
+    expect(steps[1].knockouts).toBeUndefined();
+    expect(storyLabels(steps[1])).toEqual({ title: 'Jess wins', detail: 'Alt win' });
+  });
+});

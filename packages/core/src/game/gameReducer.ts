@@ -1,8 +1,20 @@
-import type { ActiveGameState, PlayerGameState } from '../types/game';
+import type { ActiveGameState, GameCounter, PlayerGameState } from '../types/game';
 import { bankTurn, nextTurn } from './turns';
 
 /** Commander damage from a single opponent at or above this is lethal */
 export const COMMANDER_DAMAGE_LETHAL = 21;
+
+/** Poison counters at or above this put a player out, the same as 0 life */
+export const POISON_LETHAL = 10;
+
+/** A seat's count of a counter (0 when it has never been used) */
+export function counterOf(state: PlayerGameState | undefined, counter: GameCounter): number {
+  return state?.counters?.[counter] ?? 0;
+}
+
+function poisoned(state: PlayerGameState): boolean {
+  return counterOf(state, 'poison') >= POISON_LETHAL;
+}
 
 /**
  * Every transition of the in-game state. Actions that stamp `eliminatedAt`
@@ -32,7 +44,15 @@ export type GameAction =
   /** The centre button: the turn passes clockwise to the next player still in */
   | { type: 'passTurn'; now: number }
   /** A seat's clock tapped: it is that seat's turn after all, running turn and all */
-  | { type: 'handTurn'; position: number; now: number };
+  | { type: 'handTurn'; position: number; now: number }
+  /** The seat menu: a counter up or down (never below 0). Ten poison puts the player out. */
+  | { type: 'counterChange'; position: number; counter: GameCounter; delta: number; now: number }
+  /** The Monarch or the Initiative to this seat, or back to nobody if it holds it already */
+  | { type: 'toggleHolder'; holder: 'monarch' | 'initiative'; position: number }
+  /** The seat menu's Concede: out at once as a scoop */
+  | { type: 'concede'; position: number; now: number }
+  /** The seat menu's Alt win: the game ends with this seat the winner (the caller ends it) */
+  | { type: 'altWin' };
 
 export function createPlayerGameState(startingLife: number): PlayerGameState {
   return {
@@ -91,8 +111,8 @@ export function gameReducer(state: ActiveGameState, action: GameAction): ActiveG
         ? currentLife + action.delta
         : Math.max(0, currentLife + action.delta);
 
-      // Only auto-eliminate if not revived and life reaches 0
-      const shouldEliminate = !playerState.revived && newLife <= 0;
+      // Only auto-eliminate if not revived and life reaches 0 (ten poison keeps them out regardless)
+      const shouldEliminate = (!playerState.revived && newLife <= 0) || poisoned(playerState);
 
       return updatePlayer(state, action.position, {
         life: newLife,
@@ -117,7 +137,7 @@ export function gameReducer(state: ActiveGameState, action: GameAction): ActiveG
       // eliminates if not revived. Note this also *un*-eliminates when neither holds
       // (e.g. undoing the hit that took a player to 21).
       const shouldEliminate =
-        newDamage >= COMMANDER_DAMAGE_LETHAL || (!playerState.revived && newLife <= 0);
+        newDamage >= COMMANDER_DAMAGE_LETHAL || (!playerState.revived && newLife <= 0) || poisoned(playerState);
 
       return updatePlayer(state, action.position, {
         life: newLife,
@@ -135,8 +155,9 @@ export function gameReducer(state: ActiveGameState, action: GameAction): ActiveG
       // Can't revive if force eliminated
       if (playerState.forceEliminated) return state;
 
-      // Life and commander damage are kept as-is
+      // Life and commander damage are kept as-is; ten poison goes back to nine
       return updatePlayer(state, action.position, {
+        ...(poisoned(playerState) ? { counters: { ...playerState.counters, poison: POISON_LETHAL - 1 } } : {}),
         eliminated: false,
         eliminatedAt: null,
         revived: true,
@@ -223,5 +244,53 @@ export function gameReducer(state: ActiveGameState, action: GameAction): ActiveG
         },
       };
     }
+
+    case 'counterChange': {
+      const playerState = state.playerStates[action.position];
+      if (!playerState) return state;
+      const before = counterOf(playerState, action.counter);
+      const after = Math.max(0, before + action.delta);
+      if (after === before) return state;
+      const next = { ...playerState, counters: { ...playerState.counters, [action.counter]: after } };
+      if (action.counter !== 'poison') return updatePlayer(state, action.position, { counters: next.counters });
+      // Poison: ten puts them out, as 0 life does; taking it back below ten brings them back while
+      // nothing else has them out and no one has been asked who took them out
+      if (poisoned(next)) {
+        return updatePlayer(state, action.position, {
+          counters: next.counters,
+          eliminated: true,
+          eliminatedAt: playerState.eliminated ? playerState.eliminatedAt : action.now,
+        });
+      }
+      const stillOut =
+        playerState.forceEliminated ||
+        playerState.eliminationConfirmed ||
+        (!playerState.revived && playerState.life <= 0) ||
+        Object.values(playerState.commanderDamage ?? {}).some((damage) => damage >= COMMANDER_DAMAGE_LETHAL);
+      return updatePlayer(state, action.position, {
+        counters: next.counters,
+        ...(playerState.eliminated && !stillOut ? { eliminated: false, eliminatedAt: null } : {}),
+      });
+    }
+
+    case 'toggleHolder': {
+      const held = state[action.holder] === action.position;
+      return { ...state, [action.holder]: held ? null : action.position };
+    }
+
+    case 'concede': {
+      const playerState = state.playerStates[action.position];
+      if (!playerState || playerState.eliminated) return state;
+      return updatePlayer(state, action.position, {
+        eliminated: true,
+        eliminatedAt: action.now,
+        eliminatedByPlayerId: undefined,
+        eliminationType: 'scoop',
+        eliminationConfirmed: true,
+      });
+    }
+
+    case 'altWin':
+      return state.altWin ? state : { ...state, altWin: true };
   }
 }

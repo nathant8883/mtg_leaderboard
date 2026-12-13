@@ -13,6 +13,10 @@ import {
   rollDie,
   rollSchedule,
   seatFrameDelta,
+  seatHubAt,
+  seatMenuRoom,
+  counterOf,
+  SEAT_COUNTERS,
   TIE_HOLD_MS,
   TIE_ROLL_MS,
   WIN_HOLD_MS,
@@ -22,6 +26,7 @@ import {
   type ActiveGameState,
   type Facing,
   type GameAction,
+  type GameCounter,
   type LayoutType,
   type PlayerSlot,
 } from '@podpal/core';
@@ -30,6 +35,12 @@ import { SeatDie } from './SeatDie';
 import { TurnClockPill } from './TurnClockPill';
 import { hubOf, seatPanel, seatTable } from './seatLayout';
 import { usePressAndHold } from './usePressAndHold';
+import { SeatCounters, SeatMenu } from './SeatMenu';
+
+/** How long a seat is held before its menu opens */
+const SEAT_HOLD_MS = 500;
+/** A hold that moves further than this is a swipe or a drag, not a hold */
+const SEAT_HOLD_SLOP = 10;
 
 interface ActiveGameProps {
   players: PlayerSlot[];
@@ -56,6 +67,11 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
   const [trackingPlayerPosition, setTrackingPlayerPosition] = useState<number | null>(null);
   const [showWinnerSelect, setShowWinnerSelect] = useState(false);
   const [quickPlayWinner, setQuickPlayWinner] = useState<PlayerSlot | null>(null);
+
+  // The seat menu (Milo's): held open on one seat at a time, with the counter it shows in the middle
+  const [seatMenu, setSeatMenu] = useState<number | null>(null);
+  const [menuCounter, setMenuCounter] = useState<GameCounter>('poison');
+  const seatHold = useRef<{ timer: number | null; x: number; y: number; fired: boolean }>({ timer: null, x: 0, y: 0, fired: false });
 
   // First player selection state
   const [selectingFirstPlayer, setSelectingFirstPlayer] = useState(!gameState.firstPlayerPosition);
@@ -414,7 +430,7 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
 
   // Swipe gesture handlers - Enter commander damage mode with velocity-based intent detection
   const handleTouchStart = (e: React.TouchEvent, player: PlayerSlot) => {
-    if (gameState.playerStates[player.position].eliminated) return;
+    if (gameState.playerStates[player.position].eliminated || seatMenu !== null) return;
 
     // Only track first touch point
     const touch = e.touches[0];
@@ -504,6 +520,70 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
     gesture.playerPosition = null;
   };
 
+  // The seat menu: hold a seat's name or background (not its buttons, clock or crown) to open it
+  const cancelSeatHold = () => {
+    if (seatHold.current.timer != null) window.clearTimeout(seatHold.current.timer);
+    seatHold.current.timer = null;
+  };
+  const canOpenSeatMenu = (position: number) =>
+    seatMenu === null && !commanderDamageMode && !selectingFirstPlayer && menuState === 'closed'
+    && !gameStateRef.current.playerStates[position]?.eliminated;
+  const startSeatHold = (e: React.PointerEvent, position: number) => {
+    seatHold.current.fired = false;
+    if (!canOpenSeatMenu(position)) return;
+    if ((e.target as Element).closest('button, .turn-clock, .crown-badge, .seat-menu')) return;
+    cancelSeatHold();
+    seatHold.current.x = e.clientX;
+    seatHold.current.y = e.clientY;
+    seatHold.current.timer = window.setTimeout(() => {
+      seatHold.current.timer = null;
+      seatHold.current.fired = true;
+      pressControls.cancelAll();
+      setMenuCounter('poison');
+      setSeatMenu(position);
+    }, SEAT_HOLD_MS);
+  };
+  const moveSeatHold = (e: React.PointerEvent) => {
+    if (seatHold.current.timer == null) return;
+    if (Math.hypot(e.clientX - seatHold.current.x, e.clientY - seatHold.current.y) > SEAT_HOLD_SLOP) cancelSeatHold();
+  };
+  // The tap that ends a hold is not also a tap on the name
+  const holdOpenedMenu = () => {
+    const fired = seatHold.current.fired;
+    seatHold.current.fired = false;
+    return fired;
+  };
+  useEffect(() => cancelSeatHold, []);
+
+  // A seat put out (ten poison) closes its menu
+  useEffect(() => {
+    if (seatMenu !== null && gameState.playerStates[seatMenu]?.eliminated) setSeatMenu(null);
+  }, [seatMenu, gameState]);
+
+  const handleCounterChange = (position: number, counter: GameCounter, delta: number) => {
+    const updatedState = dispatchGame({ type: 'counterChange', position, counter, delta, now: Date.now() });
+    checkMatchCompletion(updatedState);
+  };
+
+  const handleConcede = (position: number) => {
+    setSeatMenu(null);
+    const updatedState = dispatchGame({ type: 'concede', position, now: Date.now() });
+    checkMatchCompletion(updatedState);
+  };
+
+  // Alt win: the game ends at once with this seat the winner, saved as an alternative win
+  const handleAltWin = (position: number) => {
+    setSeatMenu(null);
+    const winner = players.find(p => p.position === position);
+    const state = dispatchGame({ type: 'altWin' });
+    if (isQuickPlay) {
+      if (winner) setQuickPlayWinner(winner);
+      return;
+    }
+    const finalState = gameReducer(gameReducer(state, { type: 'setElapsedSeconds', seconds: timer }), { type: 'turnTimersOff', now: Date.now() });
+    onGameComplete(position, finalState);
+  };
+
   const playerCount = players.length;
 
   // Create a map of position -> player for easy lookup
@@ -554,12 +634,16 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
   const allSlots = table ? table.positions : Array.from({ length: totalSlots }, (_, i) => i + 1);
 
   // The centre button passes the turn while the turn timers run, the menu is shut and nothing else has it
-  const hubPasses = turnsOn && !commanderDamageMode && !selectingFirstPlayer && menuState === 'closed';
+  const hubPasses = turnsOn && !commanderDamageMode && !selectingFirstPlayer && menuState === 'closed' && seatMenu === null;
+  // While a seat menu is open the centre button closes it, in that seat's colours
+  const menuSeatColor = seatMenu !== null ? getSeatColor(seatMenu) : null;
   const activeColor = getSeatColor(turnClock?.active ?? 1);
   const pointer = turnsOn
     ? turnPointer(playerCount, facing, players.map(p => p.position), turnClock!.active!, window.innerWidth, window.innerHeight)
     : 0;
   const clockNow = Date.now();
+  // Where the centre button meets each seat, for the seat menu and the counters to keep clear of
+  const seatRoom = (position: number) => seatMenuRoom(seatHubAt(playerCount, facing, players.map(p => p.position), position));
 
   return (
     <div className="live-game min-h-screen flex flex-col">
@@ -620,8 +704,11 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
       {/* Floating Center Button - Roll/Logo/X or Exit Commander Damage Mode */}
       <div className="floating-menu-btn-wrapper">
         <button
-          className={`floating-menu-btn ${selectingFirstPlayer && diceRollPhase === 'idle' ? 'roll-mode' : ''} ${commanderDamageMode ? 'commander-mode-exit' : ''} ${menuState === 'spinning' ? 'spinning' : ''} ${menuState === 'open' || menuState === 'closing' ? 'menu-open' : ''}${hubPasses ? ' turn-mode' : ''}${hubHolding ? ' turn-holding' : ''}`}
-          style={hubPasses ? ({ '--turn-ring': `radial-gradient(circle at top left, ${activeColor.primary} 0%, ${activeColor.mid} 50%, ${activeColor.dark} 100%)` } as React.CSSProperties) : undefined}
+          className={`floating-menu-btn ${selectingFirstPlayer && diceRollPhase === 'idle' ? 'roll-mode' : ''} ${commanderDamageMode ? 'commander-mode-exit' : ''} ${menuState === 'spinning' ? 'spinning' : ''} ${menuState === 'open' || menuState === 'closing' ? 'menu-open' : ''}${hubPasses || menuSeatColor ? ' turn-mode' : ''}${hubHolding ? ' turn-holding' : ''}`}
+          style={menuSeatColor
+            ? ({ '--turn-ring': `radial-gradient(circle at top left, ${menuSeatColor.primary} 0%, ${menuSeatColor.mid} 50%, ${menuSeatColor.dark} 100%)` } as React.CSSProperties)
+            : hubPasses ? ({ '--turn-ring': `radial-gradient(circle at top left, ${activeColor.primary} 0%, ${activeColor.mid} 50%, ${activeColor.dark} 100%)` } as React.CSSProperties) : undefined}
+          aria-label={seatMenu !== null ? 'Close' : undefined}
           onPointerDown={() => {
             if (!hubPasses) return;
             hubHeld.current = false;
@@ -641,7 +728,9 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
               hubHeld.current = false;
               return;
             }
-            if (selectingFirstPlayer && diceRollPhase === 'idle') {
+            if (seatMenu !== null) {
+              setSeatMenu(null);
+            } else if (selectingFirstPlayer && diceRollPhase === 'idle') {
               handleStartRoll();
             } else if (hubPasses) {
               dispatchGame({ type: 'passTurn', now: Date.now() });
@@ -651,7 +740,11 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
           }}
           disabled={selectingFirstPlayer && diceRollPhase !== 'idle'}
         >
-          {hubPasses ? (
+          {seatMenu !== null ? (
+            <span className="turn-core">
+              <X />
+            </span>
+          ) : hubPasses ? (
             <>
               <span className="turn-core">
                 <RotateCw />
@@ -712,17 +805,26 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
           const sharesReviveCorner = panel !== null
             ? hubOnFarEdge === 'left' || hubOnFarEdge === 'right'
             : getBadgePositionClasses(player.position) === reviveCorner(player.position);
+          // Counters on the seat: the turn clock gives way to them on a narrow seat
+          const hasCounters = SEAT_COUNTERS.some(key => counterOf(playerState, key) > 0)
+            || gameState.monarch === player.position || gameState.initiative === player.position;
           const markerGivesWay = sharesReviveCorner
             && playerState.eliminated && !playerState.eliminationConfirmed && !playerState.forceEliminated;
 
           return (
             <div
               key={player.position}
-              className={`player-card player-slot ${playerState.eliminated ? 'eliminated' : ''} ${playerState.eliminated && playerState.eliminationConfirmed ? 'elimination-confirmed' : ''} ${commanderDamageMode ? 'commander-damage-mode' : ''} ${isTrackingPlayer ? 'tracking-player' : ''} ${selectingFirstPlayer && diceRollPhase === 'idle' ? 'cursor-pointer' : ''}${panel ? ` ${panel.className}` : ''}${turnsOn ? (turnClock!.active === player.position ? ' turn-on' : ' turn-dim') : ''}`}
+              className={`player-card player-slot ${playerState.eliminated ? 'eliminated' : ''} ${playerState.eliminated && playerState.eliminationConfirmed ? 'elimination-confirmed' : ''} ${commanderDamageMode ? 'commander-damage-mode' : ''} ${isTrackingPlayer ? 'tracking-player' : ''} ${selectingFirstPlayer && diceRollPhase === 'idle' ? 'cursor-pointer' : ''}${panel ? ` ${panel.className}` : ''}${turnsOn ? (turnClock!.active === player.position ? ' turn-on' : ' turn-dim') : ''}${hasCounters ? ' has-counters' : ''}`}
               style={panel?.style}
               onTouchStart={(e) => !commanderDamageMode && !selectingFirstPlayer && handleTouchStart(e, player)}
               onTouchMove={(e) => !commanderDamageMode && !selectingFirstPlayer && handleTouchMove(e)}
               onTouchEnd={(e) => !commanderDamageMode && !selectingFirstPlayer && handleTouchEnd(e, player)}
+              onPointerDown={(e) => startSeatHold(e, player.position)}
+              onPointerMove={moveSeatHold}
+              onPointerUp={cancelSeatHold}
+              onPointerCancel={cancelSeatHold}
+              onPointerLeave={cancelSeatHold}
+              onContextMenu={(e) => e.preventDefault()}
               onClick={() => selectingFirstPlayer && diceRollPhase === 'idle' && handleSelectFirstPlayer(player.position)}
             >
               {playerState.eliminated && (
@@ -817,6 +919,33 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
                 </div>
               )}
 
+              {/* Counters on the player's own edge, and the seat's menu over it all while held open */}
+              {!commanderDamageMode && !selectingFirstPlayer && !playerState.eliminated && seatMenu !== player.position && (
+                <SeatCounters
+                  state={playerState}
+                  monarch={gameState.monarch === player.position}
+                  initiative={gameState.initiative === player.position}
+                  room={seatRoom(player.position)}
+                  clock={turnsOn ? (turnClock!.active === player.position ? 'active' : 'waiting') : null}
+                />
+              )}
+              {seatMenu === player.position && (
+                <SeatMenu
+                  position={player.position}
+                  state={playerState}
+                  monarch={gameState.monarch === player.position}
+                  initiative={gameState.initiative === player.position}
+                  counter={menuCounter}
+                  onCounter={setMenuCounter}
+                  onChange={(counter, delta) => handleCounterChange(player.position, counter, delta)}
+                  onHolder={(holder) => dispatchGame({ type: 'toggleHolder', holder, position: player.position })}
+                  onAltWin={() => handleAltWin(player.position)}
+                  onConcede={() => handleConcede(player.position)}
+                  room={seatRoom(player.position)}
+                  press={pressControls}
+                />
+              )}
+
               {/* First Player Badge - Crown icon positioned on outer edge */}
               {firstPlayerPosition === player.position && !selectingFirstPlayer && !markerGivesWay && (
                 <div className={`crown-badge absolute ${
@@ -842,7 +971,8 @@ function ActiveGame({ players, layout, facing = 'across', gameState, onGameCompl
                 <div
                   className="text-lg font-bold text-shadow-[0_2px_4px_rgba(0,0,0,0.3)]"
                   onClick={() => {
-                    if (!commanderDamageMode && !playerState.eliminated && gameMode !== 'limited') {
+                    if (holdOpenedMenu()) return;
+                    if (!commanderDamageMode && !playerState.eliminated && gameMode !== 'limited' && seatMenu === null) {
                       setCommanderDamageMode(true);
                       setTrackingPlayerPosition(player.position);
                     }

@@ -263,14 +263,19 @@ export function winnerPlacings(
   const out = players
     .filter((player) => states[player.position]?.eliminated && states[player.position]?.eliminatedAt)
     .sort((a, b) => (states[b.position].eliminatedAt as number) - (states[a.position].eliminatedAt as number));
+  const stillIn = players.filter((player) => player !== winner && !out.includes(player));
 
   const others: Placing[] = [];
+  // An alternative win: everyone still in shares 2nd, and those already out follow in the order they went
+  if (gameState?.altWin && stillIn.length > 0) {
+    for (const player of stillIn) others.push({ place: 2, player });
+    out.filter((player) => player !== winner).forEach((player, index) => others.push({ place: index + 3, player }));
+    return { winner, others };
+  }
   out.forEach((player, index) => {
     if (player !== winner) others.push({ place: index + 2, player });
   });
-  for (const player of players) {
-    if (player !== winner && !out.includes(player)) others.push({ place: null, player });
-  }
+  for (const player of stillIn) others.push({ place: null, player });
   return { winner, others };
 }
 

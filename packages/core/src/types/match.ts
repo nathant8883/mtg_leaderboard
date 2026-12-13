@@ -4,6 +4,8 @@ export interface PlayerDeckPair {
   player_id: string;
   deck_id: string;
   borrowed_from_player_id?: string;
+  /** The winner won by an alternative win (only ever on the winner's pair) */
+  is_alt_win?: boolean;
 }
 
 export interface EliminationDetail {

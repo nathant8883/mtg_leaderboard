@@ -11,6 +11,7 @@ import {
   getWinnerPosition,
   isLethalCommanderDamage,
   allEliminationsConfirmed,
+  counterOf,
   type ActiveGameState,
   type GameAction,
   type PlayerSlot,
@@ -348,5 +349,69 @@ describe('a full 4-player game', () => {
     expect(final.elapsedSeconds).toBe(1800);
     expect(final.firstPlayerPosition).toBe(2);
     expect([2, 3, 4].map(p => final.playerStates[p].eliminatedAt)).toEqual([300, 200, 100]);
+  });
+});
+
+describe('the seat menu', () => {
+  it('counts counters up and never below 0, one seat at a time', () => {
+    const state = apply(
+      game(),
+      { type: 'counterChange', position: 2, counter: 'energy', delta: 3, now: 1 },
+      { type: 'counterChange', position: 2, counter: 'energy', delta: -5, now: 2 },
+      { type: 'counterChange', position: 3, counter: 'experience', delta: 2, now: 3 },
+    );
+    expect(counterOf(state.playerStates[2], 'energy')).toBe(0);
+    expect(counterOf(state.playerStates[3], 'experience')).toBe(2);
+    expect(counterOf(state.playerStates[1], 'poison')).toBe(0);
+    expect(state.playerStates[2].eliminated).toBe(false);
+  });
+
+  it('puts a player out at ten poison, as 0 life does, and a revive takes it back to nine', () => {
+    const out = apply(game(), { type: 'counterChange', position: 2, counter: 'poison', delta: 10, now: 50 });
+    expect(out.playerStates[2]).toMatchObject({ eliminated: true, eliminatedAt: 50, eliminationConfirmed: false });
+    // Life moving does not bring them back
+    const stillOut = apply(out, { type: 'lifeChange', position: 2, delta: 5, now: 60 });
+    expect(stillOut.playerStates[2].eliminated).toBe(true);
+    const revived = apply(out, { type: 'revive', position: 2 });
+    expect(revived.playerStates[2]).toMatchObject({ eliminated: false, revived: true });
+    expect(counterOf(revived.playerStates[2], 'poison')).toBe(9);
+    expect(apply(revived, { type: 'counterChange', position: 2, counter: 'poison', delta: 1, now: 70 }).playerStates[2].eliminated).toBe(true);
+  });
+
+  it('brings a poisoned player back when the poison comes off before anyone is asked, unless something else has them out', () => {
+    const out = apply(game(), { type: 'counterChange', position: 2, counter: 'poison', delta: 10, now: 50 });
+    expect(apply(out, { type: 'counterChange', position: 2, counter: 'poison', delta: -1, now: 60 }).playerStates[2]).toMatchObject({ eliminated: false, eliminatedAt: null });
+    const dead = apply(game(), { type: 'lifeChange', position: 2, delta: -40, now: 10 }, { type: 'counterChange', position: 2, counter: 'poison', delta: 10, now: 20 });
+    expect(apply(dead, { type: 'counterChange', position: 2, counter: 'poison', delta: -1, now: 30 }).playerStates[2].eliminated).toBe(true);
+  });
+
+  it('hands the Monarch and the Initiative to one seat, and back to nobody on a second tap', () => {
+    const state = apply(
+      game(),
+      { type: 'toggleHolder', holder: 'monarch', position: 1 },
+      { type: 'toggleHolder', holder: 'monarch', position: 3 },
+      { type: 'toggleHolder', holder: 'initiative', position: 2 },
+    );
+    expect(state.monarch).toBe(3);
+    expect(state.initiative).toBe(2);
+    expect(apply(state, { type: 'toggleHolder', holder: 'monarch', position: 3 }).monarch).toBeNull();
+  });
+
+  it('concedes straight to a scoop, and ends the game when one player is left', () => {
+    const state = apply(
+      game(40, [1, 2, 3]),
+      { type: 'concede', position: 1, now: 10 },
+      { type: 'concede', position: 3, now: 20 },
+    );
+    expect(state.playerStates[1]).toMatchObject({ eliminated: true, eliminatedAt: 10, eliminationType: 'scoop', eliminationConfirmed: true });
+    expect(getWinnerPosition(state)).toBe(2);
+    // A player already out can't concede
+    expect(apply(state, { type: 'concede', position: 1, now: 30 })).toBe(state);
+  });
+
+  it('marks an alternative win once', () => {
+    const state = apply(game(), { type: 'altWin' });
+    expect(state.altWin).toBe(true);
+    expect(gameReducer(state, { type: 'altWin' })).toBe(state);
   });
 });

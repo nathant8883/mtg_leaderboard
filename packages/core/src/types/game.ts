@@ -41,7 +41,12 @@ export interface PlayerGameState {
   eliminatedByPlayerId?: string; // player_id of who killed this player (null if scooped)
   eliminationType?: EliminationType; // Type of elimination
   eliminationConfirmed: boolean; // Whether elimination has been confirmed with killer selection
+  /** Counters from the seat menu: none until one is used. Ten poison puts the player out. */
+  counters?: Partial<Record<GameCounter, number>>;
 }
+
+/** The counters a seat keeps (the seat menu) */
+export type GameCounter = 'poison' | 'energy' | 'experience';
 
 export interface ActiveGameState {
   startTime: Date;
@@ -50,6 +55,11 @@ export interface ActiveGameState {
   /** Turn timers, once switched on in this game */
   turnClock?: TurnClock;
   playerStates: Record<number, PlayerGameState>; // keyed by position
+  /** The seat holding the Monarch, and the Initiative: one each, or nobody */
+  monarch?: number | null;
+  initiative?: number | null;
+  /** The game ended by an alternative win (the seat menu): its winner is saved as one */
+  altWin?: boolean;
 }
 
 export interface MatchState {

@@ -22,6 +22,8 @@ export interface StoryMatchPlayer {
   eliminated_by_player_id?: string | null;
   /** "kill" or "scoop" */
   elimination_type?: string | null;
+  /** On the winner: they won by an alternative win */
+  is_alt_win?: boolean | null;
 }
 
 /** The parts of a match response the story reads */
@@ -59,6 +61,8 @@ export interface StoryStep {
    * recorded none and can't rule them out (knockouts with no details).
    */
   knockouts?: number;
+  /** win: an alternative win, said in place of the knockouts */
+  altWin?: boolean;
 }
 
 function person(seat: StoryMatchPlayer): StoryPlayer {
@@ -96,6 +100,7 @@ export function buildStory(match: StoryMatch | null | undefined): StoryStep[] {
     seats.find((seat) => match.winner_player_id != null && seat.player_id === match.winner_player_id) ??
     seats.find((seat) => seat.is_winner);
   const others = seats.filter((seat) => seat !== winner);
+  const altWin = !!winner?.is_alt_win;
 
   // First out first: the highest place number. A knockout with no place recorded
   // can't be put in order, so it leads, in seat order. An exit with a place and
@@ -103,7 +108,8 @@ export function buildStory(match: StoryMatch | null | undefined): StoryStep[] {
   const outs = others
     .map((seat, index) => {
       const place = placeOf(seat);
-      const kind: StoryStepKind | null = eliminationOf(seat) ?? (place !== undefined ? 'out' : null);
+      // After an alternative win the players still in share a place but never went out
+      const kind: StoryStepKind | null = eliminationOf(seat) ?? (place !== undefined && !altWin ? 'out' : null);
       return { seat, index, kind, place };
     })
     .filter((out) => out.kind !== null)
@@ -121,6 +127,11 @@ export function buildStory(match: StoryMatch | null | undefined): StoryStep[] {
 
   if (winner) {
     const step: StoryStep = { kind: 'win', player: person(winner) };
+    if (altWin) {
+      step.altWin = true;
+      steps.push(step);
+      return steps;
+    }
     const knockouts = others.filter(
       (seat) => eliminationOf(seat) === 'knockout' && seat.eliminated_by_player_id === winner.player_id,
     ).length;
@@ -168,7 +179,7 @@ export function storyLabels(step: StoryStep): StoryLabels {
     case 'win':
       return {
         title: `${step.player.name} wins`,
-        detail: step.knockouts !== undefined ? knockoutsLabel(step.knockouts) : undefined,
+        detail: step.altWin ? 'Alt win' : step.knockouts !== undefined ? knockoutsLabel(step.knockouts) : undefined,
       };
   }
 }

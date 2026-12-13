@@ -1004,6 +1004,314 @@
     left: 14px;
   }
 
+  /* ==================== SEAT MENU ====================
+     Held open on a seat (ActiveGame.tsx, SeatMenu.tsx; Milo's seat menu): Alt win and Concede,
+     the chosen counter with − and +, and the counters' tabs, reading for the seat's player. It
+     covers the seat, padded clear of the centre button (seatMenuRoom in @podpal/core). Counters
+     above zero show as chips in the corners of the player's own edge. Facing across they go
+     with the seat as one, like the turn frame. Until someone uses the menu nothing here draws. */
+
+  .seat-menu,
+  .seat-counters {
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+  }
+
+  .seat-menu {
+    z-index: 30;
+    background: rgba(14, 14, 18, 0.985);
+    box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.18);
+    container: seatmenu / size;
+    color: #fff;
+  }
+
+  .seat-counters {
+    z-index: 13;
+    pointer-events: none;
+    container: seatcounters / size;
+  }
+
+  .players-grid.layout-table .player-slot .seat-menu,
+  .players-grid.layout-table .player-slot .seat-menu *,
+  .players-grid.layout-table .player-slot .seat-counters,
+  .players-grid.layout-table .player-slot .seat-counters * {
+    transform: none !important;
+  }
+
+  .seat-menu-body {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: var(--menu-top, 8px) 10px var(--menu-bottom, 8px);
+  }
+
+  .seat-menu-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .seat-menu button {
+    border: 0;
+    font-family: inherit;
+    color: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .seat-menu-act {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 14px;
+    border-radius: 17px;
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  .seat-menu-act.alt {
+    background: linear-gradient(135deg, #fcd34d 0%, #f59e0b 100%);
+    color: #1c1305;
+    box-shadow: 0 2px 10px rgba(245, 158, 11, 0.35);
+  }
+
+  .seat-menu-act svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .seat-menu-mid {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .seat-menu-step {
+    width: 64px;
+    height: 48px;
+    background: none;
+    font-size: 34px;
+    font-weight: 300;
+    color: rgba(255, 255, 255, 0.75) !important;
+    touch-action: none;
+  }
+
+  .seat-menu-step.active {
+    color: #fff !important;
+  }
+
+  .seat-menu-value {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 46px;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .seat-menu-value > span,
+  .seat-menu-tab > span,
+  .seat-chip > span {
+    display: flex;
+  }
+
+  .seat-menu-value svg {
+    width: 28px;
+    height: 28px;
+  }
+
+  .seat-menu-tab {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 36px;
+    min-width: 44px;
+    padding: 0 8px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.08);
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .seat-menu-tab svg {
+    width: 17px;
+    height: 17px;
+  }
+
+  .seat-menu-tab.sel {
+    background: rgba(255, 255, 255, 0.16);
+    box-shadow: inset 0 0 0 2px #fff;
+  }
+
+  .seat-menu-tab.held-monarch,
+  .seat-chip.monarch {
+    background: linear-gradient(135deg, #fcd34d, #f59e0b);
+    color: #1c1305;
+  }
+
+  .seat-menu-tab.held-initiative,
+  .seat-chip.initiative {
+    background: linear-gradient(135deg, #5eead4, #14b8a6);
+    color: #062420;
+  }
+
+  /* A small seat: the buttons lose their icons and keep their words */
+  @container seatmenu (max-height: 169px) or (max-width: 239px) {
+    .seat-menu-body {
+      padding-left: 6px;
+      padding-right: 6px;
+    }
+
+    .seat-menu-row {
+      gap: 4px;
+    }
+
+    .seat-menu-act {
+      height: 28px;
+      padding: 0 10px;
+      font-size: 12px;
+      gap: 4px;
+    }
+
+    .seat-menu-act svg {
+      display: none;
+    }
+
+    .seat-menu-step {
+      width: 44px;
+      height: 40px;
+      font-size: 28px;
+    }
+
+    .seat-menu-value {
+      font-size: 34px;
+      gap: 5px;
+    }
+
+    .seat-menu-value svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    .seat-menu-tab {
+      height: 30px;
+      min-width: 28px;
+      padding: 0 4px;
+      font-size: 12px;
+      border-radius: 8px;
+      gap: 2px;
+    }
+
+    .seat-menu-tab svg {
+      width: 14px;
+      height: 14px;
+    }
+  }
+
+  /* The chips: they stack up a row once the edge beside the turn clock runs out */
+  .seat-chips {
+    position: absolute;
+    bottom: 7px;
+    display: flex;
+    flex-wrap: wrap-reverse;
+    gap: 6px;
+    max-width: calc(50% - 12px);
+  }
+
+  .seat-chips.left {
+    left: 8px;
+  }
+
+  .seat-chips.right {
+    right: 8px;
+    justify-content: flex-end;
+  }
+
+  .seat-chips.clock-waiting {
+    max-width: calc(50% - 66px);
+  }
+
+  .seat-chips.clock-active {
+    max-width: calc(50% - 112px);
+  }
+
+  .seat-chip {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 26px;
+    padding: 0 9px;
+    border-radius: 13px;
+    background: rgba(0, 0, 0, 0.36);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .seat-chip svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .seat-chip.lethal {
+    background: #ef4444;
+  }
+
+  .seat-chip.lethal > span {
+    color: #fff !important;
+  }
+
+  @container seatcounters (max-height: 169px) or (max-width: 239px) {
+    .seat-chips {
+      gap: 4px;
+    }
+
+    .seat-chip {
+      height: 22px;
+      padding: 0 7px;
+      font-size: 12px;
+      gap: 3px;
+    }
+
+    .seat-chip svg {
+      width: 13px;
+      height: 13px;
+    }
+  }
+
+  /* A narrow seat with counters: the turn clock gives way, its Total word first and then the
+     turn's own total, so this turn's time stays */
+  @container seatcounters (max-width: 320px) {
+    .seat-chips.clock-waiting {
+      max-width: calc(50% - 40px);
+    }
+
+    .seat-chips.clock-active {
+      max-width: calc(50% - 60px);
+    }
+  }
+
+  @container turnframe (max-width: 320px) {
+    .player-slot.has-counters .turn-clock .turn-clock-label,
+    .player-slot.has-counters .turn-clock.on .turn-clock-sep,
+    .player-slot.has-counters .turn-clock.on .turn-clock-sep ~ * {
+      display: none;
+    }
+  }
+
   /* ==================== FACING: OUTWARD AND ONE WAY ====================
      Facing across is everything above and below, untouched: its grid is
      .layout-table.players-N and none of those rules match this one.

@@ -46,7 +46,7 @@ export function storyItemProps(step: StoryStep): StoryItemProps {
         win: true,
         title: labels.title,
         detail: labels.detail,
-        detailIcon: labels.detail ? 'swords' : undefined,
+        detailIcon: step.altWin ? 'star' : labels.detail ? 'swords' : undefined,
         tagIcon: 'crown',
       };
     default:

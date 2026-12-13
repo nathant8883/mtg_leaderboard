@@ -394,6 +394,21 @@ describe('winnerPlacings', () => {
     }
   });
 
+  it('after an alternative win, has everyone still in share 2nd and those out follow, as the saved match does', () => {
+    const players = [slot(1), slot(2), slot(3), slot(4)];
+    const state = { ...game([1, 2, 3, 4], { 4: 1000 }), altWin: true };
+    const { others } = winnerPlacings(players, state, 3);
+    expect(others.map((placing) => [placing.place, placing.player.position])).toEqual([
+      [2, 1],
+      [2, 2],
+      [3, 4],
+    ]);
+    const request = buildMatchRequest(players, state, players[2] as PlayerSlot & { playerId: string; deckId: string });
+    for (const { place, player } of others) {
+      expect(place).toBe(request.elimination_orders![player.playerId!]);
+    }
+  });
+
   it('skips the number the winner would have had when a put-out player is named the winner', () => {
     const players = [slot(1), slot(2), slot(3)];
     // Seat 2 went out last and was then picked as the winner through End game

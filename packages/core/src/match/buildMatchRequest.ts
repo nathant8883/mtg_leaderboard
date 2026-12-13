@@ -22,7 +22,8 @@ export interface BuildMatchRequestOptions {
  * Placements: winner = 1, then eliminated players by `eliminatedAt`, most recent
  * first. Placement is index-in-sorted-list + 2, so if the winner was themselves
  * eliminated (picked via End Game) their slot in the list is skipped rather than
- * renumbered.
+ * renumbered. After an alternative win everyone still in shares 2nd and those
+ * already out follow from 3rd (see `winnerPlacings`).
  */
 export function buildMatchRequest(
   players: PlayerSlot[],
@@ -38,6 +39,7 @@ export function buildMatchRequest(
       player_id: p.playerId!,
       deck_id: p.deckId!,
       ...(includeBorrowedDecks && p.borrowedFromPlayerId ? { borrowed_from_player_id: p.borrowedFromPlayerId } : {}),
+      ...(gameState.altWin && p.playerId === winner.playerId ? { is_alt_win: true } : {}),
     }));
 
   // Use the game start time as match date (format as YYYY-MM-DD)
@@ -67,11 +69,22 @@ export function buildMatchRequest(
 
   eliminationOrders[winner.playerId] = 1;
 
-  eliminatedWithTimestamps.forEach((player, idx) => {
-    if (player.playerId !== winner.playerId) {
-      eliminationOrders[player.playerId] = idx + 2; // 2nd, 3rd, 4th...
-    }
+  // An alternative win: everyone still in shares 2nd, and those already out follow from 3rd
+  const stillIn = gameState.altWin
+    ? players.filter(p => p.playerId && p.playerId !== winner.playerId && playerStates[p.position] && !playerStates[p.position].eliminated)
+    : [];
+  stillIn.forEach(p => {
+    eliminationOrders[p.playerId!] = 2;
   });
+  const firstOutPlace = stillIn.length > 0 ? 3 : 2;
+
+  eliminatedWithTimestamps
+    .filter(player => !(stillIn.length > 0 && player.playerId === winner.playerId))
+    .forEach((player, idx) => {
+      if (player.playerId !== winner.playerId) {
+        eliminationOrders[player.playerId] = idx + firstOutPlace; // 2nd, 3rd, 4th...
+      }
+    });
 
   // Elimination details (who killed whom / scoops), only for confirmed eliminations
   const eliminationDetails: Record<string, EliminationDetail> = {};

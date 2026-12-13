@@ -27,6 +27,9 @@ import {
   type SeatGeometry,
   type SeatHub,
   type SeatSlot,
+  seatHubAt,
+  seatMenuRoom,
+  SEAT_MENU_HUB_CLEAR,
 } from '../src';
 
 const COUNTS = [2, 3, 4, 5, 6];
@@ -647,5 +650,25 @@ describe('the middle of the table', () => {
         expect(covering, `${facing} ${n}`).toEqual([]);
       }
     }
+  });
+});
+
+describe('the seat menu keeps clear of the centre button', () => {
+  it('pads the edge toward the middle: away from the player facing across, their own edge on the far row facing one way', () => {
+    // Facing across every seat of four meets the centre at its edge away from the player
+    for (const position of [1, 2, 3, 4]) {
+      expect(seatMenuRoom(seatHubAt(4, 'across', [1, 2, 3, 4], position))).toMatchObject({ top: SEAT_MENU_HUB_CLEAR, bottom: 8, chipsLift: null });
+    }
+    // Facing one way the far row reads from the near side, so the middle is at its own edge
+    const far = seatMenuRoom(seatHubAt(4, 'oneway', [1, 2, 3, 4], 1));
+    expect(far.bottom).toBe(SEAT_MENU_HUB_CLEAR);
+    expect(far.top).toBe(8);
+    expect(far.chipsLift).not.toBeNull();
+  });
+
+  it('leaves a seat the centre does not reach alone', () => {
+    const corners = [1, 2, 3, 4, 5, 6].map((position) => seatHubAt(6, 'across', [1, 2, 3, 4, 5, 6], position));
+    expect(corners.filter((hub) => hub === null).length).toBeGreaterThan(0);
+    expect(seatMenuRoom(null)).toEqual({ top: 8, bottom: 8, chipsLift: null });
   });
 });

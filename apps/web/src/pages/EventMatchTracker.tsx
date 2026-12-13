@@ -290,6 +290,8 @@ export function EventMatchTracker() {
     (winnerPosition: number, finalGameState?: ActiveGameState) => {
       if (!matchState || (!finalGameState && !matchState.gameState)) return;
 
+      // An alt win from the seat menu turns the event's Alternative win on
+      if (finalGameState?.altWin) setIsAltWin(true);
       setMatchState({
         ...matchState,
         gameState: finalGameState || matchState.gameState,
@@ -316,7 +318,8 @@ export function EventMatchTracker() {
       }
 
       // Event matches have never sent borrowed_from_player_id
-      const matchRequest = buildMatchRequest(matchState.players, matchState.gameState, winner, {
+      // The winner screen's Alternative win decides it, the placings with it
+      const matchRequest = buildMatchRequest(matchState.players, { ...matchState.gameState, altWin: isAltWin }, winner, {
         includeBorrowedDecks: false,
       });
 
@@ -478,7 +481,7 @@ export function EventMatchTracker() {
       {matchState.currentStep === 'winner' && (
         <WinnerScreen
           players={matchState.players}
-          gameState={matchState.gameState}
+          gameState={matchState.gameState && { ...matchState.gameState, altWin: isAltWin }}
           winnerPosition={matchState.winnerPosition}
           onSave={handleMatchSave}
           onDiscard={handleMatchDiscard}

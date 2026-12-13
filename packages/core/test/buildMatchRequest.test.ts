@@ -165,3 +165,29 @@ describe('isRegisteredWithDeck', () => {
     expect(isRegisteredWithDeck(undefined)).toBe(false);
   });
 });
+
+describe('buildMatchRequest after an alternative win', () => {
+  const players = [1, 2, 3, 4].map(p => slot(p));
+
+  it('marks the winner and has everyone still in share 2nd, with those out after them', () => {
+    const state = play(
+      players,
+      { type: 'forceEliminate', position: 4, now: 100 },
+      { type: 'selectKiller', position: 4, killerPlayerId: 'p2' },
+      { type: 'altWin' },
+    );
+    const request = buildMatchRequest(players, state, winnerAt(players, 3));
+    expect(request.player_deck_pairs.find(p => p.player_id === 'p3')?.is_alt_win).toBe(true);
+    expect(request.player_deck_pairs.filter(p => p.is_alt_win)).toHaveLength(1);
+    expect(request.elimination_orders).toEqual({ p3: 1, p1: 2, p2: 2, p4: 3 });
+    // Nobody still in is given a knockout
+    expect(Object.keys(request.elimination_details ?? {})).toEqual(['p4']);
+  });
+
+  it('leaves an ordinary win as it was', () => {
+    const state = play(players, { type: 'forceEliminate', position: 4, now: 100 });
+    const request = buildMatchRequest(players, state, winnerAt(players, 3));
+    expect(request.player_deck_pairs.some(p => 'is_alt_win' in p)).toBe(false);
+    expect(request.elimination_orders).toEqual({ p3: 1, p4: 2 });
+  });
+});
