@@ -113,6 +113,7 @@ class ExportDeck(ApiModel):
     disabled: bool
     is_quick_deck: bool
     created_by_player_id: str | None
+    dice: str | None = None
     created_at: datetime
 
 

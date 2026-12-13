@@ -1,5 +1,5 @@
 /** Seat assignment: the table as the game will have it, a seat at a time, as the web's PlayerAssignment draws it */
-import { getSeatColor, tableSlots, type Facing, type PlayerSlot } from '@podpal/core';
+import { getSeatColor, seatDice, tableSlots, type Facing, type PlayerSlot } from '@podpal/core';
 import { Image } from 'expo-image';
 import { X } from 'lucide-react-native';
 import { useCallback, useMemo, useState } from 'react';
@@ -98,7 +98,7 @@ export function AssignmentStep({
         commanderImageUrl: deck.commander_image_url || '',
         isGuest: false,
         killMessages: player.kill_messages,
-        dice: player.dice,
+        dice: seatDice(player, deck),
         borrowedFromPlayerId: owner?.id ?? null,
         borrowedFromPlayerName: owner?.name ?? null,
       });

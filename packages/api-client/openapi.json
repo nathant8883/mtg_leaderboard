@@ -145,6 +145,17 @@
             ],
             "title": "Created By Player Id"
           },
+          "dice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dice"
+          },
           "disabled": {
             "title": "Disabled",
             "type": "boolean"
@@ -1583,6 +1594,41 @@
         "title": "DashboardStatsResponse",
         "type": "object"
       },
+      "DeckDiceUpdate": {
+        "properties": {
+          "dice": {
+            "anyOf": [
+              {
+                "enum": [
+                  "standard",
+                  "obsidian",
+                  "bone",
+                  "brass",
+                  "marble",
+                  "neon",
+                  "nixie",
+                  "flap",
+                  "molten",
+                  "void",
+                  "storm",
+                  "prism",
+                  "slime",
+                  "mech",
+                  "idol",
+                  "gremlin"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dice"
+          }
+        },
+        "title": "DeckDiceUpdate",
+        "type": "object"
+      },
       "DeckLeaderboardEntry": {
         "additionalProperties": true,
         "description": "One row of compute_deck_standings() plus season badges.",
@@ -1969,6 +2015,17 @@
               }
             ],
             "title": "Created By Player Id"
+          },
+          "dice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dice"
           },
           "disabled": {
             "title": "Disabled",
@@ -3323,6 +3380,17 @@
               }
             ],
             "title": "Created By Player Id"
+          },
+          "dice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dice"
           },
           "disabled": {
             "title": "Disabled",
@@ -6222,6 +6290,17 @@
           "created_by_player_name": {
             "title": "Created By Player Name",
             "type": "string"
+          },
+          "dice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dice"
           },
           "disabled": {
             "title": "Disabled",
@@ -11409,7 +11488,7 @@
   "info": {
     "description": "API for tracking MTG Commander games and leaderboards",
     "title": "Pod Pal API",
-    "version": "3.3.18"
+    "version": "3.3.21"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -13019,6 +13098,63 @@
         "summary": "Get Version",
         "tags": [
           "decklists"
+        ]
+      }
+    },
+    "/api/v1/decks/{deck_id}/dice": {
+      "put": {
+        "description": "Give a deck its own die, or None to roll its player's. A deck's own die is a Pod Pal Plus pick\n(its owner in a Plus pod); one already set is kept, and going back to the player's is always open.",
+        "operationId": "decks-set_deck_dice",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "deck_id",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/PydanticObjectId"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeckDiceUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeckResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Set Deck Dice",
+        "tags": [
+          "decks"
         ]
       }
     },

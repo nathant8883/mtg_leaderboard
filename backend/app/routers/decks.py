@@ -2,7 +2,7 @@ import logging
 from fastapi import APIRouter, HTTPException, status, Depends
 from beanie import PydanticObjectId
 from pydantic import BaseModel
-from typing import Optional
+from typing import Literal, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -13,6 +13,7 @@ from app.schemas.decks import DeckMatchCounts, DeckResponse, PendingDeckResponse
 from app.services.scryfall import scryfall_service
 from app.services.decklists.sync import delete_for_deck
 from app.services.power import pod_power
+from app.services.dice import DICE, has_plus
 from app.middleware.auth import get_current_player, get_optional_player
 
 router = APIRouter()
@@ -73,6 +74,7 @@ async def get_all_decks(
             "disabled": deck.disabled,
             "is_quick_deck": deck.is_quick_deck,
             "created_by_player_id": deck.created_by_player_id,
+        "dice": deck.dice,
             "created_at": deck.created_at
         }
         for deck in decks
@@ -111,6 +113,7 @@ async def get_pending_decks(current_player: Player = Depends(get_current_player)
             "disabled": deck.disabled,
             "is_quick_deck": deck.is_quick_deck,
             "created_by_player_id": deck.created_by_player_id,
+        "dice": deck.dice,
             "created_by_player_name": creator_name,
             "created_at": deck.created_at
         })
@@ -145,6 +148,7 @@ async def get_deck(deck_id: PydanticObjectId):
         "disabled": deck.disabled,
         "is_quick_deck": deck.is_quick_deck,
         "created_by_player_id": deck.created_by_player_id,
+        "dice": deck.dice,
         "created_at": deck.created_at
     }
 
@@ -220,6 +224,7 @@ async def create_deck(
         "disabled": deck.disabled,
         "is_quick_deck": deck.is_quick_deck,
         "created_by_player_id": deck.created_by_player_id,
+        "dice": deck.dice,
         "created_at": deck.created_at
     }
 
@@ -278,6 +283,7 @@ async def create_quick_deck(
         "disabled": deck.disabled,
         "is_quick_deck": deck.is_quick_deck,
         "created_by_player_id": deck.created_by_player_id,
+        "dice": deck.dice,
         "created_at": deck.created_at
     }
 
@@ -322,6 +328,7 @@ async def accept_quick_deck(
         "disabled": deck.disabled,
         "is_quick_deck": deck.is_quick_deck,
         "created_by_player_id": deck.created_by_player_id,
+        "dice": deck.dice,
         "created_at": deck.created_at
     }
 
@@ -400,7 +407,47 @@ async def update_deck(
         "disabled": deck.disabled,
         "is_quick_deck": deck.is_quick_deck,
         "created_by_player_id": deck.created_by_player_id,
+        "dice": deck.dice,
         "created_at": deck.created_at
+    }
+
+
+class DeckDiceUpdate(BaseModel):
+    dice: Optional[Literal[DICE]] = None  # type: ignore[valid-type]  # None: roll its player's die
+
+
+@router.put("/{deck_id}/dice", response_model=DeckResponse)
+async def set_deck_dice(
+    deck_id: PydanticObjectId,
+    update: DeckDiceUpdate,
+    current_player: Player = Depends(get_current_player),
+):
+    """Give a deck its own die, or None to roll its player's. A deck's own die is a Pod Pal Plus pick
+    (its owner in a Plus pod); one already set is kept, and going back to the player's is always open."""
+    deck = await Deck.get(deck_id)
+    if not deck:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Deck not found")
+    if deck.player_id != str(current_player.id) and not current_player.is_superuser:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="You can only update your own decks")
+    if update.dice is not None and update.dice != deck.dice:
+        owner = current_player if deck.player_id == str(current_player.id) else (
+            await Player.get(PydanticObjectId(deck.player_id)) if PydanticObjectId.is_valid(deck.player_id) else None
+        )
+        if not current_player.is_superuser and not (owner and await has_plus(owner)):
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Pod Pal Plus required")
+    await deck.set({Deck.dice: update.dice})
+    return {
+        "id": str(deck.id),
+        "name": deck.name,
+        "player_id": deck.player_id,
+        "commander": deck.commander,
+        "commander_image_url": deck.commander_image_url,
+        "colors": deck.colors,
+        "disabled": deck.disabled,
+        "is_quick_deck": deck.is_quick_deck,
+        "created_by_player_id": deck.created_by_player_id,
+        "dice": deck.dice,
+        "created_at": deck.created_at,
     }
 
 

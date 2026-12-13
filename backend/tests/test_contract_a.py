@@ -180,7 +180,7 @@ async def test_update_player(client):
 # ---------- decks ----------
 
 DECK_KEYS = {"id", "name", "player_id", "commander", "commander_image_url", "colors", "disabled",
-             "is_quick_deck", "created_by_player_id", "created_at"}
+             "is_quick_deck", "created_by_player_id", "dice", "created_at"}
 
 
 @pytest.mark.asyncio

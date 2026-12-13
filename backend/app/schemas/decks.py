@@ -14,6 +14,7 @@ class DeckResponse(ApiModel):
     disabled: bool
     is_quick_deck: bool
     created_by_player_id: str | None
+    dice: str | None = None  # The die it rolls for first player; None rolls its player's
     created_at: datetime
 
 
@@ -29,6 +30,7 @@ class PendingDeckResponse(ApiModel):
     is_quick_deck: bool
     created_by_player_id: str | None
     created_by_player_name: str
+    dice: str | None = None
     created_at: datetime
 
 

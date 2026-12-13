@@ -23,6 +23,7 @@ import {
   loadingKnotTimeline,
   parseLastTable,
   parseStartingLife,
+  seatDice,
   previewSeatFrame,
   previewTable,
   restoreLastTable,
@@ -530,5 +531,34 @@ describe('FACING_GLYPH', () => {
     }
     expect(FACING_GLYPH.phone.x + FACING_GLYPH.phone.width).toBeLessThan(FACING_GLYPH.width);
     expect(FACING_GLYPH.phone.y + FACING_GLYPH.phone.height).toBeLessThan(FACING_GLYPH.height);
+  });
+});
+
+describe("a deck's own die", () => {
+  it('rolls the deck’s die when it has one, whoever plays it, and the player’s otherwise', () => {
+    expect(seatDice({ dice: 'molten' }, { dice: 'bone' })).toBe('bone');
+    expect(seatDice({ dice: 'molten' }, { dice: null })).toBe('molten');
+    expect(seatDice({ dice: 'molten' })).toBe('molten');
+    expect(seatDice({}, {})).toBeNull();
+  });
+
+  it('comes back with a kept table', () => {
+    const table = {
+      playerCount: 3,
+      startingLife: 40,
+      players: [
+        { position: 1, playerId: 'a', playerName: 'Alice', deckId: 'd1', deckName: 'Yuriko', commanderName: 'Yuriko', commanderImageUrl: '', isGuest: false },
+        { position: 2, playerId: 'b', playerName: 'Bob', deckId: 'd2', deckName: 'Atraxa', commanderName: 'Atraxa', commanderImageUrl: '', isGuest: false },
+      ],
+    };
+    const pod = {
+      players: [{ id: 'a', name: 'Alice', dice: 'molten' }, { id: 'b', name: 'Bob', dice: 'neon' }],
+      decks: [
+        { id: 'd1', name: 'Yuriko', player_id: 'a', commander: 'Yuriko', dice: 'bone' },
+        { id: 'd2', name: 'Atraxa', player_id: 'b', commander: 'Atraxa' },
+      ],
+    };
+    const restored = restoreLastTable(table as never, pod);
+    expect(restored?.players.map((seat) => seat.dice)).toEqual(['bone', 'neon']);
   });
 });

@@ -2,7 +2,7 @@ import { useState, useEffect, type KeyboardEvent } from 'react';
 import { X, ArrowLeft } from 'lucide-react';
 import { playerApi, deckApi, eventApi, type Player, type Deck, type DraftDeck } from '../../services/api';
 import type { PlayerSlot, LayoutType } from '../../pages/MatchTracker';
-import { seatGeometry, seatRotation, type Facing } from '@podpal/core';
+import { seatDice, seatGeometry, seatRotation, type Facing } from '@podpal/core';
 import { SmashPlayerSelect, SmashDeckSelect } from './smash-select';
 import { seatPanel, seatTable } from './seatLayout';
 import { getCachedPodMemberIds } from '../../contexts/PodContext';
@@ -232,7 +232,7 @@ function PlayerAssignment({ playerCount, players: initialPlayers, layout, facing
       commanderImageUrl: deck.commander_image_url || '',
       isGuest: false,
       killMessages,
-      dice,
+      dice: seatDice({ dice }, deck),
     };
     setPlayers(updatedPlayers);
     setSelectionPhase({ type: 'grid' });
@@ -256,7 +256,7 @@ function PlayerAssignment({ playerCount, players: initialPlayers, layout, facing
       commanderImageUrl: deck.commander_image_url || '',
       isGuest: false,
       killMessages,
-      dice,
+      dice: seatDice({ dice }, deck),
       borrowedFromPlayerId: ownerId,
       borrowedFromPlayerName: ownerName,
     };

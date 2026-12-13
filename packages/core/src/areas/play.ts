@@ -137,6 +137,18 @@ export interface TableDeck {
   commander: string;
   commander_image_url?: string | null;
   disabled?: boolean | null;
+  dice?: string | null;
+}
+
+/**
+ * The die a seat rolls for first player: its deck's own die when the deck has
+ * one, whoever plays it, otherwise the player's.
+ */
+export function seatDice(
+  player: { dice?: string | null } | null | undefined,
+  deck?: { dice?: string | null } | null,
+): string | null {
+  return deck?.dice || player?.dice || null;
 }
 
 /**
@@ -184,7 +196,8 @@ export function restoreLastTable(
       restored.borrowedFromPlayerName = players.get(deck.player_id)?.name ?? seat.borrowedFromPlayerName ?? null;
     }
     if (player.kill_messages && player.kill_messages.length > 0) restored.killMessages = [...player.kill_messages];
-    if (player.dice) restored.dice = player.dice;
+    const dice = seatDice(player, deck);
+    if (dice) restored.dice = dice;
     seats.push(restored);
   }
   if (seats.length === 0) return null;

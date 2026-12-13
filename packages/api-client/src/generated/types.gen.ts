@@ -92,6 +92,10 @@ export type AdminDeck = {
      */
     created_by_player_id: string | null;
     /**
+     * Dice
+     */
+    dice?: string | null;
+    /**
      * Disabled
      */
     disabled: boolean;
@@ -868,6 +872,16 @@ export type DashboardStatsResponse = {
 };
 
 /**
+ * DeckDiceUpdate
+ */
+export type DeckDiceUpdate = {
+    /**
+     * Dice
+     */
+    dice?: 'standard' | 'obsidian' | 'bone' | 'brass' | 'marble' | 'neon' | 'nixie' | 'flap' | 'molten' | 'void' | 'storm' | 'prism' | 'slime' | 'mech' | 'idol' | 'gremlin' | null;
+};
+
+/**
  * DeckLeaderboardEntry
  *
  * One row of compute_deck_standings() plus season badges.
@@ -1043,6 +1057,10 @@ export type DeckResponse = {
      * Created By Player Id
      */
     created_by_player_id: string | null;
+    /**
+     * Dice
+     */
+    dice?: string | null;
     /**
      * Disabled
      */
@@ -1861,6 +1879,10 @@ export type ExportDeck = {
      * Created By Player Id
      */
     created_by_player_id: string | null;
+    /**
+     * Dice
+     */
+    dice?: string | null;
     /**
      * Disabled
      */
@@ -3371,6 +3393,10 @@ export type PendingDeckResponse = {
      * Created By Player Name
      */
     created_by_player_name: string;
+    /**
+     * Dice
+     */
+    dice?: string | null;
     /**
      * Disabled
      */
@@ -7215,6 +7241,33 @@ export type DecklistsGetVersionResponses = {
      */
     200: unknown;
 };
+
+export type DecksSetDeckDiceData = {
+    body: DeckDiceUpdate;
+    path: {
+        deck_id: PydanticObjectId;
+    };
+    query?: never;
+    url: '/api/v1/decks/{deck_id}/dice';
+};
+
+export type DecksSetDeckDiceErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DecksSetDeckDiceError = DecksSetDeckDiceErrors[keyof DecksSetDeckDiceErrors];
+
+export type DecksSetDeckDiceResponses = {
+    /**
+     * Successful Response
+     */
+    200: DeckResponse;
+};
+
+export type DecksSetDeckDiceResponse = DecksSetDeckDiceResponses[keyof DecksSetDeckDiceResponses];
 
 export type DiscordUnlinkData = {
     body?: never;

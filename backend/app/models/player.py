@@ -14,6 +14,7 @@ class Deck(Document):
     disabled: bool = False  # If True, deck won't appear in match selection or stats
     is_quick_deck: bool = False  # True if created by another player on behalf of the owner
     created_by_player_id: Optional[str] = None  # Who created this deck (null if owner created it)
+    dice: Optional[str] = None  # The die this deck rolls for first player (a Pod Pal Plus pick); None rolls its player's
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
     class Settings:

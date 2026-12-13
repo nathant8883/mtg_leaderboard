@@ -171,6 +171,7 @@ export interface Deck {
   disabled?: boolean;
   is_quick_deck?: boolean;
   created_by_player_id?: string;
+  dice?: string | null;
   created_at?: string;
 }
 
