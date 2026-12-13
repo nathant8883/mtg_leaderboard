@@ -98,6 +98,7 @@ export function AssignmentStep({
         commanderImageUrl: deck.commander_image_url || '',
         isGuest: false,
         killMessages: player.kill_messages,
+        dice: player.dice,
         borrowedFromPlayerId: owner?.id ?? null,
         borrowedFromPlayerName: owner?.name ?? null,
       });
@@ -117,6 +118,7 @@ export function AssignmentStep({
       playerName: player.name,
       isGuest: false,
       killMessages: player.kill_messages,
+      dice: player.dice,
       ...fixedDeck(player),
     });
   };

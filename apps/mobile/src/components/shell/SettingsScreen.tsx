@@ -66,6 +66,7 @@ export function SettingsScreen() {
 
       <Group>
         <Row plain title="Edit profile" chevron href="/me/profile" />
+        {player ? <Row plain title="Customize" chevron href="/me/customize" /> : null}
       </Group>
 
       <DiscordAccount />

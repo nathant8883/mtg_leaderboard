@@ -11,7 +11,7 @@
  * outward or one way (`seat.fitted`) it measures itself and fits what it draws
  * to its own size and around the centre button (seatFit in layout.ts).
  */
-import { getSeatColor, type DieState, type PlayerGameState, type PlayerSlot } from '@podpal/core';
+import { dieMoment, dieSizeFor, getSeatColor, type DieId, type DieState, type PlayerGameState, type PlayerSlot } from '@podpal/core';
 import { Crown, Flag, Heart, Skull } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type TextStyle, type ViewStyle } from 'react-native';
@@ -30,6 +30,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { FILL, trackerColors } from '@/features/tracker/components/primitives';
+import { DieView } from '@/features/dice/DieView';
 import { SeatBackground } from '@/features/tracker/components/SeatBackground';
 import { HoldButton } from '@/features/tracker/game/HoldButton';
 import {
@@ -47,7 +48,7 @@ import {
 import { colors, fontSizes, radii, spacing } from '@/features/tracker/liveGameTheme';
 
 export type SeatMode =
-  | { type: 'firstPlayer'; die?: DieState; canPick: boolean }
+  | { type: 'firstPlayer'; die?: DieState; /** The die this seat rolls */ dice: DieId; canPick: boolean }
   | { type: 'life'; delta?: number }
   | { type: 'commanderTracking'; shakeKey: number }
   | { type: 'commanderOpponent'; damage: number; lethal: boolean; delta?: number };
@@ -380,28 +381,37 @@ function CommanderPanel({ onExitCommander, onForceEliminate, shakeKey, fit }: Pa
   );
 }
 
-const dieColors: Record<'rolling' | 'stopped' | 'winner' | 'tied', string> = {
-  rolling: colors.text,
-  stopped: colors.textMuted,
-  winner: trackerColors.gold,
-  tied: trackerColors.amber,
-};
+/** The seat's die while it rolls, lands and wins: drawn over the whole seat, in the seat's own frame */
+function RollingDie({ position, dice, die }: { position: number; dice: DieId; die: DieState }) {
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  const measure = (event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout;
+    setSize((prev) => (prev.width === width && prev.height === height ? prev : { width, height }));
+  };
+  const { width, height } = size;
+  const frame = (now: number) => {
+    const moment = dieMoment(die, now);
+    return moment ? { die: dice, w: width, h: height, radius: 16, size: dieSizeFor(width, height), seat: position, ...moment } : null;
+  };
+  return (
+    <View style={styles.rollingDie} onLayout={measure} pointerEvents="none">
+      <DieView width={width} height={height} frame={frame} playing />
+    </View>
+  );
+}
 
-function FirstPlayerOverlay({ onPickFirst, mode }: PartProps & { mode: Extract<SeatMode, { type: 'firstPlayer' }> }) {
+function FirstPlayerOverlay({ player, onPickFirst, mode }: PartProps & { mode: Extract<SeatMode, { type: 'firstPlayer' }> }) {
   const die = mode.die;
-  const status = die ? (die.isWinner ? 'winner' : die.isTied ? 'tied' : die.isStopped ? 'stopped' : 'rolling') : null;
   return (
     <Pressable
       onPress={onPickFirst}
       disabled={!mode.canPick}
       accessibilityRole="button"
       accessibilityLabel="Go first"
-      style={styles.firstOverlay}
+      style={[styles.firstOverlay, die && styles.firstRolling]}
     >
-      {status && die ? (
-        <View style={[styles.die, { borderColor: dieColors[status] }, status === 'winner' && styles.dieWinner]}>
-          <Text style={[styles.dieText, { color: dieColors[status] }]}>{die.currentValue}</Text>
-        </View>
+      {die ? (
+        <RollingDie position={player.position} dice={mode.dice} die={die} />
       ) : mode.canPick ? (
         <Text style={styles.firstText}>Tap to go first</Text>
       ) : null}
@@ -589,17 +599,9 @@ const styles = StyleSheet.create({
     zIndex: 6,
   },
   firstText: { color: colors.text, fontSize: fontSizes.lg, fontWeight: '800' },
-  die: {
-    width: 96,
-    height: 96,
-    borderRadius: radii.lg,
-    borderWidth: 4,
-    backgroundColor: 'rgba(0,0,0,0.6)',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  dieWinner: { backgroundColor: 'rgba(255,215,0,0.2)', transform: [{ scale: 1.1 }] },
-  dieText: { fontSize: 48, fontWeight: '900', fontVariant: ['tabular-nums'] },
+  // Once the dice roll the seat shows bright, as Milo drew it
+  firstRolling: { backgroundColor: 'transparent' },
+  rollingDie: { ...FILL },
   elimCard: {
     ...FILL,
     borderRadius: 16,

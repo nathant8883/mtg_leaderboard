@@ -12,14 +12,19 @@ import {
   getWinnerPosition,
   initialDiceRollState,
   isLethalCommanderDamage,
+  dieOf,
   rollDie,
+  rollSchedule,
   tableTurnOrder,
+  TIE_HOLD_MS,
+  TIE_ROLL_MS,
   turnPointer,
   turnTime,
   type ActiveGameState,
   type Facing,
   type GameAction,
   type PlayerSlot,
+  WIN_HOLD_MS,
 } from '@podpal/core';
 import { Image } from 'expo-image';
 import { Crown, Dices, Sword, X } from 'lucide-react-native';
@@ -235,7 +240,6 @@ export function ActiveGame({
   // ---- first player: tap or d20 roll-off ----------------------------------
 
   const timers = useRef(new Set<ReturnType<typeof setTimeout>>());
-  const rollInterval = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const later = (fn: () => void, ms: number) => {
     const t = setTimeout(() => {
@@ -259,17 +263,9 @@ export function ActiveGame({
     }
   };
 
-  const stopRollInterval = () => {
-    if (rollInterval.current) clearInterval(rollInterval.current);
-    rollInterval.current = null;
-  };
-
   useEffect(() => {
     const pending = timers.current;
-    return () => {
-      pending.forEach(clearTimeout);
-      if (rollInterval.current) clearInterval(rollInterval.current);
-    };
+    return () => pending.forEach(clearTimeout);
   }, []);
 
   const faces = (positions: number[]) =>
@@ -277,29 +273,27 @@ export function ActiveGame({
 
   const allPositions = players.map((p) => p.position);
 
-  const spin = (positions: number[]) => {
-    stopRollInterval();
-    rollInterval.current = setInterval(() => dispatchDice({ type: 'tick', values: faces(positions) }), 50);
-  };
-
-  const stopSequentially = (positions: number[]) => {
-    stopRollInterval();
-    dispatchDice({ type: 'beginStopping' });
-    const order = [...positions].sort(() => Math.random() - 0.5);
-    order.forEach((position, i) => {
+  /**
+   * Roll the dice at `positions`: each knows from the start when it lands (core's timings, the
+   * same on the website), lands then with its own face, and the high roll is revealed after.
+   */
+  const roll = (positions: number[], tiebreak: boolean) => {
+    const { lands, revealAt } = rollSchedule(positions, Math.random, tiebreak ? TIE_ROLL_MS : undefined);
+    const now = timestamp();
+    if (tiebreak) dispatchDice({ type: 'startTiebreaker', positions, values: faces(positions), now, lands });
+    else dispatchDice({ type: 'start', values: faces(positions), now, lands });
+    for (const position of positions) {
       later(() => {
         dispatchDice({ type: 'stopDie', position, value: rollDie(Math.random()) });
         selectionHaptic();
-        if (i === order.length - 1) later(() => dispatchDice({ type: 'reveal', positions }), 300);
-      }, i * 200);
-    });
+      }, lands[position]);
+    }
+    later(() => dispatchDice({ type: 'reveal', positions, now: timestamp() }), revealAt);
   };
 
   const startRoll = () => {
     if (dice.phase !== 'idle') return;
-    dispatchDice({ type: 'start', values: faces(allPositions) });
-    spin(allPositions);
-    later(() => stopSequentially(allPositions), 1500);
+    roll(allPositions, false);
   };
 
   const pickFirst = (position: number) => {
@@ -309,21 +303,16 @@ export function ActiveGame({
     dispatchGame({ type: 'setFirstPlayer', position });
   };
 
-  // After the reveal: celebrate the winner, or re-roll only the tied dice
+  // After the reveal: the winner's die plays its win, then they go first; or only the tied dice roll again
   const outcome = dice.outcome;
   useEffect(() => {
     if (!outcome) return;
     const t = setTimeout(
       () => {
-        if (outcome.type === 'winner') {
-          pickFirst(outcome.position);
-        } else {
-          dispatchDice({ type: 'startTiebreaker', positions: outcome.positions, values: faces(outcome.positions) });
-          spin(outcome.positions);
-          later(() => stopSequentially(outcome.positions), 1200);
-        }
+        if (outcome.type === 'winner') pickFirst(outcome.position);
+        else roll(outcome.positions, true);
       },
-      outcome.type === 'winner' ? 1500 : 1000,
+      outcome.type === 'winner' ? WIN_HOLD_MS : TIE_HOLD_MS,
     );
     return () => clearTimeout(t);
     // Fires once per reveal; the handlers only use refs, setters and stable props
@@ -335,11 +324,7 @@ export function ActiveGame({
     setSelectingFirst(true);
     dispatchDice({ type: 'reset' });
     dispatchGame({ type: 'clearFirstPlayer' });
-    later(() => {
-      dispatchDice({ type: 'start', values: faces(allPositions) });
-      spin(allPositions);
-      later(() => stopSequentially(allPositions), 1500);
-    }, 100);
+    later(() => roll(allPositions, false), 100);
   };
 
   // ---- turn timers: a chess clock, one seat at a time ----------------------
@@ -396,7 +381,9 @@ export function ActiveGame({
   const table = tableLayout(playerCount, facing, players.map((p) => p.position));
 
   const seatMode = (position: number): SeatMode => {
-    if (selectingFirst) return { type: 'firstPlayer', die: dice.dice[position], canPick: dice.phase === 'idle' };
+    if (selectingFirst) {
+      return { type: 'firstPlayer', die: dice.dice[position], dice: dieOf(byPosition.get(position)?.dice), canPick: dice.phase === 'idle' };
+    }
     if (tracking === null) return { type: 'life', delta: lifeDeltas.deltas[position] };
     if (tracking === position) return { type: 'commanderTracking', shakeKey };
     const damage = getCommanderDamage(gameState, tracking, position);
