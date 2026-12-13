@@ -137,7 +137,9 @@ const sinPi = (x: number) => {
 };
 
 // Every function the frame calls is a worklet: on the phones the intro runs on the UI thread, clear of the app's
-// own work (the website ignores the directive)
+// own work (the website ignores the directive). A worklet takes the functions it calls when it is defined, so
+// each one here must come after everything it calls: defined below its caller, a function is undefined on the
+// UI thread and the intro crashes the app (3.0.23)
 
 /** When the wordmark has held after the beat: the hand-off can start, or the slow path's loop begins */
 export const WIZARD_INTRO_SETTLED = WIZARD_INTRO.beat + WIZARD_INTRO.hold;
@@ -149,11 +151,10 @@ export function wizardIntroHandoff(readyAt: number | null, still = false): numbe
   return Math.max(still ? WIZARD_INTRO.stillIn : WIZARD_INTRO_SETTLED, readyAt);
 }
 
-/** The frame at `elapsedMs` since the app's first frame; `readyAt` in the same clock, null until the app is ready */
-export function wizardIntroFrame(elapsedMs: number, readyAt: number | null, stage: WizardIntroStage, still = false): WizardIntroFrame {
+/** The bar's track hangs 26pt under his feet */
+function barTop(stage: WizardIntroStage): number {
   'worklet';
-  const t = Number.isFinite(elapsedMs) ? Math.max(0, elapsedMs) : 0;
-  return still ? stillFrame(t, readyAt, stage) : movingFrame(t, readyAt, stage);
+  return stage.pal.foot.y + 26 * (stage.pal.height / FULL_HEIGHT);
 }
 
 /** Reduced motion: the knot cross-fades to his still wordmark with a full bar, then to the app when it is ready */
@@ -178,12 +179,6 @@ function stillFrame(t: number, readyAt: number | null, stage: WizardIntroStage):
     home: { opacity: out, translateY: 0 },
     done: Number.isFinite(H) && t >= H + WIZARD_INTRO.stillOut,
   };
-}
-
-/** The bar's track hangs 26pt under his feet */
-function barTop(stage: WizardIntroStage): number {
-  'worklet';
-  return stage.pal.foot.y + 26 * (stage.pal.height / FULL_HEIGHT);
 }
 
 function movingFrame(t: number, readyAt: number | null, stage: WizardIntroStage): WizardIntroFrame {
@@ -377,4 +372,11 @@ function movingFrame(t: number, readyAt: number | null, stage: WizardIntroStage)
     home,
     done: Number.isFinite(H) && t >= H + HAND_MS,
   };
+}
+
+/** The frame at `elapsedMs` since the app's first frame; `readyAt` in the same clock, null until the app is ready */
+export function wizardIntroFrame(elapsedMs: number, readyAt: number | null, stage: WizardIntroStage, still = false): WizardIntroFrame {
+  'worklet';
+  const t = Number.isFinite(elapsedMs) ? Math.max(0, elapsedMs) : 0;
+  return still ? stillFrame(t, readyAt, stage) : movingFrame(t, readyAt, stage);
 }
