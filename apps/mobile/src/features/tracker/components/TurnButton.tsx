@@ -4,7 +4,7 @@
  * seat, so whose turn it is reads from any side of the table (Milo's turn timers, the hub).
  */
 import { getSeatColor } from '@podpal/core';
-import { RotateCw } from 'lucide-react-native';
+import { RotateCw, X } from 'lucide-react-native';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedProps, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Circle } from 'react-native-svg';
@@ -85,6 +85,21 @@ export function TurnButton({
             animatedProps={ringProps}
           />
         </Svg>
+      </View>
+    </TableCentre>
+  );
+}
+
+/** The centre button while a seat's menu is open: an X in that seat's colours that closes it */
+export function SeatMenuClose({ position, onClose }: { position: number; onClose: () => void }) {
+  const seat = getSeatColor(position);
+  return (
+    <TableCentre style={styles.layer}>
+      <View style={styles.wrapper} pointerEvents="box-none">
+        <View style={[styles.ring, { backgroundImage: `linear-gradient(135deg, ${seat.primary} 0%, ${seat.dark} 100%)` }]} pointerEvents="none" />
+        <Pressable onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" style={({ pressed }) => [styles.core, pressed && styles.pressed]}>
+          <X color="#FFFFFF" size={30} strokeWidth={2.6} />
+        </Pressable>
       </View>
     </TableCentre>
   );

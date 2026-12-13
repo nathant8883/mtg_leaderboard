@@ -15,7 +15,7 @@ import { dieMoment, dieSizeFor, getSeatColor, type DieId, type DieState, type Pl
 import { Crown, Flag, Heart, Skull } from 'lucide-react-native';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent, type TextStyle, type ViewStyle } from 'react-native';
-import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import { GestureDetector, useCompetingGestures, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -33,6 +33,7 @@ import { FILL, trackerColors } from '@/features/tracker/components/primitives';
 import { DieView } from '@/features/dice/DieView';
 import { SeatBackground } from '@/features/tracker/components/SeatBackground';
 import { HoldButton } from '@/features/tracker/game/HoldButton';
+import { useSeatHold } from '@/features/tracker/game/useSeatHold';
 import {
   acrossAnswersPanel,
   acrossTitleRoom,
@@ -73,6 +74,8 @@ export interface SeatCardProps {
   onKiller: (playerId: string) => void;
   onScoop: () => void;
   onForceEliminate: () => void;
+  /** Held still on the name or background: open the seat's menu. Undefined while it can't open */
+  onHoldMenu?: () => void;
 }
 
 type PanConfig = Parameters<typeof usePanGesture>[0];
@@ -82,7 +85,12 @@ type PanConfig = Parameters<typeof usePanGesture>[0];
  * `answersIn` is the fit the who-took-them-out card is drawn to: the seat's own, or the
  * panel's for a seat facing across at a table of five or six, where nothing else is fitted.
  */
-type PartProps = SeatCardProps & { fit: SeatFit | null; answersIn: SeatFit | null };
+type PartProps = SeatCardProps & {
+  fit: SeatFit | null;
+  answersIn: SeatFit | null;
+  /** A − or + pressed or let go, so a hold on it isn't also the seat's hold */
+  onButtonPress: (pressed: boolean) => void;
+};
 
 export function SeatCard(props: SeatCardProps) {
   const { player, state, seat, mode, isFirstPlayer, onEnterCommander } = props;
@@ -116,6 +124,8 @@ export function SeatCard(props: SeatCardProps) {
     };
   }, [canSwipe, rotation]);
   const swipe = usePanGesture(swipeConfig);
+  const hold = useSeatHold(props.onHoldMenu);
+  const gesture = useCompetingGestures(swipe, hold.gesture);
 
   const measure = (event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;
@@ -125,10 +135,10 @@ export function SeatCard(props: SeatCardProps) {
   const answersIn = seat.fitsAnswers && size ? acrossAnswersPanel(size.width, size.height, seat.hub) : fit;
   // A fitted seat draws nothing but its colour until it knows its size
   const drawn = !seat.fitted || fit !== null;
-  const parts: PartProps = { ...props, fit, answersIn };
+  const parts: PartProps = { ...props, fit, answersIn, onButtonPress: hold.onButtonPress };
 
   return (
-    <GestureDetector gesture={swipe}>
+    <GestureDetector gesture={gesture}>
       <View style={styles.card} accessibilityLabel={player.playerName} onLayout={seat.fitted || seat.fitsAnswers ? measure : undefined}>
         <SeatBackground position={player.position} />
         {mode.type === 'commanderTracking' && <View style={styles.trackingDim} />}
@@ -203,6 +213,7 @@ function SideButtons({
   repeatInterval,
   label,
   fit,
+  onButtonPress,
 }: {
   disabled: boolean;
   delta?: number;
@@ -211,6 +222,7 @@ function SideButtons({
   repeatInterval?: number;
   label: string;
   fit: SeatFit | null;
+  onButtonPress: (pressed: boolean) => void;
 }) {
   const sideText = [styles.sideText, fit && { fontSize: fit.side }];
   return (
@@ -221,6 +233,7 @@ function SideButtons({
         holdDelay={holdDelay}
         repeatInterval={repeatInterval}
         onStep={(isHold) => onStep(-1, isHold)}
+        onPressChange={onButtonPress}
         style={[styles.side, styles.sideLeft, disabled && styles.sideDisabled]}
         activeStyle={styles.sideActive}
       >
@@ -232,6 +245,7 @@ function SideButtons({
         holdDelay={holdDelay}
         repeatInterval={repeatInterval}
         onStep={(isHold) => onStep(1, isHold)}
+        onPressChange={onButtonPress}
         style={[styles.side, styles.sideRight, disabled && styles.sideDisabled]}
         activeStyle={styles.sideActive}
       >
@@ -241,7 +255,7 @@ function SideButtons({
   );
 }
 
-function LifeCounter({ state, onLife, delta, fit }: PartProps & { delta?: number }) {
+function LifeCounter({ state, onLife, delta, fit, onButtonPress }: PartProps & { delta?: number }) {
   const pop = usePop(state.life);
   return (
     <>
@@ -253,6 +267,7 @@ function LifeCounter({ state, onLife, delta, fit }: PartProps & { delta?: number
       <SideButtons
         label="Life"
         fit={fit}
+        onButtonPress={onButtonPress}
         disabled={state.eliminated}
         delta={delta}
         onStep={(sign, isHold) => onLife(sign * (isHold ? 10 : 1), isHold)}
@@ -265,6 +280,7 @@ function CommanderCounter({
   onCommanderDamage,
   mode,
   fit,
+  onButtonPress,
 }: PartProps & { mode: Extract<SeatMode, { type: 'commanderOpponent' }> }) {
   const pop = usePop(mode.damage);
   const pulse = useSharedValue(1);
@@ -295,6 +311,7 @@ function CommanderCounter({
       <SideButtons
         label="Commander damage"
         fit={fit}
+        onButtonPress={onButtonPress}
         disabled={false}
         delta={mode.delta}
         holdDelay={1000}

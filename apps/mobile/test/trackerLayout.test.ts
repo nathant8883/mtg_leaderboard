@@ -1,4 +1,4 @@
-import { seatGeometry, type Facing, type SeatBand, type SeatRotation } from '@podpal/core';
+import { seatGeometry, seatHubAt, seatMenuRoom, type Facing, type SeatBand, type SeatRotation } from '@podpal/core';
 import { describe, expect, it } from 'vitest';
 
 import {
@@ -9,6 +9,7 @@ import {
   isSeatSwipe,
   isTopRow,
   rotationOf,
+  seatChipsWidth,
   seatFit,
   sidewaysBox,
   slotRows,
@@ -396,5 +397,35 @@ describe('who took them out, in a fitted panel', () => {
       const card = answersFit(seatFit(width, 187, null), answers);
       expect(card.maxWidth * 2 + card.gap).toBeLessThanOrEqual(width - 8 - 2 * card.padding);
     }
+  });
+});
+
+describe('the seat menu on the phones', () => {
+  const FACINGS: Facing[] = ['across', 'outward', 'oneway'];
+
+  it('keeps clear of the centre button where the website does, at every table', () => {
+    for (const facing of FACINGS) {
+      for (let count = 2; count <= 6; count++) {
+        const positions = Array.from({ length: count }, (_, i) => i + 1);
+        for (const seat of tableLayout(count, facing, positions).seats) {
+          if (seat.occupant === null) continue;
+          expect(seatMenuRoom(seat.hub), `${facing} ${count} seat ${seat.occupant}`).toEqual(
+            seatMenuRoom(seatHubAt(count, facing, positions, seat.occupant)),
+          );
+        }
+      }
+    }
+  });
+
+  it('gives the chips half the edge, less the turn clock', () => {
+    expect(seatChipsWidth(400, null)).toBe(188);
+    expect(seatChipsWidth(400, 'waiting')).toBe(134);
+    expect(seatChipsWidth(400, 'active')).toBe(88);
+  });
+
+  it('brings the chips closer on a narrow seat, where the clock gives way', () => {
+    expect(seatChipsWidth(320, 'waiting')).toBe(120);
+    expect(seatChipsWidth(320, 'active')).toBe(100);
+    expect(seatChipsWidth(100, 'active')).toBe(0);
   });
 });

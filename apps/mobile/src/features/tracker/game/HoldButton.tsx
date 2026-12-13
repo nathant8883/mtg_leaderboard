@@ -42,6 +42,8 @@ export interface HoldButtonProps {
   style?: StyleProp<ViewStyle>;
   activeStyle?: StyleProp<ViewStyle>;
   accessibilityLabel: string;
+  /** Told when a press starts and ends, so the seat knows a button is held */
+  onPressChange?: (pressed: boolean) => void;
   children: ReactNode;
 }
 
@@ -53,14 +55,15 @@ export function HoldButton({
   style,
   activeStyle,
   accessibilityLabel,
+  onPressChange,
   children,
 }: HoldButtonProps) {
   const [active, setActive] = useState(false);
-  const config = useRef({ onStep, holdDelay, repeatInterval });
+  const config = useRef({ onStep, holdDelay, repeatInterval, onPressChange });
 
   useEffect(() => {
-    config.current = { onStep, holdDelay, repeatInterval };
-  }, [onStep, holdDelay, repeatInterval]);
+    config.current = { onStep, holdDelay, repeatInterval, onPressChange };
+  }, [onStep, holdDelay, repeatInterval, onPressChange]);
 
   const press = useRef<HoldPress | null>(null);
 
@@ -69,7 +72,10 @@ export function HoldButton({
   const signal = useCallback((next: PressSignal) => {
     press.current ??= createHoldPress({
       onStep: (isHold) => config.current.onStep(isHold),
-      onActive: setActive,
+      onActive: (pressed) => {
+        setActive(pressed);
+        config.current.onPressChange?.(pressed);
+      },
       holdDelay: () => config.current.holdDelay,
       repeatInterval: () => config.current.repeatInterval,
     });

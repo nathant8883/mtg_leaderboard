@@ -216,7 +216,8 @@ export function EventMatchSession({ eventId, podIndex, onClose }: { eventId: str
       return;
     }
     // Event matches have never sent borrowed_from_player_id (web parity)
-    const request = buildMatchRequest(match.players, match.gameState, winner, { includeBorrowedDecks: false });
+    // The Alternative win switch decides it: still-in players share 2nd after an alt win
+    const request = buildMatchRequest(match.players, { ...match.gameState, altWin: isAltWin }, winner, { includeBorrowedDecks: false });
     if (request.player_deck_pairs.length < 2) {
       setSaveError('Saving needs 2 registered players');
       return;
@@ -286,7 +287,11 @@ export function EventMatchSession({ eventId, podIndex, onClose }: { eventId: str
           isQuickPlay={false}
           commanderDamage={!isLimited(event)}
           onUpdateGameState={onUpdateGameState}
-          onGameComplete={(winner, finalState) => update((m) => finishGame(m, winner, finalState))}
+          onGameComplete={(winner, finalState) => {
+            // An alt win from the seat menu starts the Alternative win switch on
+            if (finalState.altWin) setAltWin(true);
+            update((m) => finishGame(m, winner, finalState));
+          }}
           onExit={leave}
           onPlayAgain={leave}
         />
@@ -295,7 +300,7 @@ export function EventMatchSession({ eventId, podIndex, onClose }: { eventId: str
       {match.currentStep === 'winner' && (
         <WinnerStep
           players={match.players}
-          gameState={match.gameState}
+          gameState={match.gameState && { ...match.gameState, altWin: isAltWin }}
           winnerPosition={match.winnerPosition}
           saving={saving}
           error={saveError}

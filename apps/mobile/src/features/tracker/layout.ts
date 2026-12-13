@@ -371,3 +371,19 @@ export function formatDuration(seconds: number): string {
   const secs = seconds % 60;
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
+
+// ---- the seat menu's chips ---------------------------------------------------
+
+/** A seat this narrow keeps its chips closer to the turn clock, which gives way to them */
+export const COUNTERS_NARROW = 320;
+
+/**
+ * How wide each group of a seat's chips may grow, in a seat `width` wide: half the edge, less
+ * room for the turn clock in the middle (the turn's own clock is the wide one). On a narrow seat
+ * the clock drops its Total word, and the turn's clock its total, so the chips come closer.
+ */
+export function seatChipsWidth(width: number, clock: 'active' | 'waiting' | null): number {
+  const narrow = width <= COUNTERS_NARROW;
+  const clear = clock === 'active' ? (narrow ? 60 : 112) : clock === 'waiting' ? (narrow ? 40 : 66) : 12;
+  return Math.max(0, width / 2 - clear);
+}

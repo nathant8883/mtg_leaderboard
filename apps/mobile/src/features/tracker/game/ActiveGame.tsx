@@ -15,6 +15,7 @@ import {
   dieOf,
   rollDie,
   rollSchedule,
+  seatMenuRoom,
   tableTurnOrder,
   TIE_HOLD_MS,
   TIE_ROLL_MS,
@@ -23,6 +24,7 @@ import {
   type ActiveGameState,
   type Facing,
   type GameAction,
+  type GameCounter,
   type PlayerSlot,
   WIN_HOLD_MS,
 } from '@podpal/core';
@@ -35,8 +37,9 @@ import { CenterButton } from '@/features/tracker/components/CenterButton';
 import { MENU_CLOSE_MS, MENU_SPIN_MS, RadialMenu, useMenuSpin, type MenuState } from '@/features/tracker/components/RadialMenu';
 import { CloseButton, Overlay, PillButton, Title, trackerColors } from '@/features/tracker/components/primitives';
 import { TableCentre, TableGrid } from '@/features/tracker/components/TableGrid';
-import { TurnButton } from '@/features/tracker/components/TurnButton';
+import { SeatMenuClose, TurnButton } from '@/features/tracker/components/TurnButton';
 import { SeatCard, type SeatMode } from '@/features/tracker/game/SeatCard';
+import { hasSeatCounters, SeatCounters, SeatMenu } from '@/features/tracker/game/SeatMenu';
 import { TurnFrame } from '@/features/tracker/game/TurnFrame';
 import { createLatestState } from '@/features/tracker/game/latestState';
 import { hapticForTransition, lifeTickHaptic, selectionHaptic } from '@/features/tracker/haptics';
@@ -123,6 +126,13 @@ export function ActiveGame({
   const [confirmExit, setConfirmExit] = useState(false);
   const [quickWinner, setQuickWinner] = useState<PlayerSlot | null>(null);
   const [selectingFirst, setSelectingFirst] = useState(gameState.firstPlayerPosition === undefined);
+  // The seat menu (Milo's): held open on one seat at a time, with the counter it shows in the middle
+  const [seatMenu, setSeatMenu] = useState<number | null>(null);
+  const [menuCounter, setMenuCounter] = useState<GameCounter>('poison');
+  const seatMenuRef = useRef(seatMenu);
+  useEffect(() => {
+    seatMenuRef.current = seatMenu;
+  }, [seatMenu]);
   const [dice, dispatchDice] = useReducer(diceRollReducer, initialDiceRollState);
   const lifeDeltas = useDeltas();
   const damageDeltas = useDeltas();
@@ -212,6 +222,8 @@ export function ActiveGame({
   };
 
   const enterCommander = (position: number) => {
+    // The tap or swipe that ends the hold that opened a seat's menu
+    if (seatMenuRef.current !== null) return;
     if (!commanderDamage || latest.current.playerStates[position].eliminated) return;
     selectionHaptic();
     lifeDeltas.clear();
@@ -235,6 +247,43 @@ export function ActiveGame({
     setConfirmEliminate(null);
     if (tracking === position) exitCommander();
     checkCompletion(next);
+  };
+
+  // ---- the seat menu: Alt win, Concede and counters ------------------------
+
+  const openSeatMenu = (position: number) => {
+    seatMenuRef.current = position;
+    selectionHaptic();
+    setMenuCounter('poison');
+    setSeatMenu(position);
+  };
+
+  const closeSeatMenu = () => {
+    seatMenuRef.current = null;
+    setSeatMenu(null);
+  };
+
+  const changeCounter = (position: number, counter: GameCounter, delta: number) => {
+    const prev = latest.current;
+    const next = dispatchGame({ type: 'counterChange', position, counter, delta, now: timestamp() });
+    if (next !== prev) hapticForTransition(prev, next, false);
+    // Ten poison puts the player out, and closes their menu
+    if (next.playerStates[position].eliminated) closeSeatMenu();
+    checkCompletion(next);
+  };
+
+  const concede = (position: number) => {
+    closeSeatMenu();
+    const prev = latest.current;
+    const next = dispatchGame({ type: 'concede', position, now: timestamp() });
+    hapticForTransition(prev, next, false);
+    checkCompletion(next);
+  };
+
+  // Alt win: the game ends at once with this seat the winner, saved as an alternative win
+  const altWin = (position: number) => {
+    closeSeatMenu();
+    complete(position, dispatchGame({ type: 'altWin' }));
   };
 
   // ---- first player: tap or d20 roll-off ----------------------------------
@@ -361,7 +410,8 @@ export function ActiveGame({
 
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (menuOpen) closeMenu();
+      if (seatMenuRef.current !== null) closeSeatMenu();
+      else if (menuOpen) closeMenu();
       else if (showWinnerSelect) setShowWinnerSelect(false);
       else if (confirmEliminate !== null) setConfirmEliminate(null);
       else if (confirmExit) setConfirmExit(false);
@@ -373,6 +423,9 @@ export function ActiveGame({
     // closeMenu only touches setters and the timer set
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [menuOpen, showWinnerSelect, confirmEliminate, confirmExit, tracking]);
+
+  const canOpenSeatMenu = (position: number) =>
+    seatMenu === null && tracking === null && !selectingFirst && menuState === 'closed' && !gameState.playerStates[position].eliminated;
 
   // ---- render ---------------------------------------------------------------
 
@@ -413,7 +466,7 @@ export function ActiveGame({
   // Turn timers draw while they run, outside the first-player pick; the seconds tick redraws them
   const clock = gameState.turnClock?.on && !selectingFirst ? gameState.turnClock : null;
   const turnHub =
-    clock && clock.active !== null && tracking === null && menuState === 'closed'
+    clock && clock.active !== null && tracking === null && menuState === 'closed' && seatMenu === null
       ? {
           position: clock.active,
           pointer: tableSize ? turnPointer(playerCount, facing, players.map((p) => p.position), clock.active, tableSize.width, tableSize.height) : 0,
@@ -451,25 +504,62 @@ export function ActiveGame({
               onKiller={(killerId) => checkCompletion(dispatchGame({ type: 'selectKiller', position, killerPlayerId: killerId }))}
               onScoop={() => checkCompletion(dispatchGame({ type: 'selectScoop', position }))}
               onForceEliminate={() => setConfirmEliminate(position)}
+              onHoldMenu={canOpenSeatMenu(position) ? () => openSeatMenu(position) : undefined}
             />
           );
-          if (!clock) return card;
-          const time = turnTime(clock, position, now);
+          const time = clock ? turnTime(clock, position, now) : null;
+          const monarch = gameState.monarch === position;
+          const initiative = gameState.initiative === position;
+          // Where the centre button meets the seat, for the menu and the chips to keep clear of
+          const room = seatMenuRoom(seat.hub);
           return (
             <View style={styles.seat}>
               {card}
-              <TurnFrame
-                active={clock.active === position}
-                out={state.eliminated}
-                turn={time.turn}
-                total={time.total}
-                // Hidden on the seat whose commander damage is open, and while "Who took them out?" asks
-                showClock={tracking !== position && !(state.eliminated && !state.eliminationConfirmed)}
-                onTake={() => {
-                  selectionHaptic();
-                  turnAction((at) => ({ type: 'handTurn', position, now: at }));
-                }}
-              />
+              {/* Counters on the player's own edge, and the seat's menu over it all while held open */}
+              {tracking === null && !selectingFirst && !state.eliminated && seatMenu !== position && (
+                <SeatCounters
+                  state={state}
+                  monarch={monarch}
+                  initiative={initiative}
+                  room={room}
+                  clock={clock ? (clock.active === position ? 'active' : 'waiting') : null}
+                />
+              )}
+              {clock && time && (
+                <TurnFrame
+                  active={clock.active === position}
+                  out={state.eliminated}
+                  turn={time.turn}
+                  total={time.total}
+                  // Hidden on the seat whose commander damage is open, and while "Who took them out?" asks
+                  showClock={tracking !== position && !(state.eliminated && !state.eliminationConfirmed)}
+                  counters={hasSeatCounters(state, monarch, initiative)}
+                  onTake={() => {
+                    selectionHaptic();
+                    turnAction((at) => ({ type: 'handTurn', position, now: at }));
+                  }}
+                />
+              )}
+              {seatMenu === position && (
+                <SeatMenu
+                  state={state}
+                  monarch={monarch}
+                  initiative={initiative}
+                  counter={menuCounter}
+                  onCounter={(counter) => {
+                    selectionHaptic();
+                    setMenuCounter(counter);
+                  }}
+                  onChange={(counter, delta) => changeCounter(position, counter, delta)}
+                  onHolder={(holder) => {
+                    selectionHaptic();
+                    dispatchGame({ type: 'toggleHolder', holder, position });
+                  }}
+                  onAltWin={() => altWin(position)}
+                  onConcede={() => concede(position)}
+                  room={room}
+                />
+              )}
             </View>
           );
         }}
@@ -491,7 +581,9 @@ export function ActiveGame({
         onTurns={toggleTurns}
       />
 
-      {turnHub ? (
+      {seatMenu !== null ? (
+        <SeatMenuClose position={seatMenu} onClose={closeSeatMenu} />
+      ) : turnHub ? (
         <TurnButton position={turnHub.position} pointer={turnHub.pointer} label={`Pass, ${turnHub.name}`} onPass={passTurn} onHold={toggleMenu} />
       ) : (
         <CenterButton label={center.label} tone={center.tone} disabled={rolling} turn={menuTurn} onPress={center.onPress}>

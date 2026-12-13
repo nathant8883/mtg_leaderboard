@@ -10,6 +10,8 @@ import { Timer } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
+import { COUNTERS_NARROW } from '@/features/tracker/layout';
+
 /** A seat shallower than this takes the smaller clock */
 const TIGHT_BELOW = 170;
 
@@ -19,6 +21,7 @@ export function TurnFrame({
   turn,
   total,
   showClock,
+  counters = false,
   onTake,
 }: {
   /** It is this seat's turn */
@@ -30,11 +33,18 @@ export function TurnFrame({
   total: number;
   /** False while the seat's commander damage panel is open */
   showClock: boolean;
+  /** The seat shows counters: on a narrow seat the clock drops its Total word, and the turn's clock its total */
+  counters?: boolean;
   /** The clock tapped: it is this seat's turn */
   onTake: () => void;
 }) {
   const [tight, setTight] = useState(false);
-  const measure = (event: LayoutChangeEvent) => setTight(event.nativeEvent.layout.height < TIGHT_BELOW);
+  const [narrow, setNarrow] = useState(false);
+  const measure = (event: LayoutChangeEvent) => {
+    setTight(event.nativeEvent.layout.height < TIGHT_BELOW);
+    setNarrow(event.nativeEvent.layout.width <= COUNTERS_NARROW);
+  };
+  const squeeze = counters && narrow;
 
   return (
     <View style={styles.layer} pointerEvents="box-none" onLayout={measure}>
@@ -45,9 +55,13 @@ export function TurnFrame({
             <View style={[styles.clock, styles.clockOn, tight && styles.clockOnTight]} accessibilityLabel={`Turn ${formatTurnTime(turn ?? 0)}, total ${formatTurnTime(total)}`}>
               <Timer color="#15161a" size={tight ? 15 : 17} strokeWidth={2.5} />
               <Text style={[styles.text, styles.textOn, styles.now, tight && styles.nowTight]}>{formatTurnTime(turn ?? 0)}</Text>
-              <View style={styles.sep} />
-              <Text style={[styles.text, styles.textOn, styles.label, styles.labelOn, tight && styles.textTight]}>Total</Text>
-              <Text style={[styles.text, styles.textOn, tight && styles.textTight]}>{formatTurnTime(total)}</Text>
+              {!squeeze && (
+                <>
+                  <View style={styles.sep} />
+                  <Text style={[styles.text, styles.textOn, styles.label, styles.labelOn, tight && styles.textTight]}>Total</Text>
+                  <Text style={[styles.text, styles.textOn, tight && styles.textTight]}>{formatTurnTime(total)}</Text>
+                </>
+              )}
             </View>
           ) : (
             <Pressable
@@ -58,7 +72,7 @@ export function TurnFrame({
               accessibilityLabel={`Total ${formatTurnTime(total)}`}
               style={({ pressed }) => [styles.clock, tight && styles.clockTight, out && styles.out, pressed && styles.pressed]}
             >
-              <Text style={[styles.text, styles.label, tight && styles.textTight]}>Total</Text>
+              {!squeeze && <Text style={[styles.text, styles.label, tight && styles.textTight]}>Total</Text>}
               <Text style={[styles.text, tight && styles.textTight]}>{formatTurnTime(total)}</Text>
             </Pressable>
           )}
