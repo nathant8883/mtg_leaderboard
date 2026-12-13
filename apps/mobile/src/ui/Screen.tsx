@@ -12,7 +12,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
+import { useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 
 import { makeStyles, useTheme } from '@/theme';
 import { HeroBar } from '@/ui/internal/heroBar';
@@ -101,8 +101,17 @@ export function Screen({
     if (step !== scrolled) setScrolled(step);
   };
 
+  // Padded from the insets known as it draws. The native SafeAreaView works them out only once it is on
+  // screen, so on Android a page that had just opened (Stats' Power tab) drew a frame under the status bar.
+  const clear = {
+    paddingTop: keepClear.includes('top') ? insets.top : 0,
+    paddingRight: keepClear.includes('right') ? insets.right : 0,
+    paddingBottom: keepClear.includes('bottom') ? insets.bottom : 0,
+    paddingLeft: keepClear.includes('left') ? insets.left : 0,
+  };
+
   return (
-    <SafeAreaView style={[styles.screen, style]} edges={keepClear} testID={testID}>
+    <View style={[styles.screen, style, clear]} testID={testID}>
       {hero != null && focused && !overFade ? <StatusBar style="light" /> : null}
       {header}
       <View ref={body} onLayout={keyboard.onLayout} style={[styles.fill, keyboard.style]}>
@@ -130,7 +139,7 @@ export function Screen({
       </View>
       {pastHero ? <View pointerEvents="none" style={[styles.bar, { height: insets.top }]} /> : null}
       {footer}
-    </SafeAreaView>
+    </View>
   );
 }
 
