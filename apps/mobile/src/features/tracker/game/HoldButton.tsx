@@ -98,9 +98,12 @@ export function HoldButton({
         scheduleOnRN(signal, 'up');
         GestureStateManager.fail(event.handlerTag);
       },
-      onTouchesCancel: () => {
+      onTouchesCancel: (event) => {
         'worklet';
         scheduleOnRN(signal, 'cancel');
+        // The phone took the touch (a swipe home or down from the top). Left open, the gesture
+        // holds every other touch on the screen until something else resets it.
+        GestureStateManager.fail(event.handlerTag);
       },
       onFinalize: () => {
         'worklet';

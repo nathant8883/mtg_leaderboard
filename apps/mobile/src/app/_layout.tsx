@@ -56,7 +56,7 @@ function RootNavigator() {
         <Stack.Screen name="welcome" options={{ headerShown: false }} />
         <Stack.Screen name="link/discord" options={{ title: 'Discord' }} />
         {/* No swipe-back mid-game, as in the tracker */}
-        <Stack.Screen name="event-match/[eventId]/[podIndex]" options={{ headerShown: false, gestureEnabled: false, animation: 'fade' }} />
+        <Stack.Screen name="event-match/[eventId]/[podIndex]" options={{ headerShown: false, gestureEnabled: false, animation: 'fade', scrollEdgeEffects: NO_EDGE_EFFECTS }} />
       </Stack.Protected>
       <Stack.Protected guard={status === 'signedOut'} redirectTo="/">
         <Stack.Screen name="login" options={{ headerShown: false }} />
@@ -67,6 +67,9 @@ function RootNavigator() {
     </PageStack>
   );
 }
+
+/** An event game's pickers, as the tracker's: no iOS 26 edge blur (see tracker/_layout) */
+const NO_EDGE_EFFECTS = { top: 'hidden', bottom: 'hidden', left: 'hidden', right: 'hidden' } as const;
 
 // The saved API cache is thrown away with a new build or a new update: an update can change what an
 // answer holds without changing the app's version
