@@ -93,9 +93,10 @@ describe('the wizard launch intro', () => {
     expect(at(5000, null).done).toBe(false);
     expect(at(5000, null).intro.opacity).toBe(1);
     expect(wizardIntroHandoff(2345)).toBe(2345);
-    expect(at(2345 + 200, 2345).home.opacity).toBeGreaterThan(0);
-    expect(at(2345 + 380, 2345).done).toBe(true);
-    expect(at(2345 + 379, 2345).done).toBe(false);
+    expect(at(2345 + 600, 2345).home.opacity).toBe(0);
+    expect(at(2345 + 700, 2345).home.opacity).toBeGreaterThan(0);
+    expect(at(2345 + WIZARD_INTRO.hand, 2345).done).toBe(true);
+    expect(at(2345 + WIZARD_INTRO.hand - 1, 2345).done).toBe(false);
   });
 
   it('hands off: a crouch, a hop, the cards thrown out, the lockup lifting away, the app in', () => {
@@ -106,6 +107,11 @@ describe('the wizard launch intro', () => {
     expect(thrown).toHaveLength(5);
     expect(thrown[0].x).toBeLessThan(158);
     expect(thrown[4].x).toBeGreaterThan(158);
+    // the burst plays out on its own for half a second before the app comes in
+    const burst = at(H + 560);
+    expect(burst.cards).toHaveLength(5);
+    expect(burst.lockup.opacity).toBe(1);
+    expect(burst.home.opacity).toBe(0);
     const end = at(H + WIZARD_INTRO.hand);
     expect(end.lockup.opacity).toBe(0);
     expect(end.intro.opacity).toBe(0);
@@ -129,7 +135,7 @@ describe('the wizard launch intro', () => {
   });
 
   it('can hand off from the middle of a shuffle', () => {
-    const f = at(1600 + 900 + 380, 1600 + 900);
+    const f = at(1600 + 900 + WIZARD_INTRO.hand, 1600 + 900);
     expect(f.done).toBe(true);
   });
 

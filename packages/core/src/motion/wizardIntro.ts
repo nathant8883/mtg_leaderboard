@@ -20,7 +20,7 @@ export const WIZARD_INTRO = {
   hold: 500,
   loop: 1200,
   hop: 600,
-  hand: 380,
+  hand: 880,
   /** He arrives at this many times his wordmark size */
   big: 1.8,
   /** Reduced motion: the knot's cross-fade to the still wordmark, and the one to the app */
@@ -337,7 +337,7 @@ function movingFrame(t: number, readyAt: number | null, stage: WizardIntroStage)
     bar.from = 0;
     bar.to = 1;
     const hands = fan(pal.foot, 1);
-    const thrown = easeOutCubic(seg(t, H + 120, H + 380));
+    const thrown = easeOutCubic(seg(t, H + 120, H + 640));
     if (thrown > 0) {
       for (let i = 0; i < 5; i += 1) {
         const angle = -Math.PI * (0.9 - i * 0.2);
@@ -348,17 +348,18 @@ function movingFrame(t: number, readyAt: number | null, stage: WizardIntroStage)
             1.2 + 0.6 * thrown,
             30 * (i - 2) + (120 * thrown * (i - 2)) / 2,
             COLOURS[i],
-            1 - seg(t, H + 220, H + 380),
+            1 - seg(t, H + 520, H + 840),
           ),
         );
       }
     }
-    lockup.opacity = 1 - seg(t, H + 140, H + 320);
-    lockup.scale = 1 + 0.06 * easeOutCubic(seg(t, H + 120, H + 380));
+    // The burst plays out over the intro for half a second before the app comes in
+    lockup.opacity = 1 - seg(t, H + 640, H + 820);
+    lockup.scale = 1 + 0.06 * easeOutCubic(seg(t, H + 120, H + 880));
     him.opacity = lockup.opacity;
-    intro = 1 - seg(t, H + 160, H + 360);
-    home.opacity = easeOutCubic(seg(t, H + 120, H + 360));
-    home.translateY = 16 * (1 - easeOutCubic(seg(t, H + 120, H + 380)));
+    intro = 1 - seg(t, H + 660, H + 860);
+    home.opacity = easeOutCubic(seg(t, H + 620, H + 860));
+    home.translateY = 16 * (1 - easeOutCubic(seg(t, H + 620, H + 880)));
   }
 
   return {
