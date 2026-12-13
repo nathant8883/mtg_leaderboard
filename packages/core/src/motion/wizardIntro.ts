@@ -1,14 +1,14 @@
 /**
- * The launch intro: the wizard. The knot spins down into a puff, five cards puff out of it and
- * the wizard pops out, big; the cards swirl back into his hands, his sparkles twinkle and a star
+ * The launch intro: the wizard. On the plain splash, five cards puff out of the middle and the
+ * wizard pops out, big; the cards swirl back into his hands, his sparkles twinkle and a star
  * flicks off his hat; then he shrinks into his place as the "o" of the wordmark while the P and
  * the dPal slide in round him, and the orange bar fills. If the app isn't ready yet he shuffles,
  * a card hopping over his hat from hand to hand. When it is, he crouches, hops and throws his
  * cards out to the edges while the lockup lifts away and the app comes in under it.
  *
  * A pure port of the wizard direction in the design's screens/intro.html (Milo, 2026-12-13).
- * Feed it the milliseconds since the app's first frame (the splash's frame: the knot alone,
- * still, where the splash has it) and when the app became ready, in the same clock (null while
+ * Feed it the milliseconds since the app's first frame (the splash's frame: the plain canvas
+ * colour) and when the app became ready, in the same clock (null while
  * it isn't); draw what comes back. Distances are in points of a 390-wide phone at the
  * wordmark's full size and scale with the wordmark.
  */
@@ -16,6 +16,12 @@ import { clamp01, easeOutCubic } from './easing';
 
 /** The quick path's beat, how long the finished wordmark holds after it, the slow path's loop, one hop of the loop, and the hand-off */
 export const WIZARD_INTRO = {
+  /**
+   * Where the intro starts in Milo's timeline (its times below are his): at the cards puffing out, on
+   * a plain screen. The knot's breath and spin he drew before that are gone, and so is the knot (Nathan,
+   * 2026-12-13): the splash is the plain canvas colour now.
+   */
+  lead: 230,
   beat: 1100,
   hold: 500,
   loop: 1200,
@@ -165,8 +171,8 @@ function stillFrame(t: number, readyAt: number | null, stage: WizardIntroStage):
   const H = wizardIntroHandoff(readyAt, true);
   const out = Number.isFinite(H) ? seg(t, H, H + WIZARD_INTRO.stillOut) : 0;
   return {
-    knot: { opacity: 1 - x, scale: 1, rotate: 0, part: 0 },
-    splash: { opacity: 1 - x },
+    knot: { opacity: 0, scale: 1, rotate: 0, part: 0 },
+    splash: { opacity: 0 },
     ring: null,
     pal: { visible: true, opacity: x, x: pal.foot.x, y: pal.foot.y, width: pal.width, height: pal.height, scale: 1, scaleX: 1, scaleY: 1, rotate: 0 },
     sparkles: { scale: 1, rotate: 0 },
@@ -204,7 +210,7 @@ function movingFrame(t: number, readyAt: number | null, stage: WizardIntroStage)
   // 0-120 a breath; 120-270 the knot turns a quarter and shrinks into a puff, its drops parting
   const puff = seg(t, 120, 270);
   const knotFrame = {
-    opacity: 1,
+    opacity: 0,
     scale: (1 - 0.06 * sinPi(seg(t, 0, 120))) * (1 - inBack(puff, 1.2)),
     rotate: 90 * inOut(puff),
     part: 10 * puff * u,
@@ -359,7 +365,7 @@ function movingFrame(t: number, readyAt: number | null, stage: WizardIntroStage)
 
   return {
     knot: knotFrame,
-    splash: { opacity: 1 - puff },
+    splash: { opacity: 0 },
     ring,
     pal: him,
     sparkles,
@@ -378,5 +384,7 @@ function movingFrame(t: number, readyAt: number | null, stage: WizardIntroStage)
 export function wizardIntroFrame(elapsedMs: number, readyAt: number | null, stage: WizardIntroStage, still = false): WizardIntroFrame {
   'worklet';
   const t = Number.isFinite(elapsedMs) ? Math.max(0, elapsedMs) : 0;
-  return still ? stillFrame(t, readyAt, stage) : movingFrame(t, readyAt, stage);
+  if (still) return stillFrame(t, readyAt, stage);
+  const lead = WIZARD_INTRO.lead;
+  return movingFrame(t + lead, readyAt === null ? null : readyAt + lead, stage);
 }

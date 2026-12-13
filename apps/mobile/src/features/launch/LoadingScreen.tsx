@@ -2,13 +2,12 @@
  * The launch intro (the wizard, Milo's design): what the app shows from the moment it takes over
  * from the native splash until it hands off to the app.
  *
- * The splash is the knot alone, still, in the middle of the screen (app.json: the same picture at
- * the same size). This screen's first frame is exactly that, so nothing jumps when one gives way to
- * the other. Then the knot spins down into a puff, the wizard pops out of it with five cards, and
- * settles into his place as the "o" of the wordmark; if the app is still loading he shuffles his
- * cards; once it is ready he hops, throws his cards out and the app comes in under him
+ * The splash is the plain canvas colour (app.json), as is this screen's first frame, so nothing
+ * jumps when one gives way to the other. Five cards puff out of the middle and the wizard pops out
+ * with them, then settles into his place as the "o" of the wordmark; if the app is still loading he
+ * shuffles his cards; once it is ready he hops, throws his cards out and the app comes in under him
  * (wizardIntroFrame in @podpal/core, which says where everything is on every frame). With reduced
- * motion the knot cross-fades to his still wordmark.
+ * motion his still wordmark fades in.
  *
  * Every instance draws from one clock, so the screen can be mounted in more than one place in the
  * tree (before the fonts and after) and carry on from where it was. It plays once a launch.
@@ -34,25 +33,18 @@ import Svg, { Path } from 'react-native-svg';
 
 import { WIZARD_ART } from '@/features/launch/wizardArt';
 import { makeStyles, useTheme } from '@/theme';
-import { Knot, Text, useReducedMotion } from '@/ui';
-
-/** The knot's box, as the splash draws it (the expo-splash-screen entry's imageWidth) */
-export const KNOT_SIZE = 168;
-/** Half the diagonal of the knot's box: the side of the square each drop is cut with */
-const CUT = KNOT_SIZE / Math.SQRT2;
+import { Text, useReducedMotion } from '@/ui';
 
 /**
- * How long the splash takes to fade away once it is told to go (expo-splash-screen's own default, said
- * here so both know it). The knot under it holds still for as long: on a device a knot that had already
- * begun to move showed through the fading splash as a second knot.
+ * The splash is the plain canvas colour (app.json), the intro's own first frame, so it goes at once:
+ * a fade would only dim the wizard popping in under it.
  */
-export const SPLASH_FADE_MS = 400;
-SplashScreen.setOptions({ duration: SPLASH_FADE_MS, fade: true });
+SplashScreen.setOptions({ duration: 0, fade: false });
 
 /**
  * The intro's clock lives on the UI thread, so the app drawing itself on the JS thread under it never
- * stalls a frame. `armed`: a loading screen has drawn its knot. `origin`: when the splash's fade after
- * that is over, in the UI thread's frame clock (-1 until the first frame sees it armed). `readyMark`:
+ * stalls a frame. `armed`: a loading screen is on screen. `origin`: its first frame after that, in the
+ * UI thread's frame clock (-1 until the first frame sees it armed). `readyMark`:
  * when the session became known, in the intro's own clock (-1 not yet, -2 known, waiting for the next
  * frame to stamp it). Every instance reads the same three, so they all carry on from where it was.
  */
@@ -62,8 +54,8 @@ const readyMark = makeMutable(-1);
 /** The intro has handed off: it does not play again this launch */
 let over = false;
 
-/** The knot is on screen: the splash can go, and the clock starts */
-function knotDrawn() {
+/** The intro is on screen: the splash can go, and the clock starts */
+function introDrawn() {
   armed.set(true);
   SplashScreen.hide();
 }
@@ -92,20 +84,6 @@ export function LaunchStage({ children }: { children: ReactNode }) {
 
 const stageStyles = StyleSheet.create({ stage: { flex: 1 } });
 
-/** Where each drop's cut is centred: the middle of the top, right, bottom and left edge of the knot's box */
-const CUT_CENTRES = [
-  { x: KNOT_SIZE / 2, y: 0 },
-  { x: KNOT_SIZE, y: KNOT_SIZE / 2 },
-  { x: KNOT_SIZE / 2, y: KNOT_SIZE },
-  { x: 0, y: KNOT_SIZE / 2 },
-];
-/** Which way each drop parts: top, right, bottom, left */
-const DROPS = [
-  [0, -1],
-  [1, 0],
-  [0, 1],
-  [-1, 0],
-] as const;
 const FIVE = [0, 1, 2, 3, 4];
 /** The star off his hat: four points, bowed in */
 const STAR = 'M0-10Q1.6-1.6 10 0Q1.6 1.6 0 10Q-1.6 1.6-10 0Q-1.6-1.6 0-10Z';
@@ -158,7 +136,7 @@ export function LoadingScreen({
     if (finished.get()) return;
     let elapsed = 0;
     if (armed.get()) {
-      if (origin.get() < 0) origin.set(timestamp + SPLASH_FADE_MS);
+      if (origin.get() < 0) origin.set(timestamp);
       elapsed = Math.max(0, timestamp - origin.get());
     }
     if (readyMark.get() === -2) readyMark.set(elapsed);
@@ -188,7 +166,6 @@ export function LoadingScreen({
   return (
     <IntroLayer frame={frame}>
       {/* The splash's knot, where the splash has it */}
-      <SplashKnot frame={frame} />
 
       {/* The wordmark, laid out where he lands; its letters slide in round his slot */}
       <LockupRow frame={frame} origin={lockupOrigin} top={lockupTop}>
@@ -225,52 +202,8 @@ function IntroLayer({ frame, children }: { frame: Frame; children: ReactNode }) 
   const styles = useStyles();
   const fade = useAnimatedStyle(() => ({ opacity: frame.get().intro.opacity }));
   return (
-    <Animated.View style={[styles.screen, fade]} accessibilityRole="progressbar" accessibilityLabel="Loading">
+    <Animated.View style={[styles.screen, fade]} onLayout={introDrawn} accessibilityRole="progressbar" accessibilityLabel="Loading">
       {children}
-    </Animated.View>
-  );
-}
-
-/** The knot: whole it is exactly the splash's picture; as it puffs, its four drops part */
-function SplashKnot({ frame }: { frame: Frame }) {
-  const styles = useStyles();
-  const box = useAnimatedStyle(() => {
-    const { knot } = frame.get();
-    return { opacity: knot.opacity, transform: [{ rotate: `${knot.rotate}deg` }, { scale: knot.scale }] };
-  });
-  const whole = useAnimatedStyle(() => ({ opacity: frame.get().knot.part === 0 ? 1 : 0 }));
-  return (
-    <Animated.View style={[styles.knot, box]}>
-      {[0, 1, 2, 3].map((index) => (
-        <Petal key={index} index={index} frame={frame} />
-      ))}
-      <Animated.View style={[StyleSheet.absoluteFill, whole]}>
-        <Knot size={KNOT_SIZE} onDisplay={knotDrawn} />
-      </Animated.View>
-    </Animated.View>
-  );
-}
-
-/**
- * One drop: the knot's picture cut to a quarter (top, right, bottom, left). The cut is a square
- * stood on its corner over that edge of the box, one corner on the knot's middle; the picture
- * inside is turned back upright and put where the whole knot is.
- */
-function Petal({ index, frame }: { index: number; frame: Frame }) {
-  const styles = useStyles();
-  const centre = CUT_CENTRES[index];
-  const [dx, dy] = DROPS[index];
-  const animated = useAnimatedStyle(() => {
-    const { part } = frame.get().knot;
-    return { opacity: part === 0 ? 0 : 1, transform: [{ translateX: dx * part }, { translateY: dy * part }] };
-  });
-  return (
-    <Animated.View style={[styles.petal, animated]}>
-      <View style={[styles.cut, { left: centre.x - CUT / 2, top: centre.y - CUT / 2 }]}>
-        <View style={[styles.uncut, { left: CUT / 2 - centre.x, top: CUT / 2 - centre.y, transformOrigin: `${centre.x}px ${centre.y}px` }]}>
-          <Knot size={KNOT_SIZE} />
-        </View>
-      </View>
     </Animated.View>
   );
 }
@@ -425,10 +358,6 @@ const useStyles = makeStyles(({ colors, type }) => ({
     justifyContent: 'center',
     backgroundColor: colors.bgCanvas,
   },
-  knot: { width: KNOT_SIZE, height: KNOT_SIZE },
-  petal: { position: 'absolute', top: 0, left: 0, width: KNOT_SIZE, height: KNOT_SIZE },
-  cut: { position: 'absolute', width: CUT, height: CUT, overflow: 'hidden', transform: [{ rotate: '45deg' }] },
-  uncut: { position: 'absolute', width: KNOT_SIZE, height: KNOT_SIZE, transform: [{ rotate: '-45deg' }] },
   // PodPal, with his slot for its "o" (sizes from @podpal/core LAUNCH_WORDMARK), laid out as the sign-in screen has it
   lockup: { position: 'absolute', left: 0, right: 0, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center' },
   word: { fontFamily: type.life.fontFamily },

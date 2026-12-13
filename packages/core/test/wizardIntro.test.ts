@@ -3,32 +3,25 @@ import { WIZARD_INTRO, WIZARD_INTRO_SETTLED, wizardIntroFrame, wizardIntroHandof
 
 // A 390-wide phone at the wordmark's full size: the knot in the middle, his slot where the design measured it
 const stage: WizardIntroStage = { knot: { x: 195, y: 422 }, pal: { width: 79, height: 82.68, foot: { x: 158, y: 442.68 } } };
-const at = (t: number, ready: number | null = 0) => wizardIntroFrame(t, ready, stage);
+// In Milo's times: the intro starts `lead` into his timeline, at the cards puffing out
+const LEAD = WIZARD_INTRO.lead;
+const at = (t: number, ready: number | null = 0) => wizardIntroFrame(t - LEAD, ready === null ? null : ready - LEAD, stage);
 
 describe('the wizard launch intro', () => {
-  it('starts on the splash: the knot alone, whole and still, nothing else drawn', () => {
-    const f = at(0);
-    expect(f.knot).toEqual({ opacity: 1, scale: 1, rotate: 0, part: 0 });
-    expect(f.splash.opacity).toBe(1);
+  it('starts on the plain splash at the cards puffing out: no knot, ever', () => {
+    const f = wizardIntroFrame(0, 0, stage);
+    expect(f.knot.opacity).toBe(0);
+    expect(f.splash.opacity).toBe(0);
     expect(f.pal.visible).toBe(false);
-    expect(f.cards).toEqual([]);
-    expect(f.ring).toBeNull();
-    expect(f.star).toBeNull();
+    expect(f.cards).toHaveLength(5);
     expect(f.letters.p.opacity).toBe(0);
-    expect(f.letters.rest.opacity).toBe(0);
     expect(f.bar.opacity).toBe(0);
     expect(f.intro.opacity).toBe(1);
     expect(f.done).toBe(false);
-  });
-
-  it('breathes, then spins the knot down into a puff by 270', () => {
-    expect(at(60).knot.scale).toBeCloseTo(0.94, 2);
-    expect(at(120).knot.scale).toBeCloseTo(1, 5);
-    const end = at(270).knot;
-    expect(end.scale).toBeCloseTo(0, 5);
-    expect(end.rotate).toBe(90);
-    expect(end.part).toBe(10);
-    expect(at(270).splash.opacity).toBe(0);
+    for (const t of [0, 100, 400, 1000, 2000]) expect(wizardIntroFrame(t, 0, stage).knot.opacity).toBe(0);
+    // he pops 20 ms in
+    expect(wizardIntroFrame(19, 0, stage).pal.visible).toBe(false);
+    expect(wizardIntroFrame(20, 0, stage).pal.visible).toBe(true);
   });
 
   it('throws five cards out to 96pt by 400, one per colour, a fifth of a turn apart from the top', () => {
@@ -139,9 +132,9 @@ describe('the wizard launch intro', () => {
     expect(f.done).toBe(true);
   });
 
-  it('with reduced motion fades the knot to his still wordmark, then to the app once ready', () => {
+  it('with reduced motion fades his still wordmark in, then to the app once ready', () => {
     const still = (t: number, ready: number | null) => wizardIntroFrame(t, ready, stage, true);
-    expect(still(0, 0).knot.opacity).toBe(1);
+    expect(still(0, 0).knot.opacity).toBe(0);
     expect(still(0, 0).pal.opacity).toBe(0);
     const shown = still(200, null);
     expect(shown.knot.opacity).toBe(0);
@@ -158,7 +151,7 @@ describe('the wizard launch intro', () => {
     const small = wizardIntroStageGuess({ x: 160, y: 380 }, 64);
     expect(small.pal.height).toBeCloseTo(64 * 1.06, 5);
     expect(small.pal.foot.y).toBeCloseTo(wizardIntroLockupTop(380, 64) + 64 * 1.06, 5);
-    const c = wizardIntroFrame(400, 0, small).cards[0];
+    const c = wizardIntroFrame(400 - LEAD, 0, small).cards[0];
     expect(Math.hypot(c.x - 160, c.y - 380)).toBeCloseTo((96 * 64 * 1.06) / 82.68, 5);
   });
 });
