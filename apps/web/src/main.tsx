@@ -45,6 +45,7 @@ import { ThemeProvider } from './theme'
 import { KitGallery } from './pages/KitGallery.tsx'
 import { paths, routes } from './routes.ts'
 import { Toasts } from './ui'
+import { LaunchIntro } from './components/launch/LaunchIntro.tsx'
 
 /** An address that has moved: goes to the new one, keeping what follows the path. */
 const Moved = ({ to }: { to: string }) => {
@@ -72,6 +73,7 @@ createRoot(document.getElementById('root')!).render(
           <SeasonProvider>
           <PendingDecksProvider>
             <Toasts />
+            <LaunchIntro />
             <Routes>
             <Route path={paths.login} element={<Login />} />
             <Route path={paths.privacy} element={<PrivacyPolicy />} />

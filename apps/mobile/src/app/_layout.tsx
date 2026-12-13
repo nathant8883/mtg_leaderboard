@@ -8,7 +8,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { UpdatePrompt } from '@/components/shell/UpdatePrompt';
 import { VersionGate } from '@/components/VersionGate';
 import { Launch } from '@/features/launch/Launch';
-import { LoadingScreen } from '@/features/launch/LoadingScreen';
+import { LaunchStage, LoadingScreen } from '@/features/launch/LoadingScreen';
 import { usePush } from '@/features/nights/push';
 import { CACHE_MAX_AGE, queryClient, queryPersister } from '@/lib/api';
 import { AuthProvider, useAuth } from '@/lib/auth/AuthProvider';
@@ -91,7 +91,9 @@ export default function RootLayout() {
           {fontsReady ? (
             <VersionGate>
               <AuthProvider>
-                <RootNavigator />
+                <LaunchStage>
+                  <RootNavigator />
+                </LaunchStage>
                 <AppToasts />
                 <UpdatePrompt />
                 <Launch />

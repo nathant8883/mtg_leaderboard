@@ -16,6 +16,9 @@ export const LAUNCH_INKS = {
   glow: '#FE8207',
   /** The glow inside the cards, redder than their edges */
   ember: '#F2580E',
+  /** The wizard's own ink and cream: the outline and rim of the cards and star drawn round him in the launch intro */
+  palInk: '#16171D',
+  palCream: '#FEEED4',
 } as const;
 
 /* ---------- The cards behind sign-in ---------- */
