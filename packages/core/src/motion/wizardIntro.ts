@@ -14,9 +14,10 @@
  */
 import { clamp01, easeOutCubic } from './easing';
 
-/** The quick path's beat, the slow path's loop, one hop of the loop, and the hand-off */
+/** The quick path's beat, how long the finished wordmark holds after it, the slow path's loop, one hop of the loop, and the hand-off */
 export const WIZARD_INTRO = {
   beat: 1100,
+  hold: 500,
   loop: 1200,
   hop: 600,
   hand: 380,
@@ -126,10 +127,13 @@ const inBack = (x: number, c: number) => {
 };
 const sinPi = (x: number) => Math.sin(Math.PI * x);
 
-/** When the hand-off starts: the later of the beat being over and the app being ready */
+/** When the wordmark has held after the beat: the hand-off can start, or the slow path's loop begins */
+export const WIZARD_INTRO_SETTLED = WIZARD_INTRO.beat + WIZARD_INTRO.hold;
+
+/** When the hand-off starts: the later of the wordmark having held and the app being ready */
 export function wizardIntroHandoff(readyAt: number | null, still = false): number {
   if (readyAt === null || !Number.isFinite(readyAt)) return Number.POSITIVE_INFINITY;
-  return Math.max(still ? WIZARD_INTRO.stillIn : WIZARD_INTRO.beat, readyAt);
+  return Math.max(still ? WIZARD_INTRO.stillIn : WIZARD_INTRO_SETTLED, readyAt);
 }
 
 /** The frame at `elapsedMs` since the app's first frame; `readyAt` in the same clock, null until the app is ready */
@@ -169,9 +173,10 @@ function barTop(stage: WizardIntroStage): number {
 function movingFrame(t: number, readyAt: number | null, stage: WizardIntroStage): WizardIntroFrame {
   const { knot, pal } = stage;
   const u = pal.height / FULL_HEIGHT; // points scale with the wordmark
-  const { beat, loop, hop: HOP, hand: HAND_MS, big } = WIZARD_INTRO;
+  const { loop, hop: HOP, hand: HAND_MS, big } = WIZARD_INTRO;
+  const settled = WIZARD_INTRO_SETTLED;
   const H = wizardIntroHandoff(readyAt);
-  const looping = t > beat && t < H;
+  const looping = t > settled && t < H;
   const card = (x: number, y: number, size: number, rotate: number, colour: WizardCardColour, opacity: number): WizardIntroCard => ({
     x,
     y,
@@ -278,8 +283,8 @@ function movingFrame(t: number, readyAt: number | null, stage: WizardIntroStage)
   if (looping) {
     // Slow: he shuffles. A card hops from one hand, over his hat, to the other every hop, the colours going
     // round; he leans with it, lifts a little as it leaves, and bumps as he catches it
-    const n = Math.floor((t - beat) / HOP);
-    const p = ((t - beat) % HOP) / HOP;
+    const n = Math.floor((t - settled) / HOP);
+    const p = ((t - settled) % HOP) / HOP;
     const side = n % 2 ? -1 : 1;
     const fly = seg(p, 0, 0.7);
     const caught = seg(p, 0.7, 1);
@@ -297,7 +302,7 @@ function movingFrame(t: number, readyAt: number | null, stage: WizardIntroStage)
     sparkles.scale = 1 + 0.3 * bump;
     sparkles.rotate = 15 * bump * side;
     // The bar becomes a segment sweeping across
-    const left = -0.36 + 1.36 * inOut(((t - beat) % loop) / loop);
+    const left = -0.36 + 1.36 * inOut(((t - settled) % loop) / loop);
     bar.from = Math.max(0, left);
     bar.to = Math.min(1, left + 0.36);
   }

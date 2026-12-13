@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { WIZARD_INTRO, wizardIntroFrame, wizardIntroHandoff, wizardIntroLockupTop, wizardIntroStageGuess, type WizardIntroStage } from '../src';
+import { WIZARD_INTRO, WIZARD_INTRO_SETTLED, wizardIntroFrame, wizardIntroHandoff, wizardIntroLockupTop, wizardIntroStageGuess, type WizardIntroStage } from '../src';
 
 // A 390-wide phone at the wordmark's full size: the knot in the middle, his slot where the design measured it
 const stage: WizardIntroStage = { knot: { x: 195, y: 422 }, pal: { width: 79, height: 82.68, foot: { x: 158, y: 442.68 } } };
@@ -80,10 +80,12 @@ describe('the wizard launch intro', () => {
     expect(at(850).letters.rest.x).toBeGreaterThan(0);
   });
 
-  it('never hands off before the beat is over, even when the app was ready at once', () => {
-    expect(wizardIntroHandoff(0)).toBe(WIZARD_INTRO.beat);
-    expect(at(1099, 0).intro.opacity).toBe(1);
-    expect(at(1099, 0).home.opacity).toBe(0);
+  it('never hands off before the finished wordmark has held, even when the app was ready at once', () => {
+    expect(wizardIntroHandoff(0)).toBe(WIZARD_INTRO_SETTLED);
+    expect(WIZARD_INTRO_SETTLED).toBe(1600);
+    expect(at(1599, 0).intro.opacity).toBe(1);
+    expect(at(1599, 0).home.opacity).toBe(0);
+    expect(at(1599, 0).lockup.opacity).toBe(1);
   });
 
   it('never hands off before the app is ready, and starts the moment it is', () => {
@@ -97,7 +99,7 @@ describe('the wizard launch intro', () => {
   });
 
   it('hands off: a crouch, a hop, the cards thrown out, the lockup lifting away, the app in', () => {
-    const H = WIZARD_INTRO.beat;
+    const H = WIZARD_INTRO_SETTLED;
     expect(at(H + 60).pal.scaleY).toBeCloseTo(0.9, 5);
     expect(at(H + 240).pal.y).toBeCloseTo(442.68 - 22, 5);
     const thrown = at(H + 300).cards;
@@ -112,22 +114,22 @@ describe('the wizard launch intro', () => {
   });
 
   it('shuffles when the app is slow: a card over his hat each hop, hands taking turns, the bar sweeping', () => {
-    const first = at(1100 + 0.35 * 600, null);
+    const first = at(1600 + 0.35 * 600, null);
     expect(first.cards).toHaveLength(1);
     expect(first.cards[0].colour).toBe('w');
     expect(first.cards[0].y).toBeLessThan(442.68 - 82.68);
-    const second = at(1100 + 600 + 0.1 * 600, null);
+    const second = at(1600 + 600 + 0.1 * 600, null);
     expect(second.cards[0].colour).toBe('u');
     // the first hop goes left to right, the next right to left
-    expect(at(1100 + 0.05 * 600, null).cards[0].x).toBeGreaterThan(158);
-    expect(at(1100 + 600 + 0.05 * 600, null).cards[0].x).toBeLessThan(158);
-    expect(at(1100 + 0.85 * 600, null).cards).toHaveLength(0);
-    const bar = at(1100 + 600, null).bar;
+    expect(at(1600 + 0.05 * 600, null).cards[0].x).toBeGreaterThan(158);
+    expect(at(1600 + 600 + 0.05 * 600, null).cards[0].x).toBeLessThan(158);
+    expect(at(1600 + 0.85 * 600, null).cards).toHaveLength(0);
+    const bar = at(1600 + 600, null).bar;
     expect(bar.to - bar.from).toBeCloseTo(0.36, 5);
   });
 
   it('can hand off from the middle of a shuffle', () => {
-    const f = at(1100 + 900 + 380, 1100 + 900);
+    const f = at(1600 + 900 + 380, 1600 + 900);
     expect(f.done).toBe(true);
   });
 
