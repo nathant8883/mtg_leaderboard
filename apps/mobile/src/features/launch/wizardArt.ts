@@ -1,6 +1,6 @@
 /**
  * The wizard, in the two layers the launch intro moves: him, and the two sparkles off his hat
- * (cut from wizard.png along the sparkles' own outline, at 1x, 2x and 3x). One place, so a
+ * (exported from Milo's vector trace of him at 1x, 2x and 3x, sharp at his biggest). One place, so a
  * sharper drawing of him can come in here alone.
  */
 export const WIZARD_ART = {
