@@ -1,4 +1,4 @@
-import { deckFigures, deckTabs, type DeckBracket as Bracket, type Decklist, type DecklistVisibility } from '@podpal/core';
+import { deckFigures, deckTabs, dieSkin, type DeckBracket as Bracket, type Decklist, type DecklistVisibility } from '@podpal/core';
 import { isAxiosError } from 'axios';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -11,13 +11,14 @@ import { DeckGames } from '../components/deck/DeckGames';
 import { DeckHistory } from '../components/deck/DeckHistory';
 import { DeckListSheet, type ListSheetFace } from '../components/deck/DeckListSheet';
 import { DeckPower } from '../components/deck/DeckPower';
+import { RestingDie } from '../components/me/DicePicker';
 import { useLoad } from '../components/pod-dynamics/useLoad';
 import { useAuth } from '../contexts/AuthContext';
 import { useSeason } from '../contexts/SeasonContext';
 import { DECK_TABS, routes, tabFrom, type DeckTab } from '../routes';
 import { deckApi, decklistApi, playerApi, powerApi } from '../services/api';
 import SeasonSelector from '../components/SeasonSelector';
-import { ArtHero, Figures, IconButton, LoadFailed, Loading, ManaPips, Segmented, showToast, TopBar } from '../ui';
+import { ArtHero, Figures, Group, Icon, IconButton, LoadFailed, Loading, ManaPips, Row, Segmented, showToast, TopBar } from '../ui';
 import { NotFound } from './NotFound';
 
 const TAB_LABELS: Record<DeckTab, string> = { list: 'List', stats: 'Stats', power: 'Power', history: 'History' };
@@ -215,6 +216,7 @@ export function DeckPage() {
       <ArtHero
         art={found.commander_image_url}
         height={300}
+        className={found.dice ? 'stats-deckhero--die' : undefined}
         onBack={back}
         actions={
           <>
@@ -231,8 +233,39 @@ export function DeckPage() {
             {found.commander}
           </>
         }
-      />
+      >
+        {/* A deck's own die rolls whoever plays it, so everyone sees it */}
+        {found.dice ? <RestingDie die={found.dice} size={56} className="stats-deckdie-badge" label={dieSkin(found.dice).name} /> : null}
+      </ArtHero>
       {tab !== 'power' ? <Figures className="mt-[18px]" items={figures} /> : null}
+
+      {isOwner && currentPlayer ? (
+        <Group className="mt-5">
+          <Row
+            className="me-dierow"
+            leading={
+              <span className="me-dierow__well">
+                <RestingDie die={found.dice ?? currentPlayer.dice} size={28} className="me-dierow__art" />
+              </span>
+            }
+            title="Die"
+            value={
+              found.dice ? (
+                dieSkin(found.dice).name
+              ) : currentPlayer.has_plus ? (
+                'Your die'
+              ) : (
+                <span className="me-dierow__plus">
+                  <Icon name="lock" size={14} />
+                  Plus
+                </span>
+              )
+            }
+            chevron
+            to={routes.deckDie(deckId)}
+          />
+        </Group>
+      ) : null}
 
       {!settled ? (
         <Loading className="min-h-0 py-10" />

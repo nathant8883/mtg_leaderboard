@@ -649,6 +649,18 @@
 
   /* ---------- The deck page ---------- */
 
+  /* A deck's own die, at rest on the corner of its art; the title keeps clear of it. */
+  .stats-deckhero--die .pp-hero__over {
+    padding-right: 76px;
+  }
+  .stats-deckdie-badge {
+    position: absolute;
+    right: -14px;
+    bottom: -12px;
+    width: 100px;
+    height: 85px;
+  }
+
   /* The small bracket gauge between the figure and its word. */
   .stats-bk {
     display: flex;

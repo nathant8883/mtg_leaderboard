@@ -658,6 +658,12 @@ export const deckApi = {
     return response.data;
   },
 
+  /** Give a deck its own die for first player, or null to roll its player's */
+  setDice: async (id: string, dice: string | null): Promise<Deck> => {
+    const response = await api.put(`/decks/${id}/dice`, { dice });
+    return response.data;
+  },
+
   delete: async (id: string): Promise<void> => {
     await api.delete(`/decks/${id}`);
   },

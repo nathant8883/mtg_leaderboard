@@ -33,6 +33,7 @@ import Customize from './pages/Customize.tsx'
 import { PodPage } from './pages/PodPage.tsx'
 import { MePage } from './pages/MePage.tsx'
 import { DeckPage } from './pages/DeckPage.tsx'
+import { DeckDie } from './pages/DeckDie.tsx'
 import { PowerRedirect } from './pages/PowerRedirect.tsx'
 import { SeasonRecap } from './pages/SeasonRecap.tsx'
 import { AuthProvider, useAuth } from './contexts/AuthContext.tsx'
@@ -123,6 +124,7 @@ createRoot(document.getElementById('root')!).render(
                 <Route path={paths.pod} element={<PodPage />} />
                 <Route path={paths.seasonRecap} element={<SeasonRecap />} />
                 <Route path={paths.deck} element={<DeckPage />} />
+                <Route path={paths.deckDie} element={<DeckDie />} />
                 <Route path={paths.admin} element={<AdminLayout />}>
                   <Route index element={<AdminPage />} />
                   <Route path={paths.adminNewGame} element={<AdminGamePage />} />

@@ -20,6 +20,7 @@ export const paths = {
   stats: '/stats',
   power: '/stats/power',
   deck: '/decks/:deckId',
+  deckDie: '/decks/:deckId/die',
   events: '/events',
   eventCreate: '/event/create',
   event: '/event/:eventId',
@@ -85,6 +86,8 @@ export const routes = {
   /** Stats on Power, the pod's power rankings; `deckId` is the deck they were opened from. */
   power: (deckId?: string) => (deckId ? `${paths.stats}?${TAB_PARAM}=power&deck=${id(deckId)}` : withTab(paths.stats, 'power', STATS_TABS)),
   deck: (deckId: string, tab?: DeckTab) => withTab(`/decks/${id(deckId)}`, tab, DECK_TABS),
+  /** The die a deck rolls for first player, for its owner. */
+  deckDie: (deckId: string) => `/decks/${id(deckId)}/die`,
   events: () => paths.events,
   eventCreate: () => paths.eventCreate,
   event: (eventId: string) => `/event/${id(eventId)}`,
@@ -148,6 +151,7 @@ const SHELL: readonly (ShellPlace & { path: string })[] = [
   { path: paths.stats, tab: 'stats', bar: true },
   { path: paths.power, tab: 'stats', bar: true },
   { path: paths.deck, tab: null, bar: false },
+  { path: paths.deckDie, tab: null, bar: false },
   { path: paths.events, tab: 'events', bar: true },
   { path: paths.eventCreate, tab: 'events', bar: true },
   { path: paths.event, tab: 'events', bar: true },
