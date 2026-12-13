@@ -28,7 +28,8 @@ import { Image } from 'expo-image';
 import * as SplashScreen from 'expo-splash-screen';
 import { useEffect, useRef, type ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View, type LayoutChangeEvent, type TextStyle } from 'react-native';
-import Animated, { makeMutable, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import Animated, { makeMutable, useAnimatedStyle, useFrameCallback, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Path } from 'react-native-svg';
 
 import { WIZARD_ART } from '@/features/launch/wizardArt';
@@ -48,26 +49,28 @@ const CUT = KNOT_SIZE / Math.SQRT2;
 export const SPLASH_FADE_MS = 400;
 SplashScreen.setOptions({ duration: SPLASH_FADE_MS, fade: true });
 
-/** When the app had the screen to itself: the splash's fade after the first time any loading screen drew its knot */
-let takenOverAt: number | null = null;
-/** When the app was ready, in the intro's own clock */
-let readyAt: number | null = null;
+/**
+ * The intro's clock lives on the UI thread, so the app drawing itself on the JS thread under it never
+ * stalls a frame. `armed`: a loading screen has drawn its knot. `origin`: when the splash's fade after
+ * that is over, in the UI thread's frame clock (-1 until the first frame sees it armed). `readyMark`:
+ * when the session became known, in the intro's own clock (-1 not yet, -2 known, waiting for the next
+ * frame to stamp it). Every instance reads the same three, so they all carry on from where it was.
+ */
+const armed = makeMutable(false);
+const origin = makeMutable(-1);
+const readyMark = makeMutable(-1);
 /** The intro has handed off: it does not play again this launch */
 let over = false;
 
-function sinceTakeover(): number {
-  return takenOverAt === null ? 0 : Math.max(0, performance.now() - takenOverAt);
-}
-
 /** The knot is on screen: the splash can go, and the clock starts */
 function knotDrawn() {
-  takenOverAt ??= performance.now() + SPLASH_FADE_MS;
+  armed.set(true);
   SplashScreen.hide();
 }
 
 /** The session is known: the intro hands off once its beat is over */
 export function launchReady() {
-  readyAt ??= sinceTakeover();
+  if (readyMark.get() === -1) readyMark.set(-2);
 }
 
 /** Whether the intro has handed off and gone */
@@ -128,7 +131,9 @@ export function LoadingScreen({
   const lockupTop = wizardIntroLockupTop(knot.y, em);
   const guess = wizardIntroStageGuess(knot, em);
   const stage = useRef<WizardIntroStage>(guess);
-  const frame = useSharedValue<WizardIntroFrame>(wizardIntroFrame(sinceTakeover(), readyAt, guess, still));
+  const frame = useSharedValue<WizardIntroFrame>(wizardIntroFrame(0, null, guess, still));
+  const stageShared = useSharedValue<WizardIntroStage>(guess);
+  const finished = useSharedValue(false);
   const lockupOrigin = useSharedValue(guess.pal.foot.x);
   const done = useRef(onDone);
   useEffect(() => {
@@ -140,25 +145,34 @@ export function LoadingScreen({
     const { x, y, width, height } = e.nativeEvent.layout;
     stage.current = { knot, pal: { width, height, foot: { x: x + width / 2, y: lockupTop + y + height } } };
     lockupOrigin.set(stage.current.pal.foot.x);
+    stageShared.set(stage.current);
   };
 
-  useEffect(() => {
-    let request = 0;
-    const draw = () => {
-      const f = wizardIntroFrame(sinceTakeover(), readyAt, stage.current, still);
-      frame.set(f);
-      if (f.done) {
-        over = true;
-        home.set({ opacity: 1, translateY: 0 });
-        done.current?.();
-        return;
-      }
-      if (readyAt !== null) home.set(f.home);
-      request = requestAnimationFrame(draw);
-    };
-    draw();
-    return () => cancelAnimationFrame(request);
-  }, [frame, still]);
+  // Handed off: the app is here
+  const finish = () => {
+    over = true;
+    done.current?.();
+  };
+  // Every frame, on the UI thread
+  useFrameCallback(({ timestamp }) => {
+    if (finished.get()) return;
+    let elapsed = 0;
+    if (armed.get()) {
+      if (origin.get() < 0) origin.set(timestamp + SPLASH_FADE_MS);
+      elapsed = Math.max(0, timestamp - origin.get());
+    }
+    if (readyMark.get() === -2) readyMark.set(elapsed);
+    const ready = readyMark.get() >= 0 ? readyMark.get() : null;
+    const f = wizardIntroFrame(elapsed, ready, stageShared.get(), still);
+    frame.set(f);
+    if (f.done) {
+      finished.set(true);
+      home.set({ opacity: 1, translateY: 0 });
+      scheduleOnRN(finish);
+      return;
+    }
+    if (ready !== null) home.set(f.home);
+  });
 
   const word: TextStyle = {
     fontFamily: styles.word.fontFamily,

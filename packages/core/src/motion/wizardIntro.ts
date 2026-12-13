@@ -112,38 +112,53 @@ export interface WizardIntroFrame {
   done: boolean;
 }
 
-const seg = (t: number, a: number, b: number) => clamp01((t - a) / (b - a));
+const seg = (t: number, a: number, b: number) => {
+  'worklet';
+  return clamp01((t - a) / (b - a));
+};
 const inOut = (x: number) => {
+  'worklet';
   const k = clamp01(x);
   return k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
 };
 const outBack = (x: number, c: number) => {
+  'worklet';
   const k = clamp01(x) - 1;
   return 1 + (c + 1) * k * k * k + c * k * k;
 };
 const inBack = (x: number, c: number) => {
+  'worklet';
   const k = clamp01(x);
   return (c + 1) * k * k * k - c * k * k;
 };
-const sinPi = (x: number) => Math.sin(Math.PI * x);
+const sinPi = (x: number) => {
+  'worklet';
+  return Math.sin(Math.PI * x);
+};
+
+// Every function the frame calls is a worklet: on the phones the intro runs on the UI thread, clear of the app's
+// own work (the website ignores the directive)
 
 /** When the wordmark has held after the beat: the hand-off can start, or the slow path's loop begins */
 export const WIZARD_INTRO_SETTLED = WIZARD_INTRO.beat + WIZARD_INTRO.hold;
 
 /** When the hand-off starts: the later of the wordmark having held and the app being ready */
 export function wizardIntroHandoff(readyAt: number | null, still = false): number {
+  'worklet';
   if (readyAt === null || !Number.isFinite(readyAt)) return Number.POSITIVE_INFINITY;
   return Math.max(still ? WIZARD_INTRO.stillIn : WIZARD_INTRO_SETTLED, readyAt);
 }
 
 /** The frame at `elapsedMs` since the app's first frame; `readyAt` in the same clock, null until the app is ready */
 export function wizardIntroFrame(elapsedMs: number, readyAt: number | null, stage: WizardIntroStage, still = false): WizardIntroFrame {
+  'worklet';
   const t = Number.isFinite(elapsedMs) ? Math.max(0, elapsedMs) : 0;
   return still ? stillFrame(t, readyAt, stage) : movingFrame(t, readyAt, stage);
 }
 
 /** Reduced motion: the knot cross-fades to his still wordmark with a full bar, then to the app when it is ready */
 function stillFrame(t: number, readyAt: number | null, stage: WizardIntroStage): WizardIntroFrame {
+  'worklet';
   const { pal } = stage;
   const x = seg(t, 0, WIZARD_INTRO.stillIn);
   const H = wizardIntroHandoff(readyAt, true);
@@ -167,10 +182,12 @@ function stillFrame(t: number, readyAt: number | null, stage: WizardIntroStage):
 
 /** The bar's track hangs 26pt under his feet */
 function barTop(stage: WizardIntroStage): number {
+  'worklet';
   return stage.pal.foot.y + 26 * (stage.pal.height / FULL_HEIGHT);
 }
 
 function movingFrame(t: number, readyAt: number | null, stage: WizardIntroStage): WizardIntroFrame {
+  'worklet';
   const { knot, pal } = stage;
   const u = pal.height / FULL_HEIGHT; // points scale with the wordmark
   const { loop, hop: HOP, hand: HAND_MS, big } = WIZARD_INTRO;
