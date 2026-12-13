@@ -108,6 +108,8 @@ export interface ArtHeroProps {
   sub?: ReactNode;
   /** More in the title block, under `sub`. */
   children?: ReactNode;
+  /** At the bottom right, beside the title block: a deck's die. */
+  badge?: ReactNode;
   /** Runs past the page gutter to the screen edges. Default true. */
   bleed?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -121,7 +123,7 @@ const MOCK_STATUS_BAR = 47;
  * fades into the page, back and action buttons, a title block. Put it first in a
  * `Screen` with `edges={['left', 'right']}` so the art runs under the status bar.
  */
-export function ArtHero({ art, height = 230, position, onBack, backLabel = 'Back', actions, kicker, title, sub, children, bleed = true, style }: ArtHeroProps) {
+export function ArtHero({ art, height = 230, position, onBack, backLabel = 'Back', actions, kicker, title, sub, children, badge, bleed = true, style }: ArtHeroProps) {
   const styles = useStyles();
   const { colors, space } = useTheme();
   const insets = useSafeAreaInsets();
@@ -148,7 +150,8 @@ export function ArtHero({ art, height = 230, position, onBack, backLabel = 'Back
           <View style={styles.heroActions}>{actions}</View>
         </View>
       ) : null}
-      <View style={styles.heroOver}>
+      {badge ? <View style={styles.heroBadge}>{badge}</View> : null}
+      <View style={[styles.heroOver, badge ? styles.heroOverBadged : null]}>
         {kicker ? <View style={styles.heroKicker}>{kicker}</View> : null}
         {title ? (
           <Text variant="displayL" accessibilityRole="header" numberOfLines={2}>
@@ -186,6 +189,8 @@ const useStyles = makeStyles(({ colors, space }) => ({
   },
   heroActions: { flexDirection: 'row', gap: space[2] },
   heroOver: { position: 'absolute', left: space.gutter, right: space.gutter, bottom: 6 },
+  heroOverBadged: { right: space.gutter + 76 },
+  heroBadge: { position: 'absolute', right: space.gutter - 14, bottom: -6, zIndex: 1 },
   heroKicker: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 6 },
   heroSub: { marginTop: 2 },
   heroSubRow: { flexDirection: 'row', alignItems: 'center', gap: space[2], marginTop: space[1] },

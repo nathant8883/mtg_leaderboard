@@ -51,6 +51,7 @@ function RootNavigator() {
         <Stack.Screen name="games/[matchId]" />
         <Stack.Screen name="deck/[deckId]/index" />
         <Stack.Screen name="deck/[deckId]/edit" />
+        <Stack.Screen name="deck/[deckId]/die" />
         <Stack.Screen name="recap/[season]" />
         <Stack.Screen name="admin" options={{ headerShown: false }} />
         <Stack.Screen name="welcome" options={{ headerShown: false }} />

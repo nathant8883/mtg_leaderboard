@@ -1,18 +1,19 @@
-import { DECK_TABS, deckFigures, deckTabs, type DeckBracket as Bracket, type DeckTab, type Decklist, type DecklistVisibility } from '@podpal/core';
+import { DECK_TABS, deckFigures, deckTabs, dieOf, dieSkin, type DeckBracket as Bracket, type DeckTab, type Decklist, type DecklistVisibility } from '@podpal/core';
 import { playersGetPlayerDetailOptions } from '@podpal/api-client/query';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Share } from 'react-native';
+import { Share, View } from 'react-native';
 
+import { DieBadge, DieWell } from '@/features/dice/DicePicker';
 import { apiErrorMessage } from '@/features/manage/apiError';
 import { DECK_ENDPOINTS, invalidateEndpoints } from '@/features/manage/queries';
 import { useSeason } from '@/features/stats/season';
 import { SeasonSelector } from '@/features/stats/SeasonSelector';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { API_URL } from '@/lib/config';
-import { makeStyles } from '@/theme';
-import { ArtHero, Button, EmptyState, Figures, IconButton, LoadFailed, Loading, ManaPips, Screen, Segmented, Text, TopBar } from '@/ui';
+import { makeStyles, useTheme } from '@/theme';
+import { ArtHero, Button, EmptyState, Figures, Group, Icon, IconButton, LoadFailed, Loading, ManaPips, Row, Screen, Segmented, Text, TopBar } from '@/ui';
 
 import { STATS_KEY } from '../games';
 import { STATE_GAP } from '../parts';
@@ -38,6 +39,7 @@ const LIST_ENDPOINTS = ['decklistsGetDecklist', 'decklistsGetBracket', 'decklist
  */
 export function DeckScreen() {
   const styles = useStyles();
+  const { colors } = useTheme();
   const params = useLocalSearchParams<{ deckId: string; tab?: string }>();
   const deckId = params.deckId ?? '';
   const { player } = useAuth();
@@ -195,6 +197,39 @@ export function DeckScreen() {
 
   const failedList = listFailed || (!listed && bracketFailed);
 
+  // The die the deck rolls: its own (a badge on the art, for everyone), else its owner's
+  const ownDie = found.dice ? dieOf(found.dice) : null;
+  const dieRow = isOwner && player ? (
+    <Group style={styles.die}>
+      <Row
+        leading={<DieWell die={ownDie ?? dieOf(player.dice)} />}
+        title="Die"
+        plain
+        minHeight={64}
+        trailing={
+          ownDie ? (
+            <Text variant="bodyS" color="textSecondary" numberOfLines={1}>
+              {dieSkin(ownDie).name}
+            </Text>
+          ) : player.has_plus === true ? (
+            <Text variant="bodyS" color="textSecondary">
+              Your die
+            </Text>
+          ) : (
+            <View style={styles.dieLocked}>
+              <Icon name="lock" size={14} color={colors.textTertiary} />
+              <Text variant="bodyS" color="textTertiary">
+                Plus
+              </Text>
+            </View>
+          )
+        }
+        chevron
+        href={{ pathname: '/deck/[deckId]/die', params: { deckId } }}
+      />
+    </Group>
+  ) : null;
+
   return (
     <Screen edges={['left', 'right']} refreshing={refreshing} onRefresh={() => void onRefresh()}>
       <ArtHero
@@ -210,6 +245,7 @@ export function DeckScreen() {
           </>
         }
         title={found.name}
+        badge={ownDie ? <DieBadge die={ownDie} /> : undefined}
         sub={
           <>
             <ManaPips colors={found.colors} />
@@ -220,6 +256,7 @@ export function DeckScreen() {
         }
       />
       {tab !== 'power' ? <Figures style={styles.figures} items={figures} /> : null}
+      {dieRow}
 
       {!settled ? (
         <Loading />
@@ -288,4 +325,6 @@ const useStyles = makeStyles(({ space }) => ({
   commander: { flexShrink: 1 },
   figures: { marginTop: 18 },
   tabs: { marginTop: space[5] },
+  die: { marginTop: space[5] },
+  dieLocked: { flexDirection: 'row', alignItems: 'center', gap: space[1] },
 }));
