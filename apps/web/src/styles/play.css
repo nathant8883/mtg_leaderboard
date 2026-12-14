@@ -84,6 +84,13 @@
   #root:not(:empty) ~ .play-loading--launch {
     display: none !important;
   }
+  /* Where the knot plays at launch (components/launch/LaunchKnot.tsx) it starts from nothing, so
+     until then the launch screen is the plain canvas */
+  @media (prefers-reduced-motion: no-preference) {
+    .play-loading--launch .play-loading__stack {
+      visibility: hidden;
+    }
+  }
 
   /* ---------- Sign-in ---------- */
 
