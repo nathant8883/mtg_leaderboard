@@ -3,9 +3,10 @@ import { isSideways, type SeatRotation } from '@podpal/core';
 import { nightColors, scrims } from '@podpal/tokens';
 import { Image } from 'expo-image';
 import { createContext, useContext, type ReactNode } from 'react';
-import { ActivityIndicator, KeyboardAvoidingView, ScrollView, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, SlideInRight } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScrollViewMarker } from 'react-native-screens/experimental';
 
 import type { Deck, Player } from '@/features/tracker/assign/podData';
 import { ROTATED, Turned } from '@/features/tracker/components/primitives';
@@ -113,8 +114,19 @@ export function FormScreen({ title, onBack, children }: { title: string; onBack:
 
 export function TileGrid({ children }: { children: ReactNode }) {
   const styles = useStyles();
-  return <ScrollView contentContainerStyle={styles.grid}>{children}</ScrollView>;
+  const grid = <ScrollView contentContainerStyle={styles.grid}>{children}</ScrollView>;
+  if (Platform.OS !== 'ios') return grid;
+  // iOS 26 blurs a list's edges, and a picker turned to a short side got the blur across most of
+  // its tiles. The stack's scrollEdgeEffects only reaches a list there when the screen opens, so
+  // the picker's own list is told here.
+  return (
+    <ScrollViewMarker style={styles.fill} scrollEdgeEffects={NO_EDGE_EFFECTS}>
+      {grid}
+    </ScrollViewMarker>
+  );
 }
+
+const NO_EDGE_EFFECTS = { top: 'hidden', bottom: 'hidden', left: 'hidden', right: 'hidden' } as const;
 
 export function PickerLoading() {
   const styles = useStyles();

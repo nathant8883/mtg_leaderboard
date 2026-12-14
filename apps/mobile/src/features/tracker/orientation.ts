@@ -2,6 +2,7 @@
  * Which way the tracker holds the phone: on its side for the table, upright while someone
  * types a quick add (a guest's name, a quick deck), then on its side again.
  */
+import { useNavigation } from 'expo-router';
 import * as ScreenOrientation from 'expo-screen-orientation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useWindowDimensions } from 'react-native';
@@ -90,4 +91,80 @@ export function usePortrait(): { ready: boolean; leave: (then: () => void) => vo
   );
 
   return { ready: upright || refused, leave };
+}
+
+/** The stack's transition events, as a screen's navigation object emits them */
+type TransitionEvents = { addListener: (type: 'transitionEnd', listener: (e: { data?: { closing?: boolean } }) => void) => () => void };
+
+/** How long to wait for a screen change or a turn that never reports, before carrying on */
+const SETTLE_MS = 900;
+
+/**
+ * A screen held on its side (the tracker, an event's table), turned only while no screen change is
+ * running: iOS can stall a screen change the phone turns during, and the app froze. Coming in, it
+ * turns once the screen has come in; `ready` is false until it is on its side, so nothing is drawn
+ * squeezed upright. `leave(then)` blanks the screen, turns the phone upright, and calls `then` (the
+ * screen change out) once it is.
+ */
+export function useLandscapeScreen(): { ready: boolean; leave: (then: () => void) => void } {
+  const navigation = useNavigation() as unknown as TransitionEvents;
+  const { width, height } = useWindowDimensions();
+  const wide = width > height;
+  const [asked, setAsked] = useState(false);
+  const [settled, setSettled] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const after = useRef<(() => void) | null>(null);
+
+  // Turn once the screen has come in (or soon, when there was no screen change to wait for)
+  useEffect(() => {
+    let done = false;
+    const turn = () => {
+      if (done) return;
+      done = true;
+      setAsked(true);
+      ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(() => setSettled(true));
+    };
+    const off = navigation.addListener('transitionEnd', (e) => {
+      if (!e.data?.closing) turn();
+    });
+    const fallback = setTimeout(turn, SETTLE_MS);
+    return () => {
+      off();
+      clearTimeout(fallback);
+    };
+  }, [navigation]);
+
+  // A phone that doesn't turn (it stays upright) still gets its screen
+  useEffect(() => {
+    if (!asked || wide) return;
+    const timer = setTimeout(() => setSettled(true), SETTLE_MS);
+    return () => clearTimeout(timer);
+  }, [asked, wide]);
+
+  // Leaving: once the blank screen is drawn (and the table's own locks are let go), turn upright
+  useEffect(() => {
+    if (!leaving) return;
+    const go = () => {
+      const then = after.current;
+      after.current = null;
+      then?.();
+    };
+    ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(go);
+    const fallback = setTimeout(go, SETTLE_MS);
+    return () => clearTimeout(fallback);
+  }, [leaving]);
+
+  useEffect(() => {
+    if (!leaving || wide || !after.current) return;
+    const then = after.current;
+    after.current = null;
+    then();
+  }, [leaving, wide]);
+
+  const leave = useCallback((then: () => void) => {
+    after.current = then;
+    setLeaving(true);
+  }, []);
+
+  return { ready: asked && (wide || settled) && !leaving, leave };
 }
