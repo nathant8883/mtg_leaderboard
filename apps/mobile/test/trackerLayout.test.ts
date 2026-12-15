@@ -429,3 +429,17 @@ describe('the seat menu on the phones', () => {
     expect(seatChipsWidth(100, 'active')).toBe(0);
   });
 });
+
+describe('facing across, the name and deck clear the centre button', () => {
+  const aside = (count: number, facing: Facing = 'across') => tableLayout(count, facing).seats.map((seat) => seat.nameAside);
+
+  it('moves both seats\' names aside at a table of two, where the button is in the middle of their far edges', () => {
+    expect(aside(2)).toEqual([true, true]);
+    expect(tableLayout(2).seats.every((seat) => seat.hub?.y === 'top' && seat.hub.x === 'center')).toBe(true);
+  });
+
+  it('leaves them centred at bigger tables, and to seatFit at the other facings', () => {
+    for (const count of [3, 4, 5, 6]) expect(aside(count).some(Boolean)).toBe(false);
+    for (const facing of ['outward', 'oneway'] as const) expect(aside(2, facing).some(Boolean)).toBe(false);
+  });
+});

@@ -64,6 +64,12 @@ export interface TableSeat extends PlacedSeat {
    */
   fitted: boolean;
   /**
+   * Facing across at a table of two the centre button sits in the middle of
+   * each seat's far edge, so the name and deck move to the player's right of
+   * it, where the website has them.
+   */
+  nameAside: boolean;
+  /**
    * Facing across or one way with five or six players, the who-took-them-out
    * card has up to six answers in a third of the screen's width with the
    * revive button in the corner beside its title: the title is sized to pass
@@ -112,6 +118,7 @@ export function tableLayout(playerCount: number, facing: Facing = DEFAULT_FACING
     ...seat,
     hub: seatHub(geometry, seat),
     fitted,
+    nameAside: !fitted && playerCount <= 2,
     fitsAnswers,
     marker: acrossMarker(playerCount, seat.position),
   }));
@@ -247,6 +254,9 @@ export interface SeatFit {
 }
 
 /** How a panel `width` by `height` (in its player's frame) fits what it draws around the centre button */
+/** Where an across seat's name and deck sit when they move aside of the centre button (`nameAside`) */
+export const ACROSS_NAME_ASIDE = { left: '50%', marginLeft: HUB_HALF, alignItems: 'flex-end' } as const;
+
 export function seatFit(width: number, height: number, hub: SeatHub | null): SeatFit {
   const scale = Math.min(1, width / DRAWN_FOR.width, height / DRAWN_FOR.height);
   const hubOnFarEdge = hub?.y === 'top' ? hub.x : null;

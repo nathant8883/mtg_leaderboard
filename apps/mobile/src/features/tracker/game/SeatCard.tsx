@@ -35,6 +35,7 @@ import { SeatBackground } from '@/features/tracker/components/SeatBackground';
 import { HoldButton } from '@/features/tracker/game/HoldButton';
 import { useSeatHold } from '@/features/tracker/game/useSeatHold';
 import {
+  ACROSS_NAME_ASIDE,
   acrossAnswersPanel,
   acrossTitleRoom,
   answersFit,
@@ -176,11 +177,14 @@ function fittedCorner(size: number, corner: Pick<ViewStyle, 'top' | 'bottom' | '
   return { ...corner, width: size, height: size, borderRadius: size / 2 };
 }
 
-function Header({ player, state, mode, onEnterCommander, fit }: PartProps) {
+function Header({ player, state, seat, mode, onEnterCommander, fit }: PartProps) {
   const tappable = mode.type === 'life' && !state.eliminated;
   return (
     <View
-      style={[styles.header, fit && { left: fit.name.left, right: fit.name.right, alignItems: fit.name.align }]}
+      style={[
+        styles.header,
+        fit ? { left: fit.name.left, right: fit.name.right, alignItems: fit.name.align } : seat.nameAside && ACROSS_NAME_ASIDE,
+      ]}
       pointerEvents="box-none"
     >
       <Pressable onPress={onEnterCommander} disabled={!tappable} accessibilityRole="button" hitSlop={6}>
