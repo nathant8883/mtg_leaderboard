@@ -35,7 +35,7 @@ _EXTRA_TURN = re.compile(r"extra turn", re.I)
 _GIFTED_TURN = re.compile(r"gift an extra turn(?: \([^)]*\))?", re.I)
 
 # Bumped when the rules change, so saved estimates are worked out again.
-RULES_VERSION = 6
+RULES_VERSION = 7
 # The Game Changers each bracket allows, and how many of them may be Permanent Fast Mana
 CLASH_GAME_CHANGERS = 3
 HIGH_POWER_GAME_CHANGERS = 6
@@ -89,7 +89,9 @@ def estimate(cards: list[DeckCard], spellbook: Optional[dict] = None) -> dict[st
                 continue
             combos.append({
                 "cards": names,
-                "two_card": bool(entry.get("definitelyTwoCard")),
+                # Two cards, the commander counted like any other: Spellbook's own call treats the commander
+                # as free (Calgar + Altar + Plunderer is two-card to it), which no official rule says
+                "two_card": bool(entry.get("definitelyTwoCard")) and len(set(names)) == 2,
                 "results": [((p or {}).get("feature") or {}).get("name") for p in (combo.get("produces") or [])][:3],
                 "speed": entry.get("speed"),
                 "lock": bool(entry.get("lock")),

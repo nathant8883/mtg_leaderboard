@@ -220,6 +220,24 @@ def test_any_two_card_combo_is_high_power():
     assert "early" not in result["combos"][0]
 
 
+def test_the_commander_counts_as_one_of_the_cards():
+    # Marneus Calgar + Ashnod's Altar + Pitiless Plunderer: two-card to Spellbook, three cards to us
+    cards = [card("Marneus Calgar", "commander", mana_value=6), card("Ashnod's Altar", mana_value=3),
+             card("Pitiless Plunderer", mana_value=4), card("Smothering Tithe")]
+    entry = {"relevant": True, "definitelyTwoCard": True,
+             "combo": {"uses": [{"card": {"name": n}} for n in ("Marneus Calgar", "Ashnod's Altar", "Pitiless Plunderer")],
+                       "produces": [{"feature": {"name": "Infinite death triggers"}}]}}
+    result = estimate(cards, {"cards": [], "combos": [entry]})
+    assert result["combos"][0]["two_card"] is False
+    assert result["bracket"] == 3 and result["reasons"] == ["game_changers"]
+
+
+def test_a_commander_and_one_card_is_a_two_card_combo():
+    cards = [card("Kiki-Jiki, Mirror Breaker", "commander"), card("Zealous Conscripts")]
+    entry = _two_card_entry("Kiki-Jiki, Mirror Breaker", "Zealous Conscripts")
+    assert estimate(cards, {"cards": [], "combos": [entry]})["bracket"] == 4
+
+
 def test_a_combo_of_three_or_more_cards_is_not_counted():
     entry = _two_card_entry()
     entry["definitelyTwoCard"] = False
@@ -238,10 +256,10 @@ def test_combo_keeps_speed_salt_lock():
     assert combo["lock"] is False
 
 
-def test_rules_version_is_6():
+def test_rules_version_is_7():
     from app.services.decklists.bracket import RULES_VERSION
-    assert RULES_VERSION == 6
-    assert estimate([card("Forest", qty=99)], None)["rules"] == 6
+    assert RULES_VERSION == 7
+    assert estimate([card("Forest", qty=99)], None)["rules"] == 7
 
 
 MASS_LAND_DENIAL = {
