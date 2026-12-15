@@ -35,7 +35,7 @@ _EXTRA_TURN = re.compile(r"extra turn", re.I)
 _GIFTED_TURN = re.compile(r"gift an extra turn(?: \([^)]*\))?", re.I)
 
 # Bumped when the rules change, so saved estimates are worked out again.
-RULES_VERSION = 8
+RULES_VERSION = 9
 # A combo the brackets count: it wins, makes something infinite or locks the table. "Near-infinite
 # lifegain" (Swords to Plowshares on Jumbo Cactuar) is a lot of something, not a combo that ends a game.
 _DECISIVE = re.compile(r"^infinite\b|\bwins? the game\b|\bloses? the game\b", re.I)
@@ -55,6 +55,11 @@ _MLD = re.compile(
     r"|(?:destroy|exile) all (?:permanents|artifacts, creatures, and lands)(?![^.]*except[^.]*lands)"
     r"|\beach (?:player|opponent) sacrifices (?:all|half|a third of|\w+) (?:the )?(?:\w+ )?lands"
     r"|\blands don't untap", re.I)
+
+
+def _needed(combo: dict[str, Any]) -> int:
+    """The cards a combo needs besides the ones it names (Spellbook's templates)."""
+    return sum(max(1, (r or {}).get("quantity") or 1) for r in combo.get("requires") or [])
 
 
 def is_tutor(card: DeckCard) -> bool:
@@ -93,9 +98,10 @@ def estimate(cards: list[DeckCard], spellbook: Optional[dict] = None) -> dict[st
             produces = [((p or {}).get("feature") or {}).get("name") or "" for p in (combo.get("produces") or [])]
             combos.append({
                 "cards": names,
-                # Two cards, the commander counted like any other: Spellbook's own call treats the commander
-                # as free (Calgar + Altar + Plunderer is two-card to it), which no official rule says
-                "two_card": bool(entry.get("definitelyTwoCard")) and len(set(names)) == 2,
+                # Two cards, the commander counted like any other, and so is a card the combo needs that Spellbook
+                # names only by what it does ("Card That Gives Lifelink"). Spellbook's own call leaves both out
+                # (Calgar + Altar + Plunderer, Shalai and Hallar + Leonardo + a lifelink card), which no rule says
+                "two_card": bool(entry.get("definitelyTwoCard")) and len(set(names)) + _needed(combo) == 2,
                 "results": produces[:3],
                 # Every result, not just the three kept: a win can come fourth
                 "decisive": bool(entry.get("lock")) or any(_DECISIVE.search(r) for r in produces),

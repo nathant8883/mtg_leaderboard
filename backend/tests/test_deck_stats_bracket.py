@@ -232,6 +232,18 @@ def test_the_commander_counts_as_one_of_the_cards():
     assert result["bracket"] == 3 and result["reasons"] == ["game_changers"]
 
 
+def test_a_card_the_combo_needs_but_does_not_name_counts():
+    # Shalai and Hallar + Leonardo needs a card that gives Shalai lifelink: three cards
+    cards = [card("Shalai and Hallar", "commander"), card("Leonardo, Cutting Edge")]
+    entry = _two_card_entry("Shalai and Hallar", "Leonardo, Cutting Edge")
+    entry["combo"]["produces"] = [{"feature": {"name": "Infinite damage"}}]
+    entry["combo"]["requires"] = [{"template": {"name": "Card That Gives Lifelink"}, "quantity": 1}]
+    result = estimate(cards, {"cards": [], "combos": [entry]})
+    assert result["combos"][0]["two_card"] is False and result["bracket"] == 2
+    del entry["combo"]["requires"]
+    assert estimate(cards, {"cards": [], "combos": [entry]})["bracket"] == 4
+
+
 def test_a_commander_and_one_card_is_a_two_card_combo():
     cards = [card("Kiki-Jiki, Mirror Breaker", "commander"), card("Zealous Conscripts")]
     entry = _two_card_entry("Kiki-Jiki, Mirror Breaker", "Zealous Conscripts")
@@ -276,10 +288,10 @@ def test_combo_keeps_speed_salt_lock():
     assert combo["lock"] is False
 
 
-def test_rules_version_is_8():
+def test_rules_version_is_9():
     from app.services.decklists.bracket import RULES_VERSION
-    assert RULES_VERSION == 8
-    assert estimate([card("Forest", qty=99)], None)["rules"] == 8
+    assert RULES_VERSION == 9
+    assert estimate([card("Forest", qty=99)], None)["rules"] == 9
 
 
 MASS_LAND_DENIAL = {
