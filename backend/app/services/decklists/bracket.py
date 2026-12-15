@@ -35,7 +35,10 @@ _EXTRA_TURN = re.compile(r"extra turn", re.I)
 _GIFTED_TURN = re.compile(r"gift an extra turn(?: \([^)]*\))?", re.I)
 
 # Bumped when the rules change, so saved estimates are worked out again.
-RULES_VERSION = 7
+RULES_VERSION = 8
+# A combo the brackets count: it wins, makes something infinite or locks the table. "Near-infinite
+# lifegain" (Swords to Plowshares on Jumbo Cactuar) is a lot of something, not a combo that ends a game.
+_DECISIVE = re.compile(r"^infinite\b|\bwins? the game\b|\bloses? the game\b", re.I)
 # The Game Changers each bracket allows, and how many of them may be Permanent Fast Mana
 CLASH_GAME_CHANGERS = 3
 HIGH_POWER_GAME_CHANGERS = 6
@@ -87,12 +90,15 @@ def estimate(cards: list[DeckCard], spellbook: Optional[dict] = None) -> dict[st
             names = [n for n in names if n]
             if not entry.get("relevant", True) or not names:
                 continue
+            produces = [((p or {}).get("feature") or {}).get("name") or "" for p in (combo.get("produces") or [])]
             combos.append({
                 "cards": names,
                 # Two cards, the commander counted like any other: Spellbook's own call treats the commander
                 # as free (Calgar + Altar + Plunderer is two-card to it), which no official rule says
                 "two_card": bool(entry.get("definitelyTwoCard")) and len(set(names)) == 2,
-                "results": [((p or {}).get("feature") or {}).get("name") for p in (combo.get("produces") or [])][:3],
+                "results": produces[:3],
+                # Every result, not just the three kept: a win can come fourth
+                "decisive": bool(entry.get("lock")) or any(_DECISIVE.search(r) for r in produces),
                 "speed": entry.get("speed"),
                 "lock": bool(entry.get("lock")),
                 "salt": combo.get("salt"),
@@ -110,7 +116,7 @@ def estimate(cards: list[DeckCard], spellbook: Optional[dict] = None) -> dict[st
     extra_turns = [c for c in deck if gives_extra_turn(c, flagged(c, "extraTurn"))]
     mass_land_denial = [c for c in deck if flagged(c, "massLandDenial") or _MLD.search(c.oracle_text or "")]
     tutors = [c for c in deck if is_tutor(c)]
-    two_card = [c for c in combos if c["two_card"]]
+    two_card = [c for c in combos if c["two_card"] and c["decisive"]]
 
     # Each rule's bracket; the deck's is the highest, and its reasons the rules that reach it
     rules: list[tuple[str, int]] = []

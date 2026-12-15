@@ -238,6 +238,26 @@ def test_a_commander_and_one_card_is_a_two_card_combo():
     assert estimate(cards, {"cards": [], "combos": [entry]})["bracket"] == 4
 
 
+def test_a_two_card_combo_counts_only_when_it_wins_goes_infinite_or_locks():
+    cards = [card("Swords to Plowshares"), card("Jumbo Cactuar")]
+
+    def entry(*results, lock=False):
+        e = _two_card_entry("Swords to Plowshares", "Jumbo Cactuar")
+        e["combo"]["produces"] = [{"feature": {"name": r}} for r in results]
+        e["lock"] = lock
+        return e
+
+    lifegain = estimate(cards, {"cards": [], "combos": [entry("Near-infinite lifegain")]})
+    assert lifegain["bracket"] == 2 and lifegain["combos"][0]["decisive"] is False
+    assert lifegain["combos"][0]["two_card"] is True
+    for results in (["Infinite damage"], ["Target opponent loses the game"], ["Win the game"],
+                    ["Near-infinite lifegain", "Draw cards", "Scry", "Win the game"]):
+        assert estimate(cards, {"cards": [], "combos": [entry(*results)]})["bracket"] == 4, results
+    assert estimate(cards, {"cards": [], "combos": [entry("Opponents can't untap", lock=True)]})["bracket"] == 4
+    tutor_all = entry("Put all creature cards from your library onto the battlefield")
+    assert estimate(cards, {"cards": [], "combos": [tutor_all]})["bracket"] == 2
+
+
 def test_a_combo_of_three_or_more_cards_is_not_counted():
     entry = _two_card_entry()
     entry["definitelyTwoCard"] = False
@@ -256,10 +276,10 @@ def test_combo_keeps_speed_salt_lock():
     assert combo["lock"] is False
 
 
-def test_rules_version_is_7():
+def test_rules_version_is_8():
     from app.services.decklists.bracket import RULES_VERSION
-    assert RULES_VERSION == 7
-    assert estimate([card("Forest", qty=99)], None)["rules"] == 7
+    assert RULES_VERSION == 8
+    assert estimate([card("Forest", qty=99)], None)["rules"] == 8
 
 
 MASS_LAND_DENIAL = {
