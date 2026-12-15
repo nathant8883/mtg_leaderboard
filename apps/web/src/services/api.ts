@@ -712,7 +712,7 @@ export interface DeckCombo {
   results: string[];
 }
 
-export type BracketCardKey = 'game_changers' | 'extra_turns' | 'mass_land_denial' | 'tutors' | 'combos';
+export type BracketCardKey = 'game_changers' | 'fast_mana_game_changers' | 'extra_turns' | 'mass_land_denial' | 'tutors' | 'combos';
 
 export interface DeckBracket {
   bracket: number;

@@ -216,7 +216,7 @@ export function powerExplainer(key: PowerExplainerKey, power: DeckPower): PowerE
           'It starts at the Deck list score, or the pod\'s average for a deck without a list, and every game moves it from there.',
           'Each game is scored for the player and the deck together, so the deck keeps only what it does beyond its player\'s skill. A good player doesn\'t lift their decks.',
           'The list counts as about 8 games, so it decides most of the number while a deck is new and less as the deck plays more.',
-          'Each bracket gets an even share of 1 to 10: Bracket 1 is 1 to 3, Bracket 2 is 3 to 5, Bracket 3 is 5 to 7, Bracket 4 is 7 to 9 and cEDH is 9 to 10.',
+          'Each bracket gets an even share of 1 to 10: Bracket 1 is 1 to 3, Bracket 2 is 3 to 5, Bracket 3 is 5 to 7, Bracket 4 is 7 to 9 and Bracket 5 is 9 to 10.',
         ],
         deck: !sum
           ? null
@@ -546,7 +546,7 @@ export type BandState = 'lit' | 'below' | 'above';
 
 export interface BandSegment {
   bracket: number;
-  /** Its share of the track's width: 2, or 1 for cEDH */
+  /** Its share of the track's width: 2, or 1 for Bracket 5 */
   share: number;
   /** Its ends along the track in percent */
   left: number;
@@ -1057,7 +1057,8 @@ export function powerTrend(history: PowerHistory | null | undefined): PowerTrend
 // Bracket: the counts the bracket rules look at
 // ---------------------------------------------------------------------------------------------
 
-export const POWER_RULE_KEYS = ['game_changers', 'combos', 'tutors', 'mass_land_denial', 'extra_turns'] as const;
+export const POWER_RULE_KEYS = ['game_changers', 'fast_mana_game_changers', 'combos', 'tutors', 'mass_land_denial', 'extra_turns'] as const;
+const POWER_RULE_TITLES: Record<PowerRuleKey, string> = { ...POWER_LIST_TITLES, fast_mana_game_changers: 'Fast mana Game Changers' };
 export type PowerRuleKey = (typeof POWER_RULE_KEYS)[number];
 
 export interface PowerRuleRow {
@@ -1074,28 +1075,34 @@ export interface PowerRuleRow {
   explain: PowerExplainerKey | null;
 }
 
-/** The five lines of Bracket, from the rules bracket's own counts; empty without a bracket. */
+/** The lines of Bracket, from the rules bracket's own counts; empty without a bracket. Fast mana Game Changers
+ *  only when there are some. */
 export function powerRuleRows(power: DeckPower, bracket: DeckBracket | null | undefined): PowerRuleRow[] {
   if (!bracket) return [];
   const reasons = bracket.reasons ?? [];
-  return POWER_RULE_KEYS.map((key) => {
-    let groups: string[][];
-    if (key === 'combos') {
-      groups = (bracket.combos ?? []).map((combo) => [...combo.cards]).filter((cards) => cards.length > 0);
-    } else {
-      const names = bracket[key] ?? [];
-      groups = names.length > 0 ? [[...names]] : [];
-    }
-    const listed = key === 'combos' ? groups.length : (groups[0]?.length ?? 0);
-    const n = count(bracket.counts?.[key]) || listed;
-    const marked = reasons.includes(key) || (key === 'combos' && reasons.includes('two_card_combos'));
-    if (key === 'combos') {
-      const odds = power.components.find((c) => c.key === 'combos')?.combo_odds;
-      const text = comboOddsText(odds, n);
-      return { key, title: POWER_LIST_TITLES[key], count: n, odds: text === '–' ? null : text, marked, groups, explain: 'combos' };
-    }
-    return { key, title: POWER_LIST_TITLES[key], count: n, odds: null, marked, groups, explain: null };
+  return POWER_RULE_KEYS.flatMap((key): PowerRuleRow[] => {
+    const row = powerRuleRow(power, bracket, reasons, key);
+    return key === 'fast_mana_game_changers' && row.count === 0 ? [] : [row];
   });
+}
+
+function powerRuleRow(power: DeckPower, bracket: DeckBracket, reasons: readonly string[], key: PowerRuleKey): PowerRuleRow {
+  let groups: string[][];
+  if (key === 'combos') {
+    groups = (bracket.combos ?? []).map((combo) => [...combo.cards]).filter((cards) => cards.length > 0);
+  } else {
+    const names = bracket[key] ?? [];
+    groups = names.length > 0 ? [[...names]] : [];
+  }
+  const listed = key === 'combos' ? groups.length : (groups[0]?.length ?? 0);
+  const n = count(bracket.counts?.[key]) || listed;
+  const marked = reasons.includes(key) || (key === 'combos' && reasons.includes('two_card_combos'));
+  if (key === 'combos') {
+    const odds = power.components.find((c) => c.key === 'combos')?.combo_odds;
+    const text = comboOddsText(odds, n);
+    return { key, title: POWER_RULE_TITLES[key], count: n, odds: text === '–' ? null : text, marked, groups, explain: 'combos' };
+  }
+  return { key, title: POWER_RULE_TITLES[key], count: n, odds: null, marked, groups, explain: null };
 }
 
 // ---------------------------------------------------------------------------------------------

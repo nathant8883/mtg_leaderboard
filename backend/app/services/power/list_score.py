@@ -38,6 +38,7 @@ from typing import Any, Optional
 
 from app.models.decklist import DeckCard
 from app.services.decklists.bracket import is_tutor
+from app.services.decklists.game_changers import is_game_changer
 from app.services.decklists.stats import average_mana_value, played
 from app.services.power.commander_synergy import deck_synergy
 from app.services.power.mana_base import mana_base
@@ -82,12 +83,11 @@ _ROLE = {"interaction": "interaction", "free_interaction": "free_interaction", "
 def role_members(deck: list[DeckCard], roles: dict[str, set[str]], bracket: Optional[dict[str, Any]]
                  ) -> dict[str, list[DeckCard]]:
     """The played cards behind each capped component (tutors, ramp...), as the list score counts them."""
-    flagged_gc = {n.lower() for n in (bracket or {}).get("game_changers") or []}
 
     def is_member(key: str, card: DeckCard) -> bool:
         mine = roles.get(card.oracle_id) if card.oracle_id else None
         if key == "game_changers":
-            return card.game_changer or card.name.lower() in flagged_gc
+            return is_game_changer(card.name)
         if key == "fast_mana":
             return card.name in FAST_MANA
         if key == "tutors":

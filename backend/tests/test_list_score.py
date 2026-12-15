@@ -3,11 +3,14 @@ import pytest
 
 from app.models.decklist import DeckCard
 from app.services.decklists.common import make_card, normalize_card_name
+from app.services.decklists.game_changers import GAME_CHANGERS, PERMANENT_FAST_MANA
 from app.services.power.list_score import (CAPPED, COMBO_WEIGHT, CURVE_WEIGHT, FAST_MANA, LIST_BASE, MANA_WEIGHT,
                                            MAX_SCORE, SYNERGY_FULL, SYNERGY_WEIGHT, list_score)
 from app.services.power.mana_base import mana_base
 
-FAST_NAMES = sorted(FAST_MANA)
+# Fast mana that isn't a Game Changer, and Game Changers that aren't fast mana, so each counts once
+FAST_NAMES = sorted(FAST_MANA - GAME_CHANGERS)
+GC_NAMES = sorted(GAME_CHANGERS - FAST_MANA - PERMANENT_FAST_MANA)
 
 
 def _card(name: str, oracle_id: str | None = None, board: str = "mainboard", qty: int = 1, **kw) -> DeckCard:
@@ -33,7 +36,8 @@ def deck(gc=0, fast=0, tutors=0, interaction=0, free=0, draw=0, ramp=0, combos=(
             if role:
                 roles[oid] = {role}
 
-    add("gc", gc, game_changer=True)
+    for i, name in enumerate(GC_NAMES[:gc]):
+        cards.append(_card(name, f"oid-gc-{i}", mana_value=mv))
     for name in FAST_NAMES[:fast]:
         cards.append(_card(name, f"oid-{name}", mana_value=0))
     add("tutor", tutors, "tutor")
@@ -99,7 +103,7 @@ def test_components_in_order_with_counts_points_and_cards():
     assert [c["key"] for c in result["components"]] == [
         "game_changers", "combos", "fast_mana", "tutors", "interaction", "free_interaction", "draw_engines", "ramp",
         "curve", "synergy", "mana"]
-    assert component(result, "game_changers")["cards"] == ["gc 0", "gc 1"]
+    assert component(result, "game_changers")["cards"] == GC_NAMES[:2]
     assert component(result, "combos")["count"] == 2 and component(result, "combos")["cards"] == []
     assert component(result, "combos")["value"] == 0.3
     assert component(result, "combos")["points"] == pytest.approx(COMBO_WEIGHT * 0.3)

@@ -685,7 +685,7 @@ function tabBracket(over: Partial<DeckBracket> = {}): DeckBracket {
     bracket: 4, reasons: ['two_card_combos'], game_changers: ['Rhystic Study', 'Mystic Remora', 'Fierce Guardianship'],
     extra_turns: [], mass_land_denial: [], tutors: ['Demonic Tutor', 'Vampiric Tutor'],
     combos: [{ cards: ['A', 'B'], two_card: true, results: [] }],
-    counts: { game_changers: 3, extra_turns: 0, mass_land_denial: 0, tutors: 2, combos: 1 },
+    counts: { game_changers: 3, fast_mana_game_changers: 0, extra_turns: 0, mass_land_denial: 0, tutors: 2, combos: 1 },
     cards_hidden: false, spellbook: true, source: 'moxfield',
     ...over,
   };
@@ -808,6 +808,17 @@ describe('powerRuleRows', () => {
     const hidden = powerRuleRows(tabPower(), tabBracket({ game_changers: [], tutors: [], combos: [], cards_hidden: true }));
     expect(hidden.map((r) => [r.count, r.groups.length])).toEqual([[3, 0], [1, 0], [2, 0], [0, 0], [0, 0]]);
     expect(powerRuleRows(tabPower(), null)).toEqual([]);
+  });
+  it('adds Fast mana Game Changers under Game Changers only when the list has some, with the gem when they set it', () => {
+    const fast = tabBracket({
+      reasons: ['fast_mana_game_changers'], game_changers: ['Mana Vault', 'Rhystic Study'], fast_mana_game_changers: ['Mana Vault'],
+      counts: { game_changers: 2, fast_mana_game_changers: 1, extra_turns: 0, mass_land_denial: 0, tutors: 2, combos: 1 },
+    });
+    const rows = powerRuleRows(tabPower(), fast);
+    expect(rows.slice(0, 2).map((r) => [r.title, r.count, r.marked, r.groups])).toEqual([
+      ['Game Changers', 2, false, [['Mana Vault', 'Rhystic Study']]], ['Fast mana Game Changers', 1, true, [['Mana Vault']]],
+    ]);
+    expect(powerRuleRows(tabPower(), tabBracket()).some((r) => r.key === 'fast_mana_game_changers')).toBe(false);
   });
 });
 

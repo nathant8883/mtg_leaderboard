@@ -329,6 +329,9 @@ def test_hidden_list_still_shows_stats_and_bracket_without_card_names(monkeypatc
         return {"cards": [{"card": {"name": SECRET_CARD}, "gameChanger": True}], "combos": []}
 
     monkeypatch.setattr(bracket_service, "fetch_spellbook", fake_spellbook)
+    # The Game Changers list is ours; the secret card stands in for one
+    real = bracket_service.is_game_changer
+    monkeypatch.setattr(bracket_service, "is_game_changer", lambda name: name == SECRET_CARD or real(name))
 
     async def check(source):
         owner, friend, _, deck = await setup_world()

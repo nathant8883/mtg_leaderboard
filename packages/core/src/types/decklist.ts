@@ -69,13 +69,15 @@ export interface DeckCombo {
   bracket_tag?: string | null;
 }
 
-export type BracketCardKey = 'game_changers' | 'extra_turns' | 'mass_land_denial' | 'tutors' | 'combos';
+export type BracketCardKey = 'game_changers' | 'fast_mana_game_changers' | 'extra_turns' | 'mass_land_denial' | 'tutors' | 'combos';
 
 /** `GET /decks/{id}/decklist/bracket` */
 export interface DeckBracket {
   bracket: number;
   reasons: string[];
   game_changers: string[];
+  /** The Game Changers in the Permanent Fast Mana group (also in `game_changers`); absent from older estimates */
+  fast_mana_game_changers?: string[];
   extra_turns: string[];
   mass_land_denial: string[];
   tutors: string[];

@@ -114,14 +114,14 @@ async def test_style_carries_each_lists_score_and_construction_and_the_pods_aver
     assert 1 <= strong["list"] <= 10
     counts = strong["counts"]
     assert counts["fast_mana"] == 1 and counts["tutors"] == 1 and counts["interaction"] == 1 and counts["draw_engines"] == 1
-    assert counts["game_changers"] == 4 and counts["combos"] == 1
+    assert counts["game_changers"] == 6 and counts["combos"] == 1
     assert counts["curve"] is None or counts["curve"] >= 0
     pod = alice["pod"]
     assert pod["list"]["min"] <= strong["list"] <= pod["list"]["max"]
     # Strong and Modest each run Counterspell; Hidden and Other none
     assert pod["counts"]["interaction"]["mean"] == pytest.approx(0.5)
     assert pod["counts"]["interaction"]["min"] == 0 and pod["counts"]["interaction"]["max"] == 1
-    assert pod["counts"]["game_changers"]["mean"] == pytest.approx((4 + 0 + 1 + 0) / 4)
+    assert pod["counts"]["game_changers"]["mean"] == pytest.approx((6 + 0 + 1 + 1) / 4)
 
 
 def test_the_99_counts_each_card_once_by_its_first_type():

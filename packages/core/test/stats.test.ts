@@ -91,12 +91,12 @@ describe('days and months', () => {
 
 describe('bracket names', () => {
   it('names the five brackets', () => {
-    expect([1, 2, 3, 4, 5].map(bracketName)).toEqual(['Exhibition', 'Core', 'Upgraded', 'Optimized', 'cEDH']);
+    expect([1, 2, 3, 4, 5].map(bracketName)).toEqual(['Exhibition', 'Battlecruiser', 'Clash', 'High-Power', 'Unlimited']);
   });
 
   it('tags a tile', () => {
     expect(bracketTag(3)).toBe('B3');
-    expect(bracketLabel(4)).toBe('Bracket 4, Optimized');
+    expect(bracketLabel(4)).toBe('Bracket 4, High-Power');
   });
 
   it('says nothing for what is not a bracket', () => {
@@ -165,7 +165,7 @@ describe('bracketReasonRows', () => {
   });
 
   it('has a title for everything the estimate counts', () => {
-    expect(BRACKET_REASONS.map((reason) => reason.key).sort()).toEqual(['combos', 'extra_turns', 'game_changers', 'mass_land_denial', 'tutors']);
+    expect(BRACKET_REASONS.map((reason) => reason.key).sort()).toEqual(['combos', 'extra_turns', 'fast_mana_game_changers', 'game_changers', 'mass_land_denial', 'tutors']);
     expect(bracketReasonRows(null)).toEqual([]);
   });
 });

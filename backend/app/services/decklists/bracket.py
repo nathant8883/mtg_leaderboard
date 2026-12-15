@@ -1,9 +1,14 @@
-"""Our bracket estimate against the official Commander brackets (Oct 2025 rules).
+"""Our bracket estimate against the official Commander brackets (beta update of 14 December 2026).
 
-Commander Spellbook's public estimate-bracket call flags game changers, mass land
-denial, extra turns and the deck's combos, and gives its own bracket tag; tutors are
-read from oracle text here (counted, no longer a bracket rule).
-Counts only the commander(s) and the main deck.
+1 Exhibition and 2 Battlecruiser: no Game Changers, two-card combos, chained extra turns or mass land denial.
+3 Clash: up to three Game Changers, none of them Permanent Fast Mana; still no two-card combos.
+4 High-Power: up to six Game Changers, up to three of them fast mana; combos and extra turns allowed.
+5 Unlimited: anything, mass land denial included.
+Bracket 1 is a deck's intent, which a list doesn't show, so the floor here is 2.
+
+Game Changers are our own list (game_changers.py). Commander Spellbook's public estimate-bracket call
+flags mass land denial and extra turns and finds the deck's combos; tutors are read from oracle text here
+(counted, not a bracket rule). Counts only the commander(s) and the main deck.
 """
 import logging
 import re
@@ -14,6 +19,7 @@ import httpx
 from app.models.decklist import DeckCard, DeckList
 from app.models.player import Player
 from app.services.decklists.access import can_view
+from app.services.decklists.game_changers import is_fast_mana_game_changer, is_game_changer
 from app.services.decklists.stats import played
 
 logger = logging.getLogger(__name__)
@@ -29,17 +35,16 @@ _EXTRA_TURN = re.compile(r"extra turn", re.I)
 _GIFTED_TURN = re.compile(r"gift an extra turn(?: \([^)]*\))?", re.I)
 
 # Bumped when the rules change, so saved estimates are worked out again.
-RULES_VERSION = 5
-# WotC's Bracket 3 allows no "early-game" two-card infinite combo and doesn't say what early is.
-# Ours: the pieces you have to draw (the commander is free) plus the mana to run it, by turn 4.
-# Spellbook's own grade counts only the mana to run it, which calls a combo early however much
-# its pieces cost; we keep its combo list and leave its grade out.
-EARLY_COMBO_MANA = 4
+RULES_VERSION = 6
+# The Game Changers each bracket allows, and how many of them may be Permanent Fast Mana
+CLASH_GAME_CHANGERS = 3
+HIGH_POWER_GAME_CHANGERS = 6
+HIGH_POWER_FAST_MANA = 3
 
 # Whether players who can't open a hidden list still see the cards behind its bracket
 # (Game Changers, combos, tutors...). Off: they see the counts only.
 HIDDEN_LIST_SHOWS_BRACKET_CARDS = False
-BRACKET_CARD_KEYS = ("game_changers", "extra_turns", "mass_land_denial", "tutors", "combos")
+BRACKET_CARD_KEYS = ("game_changers", "fast_mana_game_changers", "extra_turns", "mass_land_denial", "tutors", "combos")
 # Lands in general: a wipe that spares lands ("all nonland permanents", "except for … lands"), a land
 # that sacrifices its owner's own lands, or one land kept tapped is not mass land denial.
 _MLD = re.compile(
@@ -98,38 +103,33 @@ def estimate(cards: list[DeckCard], spellbook: Optional[dict] = None) -> dict[st
         entry = flags.get(card.name.lower()) or flags.get(card.name.split(" // ")[0].lower())
         return bool(entry and entry.get(key))
 
-    game_changers = [c for c in deck if c.game_changer or flagged(c, "gameChanger")]
+    game_changers = [c for c in deck if is_game_changer(c.name)]
+    fast_mana = [c for c in game_changers if is_fast_mana_game_changer(c.name)]
     extra_turns = [c for c in deck if gives_extra_turn(c, flagged(c, "extraTurn"))]
     mass_land_denial = [c for c in deck if flagged(c, "massLandDenial") or _MLD.search(c.oracle_text or "")]
     tutors = [c for c in deck if is_tutor(c)]
-    commanders = {c.name.lower() for c in deck if c.board == "commander"}
-    costs = {c.name.lower(): c.mana_value for c in deck}
-    costs.update({c.name.split(" // ")[0].lower(): c.mana_value for c in deck})
-    for combo in combos:
-        combo["early"] = combo["two_card"] and _assembly(combo, commanders, costs) <= EARLY_COMBO_MANA
     two_card = [c for c in combos if c["two_card"]]
 
-    bracket = 2
-    reasons: list[str] = []
-    if len(game_changers) > 3:
-        bracket = 4
-        reasons.append("game_changers")
-    if mass_land_denial:
-        bracket = 4
-        reasons.append("mass_land_denial")
+    # Each rule's bracket; the deck's is the highest, and its reasons the rules that reach it
+    rules: list[tuple[str, int]] = []
+    if game_changers:
+        many = len(game_changers)
+        rules.append(("game_changers", 3 if many <= CLASH_GAME_CHANGERS else 4 if many <= HIGH_POWER_GAME_CHANGERS else 5))
+    if fast_mana:
+        rules.append(("fast_mana_game_changers", 4 if len(fast_mana) <= HIGH_POWER_FAST_MANA else 5))
     if two_card:
-        bracket = max(bracket, 4 if any(c["early"] for c in two_card) else 3)
-        reasons.append("two_card_combos")
-    if 1 <= len(game_changers) <= 3:
-        bracket = max(bracket, 3)
-        reasons.append("game_changers")
+        rules.append(("two_card_combos", 4))
     if len(extra_turns) > 1:
-        bracket = max(bracket, 3)
-        reasons.append("extra_turns")
+        rules.append(("extra_turns", 4))
+    if mass_land_denial:
+        rules.append(("mass_land_denial", 5))
+    bracket = max([2, *(level for _, level in rules)])
+    reasons = sorted({key for key, level in rules if level == bracket and bracket > 2})
     return {
         "bracket": bracket,
-        "reasons": sorted(set(reasons)),
+        "reasons": reasons,
         "game_changers": _names(game_changers),
+        "fast_mana_game_changers": _names(fast_mana),
         "extra_turns": _names(extra_turns),
         "mass_land_denial": _names(mass_land_denial),
         "tutors": _names(tutors),
@@ -138,18 +138,6 @@ def estimate(cards: list[DeckCard], spellbook: Optional[dict] = None) -> dict[st
         "rules": RULES_VERSION,
     }
 
-
-def _assembly(combo: dict[str, Any], commanders: set[str], costs: dict[str, Optional[float]]) -> float:
-    """Mana to put the combo's drawn pieces out and run it once. Unknown costs read as never early."""
-    total = combo.get("mana_value_needed") or 0
-    for name in combo["cards"]:
-        if name.lower() in commanders:
-            continue
-        cost = costs.get(name.lower())
-        if cost is None:
-            return float("inf")
-        total += cost
-    return total
 
 
 async def fetch_spellbook(cards: list[DeckCard], client: httpx.AsyncClient) -> Optional[dict]:

@@ -376,7 +376,7 @@ async def test_list_change_reaches_power_before_the_bracket_is_opened(client):
     def bracket_of_d(r):
         return next(d for d in r["decks"] if d["deck_id"] == D)["bracket"]
 
-    assert bracket_of_d(await rankings(client, s["bob"])) == 2
+    assert bracket_of_d(await rankings(client, s["bob"])) == 3  # Rhystic Study, a Game Changer: Clash
     # The owner's list changes (as a refresh saves it): new cards, a new version, the cache cleared
     dl = await DeckList.find_one(DeckList.deck_id == D)
     await dl.set({DeckList.cards: [c.model_copy() for c in dl.cards] + [card("Thassa's Oracle", mana_value=2), card("Demonic Consultation", mana_value=1)],
@@ -666,8 +666,9 @@ async def test_pilot_is_the_owners_skill_in_the_pods_games(client):
     for deck, owner in (("A", "alice"), ("B", "alice"), ("C", "bob"), ("E", "cara")):
         p = await power(client, s[deck], s["dan"])
         assert p["pilot"] == round(entry.players[str(s[owner].id)].mu / POINTS_PER_POWER, 1)
-    # Alice wins the most and Cara the least
-    assert (await power(client, s["A"], s["bob"]))["pilot"] > 0 > (await power(client, s["E"], s["bob"]))["pilot"]
+    # Alice wins the most and Cara the least (Alice's Strong list takes much of the credit for her wins)
+    alice, cara = (await power(client, s["A"], s["bob"]))["pilot"], (await power(client, s["E"], s["bob"]))["pilot"]
+    assert alice > cara and cara < 0
 
 
 @pytest.mark.asyncio

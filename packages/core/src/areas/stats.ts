@@ -49,17 +49,17 @@ export const BRACKETS = [1, 2, 3, 4, 5] as const;
 
 export const BRACKET_NAMES: Record<number, string> = {
   1: 'Exhibition',
-  2: 'Core',
-  3: 'Upgraded',
-  4: 'Optimized',
-  5: 'cEDH',
+  2: 'Battlecruiser',
+  3: 'Clash',
+  4: 'High-Power',
+  5: 'Unlimited',
 };
 
 function knownBracket(bracket: number | null | undefined): number | null {
   return bracket != null && BRACKET_NAMES[bracket] ? bracket : null;
 }
 
-/** "Optimized" for 4; empty for anything that is not a bracket. */
+/** "High-Power" for 4; empty for anything that is not a bracket. */
 export function bracketName(bracket: number | null | undefined): string {
   const known = knownBracket(bracket);
   return known ? BRACKET_NAMES[known] : '';
@@ -71,7 +71,7 @@ export function bracketTag(bracket: number | null | undefined): string {
   return known ? `B${known}` : '';
 }
 
-/** "Bracket 4, Optimized": what a screen reader is told where the screen shows the number alone. */
+/** "Bracket 4, High-Power": what a screen reader is told where the screen shows the number alone. */
 export function bracketLabel(bracket: number | null | undefined): string {
   const known = knownBracket(bracket);
   return known ? `Bracket ${known}, ${BRACKET_NAMES[known]}` : '';
@@ -89,6 +89,7 @@ export function bracketScale(bracket: number | null | undefined): { bracket: num
 /** What a bracket estimate counts, in the order the screens list them. */
 export const BRACKET_REASONS: { key: BracketCardKey; title: string }[] = [
   { key: 'game_changers', title: 'Game Changers' },
+  { key: 'fast_mana_game_changers', title: 'Fast mana Game Changers' },
   { key: 'combos', title: 'Combos' },
   { key: 'mass_land_denial', title: 'Mass land denial' },
   { key: 'extra_turns', title: 'Extra turns' },

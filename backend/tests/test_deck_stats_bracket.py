@@ -74,25 +74,70 @@ def test_bracket_names_the_cards_and_ignores_the_maybeboard():
     cards = [
         card("Kiki-Jiki, Mirror Breaker", "commander"),
         card("Zealous Conscripts", mana_value=5),
-        card("Demonic Tutor", game_changer=True),
+        card("Demonic Tutor"),
         card("Time Warp", oracle_text="Target player takes an extra turn after this one."),
         card("Armageddon", "maybeboard", oracle_text="Destroy all lands."),
     ]
     result = estimate(cards, spellbook)
-    assert result["bracket"] == 3
+    # Any two-card combo is High-Power now; the one Game Changer alone would be Clash
+    assert result["bracket"] == 4
     assert result["game_changers"] == ["Demonic Tutor"]
     assert result["mass_land_denial"] == []
     assert result["combos"][0]["two_card"] is True
-    assert set(result["reasons"]) == {"game_changers", "two_card_combos"}
+    assert result["reasons"] == ["two_card_combos"]
 
     cards[-1].board = "mainboard"
-    assert estimate(cards, spellbook)["bracket"] == 4
+    result = estimate(cards, spellbook)
+    assert result["bracket"] == 5 and result["reasons"] == ["mass_land_denial"]
 
 
-def test_bracket_four_game_changers_is_bracket_four_without_spellbook():
-    cards = [card(f"GC {i}", game_changer=True) for i in range(4)]
+GAME_CHANGERS = ["Demonic Tutor", "Rhystic Study", "Cyclonic Rift", "Smothering Tithe", "Force of Will",
+                 "Necropotence", "Vampiric Tutor"]
+FAST = ["Mana Vault", "Chrome Mox", "Mox Diamond", "Ancient Tomb"]
+
+
+def test_game_changers_set_clash_high_power_and_unlimited():
+    for count, bracket in ((1, 3), (3, 3), (4, 4), (6, 4), (7, 5)):
+        result = estimate([card(n) for n in GAME_CHANGERS[:count]], None)
+        assert result["bracket"] == bracket, count
+        assert result["reasons"] == ["game_changers"]
+        assert result["spellbook"] is False
+
+
+def test_fast_mana_game_changers_are_high_power_and_four_are_unlimited():
+    result = estimate([card("Mana Vault")], None)
+    assert result["bracket"] == 4 and result["reasons"] == ["fast_mana_game_changers"]
+    assert result["fast_mana_game_changers"] == ["Mana Vault"] and result["game_changers"] == ["Mana Vault"]
+    three = estimate([card(n) for n in FAST[:3]], None)
+    assert three["bracket"] == 4 and three["reasons"] == ["fast_mana_game_changers"]
+    four = estimate([card(n) for n in FAST], None)
+    assert four["bracket"] == 5 and four["reasons"] == ["fast_mana_game_changers"]
+
+
+def test_the_game_changers_list_is_ours_not_scryfalls():
+    # Scryfall's flag on a saved card lags the list: Consecrated Sphinx came off, Griselbrand and Mox Opal went on
+    result = estimate([card("Consecrated Sphinx", game_changer=True), card("Griselbrand"), card("Mox Opal")], None)
+    assert result["game_changers"] == ["Griselbrand", "Mox Opal"]
+    assert result["fast_mana_game_changers"] == ["Mox Opal"]
+    assert estimate([card("Sol Ring")], None)["bracket"] == 2
+
+
+def test_a_double_faced_game_changer_counts_by_its_front():
+    assert estimate([card("Mana Drain // Something")], None)["game_changers"] == ["Mana Drain // Something"]
+
+
+def test_more_than_one_extra_turn_is_high_power_and_one_is_not():
+    turn = "Take an extra turn after this one."
+    one = estimate([card("Time Warp", oracle_text=turn)], None)
+    assert one["bracket"] == 2
+    two = estimate([card("Time Warp", oracle_text=turn), card("Temporal Manipulation", oracle_text=turn)], None)
+    assert two["bracket"] == 4 and two["reasons"] == ["extra_turns"]
+
+
+def test_the_rules_that_reach_the_bracket_set_it():
+    cards = [card(n) for n in GAME_CHANGERS[:2]] + [card("Armageddon", oracle_text="Destroy all lands.")]
     result = estimate(cards, None)
-    assert result["bracket"] == 4 and result["spellbook"] is False
+    assert result["bracket"] == 5 and result["reasons"] == ["mass_land_denial"]
 
 
 def test_scryfall_apply_keeps_both_faces_of_an_mdfc():
@@ -165,33 +210,20 @@ def test_spellbook_grade_no_longer_sets_the_bracket():
     assert result["bracket"] == 2 and result["reasons"] == []
 
 
-def test_early_two_card_combo_is_bracket_four():
-    cards = [card("Kibo", "commander"), card("Thassa's Oracle", mana_value=2), card("Demonic Consultation", mana_value=1)]
-    result = estimate(cards, {"cards": [], "combos": [_two_card_entry(manaValueNeeded=0)]})
-    assert result["bracket"] == 4 and result["combos"][0]["early"] is True
-    assert result["reasons"] == ["two_card_combos"]
-
-
-def test_commander_combo_with_dear_pieces_is_bracket_three():
-    # Marneus Calgar + Ashnod's Altar + Pitiless Plunderer: Spellbook's Ruthless, but 7 mana of pieces to draw
+def test_any_two_card_combo_is_high_power():
+    # Clash allows no two-card combos at all now, early or late, whatever the pieces cost
     cards = [card("Marneus Calgar", "commander", mana_value=6), card("Ashnod's Altar", mana_value=3),
              card("Pitiless Plunderer", mana_value=4)]
-    entry = {"relevant": True, "definitelyTwoCard": True,
-             "combo": {"uses": [{"card": {"name": n}} for n in ("Marneus Calgar", "Ashnod's Altar", "Pitiless Plunderer")],
-                       "produces": [{"feature": {"name": "Infinite death triggers"}}], "manaValueNeeded": 0, "bracketTag": "R"}}
-    result = estimate(cards, {"bracketTag": "R", "cards": [], "combos": [entry]})
-    assert result["bracket"] == 3 and result["combos"][0]["early"] is False
+    entry = _two_card_entry("Ashnod's Altar", "Pitiless Plunderer", manaValueNeeded=0)
+    result = estimate(cards, {"cards": [], "combos": [entry]})
+    assert result["bracket"] == 4 and result["reasons"] == ["two_card_combos"]
+    assert "early" not in result["combos"][0]
 
 
-def test_running_cost_counts_toward_early():
-    cards = [card("Kibo", "commander"), card("Piece A", mana_value=2), card("Piece B", mana_value=1)]
-    entry = _two_card_entry("Piece A", "Piece B", manaValueNeeded=2)
-    assert estimate(cards, {"cards": [], "combos": [entry]})["bracket"] == 3
-
-
-def test_unknown_piece_cost_is_not_early():
-    cards = [card("Kibo", "commander"), card("Thassa's Oracle"), card("Demonic Consultation", mana_value=1)]
-    assert estimate(cards, {"cards": [], "combos": [_two_card_entry()]})["bracket"] == 3
+def test_a_combo_of_three_or_more_cards_is_not_counted():
+    entry = _two_card_entry()
+    entry["definitelyTwoCard"] = False
+    assert estimate([card("Forest", qty=99)], {"cards": [], "combos": [entry]})["bracket"] == 2
 
 
 def test_combo_keeps_speed_salt_lock():
@@ -206,10 +238,10 @@ def test_combo_keeps_speed_salt_lock():
     assert combo["lock"] is False
 
 
-def test_rules_version_is_5():
+def test_rules_version_is_6():
     from app.services.decklists.bracket import RULES_VERSION
-    assert RULES_VERSION == 5
-    assert estimate([card("Forest", qty=99)], None)["rules"] == 5
+    assert RULES_VERSION == 6
+    assert estimate([card("Forest", qty=99)], None)["rules"] == 6
 
 
 MASS_LAND_DENIAL = {
