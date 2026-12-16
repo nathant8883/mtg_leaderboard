@@ -589,8 +589,25 @@ export interface DotChart {
   levels: number;
 }
 
-/** Every deck as a dot in the column its power falls in, stacked from the band up. */
-export function powerDotChart(decks: readonly Pick<PowerRankedDeck, 'deck_id' | 'deck_name' | 'player_id' | 'power'>[], viewerId: string | null): DotChart {
+/** The bracket a deck is grouped in: the band its power falls in, but never below its list's rules bracket. */
+export function rankBracket(deck: Pick<PowerRankedDeck, 'power'> & Partial<Pick<PowerRankedDeck, 'bracket'>>): PowerBand['bracket'] {
+  const band = powerBand(deck.power);
+  const rules = deck.bracket;
+  const floor = rules != null && Number.isInteger(rules) && rules >= 1 && rules <= 5 ? (rules as PowerBand['bracket']) : band;
+  return floor > band ? floor : band;
+}
+
+/** Whether a deck plays under the bracket it's grouped in: its rules bracket is above its power's band. */
+export function rankUnder(deck: Pick<PowerRankedDeck, 'power'> & Partial<Pick<PowerRankedDeck, 'bracket'>>): boolean {
+  return rankBracket(deck) > powerBand(deck.power);
+}
+
+/** Every deck as a dot in the column its power falls in, stacked from the band up; a dot's bracket is the one it's
+ *  grouped in. */
+export function powerDotChart(
+  decks: readonly (Pick<PowerRankedDeck, 'deck_id' | 'deck_name' | 'player_id' | 'power'> & Partial<Pick<PowerRankedDeck, 'bracket'>>)[],
+  viewerId: string | null,
+): DotChart {
   const mine = (deck: Pick<PowerRankedDeck, 'player_id'>) => viewerId != null && deck.player_id === viewerId;
   const order = decks
     .filter((deck) => Number.isFinite(deck.power))
@@ -606,7 +623,7 @@ export function powerDotChart(decks: readonly Pick<PowerRankedDeck, 'deck_id' | 
     const column = dotColumn(deck.power);
     const level = heights.get(column) ?? 0;
     heights.set(column, level + 1);
-    return { deck_id: deck.deck_id, column, level, mine: mine(deck), bracket: powerBand(deck.power) };
+    return { deck_id: deck.deck_id, column, level, mine: mine(deck), bracket: rankBracket(deck) };
   });
   return { dots, levels: Math.max(0, ...heights.values()) };
 }
@@ -720,6 +737,8 @@ export interface RankRow {
   rank: number;
   mine: boolean;
   move: PowerMove | null;
+  /** Its power plays under the bracket it's grouped in, which its rules bracket set */
+  under: boolean;
 }
 
 /** One rung of a bracket's ladder: its decks from `at` to half a point above, highest first. */
@@ -764,21 +783,24 @@ export function findDecks(
   );
 }
 
-/** The decks the page shows, cut into the brackets they play in, strongest first, each as rungs; empty brackets
- *  are left out. Rank runs through the whole pod, as on a deck's own Power tab. */
+/** The decks the page shows, cut into brackets, strongest first, each as rungs; empty brackets are left out. A deck's
+ *  bracket is its power's band, but never below its list's rules bracket (`rankBracket`), so a group can hold decks
+ *  that play under it. Rank runs through the whole pod, as on a deck's own Power tab. */
 export function rankGroups(decks: readonly PowerRankedDeck[], view: RankView, viewerId: string | null): RankGroup[] {
   const groups: RankGroup[] = [];
   filterRankings(decks, view.mine ? 'mine' : 'all', viewerId).forEach(({ deck, rank }) => {
-    const bracket = powerBand(deck.power);
+    const bracket = rankBracket(deck);
     if (view.bracket != null && bracket !== view.bracket) return;
     if (view.found != null && !view.found.has(deck.deck_id)) return;
     if (view.lists && !rankHasList(deck)) return;
-    let group = groups[groups.length - 1];
-    if (!group || group.bracket !== bracket) {
+    let group = groups.find((g) => g.bracket === bracket);
+    if (!group) {
       group = { bracket, title: `Bracket ${bracket}`, rows: [], rungs: [] };
       groups.push(group);
     }
-    const row = { deck, rank, mine: viewerId != null && deck.player_id === viewerId, move: powerMove(deck.move) };
+    const row = {
+      deck, rank, mine: viewerId != null && deck.player_id === viewerId, move: powerMove(deck.move), under: bracket > powerBand(deck.power),
+    };
     group.rows.push(row);
     const at = rungOf(deck.power);
     let rung = group.rungs[group.rungs.length - 1];
@@ -788,7 +810,7 @@ export function rankGroups(decks: readonly PowerRankedDeck[], view: RankView, vi
     }
     rung.rows.push(row);
   });
-  return groups;
+  return groups.sort((a, b) => b.bracket - a.bracket);
 }
 
 /** In the list, a bracket shows its top five until the page is narrowed to some decks. */
@@ -801,10 +823,13 @@ export function rankListRows(group: RankGroup, view: RankView): { rows: RankRow[
   return { rows: group.rows.slice(0, RANK_FEW), more: group.rows.length };
 }
 
-/** The bracket a deck plays in, from the rankings; null when it isn't in them. */
-export function rankBracketOf(decks: readonly Pick<PowerRankedDeck, 'deck_id' | 'power'>[], deckId: string | null): PowerBand['bracket'] | null {
+/** The bracket a deck is grouped in, from the rankings; null when it isn't in them. */
+export function rankBracketOf(
+  decks: readonly (Pick<PowerRankedDeck, 'deck_id' | 'power'> & Partial<Pick<PowerRankedDeck, 'bracket'>>)[],
+  deckId: string | null,
+): PowerBand['bracket'] | null {
   const deck = deckId ? decks.find((d) => d.deck_id === deckId) : undefined;
-  return deck ? powerBand(deck.power) : null;
+  return deck ? rankBracket(deck) : null;
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -51,7 +51,7 @@ import {
 } from '@/ui';
 
 import { PowerDots } from './PowerDots';
-import { PeekCard, PowerLadder } from './PowerLadder';
+import { PeekCard, PowerLadder, UnderRing } from './PowerLadder';
 
 /** What rises in when the screen opens: the headers and brackets on screen, timed from when it opened. */
 interface Opening {
@@ -418,14 +418,25 @@ function RankList({ group, view, from, onAll }: { group: RankGroup; view: RankVi
 function RankLine({ row, from }: { row: RankRow; from: boolean }) {
   const styles = useStyles();
   const { deck } = row;
-  const label = [deck.deck_name, deck.player_name, `power ${powerText(deck.power)}`, row.move ? `${row.move.up ? 'up' : 'down'} ${row.move.text}` : null]
+  const label = [
+    deck.deck_name,
+    deck.player_name,
+    `power ${powerText(deck.power)}`,
+    row.under ? `list Bracket ${deck.bracket}` : null,
+    row.move ? `${row.move.up ? 'up' : 'down'} ${row.move.text}` : null,
+  ]
     .filter(Boolean)
     .join(', ');
   return (
     <Row
       style={from ? styles.from : undefined}
       rank={row.rank}
-      leading={<ArtThumb src={deck.commander_image_url} width={40} />}
+      leading={
+        <View>
+          <ArtThumb src={deck.commander_image_url} width={40} />
+          {row.under ? <UnderRing on="thumb" /> : null}
+        </View>
+      }
       minHeight={56}
       accessibilityLabel={label}
       trailing={<RankValue power={deck.power} move={row.move} />}

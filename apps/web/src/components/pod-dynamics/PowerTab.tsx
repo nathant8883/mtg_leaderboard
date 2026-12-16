@@ -268,7 +268,8 @@ function RankList({ list: { rows, more }, from, onAll, ...rest }: RankListProps)
           data-tile={row.deck.deck_id}
           className={row.deck.deck_id === from ? 'stats-power-row--from min-h-14 py-[7px]' : 'min-h-14 py-[7px]'}
           rank={row.rank}
-          leading={<ArtThumb src={row.deck.commander_image_url} width={40} />}
+          leading={<ArtThumb src={row.deck.commander_image_url} width={40} className={row.under ? 'stats-under' : undefined} />}
+          aria-label={row.under ? `${row.deck.deck_name}, ${row.deck.player_name}, ${powerText(row.deck.power)}, list Bracket ${row.deck.bracket}` : undefined}
           title={row.deck.deck_name}
           sub={
             <>

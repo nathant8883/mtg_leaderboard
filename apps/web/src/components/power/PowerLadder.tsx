@@ -76,7 +76,8 @@ const Tile = memo(function Tile({ row, on, from, onTile }: TileProps) {
       data-tile={deck.deck_id}
       data-mine={row.mine || undefined}
       data-on={on || from || undefined}
-      aria-label={`${deck.deck_name}, ${deck.player_name}, ${powerText(deck.power)}`}
+      data-under={row.under || undefined}
+      aria-label={[deck.deck_name, deck.player_name, powerText(deck.power), row.under ? `list Bracket ${deck.bracket}` : null].filter(Boolean).join(', ')}
       aria-expanded={on}
       onClick={() => onTile(deck.deck_id)}
       style={art ? { backgroundImage: `url("${art.replace(/"/g, '%22')}")` } : undefined}

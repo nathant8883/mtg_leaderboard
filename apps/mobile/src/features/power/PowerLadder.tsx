@@ -62,7 +62,7 @@ const Tile = memo(function Tile({ row, on, from, onTile, still }: TileProps) {
     <Pressable
       onPress={() => onTile(deck.deck_id)}
       accessibilityRole="button"
-      accessibilityLabel={`${deck.deck_name}, ${deck.player_name}, ${powerText(deck.power)}`}
+      accessibilityLabel={[deck.deck_name, deck.player_name, powerText(deck.power), row.under ? `list Bracket ${deck.bracket}` : null].filter(Boolean).join(', ')}
       accessibilityState={{ expanded: on }}
       style={({ pressed }) => [styles.tile, ring, pressed && !still && styles.tilePressed]}
     >
@@ -80,9 +80,21 @@ const Tile = memo(function Tile({ row, on, from, onTile, still }: TileProps) {
           {powerText(deck.power)}
         </Text>
       </View>
+      {row.under ? <UnderRing on="tile" /> : null}
     </Pressable>
   );
 });
+
+/** A dashed ring round a deck whose power plays under the bracket its list's rules put it in */
+export function UnderRing({ on }: { on: 'tile' | 'thumb' }) {
+  const styles = useStyles();
+  const { radius } = useTheme();
+  // The tile's corner, or ArtThumb's
+  const corner = on === 'tile' ? radius.sm : 6;
+  return <View pointerEvents="none" style={[styles.under, { borderRadius: corner + UNDER_GAP }]} />;
+}
+
+const UNDER_GAP = 3;
 
 interface PeekCardProps {
   row: RankRow;
@@ -150,6 +162,16 @@ const useStyles = makeStyles(({ colors, radius, type, name }) => ({
   },
   tiles: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: LADDER.gap },
   tile: { width: LADDER.tile, height: LADDER.tile, borderRadius: radius.sm, backgroundColor: colors.bgRaised },
+  under: {
+    position: 'absolute',
+    top: -UNDER_GAP - 1.5,
+    left: -UNDER_GAP - 1.5,
+    right: -UNDER_GAP - 1.5,
+    bottom: -UNDER_GAP - 1.5,
+    borderWidth: 1.5,
+    borderStyle: 'dashed',
+    borderColor: colors.textTertiary,
+  },
   tilePressed: { transform: [{ scale: 0.96 }] },
   lift: elevationStyle(name, 2),
   ringMine: { boxShadow: `0 0 0 2px ${colors.accent}` },

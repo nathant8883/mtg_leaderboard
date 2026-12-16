@@ -1455,6 +1455,12 @@
     z-index: 1;
     box-shadow: 0 0 0 2px var(--color-text-primary);
   }
+  /* Its power plays under the bracket its list's rules put it in */
+  .stats-tile[data-under]:not(:focus-visible),
+  .stats-under {
+    outline: 1.5px dashed var(--color-text-tertiary);
+    outline-offset: 3px;
+  }
   /* A tile's card, over the tile */
   .stats-peek {
     position: absolute;

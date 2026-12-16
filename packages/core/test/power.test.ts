@@ -48,12 +48,14 @@ import {
   powerDotChart,
   powerMove,
   powerOpeningMs,
+  rankBracket,
   rankBracketOf,
   rankListRows,
   rankText,
   rungHeight,
   rungOf,
   rankGroups,
+  rankUnder,
   rankRevealDelay,
   rankRevealFrame,
   BREAKDOWN_PIECES,
@@ -470,9 +472,29 @@ describe('rank groups', () => {
     expect(rankGroups(decks, { ...all, bracket: 5, mine: true }, 'me')).toEqual([]);
   });
 
+  it('never groups a deck below its rules bracket, marks it under, and keeps the groups strongest first', () => {
+    const ruled = decks.map((d) => (d.deck_id === 'mono' ? { ...d, bracket: 4 } : d.deck_id === 'zur' ? { ...d, bracket: 3 } : d));
+    const groups = rankGroups(ruled, all, 'me');
+    expect(groups.map((g) => [g.bracket, g.rows.map((r) => r.deck.deck_id)])).toEqual([
+      [5, ['zur']], [4, ['wheel', 'ninja', 'mono']], [3, ['goblin', 'turns', 'emperor']], [2, ['king']], [1, ['pauper']],
+    ]);
+    const four = groups[1];
+    expect(four.rows.map((r) => r.under)).toEqual([false, false, true]);
+    expect(four.rungs.map((r) => [r.label, r.rows.map((row) => row.deck.deck_id)])).toEqual([['8.0', ['wheel']], ['7.0', ['ninja']], ['4.0', ['mono']]]);
+    // A higher power isn't pulled down to its rules bracket
+    expect(groups[0].rows[0].under).toBe(false);
+    expect(rankGroups(ruled, { ...all, bracket: 4 }, 'me').flatMap((g) => g.rows.map((r) => r.deck.deck_id))).toEqual(['wheel', 'ninja', 'mono']);
+    expect(rankBracketOf(ruled, 'mono')).toBe(4);
+    expect(powerDotChart(ruled, 'me').dots.find((d) => d.deck_id === 'mono')).toMatchObject({ bracket: 4, column: dotColumn(4.4) });
+    expect(rankBracket({ power: 4.4, bracket: 9 })).toBe(2);
+    expect(rankUnder({ power: 4.4, bracket: 4 })).toBe(true);
+    expect(rankUnder({ power: 4.4 })).toBe(false);
+  });
+
   it('narrows to decks with a list, keeping pod ranks, and draws only their dots', () => {
     const listed = decks.map((d) => (['wheel', 'turns', 'king'].includes(d.deck_id) ? { ...d, bracket: 3 } : d));
-    expect(rankGroups(listed, { ...all, lists: true }, 'me').map((g) => [g.bracket, g.rows.map((r) => r.rank)])).toEqual([[4, [2]], [3, [5]], [2, [8]]]);
+    // King plays at 4.1 but its list is Bracket 3: grouped there, under it
+    expect(rankGroups(listed, { ...all, lists: true }, 'me').map((g) => [g.bracket, g.rows.map((r) => r.rank)])).toEqual([[4, [2]], [3, [5, 8]]]);
     expect(rankGroups(listed, { ...all, lists: false }, 'me').flatMap((g) => g.rows)).toHaveLength(9);
     expect(chartDecks(listed, true).map((d) => d.deck_id)).toEqual(['wheel', 'turns', 'king']);
     expect(chartDecks(listed, false)).toHaveLength(9);
