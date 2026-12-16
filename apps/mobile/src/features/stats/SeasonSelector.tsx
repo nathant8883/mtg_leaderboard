@@ -1,4 +1,5 @@
 import { seasonTag } from '@podpal/core';
+import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { useSeason, type SeasonSelection } from '@/features/stats/season';
@@ -7,9 +8,8 @@ import { Chip, Group, Icon, Row, Sheet } from '@/ui';
 
 /** The season every figure is counted over: a chip ("S1") that opens the seasons in a sheet. */
 export function SeasonSelector() {
-  const { seasons, currentSeason, selected, setSelected, selectedSeason } = useSeason();
+  const { seasons, selected, selectedSeason } = useSeason();
   const styles = useStyles();
-  const { colors, size } = useTheme();
   const [open, setOpen] = useState(false);
 
   // Preseason: nothing to choose yet
@@ -18,45 +18,72 @@ export function SeasonSelector() {
   const name = selected === 'all' ? 'All time' : (selectedSeason?.label ?? 'Season');
   const tag = selected === 'all' ? 'All' : selectedSeason ? seasonTag(selectedSeason.number) : 'Season';
 
-  const choose = (value: SeasonSelection) => {
-    setSelected(value);
-    setOpen(false);
-  };
-
-  const mark = (on: boolean) => (on ? <Icon name="check" size={size.iconS + 2} color={colors.accent} /> : null);
-
   return (
     <>
       <Chip iconAfter="chevron" accessibilityLabel={`Season: ${name}`} onPress={() => setOpen(true)} style={styles.chip}>
         {tag}
       </Chip>
+      <SeasonSheet open={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}
 
-      <Sheet open={open} onClose={() => setOpen(false)} title="Season">
-        <Group plain>
-          {seasons.map((season) => {
-            const on = season.is_current ? selected === 'current' : selected === season.number;
-            return (
-              <Row
-                key={season.number}
-                flush
-                title={season.label}
-                sub={season.is_current ? 'Current' : season.quarter_label}
-                trailing={mark(on)}
-                accessibilityLabel={on ? `${season.label}, chosen` : season.label}
-                onPress={() => choose(season.number === currentSeason?.number ? 'current' : season.number)}
-              />
-            );
-          })}
+interface SeasonSheetProps {
+  open: boolean;
+  onClose: () => void;
+  /** A last row to the Seasons list (the Pod screen's season line opens this sheet) */
+  seasonsLink?: boolean;
+}
+
+/** The seasons to count over, the current one first, then All time; picking one closes the sheet. */
+export function SeasonSheet({ open, onClose, seasonsLink = false }: SeasonSheetProps) {
+  const { seasons, currentSeason, selected, setSelected } = useSeason();
+  const { colors, size } = useTheme();
+
+  const choose = (value: SeasonSelection) => {
+    setSelected(value);
+    onClose();
+  };
+
+  const mark = (on: boolean) => (on ? <Icon name="check" size={size.iconS + 2} color={colors.accent} /> : null);
+
+  return (
+    <Sheet open={open} onClose={onClose} title="Season">
+      <Group plain>
+        {seasons.map((season) => {
+          const on = season.is_current ? selected === 'current' : selected === season.number;
+          return (
+            <Row
+              key={season.number}
+              flush
+              title={season.label}
+              sub={season.is_current ? 'Current' : season.quarter_label}
+              trailing={mark(on)}
+              accessibilityLabel={on ? `${season.label}, chosen` : season.label}
+              onPress={() => choose(season.number === currentSeason?.number ? 'current' : season.number)}
+            />
+          );
+        })}
+        <Row
+          flush
+          title="All time"
+          trailing={mark(selected === 'all')}
+          accessibilityLabel={selected === 'all' ? 'All time, chosen' : 'All time'}
+          onPress={() => choose('all')}
+        />
+        {seasonsLink ? (
           <Row
             flush
-            title="All time"
-            trailing={mark(selected === 'all')}
-            accessibilityLabel={selected === 'all' ? 'All time, chosen' : 'All time'}
-            onPress={() => choose('all')}
+            title="Seasons"
+            chevron
+            onPress={() => {
+              onClose();
+              router.push('/seasons');
+            }}
           />
-        </Group>
-      </Sheet>
-    </>
+        ) : null}
+      </Group>
+    </Sheet>
   );
 }
 

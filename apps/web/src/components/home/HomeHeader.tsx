@@ -1,9 +1,10 @@
 import type { HomeSeasonLine } from '@podpal/core';
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { routes } from '../../routes';
 import { Avatar, Icon, Knot, SeasonLine } from '../../ui';
+import { SeasonSheet } from '../SeasonSelector';
 
 export interface HomeHeaderProps {
   /** The pod's name. A guest has none: the app's name stands in. */
@@ -19,11 +20,12 @@ export interface HomeHeaderProps {
 
 /**
  * Home's header, the only one in the app: the knot, the pod's name (opens the pod switcher),
- * the season line (goes to seasons) and your face (goes to Me). It stays at the top while the
+ * the season line (opens the season picker, with the way to the Seasons list) and your face (goes to Me). It stays at the top while the
  * page scrolls under it.
  */
 export function HomeHeader({ name, onPods, invites = 0, season, me }: HomeHeaderProps) {
   const head = useRef<HTMLElement>(null);
+  const [seasonOpen, setSeasonOpen] = useState(false);
 
   // The shell's banners stay at the top of the screen too: sit under them, however tall they are
   useLayoutEffect(() => {
@@ -39,8 +41,8 @@ export function HomeHeader({ name, onPods, invites = 0, season, me }: HomeHeader
 
   const seasonLabel = season
     ? season.daysLeft != null
-      ? `Seasons. ${season.name}, ${season.daysLeft} ${season.daysLeft === 1 ? 'day' : 'days'} left`
-      : `Seasons. ${season.name}`
+      ? `Season: ${season.name}, ${season.daysLeft} ${season.daysLeft === 1 ? 'day' : 'days'} left`
+      : `Season: ${season.name}`
     : undefined;
 
   return (
@@ -70,9 +72,9 @@ export function HomeHeader({ name, onPods, invites = 0, season, me }: HomeHeader
             )}
           </h1>
           {season ? (
-            <Link to={routes.seasons()} className="home-head__season" aria-label={seasonLabel}>
+            <button type="button" className="home-head__season" aria-label={seasonLabel} aria-haspopup="dialog" onClick={() => setSeasonOpen(true)}>
               <SeasonLine compact name={season.name} progress={season.progress} left={season.left} aria-hidden="true" />
-            </Link>
+            </button>
           ) : null}
         </div>
         {me ? (
@@ -81,6 +83,7 @@ export function HomeHeader({ name, onPods, invites = 0, season, me }: HomeHeader
           </Link>
         ) : null}
       </div>
+      <SeasonSheet open={seasonOpen} onClose={() => setSeasonOpen(false)} seasonsLink />
     </header>
   );
 }

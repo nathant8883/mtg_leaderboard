@@ -1,7 +1,9 @@
 import type { HomeSeasonLine } from '@podpal/core';
+import { useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SeasonSheet } from '@/features/stats/SeasonSelector';
 import { makeStyles, useTheme } from '@/theme';
 import { Avatar, Icon, Knot, Press, SeasonLine, Text } from '@/ui';
 
@@ -19,18 +21,19 @@ export interface HomeHeaderProps {
 
 /**
  * Home's header, the only one in the app: the knot, the pod's name (opens the pod switcher),
- * the season line (goes to seasons) and your face (goes to Me). It stays at the top while the
+ * the season line (opens the season picker, with the way to the Seasons list) and your face (goes to Me). It stays at the top while the
  * page scrolls under it.
  */
 export function HomeHeader({ name, onPods, invites = 0, season, me }: HomeHeaderProps) {
   const styles = useStyles();
   const { colors, space } = useTheme();
   const insets = useSafeAreaInsets();
+  const [seasonOpen, setSeasonOpen] = useState(false);
 
   const seasonLabel = season
     ? season.daysLeft != null
-      ? `Seasons. ${season.name}, ${season.daysLeft} ${season.daysLeft === 1 ? 'day' : 'days'} left`
-      : `Seasons. ${season.name}`
+      ? `Season: ${season.name}, ${season.daysLeft} ${season.daysLeft === 1 ? 'day' : 'days'} left`
+      : `Season: ${season.name}`
     : undefined;
 
   return (
@@ -55,7 +58,7 @@ export function HomeHeader({ name, onPods, invites = 0, season, me }: HomeHeader
             </View>
           </Press>
           {season ? (
-            <Press scale={0.98} href="/seasons" label={seasonLabel} hitSlop={8} testID="home-season" style={styles.season}>
+            <Press scale={0.98} onPress={() => setSeasonOpen(true)} label={seasonLabel} hitSlop={8} testID="home-season" style={styles.season}>
               <View accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
                 <SeasonLine compact name={season.name} progress={season.progress} left={season.left ?? undefined} />
               </View>
@@ -68,6 +71,7 @@ export function HomeHeader({ name, onPods, invites = 0, season, me }: HomeHeader
           </Press>
         ) : null}
       </View>
+      <SeasonSheet open={seasonOpen} onClose={() => setSeasonOpen(false)} seasonsLink />
     </View>
   );
 }
