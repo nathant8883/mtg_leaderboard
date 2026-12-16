@@ -39,7 +39,7 @@ function TierDeck({ deck }: { deck: StatsTierDeck }) {
   );
 }
 
-/** The pod's decks in tier rows, and the colours the pod played. */
+/** The pod's decks in tier rows by win rate, and the colours the pod played. */
 export function DecksTab({ season }: { season: string }) {
   const styles = useStyles();
   const { colors } = useTheme();
@@ -72,13 +72,16 @@ export function DecksTab({ season }: { season: string }) {
 
   return (
     <>
-      <StatsTitle style={styles.first}>Deck tiers</StatsTitle>
+      <StatsTitle style={styles.first}>{season === 'all' ? 'Win rate' : 'Season win rate'}</StatsTitle>
       <View style={styles.tiers}>
         {rows.map((row) => (
           <View key={row.tier} style={styles.tier}>
-            <View style={styles.letter} accessible accessibilityLabel={`Tier ${row.tier}`}>
+            <View style={styles.letter} accessible accessibilityLabel={`Tier ${row.tier}, ${row.band}`}>
               <Gem rarity={row.rarity} />
               <Text style={styles.letterText}>{row.tier}</Text>
+              <Text style={styles.band} numberOfLines={1}>
+                {row.band}
+              </Text>
             </View>
             <View style={styles.decks}>
               {row.decks.map((deck) => (
@@ -161,8 +164,9 @@ const useStyles = makeStyles(({ colors, radius, space, type }) => ({
   next: { marginTop: 26 },
   tiers: { gap: 10 },
   tier: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  letter: { width: 40, alignItems: 'center', gap: space[1] },
+  letter: { width: 48, alignItems: 'center', gap: space[1] },
   letterText: { fontFamily: type.displayM.fontFamily, fontSize: 20, lineHeight: 22, color: colors.textPrimary },
+  band: { fontFamily: type.caption.fontFamily, fontSize: 10, lineHeight: 12, color: colors.textTertiary },
   decks: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: 6, minHeight: 64, padding: space[2], borderRadius: radius.sm, backgroundColor: colors.bgSurface },
   art: { width: ART, height: ART, borderRadius: 6, alignItems: 'center', justifyContent: 'center' },
   // A deck with no art: its commander's initial on the plain block

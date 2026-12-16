@@ -22,13 +22,26 @@ export const TIERS: Record<TierLetter, TierInfo> = {
 
 /**
  * Minimum deck win rate (as a decimal) for each tier. Calibrated for 4-player
- * commander (25% baseline). Anything below B is D; C is never assigned by win rate.
+ * commander (25% baseline). Anything below C is D.
  */
 export const WIN_RATE_TIER_THRESHOLDS = {
   S: 0.35, // 35%+ (too strong)
   A: 0.28, // 28-35% (above baseline)
   B: 0.22, // 22-28% (balanced)
+  C: 0.15, // 15-22% (below baseline)
 } as const;
+
+/** Each win-rate tier's band, as its row says it: "28–35%" */
+export const WIN_RATE_TIER_BANDS: Record<TierLetter, string> = {
+  S: '35%+',
+  A: '28–35%',
+  B: '22–28%',
+  C: '15–22%',
+  D: '0–15%',
+};
+
+/** Games a deck plays before it has a win-rate tier */
+export const WIN_RATE_TIER_MIN_GAMES = 5;
 
 /** Upper percentile bound (exclusive) of each player Elo tier; the rest is D */
 export const ELO_TIER_PERCENTILES = {
@@ -47,7 +60,8 @@ export function getWinRateTier(winRate: number): TierLetter {
   if (rate >= WIN_RATE_TIER_THRESHOLDS.S) return 'S';
   if (rate >= WIN_RATE_TIER_THRESHOLDS.A) return 'A';
   if (rate >= WIN_RATE_TIER_THRESHOLDS.B) return 'B';
-  return 'D'; // Below 22% (underperforming)
+  if (rate >= WIN_RATE_TIER_THRESHOLDS.C) return 'C';
+  return 'D'; // Below 15% (underperforming)
 }
 
 /**

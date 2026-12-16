@@ -12,7 +12,7 @@ import { identityColors, type IdentityColor } from '../utils/identity';
 import { getColorIdentityName as identityName } from '../utils/manaColors';
 import { ordinal, rarityForTier, type Rarity } from '../utils/rarity';
 import { powerText, rankBracket, rankLean, type RankLean } from './power';
-import type { TierLetter } from '../utils/tiers';
+import { getWinRateTier, WIN_RATE_TIER_BANDS, WIN_RATE_TIER_MIN_GAMES, type TierLetter } from '../utils/tiers';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -616,7 +616,7 @@ export interface StatsTierInput {
   name: string;
   games?: number | null;
   wins?: number | null;
-  /** "S" to "D", or anything else for a deck with too few games to place. */
+  /** The server's Pilot Score tier: not read, the rows go by win rate. */
   tier?: string | null;
   players?: readonly string[] | null;
   colors?: readonly string[] | null;
@@ -645,17 +645,19 @@ export interface StatsTierDeck {
 
 export interface StatsTierRow {
   tier: TierLetter;
+  /** The tier's win rates: "28–35%" */
+  band: string;
   rarity: Rarity;
   decks: StatsTierDeck[];
 }
 
-const TIER_LETTERS: readonly TierLetter[] = ['S', 'A', 'B', 'C', 'D'];
 const ALWAYS_SHOWN: readonly TierLetter[] = ['S', 'A', 'B', 'C'];
 
 /**
- * The pod's decks as tier rows. S to C are always there; D gets a row only when it has decks
- * in it. Decks with too few games to place are left out. Art and ids are joined in from the deck
- * board by deck id, or by name when the tier answer carries names alone (an older server).
+ * The pod's decks in tier rows by their win rate over the season chosen, best first in each row. S to C
+ * are always there; D gets a row only when it has decks in it. Decks with fewer than 5 games are left
+ * out. Art and ids are joined in from the deck board by deck id, or by name when the answer carries
+ * names alone (an older server).
  */
 export function statsTierRows(decks: readonly StatsTierInput[] | null | undefined, art?: readonly StatsTierArt[] | null): StatsTierRow[] {
   const byId = new Map<string, StatsTierArt>();
@@ -667,8 +669,9 @@ export function statsTierRows(decks: readonly StatsTierInput[] | null | undefine
 
   const rows = new Map<TierLetter, StatsTierDeck[]>();
   for (const deck of decks ?? []) {
-    const tier = TIER_LETTERS.find((letter) => letter === deck.tier);
-    if (!tier) continue;
+    const games = whole(deck.games);
+    if (games < WIN_RATE_TIER_MIN_GAMES) continue;
+    const tier = getWinRateTier(whole(deck.wins) / games);
     const found = deck.deck_id ? byId.get(deck.deck_id) : byName.get(deck.name);
     const list = rows.get(tier) ?? [];
     list.push({
@@ -685,9 +688,14 @@ export function statsTierRows(decks: readonly StatsTierInput[] | null | undefine
     rows.set(tier, list);
   }
 
-  const result: StatsTierRow[] = ALWAYS_SHOWN.map((tier) => ({ tier, rarity: rarityForTier(tier), decks: rows.get(tier) ?? [] }));
-  const bottom = rows.get('D');
-  if (bottom?.length) result.push({ tier: 'D', rarity: rarityForTier('D'), decks: bottom });
+  const row = (tier: TierLetter): StatsTierRow => ({
+    tier,
+    band: WIN_RATE_TIER_BANDS[tier],
+    rarity: rarityForTier(tier),
+    decks: (rows.get(tier) ?? []).sort((a, b) => b.wins / b.games - a.wins / a.games || b.games - a.games),
+  });
+  const result = ALWAYS_SHOWN.map(row);
+  if (rows.get('D')?.length) result.push(row('D'));
   return result;
 }
 

@@ -46,7 +46,7 @@ function TierDeck({ deck }: { deck: StatsTierDeck }) {
   );
 }
 
-/** The pod's decks in tier rows, then its colours: how much each is played and how each wins. */
+/** The pod's decks in tier rows by win rate, then its colours: how much each is played and how each wins. */
 export function DecksTab() {
   const { selected: season } = useSeason();
   const { currentPod } = usePod();
@@ -76,13 +76,14 @@ export function DecksTab() {
 
   return (
     <>
-      <h2 className="stats-title mt-5">Deck tiers</h2>
+      <h2 className="stats-title mt-5">{season === 'all' ? 'Win rate' : 'Season win rate'}</h2>
       <div className="stats-tiers">
         {rows.map((row) => (
           <div key={row.tier} className="stats-tier">
-            <span className="stats-tier__letter">
+            <span className="stats-tier__letter" role="img" aria-label={`Tier ${row.tier}, ${row.band}`}>
               <Gem rarity={row.rarity} />
               {row.tier}
+              <span className="stats-tier__band">{row.band}</span>
             </span>
             <div className="stats-tier__decks">
               {row.decks.map((deck) => (

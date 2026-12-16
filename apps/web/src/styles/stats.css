@@ -288,7 +288,7 @@
   }
   .stats-tier {
     display: grid;
-    grid-template-columns: 40px 1fr;
+    grid-template-columns: 48px 1fr;
     gap: 10px;
     align-items: center;
   }
@@ -297,6 +297,12 @@
     justify-items: center;
     gap: 4px;
     font: 700 20px/1 var(--font-display);
+  }
+  .stats-tier__band {
+    font: 500 10px/12px var(--font-ui);
+    font-stretch: var(--font-stretch-condensed);
+    color: var(--color-text-tertiary);
+    white-space: nowrap;
   }
   .stats-tier__decks {
     display: flex;

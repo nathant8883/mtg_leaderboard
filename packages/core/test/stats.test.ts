@@ -532,12 +532,12 @@ describe('statsTierRows', () => {
 
   it('always shows S to C, D only when it has decks, and leaves out decks too new to place', () => {
     const rows = statsTierRows(decks, board);
-    expect(rows.map((row) => [row.tier, row.rarity, row.decks.length])).toEqual([
-      ['S', 'mythic', 1],
-      ['A', 'rare', 0],
-      ['B', 'uncommon', 1],
-      ['C', 'common', 0],
-      ['D', 'common', 1],
+    expect(rows.map((row) => [row.tier, row.band, row.rarity, row.decks.length])).toEqual([
+      ['S', '35%+', 'mythic', 1],
+      ['A', '28–35%', 'rare', 0],
+      ['B', '22–28%', 'uncommon', 1],
+      ['C', '15–22%', 'common', 0],
+      ['D', '0–15%', 'common', 1],
     ]);
     expect(rows.flatMap((row) => row.decks.map((deck) => deck.name))).not.toContain('Graveyard Shift');
     expect(statsTierRows([], board).map((row) => row.tier)).toEqual(['S', 'A', 'B', 'C']);
@@ -561,11 +561,30 @@ describe('statsTierRows', () => {
       { deck_id: 'd4', deck_name: 'Twin', commander: 'Krenko, Mob Boss', commander_image_url: 'https://art/krenko.jpg' },
       { deck_id: 'd3', deck_name: 'Twin', commander: 'Ezuri, Renegade Leader', commander_image_url: 'https://art/ezuri.jpg' },
     ];
-    const [top, second, , fourth] = statsTierRows(twins, art);
+    const [top, second, , , fifth] = statsTierRows(twins, art);
     expect(top.decks[0]).toMatchObject({ key: 'd3', deckId: 'd3', art: 'https://art/ezuri.jpg', commander: 'Ezuri, Renegade Leader' });
-    expect(fourth.decks[0]).toMatchObject({ key: 'd4', deckId: 'd4', art: 'https://art/krenko.jpg' });
+    expect(fifth.decks[0]).toMatchObject({ key: 'd4', deckId: 'd4', art: 'https://art/krenko.jpg' });
     // Not on the board: no link, and no art from another deck of the same name
     expect(second.decks[0]).toMatchObject({ key: 'd9', deckId: null, art: null, commander: null });
+  });
+
+  it('places by win rate, not the server tier, from 5 games, best first in a row', () => {
+    const played = [
+      { deck_id: 'a', name: 'A', games: 10, wins: 3, tier: 'D' },
+      { deck_id: 'b', name: 'B', games: 6, wins: 2, tier: 'S' },
+      { deck_id: 'c', name: 'C', games: 5, wins: 1, tier: 'A' },
+      { deck_id: 'd', name: 'D', games: 7, wins: 1, tier: 'B' },
+      { deck_id: 'e', name: 'E', games: 4, wins: 4, tier: 'S' },
+      { deck_id: 'f', name: 'F', games: 20, wins: 6, tier: 'C' },
+    ];
+    const rows = statsTierRows(played, []);
+    expect(rows.map((row) => [row.tier, row.decks.map((deck) => deck.key)])).toEqual([
+      ['S', []],
+      ['A', ['b', 'f', 'a']],
+      ['B', []],
+      ['C', ['c']],
+      ['D', ['d']],
+    ]);
   });
 });
 

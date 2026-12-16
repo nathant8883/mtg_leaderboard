@@ -77,10 +77,10 @@ describe('tiers keep what web and mobile read today', () => {
     expect(TIERS.D).toMatchObject({ letter: 'D', icon: '📉', color: '#FF6B6B', colorLight: '#FF5252' });
   });
 
-  it('thresholds and tier maths are unchanged', () => {
-    expect(WIN_RATE_TIER_THRESHOLDS).toEqual({ S: 0.35, A: 0.28, B: 0.22 });
+  it('thresholds and tier maths', () => {
+    expect(WIN_RATE_TIER_THRESHOLDS).toEqual({ S: 0.35, A: 0.28, B: 0.22, C: 0.15 });
     expect(ELO_TIER_PERCENTILES).toEqual({ S: 0.25, A: 0.5, B: 0.75 });
-    expect([0.4, 35, 0.3, 0.25, 0.1].map(getWinRateTier)).toEqual(['S', 'S', 'A', 'B', 'D']);
+    expect([0.4, 35, 0.3, 0.25, 0.18, 0.1].map(getWinRateTier)).toEqual(['S', 'S', 'A', 'B', 'C', 'D']);
     const elos = [1100, 1050, 1000, 950];
     expect(elos.map((elo) => getEloTier(elo, elos))).toEqual(['S', 'A', 'B', 'D']);
     expect(getEloTier(undefined, elos)).toBe('D');
