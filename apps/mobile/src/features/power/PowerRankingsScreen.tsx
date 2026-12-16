@@ -51,7 +51,7 @@ import {
 } from '@/ui';
 
 import { PowerDots } from './PowerDots';
-import { PeekCard, PowerLadder, UnderRing } from './PowerLadder';
+import { PeekCard, PowerLadder, Sash } from './PowerLadder';
 
 /** What rises in when the screen opens: the headers and brackets on screen, timed from when it opened. */
 interface Opening {
@@ -422,7 +422,7 @@ function RankLine({ row, from }: { row: RankRow; from: boolean }) {
     deck.deck_name,
     deck.player_name,
     `power ${powerText(deck.power)}`,
-    row.under ? `list Bracket ${deck.bracket}` : null,
+    row.lean ? `list Bracket ${deck.bracket}` : null,
     row.move ? `${row.move.up ? 'up' : 'down'} ${row.move.text}` : null,
   ]
     .filter(Boolean)
@@ -434,7 +434,7 @@ function RankLine({ row, from }: { row: RankRow; from: boolean }) {
       leading={
         <View>
           <ArtThumb src={deck.commander_image_url} width={40} />
-          {row.under ? <UnderRing on="thumb" /> : null}
+          {row.lean ? <Sash lean={row.lean} on="thumb" /> : null}
         </View>
       }
       minHeight={56}

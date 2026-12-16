@@ -1455,11 +1455,31 @@
     z-index: 1;
     box-shadow: 0 0 0 2px var(--color-text-primary);
   }
-  /* Its power plays under the bracket its list's rules put it in */
-  .stats-tile[data-under]:not(:focus-visible),
-  .stats-under {
-    outline: 1.5px dashed var(--color-text-tertiary);
-    outline-offset: 3px;
+  /* A sash across the top right corner: its power plays under its list's rules bracket (red) or over it (blue) */
+  .stats-tile,
+  .stats-sashed {
+    overflow: hidden;
+  }
+  .stats-sashed {
+    position: relative;
+    display: block;
+    flex: none;
+    border-radius: 6px;
+  }
+  .stats-sash {
+    position: absolute;
+    top: 5px;
+    right: -9px;
+    width: 30px;
+    height: 6px;
+    transform: rotate(45deg);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--color-bg-sunken) 60%, transparent);
+  }
+  .stats-sash[data-lean='under'] {
+    background: var(--color-signal-loss);
+  }
+  .stats-sash[data-lean='over'] {
+    background: var(--color-mana-u);
   }
   /* A tile's card, over the tile */
   .stats-peek {

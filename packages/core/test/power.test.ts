@@ -55,7 +55,7 @@ import {
   rungHeight,
   rungOf,
   rankGroups,
-  rankUnder,
+  rankLean,
   rankRevealDelay,
   rankRevealFrame,
   BREAKDOWN_PIECES,
@@ -479,16 +479,18 @@ describe('rank groups', () => {
       [5, ['zur']], [4, ['wheel', 'ninja', 'mono']], [3, ['goblin', 'turns', 'emperor']], [2, ['king']], [1, ['pauper']],
     ]);
     const four = groups[1];
-    expect(four.rows.map((r) => r.under)).toEqual([false, false, true]);
+    expect(four.rows.map((r) => r.lean)).toEqual([null, null, 'under']);
     expect(four.rungs.map((r) => [r.label, r.rows.map((row) => row.deck.deck_id)])).toEqual([['8.0', ['wheel']], ['7.0', ['ninja']], ['4.0', ['mono']]]);
-    // A higher power isn't pulled down to its rules bracket
-    expect(groups[0].rows[0].under).toBe(false);
+    // A higher power isn't pulled down to its rules bracket: it plays over it
+    expect(groups[0].rows[0].lean).toBe('over');
     expect(rankGroups(ruled, { ...all, bracket: 4 }, 'me').flatMap((g) => g.rows.map((r) => r.deck.deck_id))).toEqual(['wheel', 'ninja', 'mono']);
     expect(rankBracketOf(ruled, 'mono')).toBe(4);
     expect(powerDotChart(ruled, 'me').dots.find((d) => d.deck_id === 'mono')).toMatchObject({ bracket: 4, column: dotColumn(4.4) });
     expect(rankBracket({ power: 4.4, bracket: 9 })).toBe(2);
-    expect(rankUnder({ power: 4.4, bracket: 4 })).toBe(true);
-    expect(rankUnder({ power: 4.4 })).toBe(false);
+    expect(rankLean({ power: 4.4, bracket: 4 })).toBe('under');
+    expect(rankLean({ power: 4.4, bracket: 2 })).toBeNull();
+    expect(rankLean({ power: 9.2, bracket: 3 })).toBe('over');
+    expect(rankLean({ power: 4.4 })).toBeNull();
   });
 
   it('narrows to decks with a list, keeping pod ranks, and draws only their dots', () => {

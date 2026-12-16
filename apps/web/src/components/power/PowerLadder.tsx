@@ -76,12 +76,12 @@ const Tile = memo(function Tile({ row, on, from, onTile }: TileProps) {
       data-tile={deck.deck_id}
       data-mine={row.mine || undefined}
       data-on={on || from || undefined}
-      data-under={row.under || undefined}
-      aria-label={[deck.deck_name, deck.player_name, powerText(deck.power), row.under ? `list Bracket ${deck.bracket}` : null].filter(Boolean).join(', ')}
+      aria-label={[deck.deck_name, deck.player_name, powerText(deck.power), row.lean ? `list Bracket ${deck.bracket}` : null].filter(Boolean).join(', ')}
       aria-expanded={on}
       onClick={() => onTile(deck.deck_id)}
       style={art ? { backgroundImage: `url("${art.replace(/"/g, '%22')}")` } : undefined}
     >
+      {row.lean ? <i className="stats-sash" data-lean={row.lean} aria-hidden="true" /> : null}
       <b data-theme={row.mine ? undefined : 'night'}>{powerText(deck.power)}</b>
     </button>
   );

@@ -597,9 +597,15 @@ export function rankBracket(deck: Pick<PowerRankedDeck, 'power'> & Partial<Pick<
   return floor > band ? floor : band;
 }
 
-/** Whether a deck plays under the bracket it's grouped in: its rules bracket is above its power's band. */
-export function rankUnder(deck: Pick<PowerRankedDeck, 'power'> & Partial<Pick<PowerRankedDeck, 'bracket'>>): boolean {
-  return rankBracket(deck) > powerBand(deck.power);
+/** How a deck's power sits against its list's rules bracket: under it (grouped up to it), over it, or neither (on it,
+ *  or no list). */
+export type RankLean = 'under' | 'over' | null;
+
+export function rankLean(deck: Pick<PowerRankedDeck, 'power'> & Partial<Pick<PowerRankedDeck, 'bracket'>>): RankLean {
+  const rules = deck.bracket;
+  if (rules == null || !Number.isInteger(rules) || rules < 1 || rules > 5) return null;
+  const band = powerBand(deck.power);
+  return band < rules ? 'under' : band > rules ? 'over' : null;
 }
 
 /** Every deck as a dot in the column its power falls in, stacked from the band up; a dot's bracket is the one it's
@@ -737,8 +743,8 @@ export interface RankRow {
   rank: number;
   mine: boolean;
   move: PowerMove | null;
-  /** Its power plays under the bracket it's grouped in, which its rules bracket set */
-  under: boolean;
+  /** Its power against its list's rules bracket: under it (and grouped up to it) or over it */
+  lean: RankLean;
 }
 
 /** One rung of a bracket's ladder: its decks from `at` to half a point above, highest first. */
@@ -799,7 +805,7 @@ export function rankGroups(decks: readonly PowerRankedDeck[], view: RankView, vi
       groups.push(group);
     }
     const row = {
-      deck, rank, mine: viewerId != null && deck.player_id === viewerId, move: powerMove(deck.move), under: bracket > powerBand(deck.power),
+      deck, rank, mine: viewerId != null && deck.player_id === viewerId, move: powerMove(deck.move), lean: rankLean(deck),
     };
     group.rows.push(row);
     const at = rungOf(deck.power);

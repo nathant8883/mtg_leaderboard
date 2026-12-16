@@ -62,7 +62,7 @@ const Tile = memo(function Tile({ row, on, from, onTile, still }: TileProps) {
     <Pressable
       onPress={() => onTile(deck.deck_id)}
       accessibilityRole="button"
-      accessibilityLabel={[deck.deck_name, deck.player_name, powerText(deck.power), row.under ? `list Bracket ${deck.bracket}` : null].filter(Boolean).join(', ')}
+      accessibilityLabel={[deck.deck_name, deck.player_name, powerText(deck.power), row.lean ? `list Bracket ${deck.bracket}` : null].filter(Boolean).join(', ')}
       accessibilityState={{ expanded: on }}
       style={({ pressed }) => [styles.tile, ring, pressed && !still && styles.tilePressed]}
     >
@@ -80,21 +80,24 @@ const Tile = memo(function Tile({ row, on, from, onTile, still }: TileProps) {
           {powerText(deck.power)}
         </Text>
       </View>
-      {row.under ? <UnderRing on="tile" /> : null}
+      {row.lean ? <Sash lean={row.lean} on="tile" /> : null}
     </Pressable>
   );
 });
 
-/** A dashed ring round a deck whose power plays under the bracket its list's rules put it in */
-export function UnderRing({ on }: { on: 'tile' | 'thumb' }) {
+/** A sash across a tile's or a thumb's top right corner: the deck's power plays under its list's rules bracket (red)
+ *  or over it (blue) */
+export function Sash({ lean, on }: { lean: 'under' | 'over'; on: 'tile' | 'thumb' }) {
   const styles = useStyles();
-  const { radius } = useTheme();
+  const { colors, radius } = useTheme();
   // The tile's corner, or ArtThumb's
   const corner = on === 'tile' ? radius.sm : 6;
-  return <View pointerEvents="none" style={[styles.under, { borderRadius: corner + UNDER_GAP }]} />;
+  return (
+    <View pointerEvents="none" style={[styles.sashClip, { borderRadius: corner }]}>
+      <View style={[styles.sash, { backgroundColor: lean === 'under' ? colors.signalLoss : colors.manaU }]} />
+    </View>
+  );
 }
-
-const UNDER_GAP = 3;
 
 interface PeekCardProps {
   row: RankRow;
@@ -162,16 +165,9 @@ const useStyles = makeStyles(({ colors, radius, type, name }) => ({
   },
   tiles: { flex: 1, flexDirection: 'row', flexWrap: 'wrap', gap: LADDER.gap },
   tile: { width: LADDER.tile, height: LADDER.tile, borderRadius: radius.sm, backgroundColor: colors.bgRaised },
-  under: {
-    position: 'absolute',
-    top: -UNDER_GAP - 1.5,
-    left: -UNDER_GAP - 1.5,
-    right: -UNDER_GAP - 1.5,
-    bottom: -UNDER_GAP - 1.5,
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: colors.textTertiary,
-  },
+  sashClip: { position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, overflow: 'hidden' },
+  sash: { position: 'absolute', top: 5, right: -9, width: 30, height: 6, transform: [{ rotate: '45deg' }] },
+
   tilePressed: { transform: [{ scale: 0.96 }] },
   lift: elevationStyle(name, 2),
   ringMine: { boxShadow: `0 0 0 2px ${colors.accent}` },
