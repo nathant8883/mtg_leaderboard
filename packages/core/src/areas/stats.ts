@@ -11,7 +11,7 @@ import type { BracketCardKey, DeckBracket, DeckStats, DecklistCard, DecklistVers
 import { identityColors, type IdentityColor } from '../utils/identity';
 import { getColorIdentityName as identityName } from '../utils/manaColors';
 import { ordinal, rarityForTier, type Rarity } from '../utils/rarity';
-import { powerText } from './power';
+import { powerText, rankBracket, rankLean, type RankLean } from './power';
 import type { TierLetter } from '../utils/tiers';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -306,10 +306,21 @@ export interface DeckFigure {
   key: 'games' | 'winRate' | 'record' | 'bracket' | 'power';
   label: string;
   value: string;
+  /** Bracket: its power under or over its list's rules bracket */
+  lean?: RankLean;
 }
 
-/** Four figures at most: Win rate, Record, Bracket for a deck with a list and Power when it has one,
- *  with Games first when either is missing. */
+/** The bracket a deck is shown in, as Power's rankings group it: its power's band, never below its list's rules
+ *  bracket; the rules bracket alone without a power, nothing without a list. */
+export function deckBracket(rules: number | null | undefined, power: number | null | undefined): { bracket: number; lean: RankLean } | null {
+  const known = knownBracket(rules);
+  if (!known) return null;
+  if (power == null || !Number.isFinite(power)) return { bracket: known, lean: null };
+  return { bracket: rankBracket({ power, bracket: known }), lean: rankLean({ power, bracket: known }) };
+}
+
+/** Four figures at most: Win rate, Record, Bracket for a deck with a list (as `deckBracket` gives it) and Power
+ *  when it has one, with Games first when either is missing. */
 export function deckFigures(record: DeckFigureInput | null | undefined, bracket?: number | null, power?: number | null): DeckFigure[] {
   const games = whole(record?.games_played);
   const wins = whole(record?.wins);
@@ -318,8 +329,8 @@ export function deckFigures(record: DeckFigureInput | null | undefined, bracket?
     { key: 'winRate', label: 'Win rate', value: games > 0 ? `${percentOf(wins, games)}%` : '—' },
     { key: 'record', label: 'Record', value: `${wins}–${losses}` },
   ];
-  const known = knownBracket(bracket);
-  if (known) figures.push({ key: 'bracket', label: 'Bracket', value: String(known) });
+  const shown = deckBracket(bracket, power);
+  if (shown) figures.push({ key: 'bracket', label: 'Bracket', value: String(shown.bracket), lean: shown.lean });
   if (power != null && Number.isFinite(power)) figures.push({ key: 'power', label: 'Power', value: powerText(power) });
   if (figures.length < 4) figures.unshift({ key: 'games', label: 'Games', value: String(games) });
   return figures;

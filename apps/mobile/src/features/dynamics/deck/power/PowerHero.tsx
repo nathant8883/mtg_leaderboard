@@ -1,17 +1,19 @@
-import { POWER_LAND, powerBand, powerRank, powerText, type PowerPreconMark } from '@podpal/core';
+import { deckBracket, POWER_LAND, powerBand, powerRank, powerText, type PowerPreconMark } from '@podpal/core';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import Animated, { useAnimatedReaction, useAnimatedStyle, useReducedMotion, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { makeStyles } from '@/theme';
+import { makeStyles, useTheme } from '@/theme';
 import { BracketBand, Gem, Press, Text } from '@/ui';
 
 import { landFade, landValue } from './landing';
 
 interface PowerHeroProps {
   power: number;
+  /** Its list's rules bracket; null without a list */
+  rules: number | null;
   rank: number | null;
   rankedOf: number;
   precons: PowerPreconMark | null;
@@ -20,11 +22,15 @@ interface PowerHeroProps {
   onExplain: () => void;
 }
 
-/** The score and its place, the band with the bracket it plays at lit, and that bracket under it. */
-export function PowerHero({ power, rank: place, rankedOf, precons, deckId, clock, onExplain }: PowerHeroProps) {
+/** The score and its place, the band with its bracket lit (as Power's rankings group it: never below its list's rules
+ *  bracket), and that bracket under it with the sash when its power plays under or over it. */
+export function PowerHero({ power, rules, rank: place, rankedOf, precons, deckId, clock, onExplain }: PowerHeroProps) {
   const styles = useStyles();
+  const { colors } = useTheme();
   const rank = powerRank(place);
-  const plays = powerBand(power);
+  const shown = deckBracket(rules, power);
+  const plays = shown?.bracket ?? powerBand(power);
+  const lean = shown?.lean ?? null;
   const reduced = useReducedMotion();
   const [tenths, setTenths] = useState(() => Math.round((reduced ? power : 1) * 10));
 
@@ -75,6 +81,14 @@ export function PowerHero({ power, rank: place, rankedOf, precons, deckId, clock
 
       <Animated.View style={[styles.line, lineIn]}>
         <Text style={styles.lineBracket}>Bracket {plays}</Text>
+        {lean ? (
+          <View
+            style={[styles.sash, { backgroundColor: lean === 'under' ? colors.signalLoss : colors.manaU }]}
+            accessible
+            accessibilityRole="image"
+            accessibilityLabel={rules != null ? `List Bracket ${rules}` : undefined}
+          />
+        ) : null}
       </Animated.View>
     </View>
   );
@@ -90,6 +104,7 @@ const useStyles = makeStyles(({ colors, type }) => ({
   rankWord: { marginTop: 8 },
   pressed: { opacity: 0.7 },
   band: { marginTop: 24 },
-  line: { flexDirection: 'row', marginTop: 14 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14 },
+  sash: { width: 6, height: 16, borderRadius: 1, transform: [{ skewX: '-20deg' }] },
   lineBracket: { fontFamily: type.displayM.fontFamily, fontSize: 19, lineHeight: 22, color: colors.textPrimary, fontVariant: ['lining-nums'] },
 }));

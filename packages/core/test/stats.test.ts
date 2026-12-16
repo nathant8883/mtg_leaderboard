@@ -13,6 +13,7 @@ import {
   cardImageUrl,
   cardPageUrl,
   cardTypeCounts,
+  deckBracket,
   deckFigures,
   deckGames,
   listedCards,
@@ -315,9 +316,19 @@ describe('deckFigures', () => {
     expect(deckFigures({ games_played: 17, wins: 6, losses: 11 }, 4, 7.46)).toEqual([
       { key: 'winRate', label: 'Win rate', value: '35%' },
       { key: 'record', label: 'Record', value: '6–11' },
-      { key: 'bracket', label: 'Bracket', value: '4' },
+      { key: 'bracket', label: 'Bracket', value: '4', lean: null },
       { key: 'power', label: 'Power', value: '7.5' },
     ]);
+  });
+
+  it('shows the bracket Power groups the deck in, never below its rules bracket, and how its power leans', () => {
+    const bracketOf = (rules: number | null, power?: number | null) => deckFigures({ games_played: 1, wins: 1 }, rules, power).find((f) => f.key === 'bracket');
+    expect(bracketOf(4, 5.1)).toMatchObject({ value: '4', lean: 'under' });
+    expect(bracketOf(3, 7.9)).toMatchObject({ value: '4', lean: 'over' });
+    expect(bracketOf(3, null)).toMatchObject({ value: '3', lean: null });
+    expect(bracketOf(null, 7.9)).toBeUndefined();
+    expect(deckBracket(2, 5.4)).toEqual({ bracket: 3, lean: 'over' });
+    expect(deckBracket(undefined, 5.4)).toBeNull();
   });
 
   it('puts games first when a bracket or power leaves room', () => {

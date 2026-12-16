@@ -155,6 +155,7 @@ export function DeckPower({ power, bracket, cards, deckId, onLink }: DeckPowerPr
     <>
       <PowerHero
         power={{ ...power, power: power.power }}
+        rules={bracket?.bracket ?? null}
         precons={power.precons}
         deckId={deckId}
         clock={clock}

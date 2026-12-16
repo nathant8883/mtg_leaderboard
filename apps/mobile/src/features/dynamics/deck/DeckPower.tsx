@@ -178,6 +178,7 @@ export function DeckPower({ power, bracket, cards, deckId, onLink }: DeckPowerPr
     <>
       <PowerHero
         power={power.power}
+        rules={bracket?.bracket ?? null}
         rank={power.rank}
         rankedOf={power.ranked_of}
         precons={power.precons}

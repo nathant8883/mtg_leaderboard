@@ -1,4 +1,4 @@
-import { powerBand, powerLandFrame, powerRank, powerText, type DeckPower, type PowerPreconMark } from '@podpal/core';
+import { deckBracket, powerBand, powerLandFrame, powerRank, powerText, type DeckPower, type PowerPreconMark } from '@podpal/core';
 import { Link } from 'react-router-dom';
 
 import { routes } from '../../../routes';
@@ -7,18 +7,23 @@ import { useLandingTime, type LandingClock } from './landing';
 
 interface PowerHeroProps {
   power: DeckPower & { power: number };
+  /** Its list's rules bracket; null without a list */
+  rules: number | null;
   precons: PowerPreconMark | null;
   deckId: string;
   clock: LandingClock;
   onExplain: () => void;
 }
 
-/** The score and its place, the band with the bracket it plays at lit, and that bracket under it. */
-export function PowerHero({ power, precons, deckId, clock, onExplain }: PowerHeroProps) {
+/** The score and its place, the band with its bracket lit (as Power's rankings group it: never below its list's rules
+ *  bracket), and that bracket under it with the sash when its power plays under or over it. */
+export function PowerHero({ power, rules, precons, deckId, clock, onExplain }: PowerHeroProps) {
   const t = useLandingTime(clock);
   const frame = t != null ? powerLandFrame(t, power.power) : null;
   const rank = powerRank(power.rank);
-  const plays = powerBand(power.power);
+  const shown = deckBracket(rules, power.power);
+  const plays = shown?.bracket ?? powerBand(power.power);
+  const lean = shown?.lean ?? null;
 
   return (
     <div className="stats-power-hero">
@@ -46,6 +51,7 @@ export function PowerHero({ power, precons, deckId, clock, onExplain }: PowerHer
 
       <div className="stats-power-bline" style={frame ? { opacity: frame.line } : undefined}>
         <b>Bracket {plays}</b>
+        {lean ? <i className="stats-sash-chip" data-lean={lean} aria-label={rules != null ? `List Bracket ${rules}` : undefined} role="img" /> : null}
       </div>
     </div>
   );

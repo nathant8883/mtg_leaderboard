@@ -184,7 +184,7 @@ export function DeckPage() {
     label: figure.label,
     // Until the record is in, a dash holds the place of each figure it gives
     value: !record && (figure.key === 'games' || figure.key === 'winRate' || figure.key === 'record') ? '—' : figure.value,
-    extra: figure.key === 'bracket' && bracket.data ? <BracketTicks bracket={bracket.data.bracket} /> : undefined,
+    extra: figure.key === 'bracket' ? <BracketTicks bracket={Number(figure.value)} lean={figure.lean} /> : undefined,
   }));
 
   // What went wrong with a change is said in the sheet it was made from
