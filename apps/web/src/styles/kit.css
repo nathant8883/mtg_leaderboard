@@ -2482,6 +2482,12 @@
     background: var(--color-accent);
     color: var(--color-text-inverse);
   }
+  .pp-band__seg[data-lit][data-tone='under'] {
+    background: var(--color-signal-loss);
+  }
+  .pp-band__seg[data-lit][data-tone='over'] {
+    background: var(--color-mana-u);
+  }
   /* A bracket chosen on the band: lit, the others plain */
   .pp-band__seg[data-selected] {
     background: var(--color-accent);

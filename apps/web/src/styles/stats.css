@@ -905,20 +905,6 @@
     font-variant-numeric: lining-nums;
     color: var(--color-text-primary);
   }
-  /* Power's sash, beside the bracket: red under its list's rules bracket, blue over it */
-  .stats-sash-chip {
-    align-self: center;
-    width: 6px;
-    height: 16px;
-    border-radius: 1px;
-    transform: skewX(-20deg);
-  }
-  .stats-sash-chip[data-lean='under'] {
-    background: var(--color-signal-loss);
-  }
-  .stats-sash-chip[data-lean='over'] {
-    background: var(--color-mana-u);
-  }
 
   /* Overperforming, Underperforming, On par; Above or Below the pod */
   .stats-power-verdict {

@@ -47,11 +47,10 @@ export function PowerHero({ power, rules, precons, deckId, clock, onExplain }: P
         ) : null}
       </div>
 
-      <BracketBand className="stats-power-band" size="m" caret={power.power} lit={plays} mark={precons?.median} elapsed={t} />
+      <BracketBand className="stats-power-band" size="m" caret={power.power} lit={plays} litTone={lean} mark={precons?.median} elapsed={t} />
 
       <div className="stats-power-bline" style={frame ? { opacity: frame.line } : undefined}>
         <b>Bracket {plays}</b>
-        {lean ? <i className="stats-sash-chip" data-lean={lean} aria-label={rules != null ? `List Bracket ${rules}` : undefined} role="img" /> : null}
       </div>
     </div>
   );

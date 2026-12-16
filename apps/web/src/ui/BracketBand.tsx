@@ -8,6 +8,9 @@ export interface BracketBandProps extends Omit<HTMLAttributes<HTMLDivElement>, '
   children?: ReactNode;
   /** The bracket lit, in the accent. */
   lit?: number | null;
+  /** The lit bracket red (`under`) or blue (`over`) in place of the accent: a deck's power under or over its list's
+   *  rules bracket, as Power's sash */
+  litTone?: 'under' | 'over' | null;
   /** A small caret above the band at a power, 1 to 10: a deck's score. */
   caret?: number | null;
   /** A dotted tick under the track (where a precon sits), with its word. */
@@ -29,6 +32,7 @@ export interface BracketBandProps extends Omit<HTMLAttributes<HTMLDivElement>, '
 export function BracketBand({
   children,
   lit = null,
+  litTone = null,
   caret = null,
   mark = null,
   markLabel = 'Precons',
@@ -59,6 +63,7 @@ export function BracketBand({
           const look = {
             className: 'pp-band__seg',
             'data-lit': settled && segment.state === 'lit' ? '' : undefined,
+            'data-tone': segment.state === 'lit' && litTone ? litTone : undefined,
             'data-passing': passing === segment.bracket ? '' : undefined,
             'data-selected': chosen ? '' : undefined,
             style,

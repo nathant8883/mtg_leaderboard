@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import Animated, { useAnimatedReaction, useAnimatedStyle, useReducedMotion, type SharedValue } from 'react-native-reanimated';
 import { scheduleOnRN } from 'react-native-worklets';
 
-import { makeStyles, useTheme } from '@/theme';
+import { makeStyles } from '@/theme';
 import { BracketBand, Gem, Press, Text } from '@/ui';
 
 import { landFade, landValue } from './landing';
@@ -26,7 +26,6 @@ interface PowerHeroProps {
  *  bracket), and that bracket under it with the sash when its power plays under or over it. */
 export function PowerHero({ power, rules, rank: place, rankedOf, precons, deckId, clock, onExplain }: PowerHeroProps) {
   const styles = useStyles();
-  const { colors } = useTheme();
   const rank = powerRank(place);
   const shown = deckBracket(rules, power);
   const plays = shown?.bracket ?? powerBand(power);
@@ -77,18 +76,10 @@ export function PowerHero({ power, rules, rank: place, rankedOf, precons, deckId
         ) : null}
       </View>
 
-      <BracketBand style={styles.band} size="m" caret={power} lit={plays} mark={precons?.median} elapsed={clock} />
+      <BracketBand style={styles.band} size="m" caret={power} lit={plays} litTone={lean} mark={precons?.median} elapsed={clock} />
 
       <Animated.View style={[styles.line, lineIn]}>
         <Text style={styles.lineBracket}>Bracket {plays}</Text>
-        {lean ? (
-          <View
-            style={[styles.sash, { backgroundColor: lean === 'under' ? colors.signalLoss : colors.manaU }]}
-            accessible
-            accessibilityRole="image"
-            accessibilityLabel={rules != null ? `List Bracket ${rules}` : undefined}
-          />
-        ) : null}
       </Animated.View>
     </View>
   );
@@ -104,7 +95,6 @@ const useStyles = makeStyles(({ colors, type }) => ({
   rankWord: { marginTop: 8 },
   pressed: { opacity: 0.7 },
   band: { marginTop: 24 },
-  line: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 14 },
-  sash: { width: 6, height: 16, borderRadius: 1, transform: [{ skewX: '-20deg' }] },
+  line: { flexDirection: 'row', marginTop: 14 },
   lineBracket: { fontFamily: type.displayM.fontFamily, fontSize: 19, lineHeight: 22, color: colors.textPrimary, fontVariant: ['lining-nums'] },
 }));

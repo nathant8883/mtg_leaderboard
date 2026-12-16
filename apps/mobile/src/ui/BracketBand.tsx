@@ -14,6 +14,9 @@ export interface BracketBandProps {
   children?: ReactNode;
   /** The bracket lit, in the accent. */
   lit?: number | null;
+  /** The lit bracket red (`under`) or blue (`over`) in place of the accent: a deck's power under or over its list's
+   *  rules bracket, as Power's sash */
+  litTone?: 'under' | 'over' | null;
   /** A small caret above the band at a power, 1 to 10: a deck's score. */
   caret?: number | null;
   /** A dotted tick under the track (where a precon sits), with its word. */
@@ -51,6 +54,7 @@ function run(t: number): number {
 export function BracketBand({
   children,
   lit = null,
+  litTone = null,
   caret = null,
   mark = null,
   markLabel = 'Precons',
@@ -106,6 +110,7 @@ export function BracketBand({
             t={t}
             m={m}
             chosen={selected != null && segment.bracket === selected}
+            tone={litTone}
             onPress={onPressBracket}
           />
         ))}
@@ -136,15 +141,17 @@ interface SegmentProps {
   m: boolean;
   /** The bracket chosen on the band */
   chosen: boolean;
+  tone: 'under' | 'over' | null;
   onPress?: (bracket: number) => void;
 }
 
-function Segment({ segment, target, t, m, chosen, onPress }: SegmentProps) {
+function Segment({ segment, target, t, m, chosen, tone, onPress }: SegmentProps) {
   const styles = useStyles();
   const { colors, motion } = useTheme();
   const reduced = useReducedMotion();
   const lit = segment.state === 'lit';
-  const rest = lit || chosen ? { fill: colors.accent, ink: colors.textInverse } : { fill: colors.bgRaised, ink: colors.textTertiary };
+  const litFill = lit && tone === 'under' ? colors.signalLoss : lit && tone === 'over' ? colors.manaU : colors.accent;
+  const rest = lit || chosen ? { fill: litFill, ink: colors.textInverse } : { fill: colors.bgRaised, ink: colors.textTertiary };
   // A bracket to press changes its look as it is chosen
   const change = onPress ? (reduced ? 0 : motion.quick) : 0;
   const raised = colors.bgRaised;
