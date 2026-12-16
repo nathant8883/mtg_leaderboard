@@ -288,10 +288,10 @@ def test_combo_keeps_speed_salt_lock():
     assert combo["lock"] is False
 
 
-def test_rules_version_is_9():
+def test_rules_version_is_10():
     from app.services.decklists.bracket import RULES_VERSION
-    assert RULES_VERSION == 9
-    assert estimate([card("Forest", qty=99)], None)["rules"] == 9
+    assert RULES_VERSION == 10
+    assert estimate([card("Forest", qty=99)], None)["rules"] == 10
 
 
 MASS_LAND_DENIAL = {
@@ -322,6 +322,15 @@ NOT_MASS_LAND_DENIAL = {
 def test_mass_land_denial_reads_oracle_text():
     for name, text in MASS_LAND_DENIAL.items():
         assert estimate([card(name, oracle_text=text)], None)["mass_land_denial"] == [name], name
+
+
+def test_a_planeswalkers_ultimate_is_not_mass_land_denial():
+    liliana = card("Liliana, Dreadhorde General", type_line="Legendary Planeswalker — Liliana",
+                   oracle_text="−9: Each opponent chooses a permanent they control of each permanent type and sacrifices the rest.")
+    result = estimate([liliana], {"cards": [{"card": {"name": "Liliana, Dreadhorde General"}, "massLandDenial": True}], "combos": []})
+    assert result["mass_land_denial"] == [] and result["bracket"] == 2
+    armageddon = card("Armageddon", type_line="Sorcery", oracle_text="Destroy all lands.")
+    assert estimate([armageddon], None)["bracket"] == 5
 
 
 def test_wipes_that_spare_lands_are_not_mass_land_denial():

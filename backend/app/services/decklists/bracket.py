@@ -35,7 +35,7 @@ _EXTRA_TURN = re.compile(r"extra turn", re.I)
 _GIFTED_TURN = re.compile(r"gift an extra turn(?: \([^)]*\))?", re.I)
 
 # Bumped when the rules change, so saved estimates are worked out again.
-RULES_VERSION = 9
+RULES_VERSION = 10
 # A combo the brackets count: it wins, makes something infinite or locks the table. "Near-infinite
 # lifegain" (Swords to Plowshares on Jumbo Cactuar) is a lot of something, not a combo that ends a game.
 _DECISIVE = re.compile(r"^infinite\b|\bwins? the game\b|\bloses? the game\b", re.I)
@@ -55,6 +55,10 @@ _MLD = re.compile(
     r"|(?:destroy|exile) all (?:permanents|artifacts, creatures, and lands)(?![^.]*except[^.]*lands)"
     r"|\beach (?:player|opponent) sacrifices (?:all|half|a third of|\w+) (?:the )?(?:\w+ )?lands"
     r"|\blands don't untap", re.I)
+
+
+def _is_planeswalker(card: DeckCard) -> bool:
+    return "planeswalker" in (card.type_line or "").lower()
 
 
 def _needed(combo: dict[str, Any]) -> int:
@@ -120,7 +124,9 @@ def estimate(cards: list[DeckCard], spellbook: Optional[dict] = None) -> dict[st
     game_changers = [c for c in deck if is_game_changer(c.name)]
     fast_mana = [c for c in game_changers if is_fast_mana_game_changer(c.name)]
     extra_turns = [c for c in deck if gives_extra_turn(c, flagged(c, "extraTurn"))]
-    mass_land_denial = [c for c in deck if flagged(c, "massLandDenial") or _MLD.search(c.oracle_text or "")]
+    # A planeswalker's loyalty ability (Liliana, Dreadhorde General's −9) isn't a deck built to deny mana
+    mass_land_denial = [c for c in deck if not _is_planeswalker(c)
+                        and (flagged(c, "massLandDenial") or _MLD.search(c.oracle_text or ""))]
     tutors = [c for c in deck if is_tutor(c)]
     two_card = [c for c in combos if c["two_card"] and c["decisive"]]
 
