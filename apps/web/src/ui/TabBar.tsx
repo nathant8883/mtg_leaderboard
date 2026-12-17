@@ -4,8 +4,8 @@ import { Icon, type IconName } from './Icon';
 import { cx } from './internal/cx';
 import { Pressable } from './internal/Pressable';
 
-/** The four destinations beside the disc. */
-export type TabKey = 'pod' | 'stats' | 'events' | 'me';
+/** The destinations beside the disc: four, or Everyone and Me for a player with no pod. */
+export type TabKey = 'pod' | 'stats' | 'events' | 'me' | 'everyone';
 /** Everything in the bar: the destinations and the disc. */
 export type TabBarKey = TabKey | 'play';
 
@@ -29,6 +29,12 @@ const TABS: { key: TabKey; label: string; icon: IconName }[] = [
   { key: 'me', label: 'Me', icon: 'profile' },
 ];
 
+/** A player with no pod: Everyone in Pod's place, the disc and Me, three across. */
+const PODLESS: typeof TABS = [
+  { key: 'everyone', label: 'Everyone', icon: 'globe' },
+  { key: 'me', label: 'Me', icon: 'profile' },
+];
+
 export interface TabBarProps extends Omit<HTMLAttributes<HTMLElement>, 'onSelect'> {
   /** The destination the current page belongs to. */
   active?: TabBarKey | null;
@@ -40,6 +46,8 @@ export interface TabBarProps extends Omit<HTMLAttributes<HTMLElement>, 'onSelect
   counts?: Partial<Record<TabKey, number>>;
   /** Tabs that are not there for this person. Each keeps its place empty, so the disc stays in the middle. */
   hide?: readonly TabKey[];
+  /** The bar of a player with no pod: Everyone, the disc and Me, three across. */
+  podless?: boolean;
   /** The disc's name for screen readers. Default "New game". */
   playLabel?: string;
   /** The disc is there but cannot be pressed. */
@@ -55,13 +63,14 @@ export interface TabBarProps extends Omit<HTMLAttributes<HTMLElement>, 'onSelect
   safeAreaBottom?: number;
 }
 
-/** The bottom bar: Pod, Stats, the raised disc that starts a game, Events, Me. */
+/** The bottom bar: Pod, Stats, the raised disc that starts a game, Events, Me; with no pod, Everyone, the disc and Me. */
 export function TabBar({
   active,
   to,
   onSelect,
   counts,
   hide,
+  podless = false,
   playLabel = 'New game',
   playDisabled,
   onPlayHold,
@@ -72,6 +81,8 @@ export function TabBar({
   ...rest
 }: TabBarProps) {
   const hold = useHold(onPlayHold);
+  const tabs = podless ? PODLESS : TABS;
+  const half = tabs.length / 2;
   const sized: CSSProperties | undefined =
     safeAreaBottom != null ? { ...style, ['--pp-safe-bottom' as string]: `${safeAreaBottom}px` } : style;
 
@@ -100,7 +111,7 @@ export function TabBar({
 
   return (
     <nav className={cx('pp-tabbar', !fixed && 'pp-tabbar--inline', className)} style={sized} aria-label="Main" {...rest}>
-      {TABS.slice(0, 2).map(tab)}
+      {tabs.slice(0, half).map(tab)}
       <div className="pp-tabbar__play">
         <Pressable
           as="button"
@@ -121,7 +132,7 @@ export function TabBar({
           <HandOfCards />
         </Pressable>
       </div>
-      {TABS.slice(2).map(tab)}
+      {tabs.slice(half).map(tab)}
     </nav>
   );
 }

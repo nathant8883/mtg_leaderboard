@@ -2,6 +2,7 @@ import { homeSeasonEvents, homeSeasonLine, pickHomeEvent } from '@podpal/core';
 import { useMemo, useState } from 'react';
 
 import { CreatePodModal } from '../components/CreatePodModal';
+import { Everyone } from '../components/home/Everyone';
 import { HomeDecks } from '../components/home/HomeDecks';
 import { HomeEvent } from '../components/home/HomeEvent';
 import { HomeGames } from '../components/home/HomeGames';
@@ -11,7 +12,6 @@ import { HomeStandings } from '../components/home/HomeStandings';
 import { LastGame } from '../components/home/LastGame';
 import { PodsSheet } from '../components/home/PodsSheet';
 import { useHomeData, useUnsyncedGames } from '../components/home/useHomeData';
-import { Welcome } from '../components/home/Welcome';
 import { HomeNight } from '../components/nights/HomeNight';
 import { useNights } from '../components/nights/useNights';
 import { useShell } from '../components/MainLayout.context';
@@ -23,7 +23,7 @@ import { avatarSrc, Button, EmptyState } from '../ui';
 
 /**
  * Home, the Pod tab: the header, the stats strip, the podium, the last game, the games, the
- * top decks and the live or next event. A signed-in player with no pod gets the welcome screen.
+ * top decks and the live or next event. A signed-in player with no pod gets Everyone.
  */
 export function Dashboard() {
   const { currentPlayer, isGuest } = useAuth();
@@ -44,7 +44,7 @@ export function Dashboard() {
     [data.decks],
   );
 
-  if (me && !currentPod && !podLoading) return <Welcome />;
+  if (me && !currentPod && !podLoading) return <Everyone />;
 
   const [last, ...earlier] = data.games;
   const games = <HomeGames className="mt-[18px]" games={earlier} unsynced={unsyncedGames} onUnsynced={openUnsynced} artByDeck={artByDeck} />;

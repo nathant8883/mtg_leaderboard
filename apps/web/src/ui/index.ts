@@ -21,6 +21,7 @@ export {
   type TextareaProps,
   type TextFieldProps,
 } from './Field';
+export { CodeInput, type CodeInputProps } from './CodeInput';
 export {
   Elo,
   EloDelta,

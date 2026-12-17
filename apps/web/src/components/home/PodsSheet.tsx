@@ -50,7 +50,7 @@ export function PodInviteRows({ invites, onJoined, className }: PodInvitesProps)
           sub={invite.inviter_name}
           trailing={
             <span className="flex flex-none items-center gap-1">
-              <Button size="s" disabled={answering === invite.id} onClick={() => answer(invite, true)}>
+              <Button size="s" disabled={answering === invite.id} onClick={() => answer(invite, true)} aria-label={`Join ${invite.pod_name ?? 'pod'}`}>
                 Join
               </Button>
               <IconButton

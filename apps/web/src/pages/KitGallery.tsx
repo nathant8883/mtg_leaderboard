@@ -18,6 +18,7 @@ import {
   Button,
   CardFace,
   Chip,
+  CodeInput,
   ConfirmSheet,
   DeckGrid,
   DeckRail,
@@ -180,6 +181,7 @@ export function KitGallery() {
   const [format, setFormat] = useState('draft');
   const [altWin, setAltWin] = useState(true);
   const [asking, setAsking] = useState(false);
+  const [code, setCode] = useState('KTR');
 
   return (
     <div className="relative mx-auto w-full max-w-[780px] px-9 pt-10 pb-14 text-text-primary" data-kit-gallery="">
@@ -277,6 +279,9 @@ export function KitGallery() {
       </div>
       <div data-theme="day" className="relative mt-2.5 h-[110px] overflow-hidden rounded-sm shadow-[inset_0_0_0_1px_var(--color-line-subtle)]">
         <TabBar fixed={false} safeAreaBottom={34} active="stats" counts={{ me: 2 }} />
+      </div>
+      <div className="relative mt-2.5 h-[110px] overflow-hidden rounded-sm shadow-[inset_0_0_0_1px_var(--color-line-subtle)]">
+        <TabBar fixed={false} safeAreaBottom={34} podless active="everyone" playLabel="Quick game" />
       </div>
 
       <H2>Sheets</H2>
@@ -725,6 +730,13 @@ export function KitGallery() {
           <Textarea id="kit-description" rows={2} defaultValue="Thursdays at Theo's" />
         </Field>
         <Switch label="Alternative win" checked={altWin} onChange={setAltWin} />
+      </div>
+
+      <H3>Code</H3>
+      <div className="grid w-[350px] gap-4">
+        <CodeInput length={6} value={code} onChange={setCode} aria-label="Invite code" />
+        <CodeInput length={6} value="KTR4" onChange={() => {}} aria-label="Invite code, focused" className="pp-is-focus" />
+        <CodeInput length={6} value="KTR492" onChange={() => {}} aria-label="Invite code, wrong" invalid />
       </div>
 
       <H3>Sheet actions and confirm</H3>

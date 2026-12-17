@@ -91,6 +91,12 @@ import { Button, Row, Group, Avatar, Elo } from '../ui';
 <Field label="Description" htmlFor={id}><Textarea id={id} rows={3} value={text} onChange={(e) => setText(e.target.value)} /></Field>
 ```
 
+**`CodeInput`**: a short code in a row of boxes, one character each (the invite code). `length` (boxes), `value` (the characters, no separators), `onChange(value)` (letters and digits in capitals, at most `length`), `invalid`, `disabled`, `ref`, and everything an `<input>` takes (`aria-label`, `data-autofocus`, `enterKeyHint`). One real input lies over the boxes, so typing, backspace, paste and the phone's keyboard work as in any field; a pasted whole code ("KTR-492") replaces what is there. The box the next character goes in is ringed while it has focus. Give it an `aria-label`.
+
+```tsx
+<CodeInput length={6} value={code} onChange={setCode} aria-label="Invite code" invalid={error != null} data-autofocus />
+```
+
 **`Switch`**: an on/off control with its words before it. `label`, `checked`, `onChange(checked)`, `disabled`.
 
 ```tsx
@@ -239,12 +245,13 @@ if (await confirm({ title: `Delete ${deck.name}?`, action: 'Delete' })) await re
 
 ## Tab bar
 
-**`TabBar`**: Pod, Stats, the raised disc, Events, Me. `active` (`pod` | `stats` | `events` | `me` | `play` | null), `to` (a route per entry: they become links), `onSelect(key, event)`, `counts` (a number on a tab's icon; 0 draws nothing), `hide` (tabs this person does not have; each keeps its place empty so the disc stays in the middle), `playLabel` (the disc's name, default "New game"), `playDisabled`, `onPlayHold` (holding the disc down; the press that follows does nothing), `fixed` (default true: pinned to the bottom of the screen), `safeAreaBottom` (px, for previews). It adds the device's bottom safe area to its height and keeps to the app's column on a wide screen.
+**`TabBar`**: Pod, Stats, the raised disc, Events, Me. `active` (`pod` | `stats` | `events` | `me` | `everyone` | `play` | null), `to` (a route per entry: they become links), `onSelect(key, event)`, `counts` (a number on a tab's icon; 0 draws nothing), `hide` (tabs this person does not have; each keeps its place empty so the disc stays in the middle), `podless` (a player with no pod: Everyone, the disc and Me, three across), `playLabel` (the disc's name, default "New game"), `playDisabled`, `onPlayHold` (holding the disc down; the press that follows does nothing), `fixed` (default true: pinned to the bottom of the screen), `safeAreaBottom` (px, for previews). It adds the device's bottom safe area to its height and keeps to the app's column on a wide screen.
 
 The app's one tab bar is drawn by the shell (`components/MainLayout.tsx`); a page never draws its own. `shellPlace` in `src/routes.ts` says which tab a path lights and which paths have no bar.
 
 ```tsx
 <TabBar active="pod" to={{ pod: '/', stats: '/stats', events: '/events', me: '/me' }} onSelect={(key) => key === 'play' && play()} counts={{ me: reviews.length }} />
+<TabBar podless active="everyone" to={{ everyone: '/', me: '/me' }} onSelect={(key) => key === 'play' && quickGame()} playLabel="Quick game" />
 ```
 
 ## Shell pieces

@@ -56,9 +56,9 @@ export function MainLayout() {
   const signedIn = !isGuest && !!currentPlayer && !currentPlayer.is_guest;
   const home = location.pathname === routes.home();
   const place = shellPlace(location.pathname);
-  // Home without a pod is the welcome screen, which stands alone
-  const welcome = home && !isGuest && !!currentPlayer && !currentPod && !podLoading;
-  const bar = place.bar && !welcome;
+  // Signed in with no pod: home is Everyone, and the bar is Everyone, the disc (a quick game) and Me
+  const podless = !isGuest && !!currentPlayer && !currentPod && !podLoading;
+  const bar = place.bar;
 
   const loadUnsynced = useCallback(async () => {
     try {
@@ -176,7 +176,9 @@ export function MainLayout() {
   );
 
   const onSelect = (key: TabBarKey) => {
-    if (key === 'play') handlePlay();
+    if (key !== 'play') return;
+    if (podless) navigate(routes.quickPlay());
+    else handlePlay();
   };
 
   return (
@@ -246,24 +248,35 @@ export function MainLayout() {
         />
       )}
 
-      {bar && (
-        <TabBar
-          active={place.tab}
-          to={{
-            pod: routes.home(),
-            stats: routes.stats(),
-            events: routes.events(),
-            // A guest has no profile: Me is their settings
-            me: isGuest ? routes.settings() : routes.me(),
-          }}
-          onSelect={onSelect}
-          counts={{ pod: signedIn ? pendingInvites.length : 0, me: isGuest ? 0 : pendingDecks }}
-          hide={isGuest ? ['events'] : undefined}
-          playLabel="Play"
-          playDisabled={!isGuest && !!currentPlayer && !currentPod}
-          onPlayHold={currentPod?.id && !isGuest ? () => setShowCode(true) : undefined}
-        />
-      )}
+      {bar &&
+        (podless ? (
+          <TabBar
+            podless
+            active={place.tab === 'pod' ? 'everyone' : place.tab}
+            to={{ everyone: routes.home(), me: routes.me() }}
+            onSelect={onSelect}
+            counts={{ me: pendingDecks }}
+            playLabel="Quick game"
+          />
+        ) : (
+          <TabBar
+            active={place.tab}
+            to={{
+              pod: routes.home(),
+              stats: routes.stats(),
+              events: routes.events(),
+              // A guest has no profile: Me is their settings
+              me: isGuest ? routes.settings() : routes.me(),
+            }}
+            onSelect={onSelect}
+            counts={{ pod: signedIn ? pendingInvites.length : 0, me: isGuest ? 0 : pendingDecks }}
+            hide={isGuest ? ['events'] : undefined}
+            playLabel="Play"
+            // Until it is known whether this player has a pod
+            playDisabled={!isGuest && !!currentPlayer && !currentPod}
+            onPlayHold={currentPod?.id && !isGuest ? () => setShowCode(true) : undefined}
+          />
+        ))}
     </div>
   );
 }

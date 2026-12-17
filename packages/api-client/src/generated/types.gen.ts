@@ -1856,6 +1856,94 @@ export type EventStatusOk = {
 };
 
 /**
+ * EveryoneBracket
+ */
+export type EveryoneBracket = {
+    /**
+     * Bracket
+     */
+    bracket: number;
+    /**
+     * Share
+     */
+    share: number;
+    [key: string]: unknown;
+};
+
+/**
+ * EveryoneColor
+ */
+export type EveryoneColor = {
+    /**
+     * Color
+     */
+    color: 'W' | 'U' | 'B' | 'R' | 'G';
+    /**
+     * Share
+     */
+    share: number;
+    /**
+     * Win Rate
+     */
+    win_rate: number | null;
+    [key: string]: unknown;
+};
+
+/**
+ * EveryoneCommander
+ */
+export type EveryoneCommander = {
+    /**
+     * Colors
+     */
+    colors: Array<string>;
+    /**
+     * Image Url
+     */
+    image_url: string | null;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Win Rate
+     */
+    win_rate: number;
+    [key: string]: unknown;
+};
+
+/**
+ * EveryoneResponse
+ */
+export type EveryoneResponse = {
+    /**
+     * Average Minutes
+     */
+    average_minutes: number | null;
+    /**
+     * Average Table
+     */
+    average_table: number | null;
+    /**
+     * Brackets
+     */
+    brackets: Array<EveryoneBracket>;
+    /**
+     * Colors
+     */
+    colors: Array<EveryoneColor>;
+    /**
+     * Commanders
+     */
+    commanders: Array<EveryoneCommander>;
+    /**
+     * First Seat Win Rate
+     */
+    first_seat_win_rate: number | null;
+    [key: string]: unknown;
+};
+
+/**
  * ExportDeck
  */
 export type ExportDeck = {
@@ -7993,6 +8081,22 @@ export type EventsStartTournamentResponses = {
 };
 
 export type EventsStartTournamentResponse = EventsStartTournamentResponses[keyof EventsStartTournamentResponses];
+
+export type EveryoneGetEveryoneData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v1/everyone/';
+};
+
+export type EveryoneGetEveryoneResponses = {
+    /**
+     * Successful Response
+     */
+    200: EveryoneResponse;
+};
+
+export type EveryoneGetEveryoneResponse = EveryoneGetEveryoneResponses[keyof EveryoneGetEveryoneResponses];
 
 export type GameNightsCreateNightData = {
     body: NightRequest;

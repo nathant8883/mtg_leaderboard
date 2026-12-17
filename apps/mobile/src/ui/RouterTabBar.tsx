@@ -3,11 +3,14 @@ import { use, useEffect, useState } from 'react';
 import { Keyboard, Platform } from 'react-native';
 
 import { useTheme } from '@/theme';
-import { TAB_KEYS, TabBar, tabBarHeight, type TabBarProps, type TabKey } from '@/ui/TabBar';
+import { TabBar, tabBarHeight, type TabBarProps, type TabKey } from '@/ui/TabBar';
+
+/** The order tabs are drawn in, of those `routes` names. */
+const ORDER: readonly TabKey[] = ['everyone', 'pod', 'stats', 'events', 'me'];
 
 export interface RouterTabBarProps extends BottomTabBarProps, Pick<TabBarProps, 'onPlay' | 'onPlayLongPress' | 'playLabel' | 'playDisabled' | 'style'> {
-  /** The route name of each tab, as the tabs layout names its screens. */
-  routes: Record<TabKey, string>;
+  /** The route name of each tab the bar has, as the tabs layout names its screens. A tab left out is not drawn. */
+  routes: Partial<Record<TabKey, string>>;
   /** Numbers on the tabs. A tab without one here takes its screen's `tabBarBadge` option. */
   counts?: TabBarProps['counts'];
 }
@@ -24,13 +27,14 @@ export interface RouterTabBarProps extends BottomTabBarProps, Pick<TabBarProps, 
  */
 export function RouterTabBar({ state, descriptors, emitter, navigateToTab, insets, routes, counts, ...rest }: RouterTabBarProps) {
   const { size } = useTheme();
+  const tabs = ORDER.filter((tab) => routes[tab] != null);
   const routeOf = (tab: TabKey) => state.routes.find((route) => route.name === routes[tab]);
 
   const focused = state.routes[state.index]?.name;
-  const active = TAB_KEYS.find((tab) => routes[tab] === focused) ?? null;
+  const active = tabs.find((tab) => routes[tab] === focused) ?? null;
 
   const badges: Partial<Record<TabKey, number>> = {};
-  for (const tab of TAB_KEYS) {
+  for (const tab of tabs) {
     const route = routeOf(tab);
     const badge = counts?.[tab] ?? (route ? Number(descriptors[route.key]?.options.tabBarBadge ?? 0) : 0);
     if (Number.isFinite(badge) && badge > 0) badges[tab] = badge;
@@ -52,9 +56,10 @@ export function RouterTabBar({ state, descriptors, emitter, navigateToTab, inset
   return (
     <TabBar
       {...rest}
+      tabs={tabs}
       active={active}
       counts={badges}
-      hide={TAB_KEYS.filter((tab) => !routeOf(tab))}
+      hide={tabs.filter((tab) => !routeOf(tab))}
       safeAreaBottom={insets.bottom}
       onSelect={(tab) => {
         const route = routeOf(tab);

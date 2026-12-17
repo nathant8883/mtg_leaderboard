@@ -1,6 +1,6 @@
 /** Pending pod invites as rows, each with Join and a decline button. */
 import type { PendingPodInvite } from '@podpal/api-client';
-import { View } from 'react-native';
+import { View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { apiErrorMessage } from '@/features/manage/apiError';
 import { confirmDestructive } from '@/features/manage/confirm';
@@ -16,9 +16,11 @@ export interface InviteListProps {
   flush?: boolean;
   /** Called once an invite is accepted, with the pod just joined. */
   onJoined?: (podId: string) => void;
+  /** Each row's own box (Everyone's pod card sets each invite apart). */
+  rowStyle?: StyleProp<ViewStyle>;
 }
 
-export function InviteList({ invites, flush = false, onJoined }: InviteListProps) {
+export function InviteList({ invites, flush = false, onJoined, rowStyle }: InviteListProps) {
   const styles = useStyles();
   const { player } = useAuth();
   const { accept, decline } = useInviteResponses();
@@ -51,6 +53,7 @@ export function InviteList({ invites, flush = false, onJoined }: InviteListProps
         <Row
           key={invite.id}
           flush={flush}
+          style={rowStyle}
           leading={<Avatar name={invite.pod_name} decorative />}
           title={invite.pod_name}
           sub={invite.inviter_name}

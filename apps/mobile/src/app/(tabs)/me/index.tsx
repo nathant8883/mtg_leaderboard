@@ -45,15 +45,20 @@ function asDeck(stats: PlayerDeckStats): EditableDeck {
   };
 }
 
-/** Your own profile, the Me tab: your figures, your badges, then your decks, games and rivals. */
+/**
+ * Your own profile, the Me tab: your figures, your badges, then your decks, games and rivals.
+ * With no pod there are no seasons, games, rivals or style to show (each is the pod's): your
+ * all-time figures, badges and decks.
+ */
 export default function MeScreen() {
   const styles = useStyles();
   const { player } = useAuth();
   const params = useLocalSearchParams<{ tab?: string; deck?: string }>();
-  const tab: Tab = params.tab === 'games' || params.tab === 'rivals' || params.tab === 'style' ? params.tab : 'decks';
-  const deckParam = params.deck || null;
-  const { seasonParam } = useSeason();
   const { podId, pod } = useCurrentPod();
+  const tab: Tab = podId && (params.tab === 'games' || params.tab === 'rivals' || params.tab === 'style') ? params.tab : 'decks';
+  const deckParam = params.deck || null;
+  const { seasonParam: chosenSeason } = useSeason();
+  const seasonParam = podId ? chosenSeason : 'all';
 
   const playerId = player?.id ?? '';
   const detail = useQuery({
@@ -100,15 +105,16 @@ export default function MeScreen() {
 
   const name = detail.data?.player_name ?? player.name;
   const photo = avatarSrc(detail.data?.custom_avatar ?? player.custom_avatar, detail.data?.picture ?? player.picture);
+  // Elo is the pod's
   const figures = profileFigures(
     detail.data ? { elo: seasonal ? detail.data.season_elo : allTimeElo, wins: detail.data.wins, games: detail.data.total_games } : {},
-  );
+  ).filter((figure) => podId || figure.key !== 'elo');
   const favorites = profileFavorites({ color: detail.data?.favorite_single_color, identity: detail.data?.favorite_color_combo });
 
   return (
     <Screen refreshing={refreshing} onRefresh={onRefresh}>
       <Stack.Screen options={{ headerShown: false }} />
-      <TopBar leading={<SeasonSelector />} actions={<IconButton icon="sliders" label="Settings" variant="plain" href="/me/settings" />} />
+      <TopBar leading={podId ? <SeasonSelector /> : null} actions={<IconButton icon="sliders" label="Settings" variant="plain" href="/me/settings" />} />
 
       <View style={styles.identity}>
         <Press role="button" label="Edit profile" href="/me/profile" scale={0.98} style={styles.face}>
@@ -131,16 +137,18 @@ export default function MeScreen() {
 
       <ProfileBadges playerId={playerId} style={styles.badges} />
 
-      <Segmented
-        style={styles.tabs}
-        kind="tabs"
-        label="Show"
-        options={TABS}
-        value={tab}
-        onChange={(next) => router.setParams({ tab: next === 'decks' ? undefined : next })}
-      />
+      {podId ? (
+        <Segmented
+          style={styles.tabs}
+          kind="tabs"
+          label="Show"
+          options={TABS}
+          value={tab}
+          onChange={(next) => router.setParams({ tab: next === 'decks' ? undefined : next })}
+        />
+      ) : null}
 
-      <View style={styles.panel}>
+      <View style={[styles.panel, !podId && styles.tabs]}>
         {tab === 'decks' && (
           <>
             <AddDeckTile bar onPress={() => openDeck(NEW_DECK)} style={styles.addDeck} />

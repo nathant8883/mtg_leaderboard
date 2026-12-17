@@ -12,6 +12,7 @@ export { Chip, PlaceChip, type ChipProps, type PlaceChipProps } from '@/ui/Chip'
 export { Select, Switch, type SelectOption, type SelectProps, type SwitchProps } from '@/ui/Controls';
 export { Segmented, Tabs, type ChoiceOption, type SegmentedProps, type TabsProps } from '@/ui/Choices';
 export { Field, Input, Textarea, TextField, type FieldProps, type InputProps, type TextareaProps, type TextFieldProps } from '@/ui/Field';
+export { CodeInput, type CodeInputProps } from '@/ui/CodeInput';
 export {
   Elo,
   EloDelta,
@@ -48,7 +49,7 @@ export { Award, AwardCoin, BadgeShelf, type AwardCoinProps, type AwardProps, typ
 export { GameStory, Story, StoryItem, type GameStoryProps, type StoryItemProps, type StoryProps } from '@/ui/Story';
 export { Sheet, type SheetProps } from '@/ui/Sheet';
 export { ConfirmSheet, SheetActions, useConfirm, type ConfirmOptions, type ConfirmSheetProps, type SheetActionsProps } from '@/ui/Confirm';
-export { TAB_KEYS, TabBar, tabBarHeight, type TabBarProps, type TabKey } from '@/ui/TabBar';
+export { PODLESS_TAB_KEYS, TAB_KEYS, TabBar, tabBarHeight, type TabBarProps, type TabKey } from '@/ui/TabBar';
 export { RouterTabBar, type RouterTabBarProps } from '@/ui/RouterTabBar';
 export {
   PulseCard,

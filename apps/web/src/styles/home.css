@@ -1,7 +1,7 @@
 /*
  * Home and pod. Classes of this area only, named home-…; tokens for every colour, face and
  * radius. Sizes that are not tokens are the design's own (docs/design/v2/screens/home.html,
- * pod.html, welcome.html).
+ * pod.html, first.html).
  */
 @layer components {
   /* ---------- Header: the knot, the pod's name, the season under it, you ---------- */
@@ -330,53 +330,119 @@
     box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-signal-gain) 18%, transparent);
   }
 
-  /* ---------- Welcome: signed in, no pod yet ---------- */
+  /* ---------- Everyone: signed in, no pod yet (first.html, the a- screens) ---------- */
 
-  .home-welcome {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    /* The screen, less what the page keeps clear above and below */
-    min-height: calc(100dvh - var(--pp-safe-top) - max(var(--space-8), calc(var(--pp-safe-bottom) + var(--space-4))));
-    /* The design has the last button 60 above the screen's edge */
-    padding: 0 var(--space-1) calc(60px - max(var(--space-8), calc(var(--pp-safe-bottom) + var(--space-4))));
+  /* Your pod: the way into a pod, with any invites waiting under it */
+  .home-slot {
+    margin-top: 6px;
+    padding: 16px;
+    border-radius: var(--radius-md);
+    background: var(--color-bg-surface);
+    box-shadow: var(--elevation-1);
   }
-  .home-welcome__settings {
-    position: absolute;
-    top: 6px;
-    right: calc(var(--space-2) * -1);
-  }
-  /* The knot sits 247 down a screen 844 tall, status bar included, and closer on a shorter one */
-  .home-welcome__top {
-    flex: 1 1 0;
+  .home-slot__head {
     display: flex;
-    flex-direction: column;
     align-items: center;
-    /* Never less than the knot itself; the room above it is what gives way */
-    min-height: calc(min(176px, 30dvh) + var(--space-6));
-    padding-bottom: var(--space-6);
+    gap: 12px;
+    margin-bottom: 14px;
   }
-  .home-welcome__top::before {
-    content: '';
-    flex: 0 1 calc(247px - var(--pp-safe-top));
-  }
-  .home-welcome__knot {
-    flex: none;
-    display: block;
-    width: min(176px, 30dvh);
-    height: min(176px, 30dvh);
-    object-fit: contain;
-  }
-  .home-welcome__actions {
+  .home-slot__ring {
     flex: none;
     display: grid;
-    gap: var(--space-3);
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    border-radius: var(--radius-full);
+    box-shadow: inset 0 0 0 2px var(--color-line-strong);
+    color: var(--color-text-tertiary);
   }
-  .home-welcome__code {
+  .home-slot__title {
+    font: 700 19px/1 var(--font-display);
+  }
+  .home-slot__actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  /* Each invite set apart in its own raised box */
+  .home-slot__invite {
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-raised);
+  }
+  .home-slot .home-slot__invite::before {
+    display: none;
+  }
+
+  /* Colour mix: each colour's symbol and share under the bar, largest first */
+  .home-mix {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--space-2);
+    margin-top: 12px;
+    font: 700 15px/1 var(--font-ui);
+    font-stretch: var(--font-stretch-condensed);
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  .home-mix > span {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  /* Brackets: five cells, each filled from the bottom by its share, the largest lit; the shares under them */
+  .home-brackets {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+  }
+  .home-brackets__box {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 34px;
+    border-radius: var(--radius-xs);
+    background: var(--color-bg-raised);
+    overflow: hidden;
+    color: var(--color-text-secondary);
+    font: 700 15px/1 var(--font-ui);
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+  .home-brackets__box > i {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: var(--color-text-tertiary);
+    opacity: 0.35;
+  }
+  .home-brackets__n {
+    position: relative;
+  }
+  .home-brackets__box--lit {
+    background: var(--color-accent);
+    color: var(--color-action-primary-fg);
+  }
+  .home-brackets--values {
+    margin-top: 8px;
+    text-align: center;
+    font: 700 15px/1 var(--font-ui);
+    font-stretch: var(--font-stretch-condensed);
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  /* Join a pod and Start a pod: the field 6 under the title and 18 over the button */
+  .home-podform {
+    display: grid;
+    gap: 18px;
+    padding-top: 6px;
+  }
+  .home-podform__code {
     display: grid;
     gap: 6px;
   }
-  .home-welcome__error {
+  .home-podform__error {
     font: var(--type-caption);
     color: var(--color-signal-loss);
   }

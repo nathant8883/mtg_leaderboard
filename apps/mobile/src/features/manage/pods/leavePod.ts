@@ -9,7 +9,7 @@ import { showToast } from '@/ui';
 
 /**
  * The way out of a pod: its creator deletes it, everyone else leaves it. Both ask first, and
- * both end on home, which is the welcome screen once no pod is left.
+ * both end on home, which is Everyone once no pod is left.
  */
 export function useLeaveOrDeletePod(pod: PodSummary | undefined, onAsked?: () => void) {
   const leave = useLeavePod();

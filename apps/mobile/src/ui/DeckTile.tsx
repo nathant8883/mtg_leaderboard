@@ -47,6 +47,8 @@ export interface DeckTileProps extends PressTarget {
   winRate?: number | null;
   wins?: number;
   losses?: number;
+  /** False: the win rate alone, with no record beside it (a commander across every pod). Default true. */
+  record?: boolean;
   /** A gem and the number on the art. */
   place?: number;
   /** The deck has a list: draws the list chip. */
@@ -81,6 +83,7 @@ export function DeckTile({
   winRate,
   wins = 0,
   losses = 0,
+  record: withRecord = true,
   place,
   listed = false,
   bracket,
@@ -105,7 +108,7 @@ export function DeckTile({
   const hasList = listed || bracket != null;
   const label =
     accessibilityLabel ??
-    [name, off || null, sub, place != null ? `place ${place}` : null, winRate == null ? null : `win rate ${rate}`, `record ${wins} wins ${losses} losses`, power != null ? `power ${powerText(power)}` : tag ? `bracket ${bracket}` : null]
+    [name, off || null, sub, place != null ? `place ${place}` : null, winRate == null ? null : `win rate ${rate}`, withRecord ? `record ${wins} wins ${losses} losses` : null, power != null ? `power ${powerText(power)}` : tag ? `bracket ${bracket}` : null]
       .filter(Boolean)
       .join(', ');
 
@@ -171,7 +174,7 @@ export function DeckTile({
             ) : (
               <>
                 <Text style={styles.rate}>{rate}</Text>
-                <Text style={styles.recordText}>{record}</Text>
+                {withRecord ? <Text style={styles.recordText}>{record}</Text> : null}
               </>
             )}
           </View>

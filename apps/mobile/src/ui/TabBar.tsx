@@ -7,12 +7,17 @@ import { Icon, type IconName } from '@/ui/Icon';
 import { Press } from '@/ui/internal/Press';
 import { Text } from '@/ui/Text';
 
-/** The four destinations. The play disc between them is not a tab. */
-export type TabKey = 'pod' | 'stats' | 'events' | 'me';
+/** The destinations. The play disc between them is not a tab. */
+export type TabKey = 'everyone' | 'pod' | 'stats' | 'events' | 'me';
 
+/** The bar of a player in a pod. */
 export const TAB_KEYS: readonly TabKey[] = ['pod', 'stats', 'events', 'me'];
 
+/** The bar of a player with no pod. */
+export const PODLESS_TAB_KEYS: readonly TabKey[] = ['everyone', 'me'];
+
 const TABS: Record<TabKey, { label: string; icon: IconName }> = {
+  everyone: { label: 'Everyone', icon: 'globe' },
   pod: { label: 'Pod', icon: 'home' },
   stats: { label: 'Stats', icon: 'stats' },
   events: { label: 'Events', icon: 'events' },
@@ -56,6 +61,8 @@ export function tabBarHeight(tabBar: number, bottomInset: number): number {
 }
 
 export interface TabBarProps {
+  /** The tabs in order, half each side of the disc. Default Pod, Stats, Events, Me (`TAB_KEYS`); a player with no pod has Everyone and Me (`PODLESS_TAB_KEYS`). */
+  tabs?: readonly TabKey[];
   /** The lit tab, or null on a page that belongs to none. */
   active: TabKey | null;
   onSelect: (tab: TabKey) => void;
@@ -77,15 +84,18 @@ export interface TabBarProps {
 }
 
 /**
- * The bottom bar: Pod, Stats, the raised orange disc with a hand of cards, Events, Me. It only
- * draws and reports taps; `RouterTabBar` wires it to expo-router's tabs. The disc stands
- * above the bar's top edge and the bar overlaps the screen above it by that much.
+ * The bottom bar: Pod, Stats, the raised orange disc with a hand of cards, Events, Me (Everyone,
+ * the disc and Me for a player with no pod). It only draws and reports taps; `RouterTabBar`
+ * wires it to expo-router's tabs. The disc stands above the bar's top edge and the bar overlaps
+ * the screen above it by that much.
  */
-export function TabBar({ active, onSelect, onLongPress, onPlay, onPlayLongPress, counts, hide, playLabel = 'New game', playDisabled = false, safeAreaBottom, style }: TabBarProps) {
+export function TabBar({ tabs = TAB_KEYS, active, onSelect, onLongPress, onPlay, onPlayLongPress, counts, hide, playLabel = 'New game', playDisabled = false, safeAreaBottom, style }: TabBarProps) {
   const styles = useStyles();
   const { colors, size } = useTheme();
   const insets = useSafeAreaInsets();
   const bottom = safeAreaBottom ?? insets.bottom;
+
+  const half = Math.ceil(tabs.length / 2);
 
   const tab = (key: TabKey) => {
     if (hide?.includes(key)) return <View key={key} style={styles.tab} />;
@@ -125,11 +135,9 @@ export function TabBar({ active, onSelect, onLongPress, onPlay, onPlayLongPress,
         style={[styles.bar, { height: tabBarHeight(size.tabBar, bottom), paddingLeft: 8 + insets.left, paddingRight: 8 + insets.right }]}
         accessibilityRole="tablist"
       >
-        {tab('pod')}
-        {tab('stats')}
+        {tabs.slice(0, half).map(tab)}
         <View style={styles.tab} />
-        {tab('events')}
-        {tab('me')}
+        {tabs.slice(half).map(tab)}
       </View>
       <View pointerEvents="box-none" style={styles.discLayer}>
         <View style={[styles.discRing, !playDisabled && styles.discShadow]}>

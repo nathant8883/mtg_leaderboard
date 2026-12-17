@@ -833,6 +833,23 @@ export const powerApi = {
   },
 };
 
+/** Everyone: what the whole of PodPal plays, as `everyone*` in `@podpal/core` reads it. */
+export interface EveryoneResponse {
+  average_minutes: number | null;
+  first_seat_win_rate: number | null;
+  average_table: number | null;
+  commanders: { name: string; image_url: string | null; colors: string[]; win_rate: number }[];
+  colors: { color: string; win_rate: number | null; share: number }[];
+  brackets: { bracket: number; share: number }[];
+}
+
+export const everyoneApi = {
+  get: async (): Promise<EveryoneResponse> => {
+    const response = await api.get('/everyone/');
+    return response.data;
+  },
+};
+
 // Scryfall API Functions
 export const scryfallApi = {
   searchCommanders: async (query: string): Promise<CommanderCard[]> => {

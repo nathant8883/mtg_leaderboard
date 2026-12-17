@@ -33,7 +33,7 @@ export const unstable_settings = { anchor: '(tabs)' };
 
 /**
  * The root stack: the tabs, and above them the pages that have no tab bar (a game, a deck,
- * a season recap, welcome, the tracker, an event's match). They get the app's header unless
+ * a season recap, the tracker, an event's match). They get the app's header unless
  * they switch it off.
  */
 function RootNavigator() {
@@ -54,7 +54,6 @@ function RootNavigator() {
         <Stack.Screen name="deck/[deckId]/die" />
         <Stack.Screen name="recap/[season]" />
         <Stack.Screen name="admin" options={{ headerShown: false }} />
-        <Stack.Screen name="welcome" options={{ headerShown: false }} />
         <Stack.Screen name="link/discord" options={{ title: 'Discord' }} />
         {/* No swipe-back mid-game, as in the tracker */}
         <Stack.Screen name="event-match/[eventId]/[podIndex]" options={{ headerShown: false, gestureEnabled: false, animation: 'fade', scrollEdgeEffects: NO_EDGE_EFFECTS }} />

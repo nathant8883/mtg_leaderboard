@@ -118,6 +118,12 @@ The names and props follow the web kit (`apps/web/src/ui`) wherever the platform
 <Field label="Starting life"><Segmented … /></Field>
 ```
 
+**`CodeInput`**: a code typed one character a box (an invite code). `value` (capitals and digits, no longer than `length`), `onChange`, `length` (the boxes), `accessibilityLabel` (required), `invalid` (every box outlined in the loss colour), `editable`, `autoFocus`, `onSubmit` (the keyboard's Go), `held="focus"`, `style`. One unseen field lies over the boxes, so the keyboard, paste and backspace work as in any field: typing fills the next box, backspace empties the last, anything but letters and digits is dropped (a pasted "KTR-492" fills six boxes), and a whole code pasted over another replaces it. The next box to fill takes the focus outline.
+
+```tsx
+<CodeInput value={code} onChange={setCode} length={6} accessibilityLabel="Invite code" onSubmit={join} />
+```
+
 ## Rows and groups
 
 **`Group`**: the list container; a hairline is drawn between each two children. `attached` (square top corners, under a podium); `plain` (no surface: rows straight on a sheet).
@@ -152,7 +158,7 @@ The names and props follow the web kit (`apps/web/src/ui`) wherever the platform
 
 ## Deck tile
 
-**`DeckTile`**: a deck as a card: 63:88, card corners, art under the scrim, name, record, identity bar. `name`, `sub` (commander or owner), `art`, `colors`, `commander` (its initial is the no-art letter), `winRate` (0 to 100; null draws a dash), `wins`, `losses` (with no `winRate` at all, the record is the tile's figure: a night's decks), `place` (gem and number on the art), `listed` (the list chip), `bracket` (1 to 5, drawn as B3 by `bracketTag` in `@podpal/core`; implies `listed`), `power` (1 to 10, drawn with a bolt in the chip's place), `large` (the profile grid's bigger name), `off` (the deck is switched off: drawn faded with this word on the art, such as "Disabled"; it can still be pressed), `width` (outside a grid or rail); `PressTarget`.
+**`DeckTile`**: a deck as a card: 63:88, card corners, art under the scrim, name, record, identity bar. `name`, `sub` (commander or owner), `art`, `colors`, `commander` (its initial is the no-art letter), `winRate` (0 to 100; null draws a dash), `wins`, `losses` (with no `winRate` at all, the record is the tile's figure: a night's decks), `record` (false: the win rate alone, no record beside it: a commander across every pod), `place` (gem and number on the art), `listed` (the list chip), `bracket` (1 to 5, drawn as B3 by `bracketTag` in `@podpal/core`; implies `listed`), `power` (1 to 10, drawn with a bolt in the chip's place), `large` (the profile grid's bigger name), `off` (the deck is switched off: drawn faded with this word on the art, such as "Disabled"; it can still be pressed), `width` (outside a grid or rail); `PressTarget`.
 
 ```tsx
 <DeckTile name="Ninja Tax" sub="Yuriko, the Tiger's Shadow" art={deck.commander_image_url} colors={deck.colors}
@@ -258,9 +264,9 @@ if (await confirm({ title: 'Delete Ninja Tax?', action: 'Delete' })) remove();
 
 ## Tab bar
 
-**`TabBar`**: Pod, Stats, the raised orange disc, Events, Me. It only draws and reports taps. `active` (`pod` | `stats` | `events` | `me` | null), `onSelect(tab)`, `onLongPress?(tab)`, `onPlay` (the disc, which is not a tab), `onPlayLongPress?` (holding the disc), `counts` (a number on a tab's icon; 0 draws nothing), `hide` (tabs this person does not have; each keeps its place empty so the disc stays in the middle), `playLabel` (default "New game"), `playDisabled`, `safeAreaBottom` (default: the device's). The disc stands 24 above the bar's top edge, and the bar overlaps the screen above it by that much.
+**`TabBar`**: Pod, Stats, the raised orange disc, Events, Me; for a player with no pod, Everyone, the disc and Me. It only draws and reports taps. `tabs` (the tabs in order, half each side of the disc; default `TAB_KEYS`, Pod Stats Events Me; `PODLESS_TAB_KEYS` is Everyone and Me), `active` (`everyone` | `pod` | `stats` | `events` | `me` | null), `onSelect(tab)`, `onLongPress?(tab)`, `onPlay` (the disc, which is not a tab), `onPlayLongPress?` (holding the disc), `counts` (a number on a tab's icon; 0 draws nothing), `hide` (tabs this person does not have; each keeps its place empty so the disc stays in the middle), `playLabel` (default "New game"), `playDisabled`, `safeAreaBottom` (default: the device's). The disc stands 24 above the bar's top edge, and the bar overlaps the screen above it by that much.
 
-**`RouterTabBar`**: `TabBar` wired to expo-router's JS tabs. Takes the `tabBar` props as they come, plus `routes` (the route name of each tab), `onPlay`, `onPlayLongPress?`, `counts?` (a tab without one takes its screen's `tabBarBadge`), `playLabel`, `playDisabled`. A route missing from the navigator leaves its place empty. `useBottomTabBarHeight()` gives the bar's height without the disc's rise. With `tabBarHideOnKeyboard` on the focused screen it steps aside while the keyboard is up. The app's own use is `src/app/(tabs)/_layout.tsx`.
+**`RouterTabBar`**: `TabBar` wired to expo-router's JS tabs. Takes the `tabBar` props as they come, plus `routes` (the route name of each tab the bar has; a tab left out is not drawn, so `{ everyone: '(pod)', me: 'me' }` is the bar with no pod), `onPlay`, `onPlayLongPress?`, `counts?` (a tab without one takes its screen's `tabBarBadge`), `playLabel`, `playDisabled`. A route missing from the navigator leaves its place empty. `useBottomTabBarHeight()` gives the bar's height without the disc's rise. With `tabBarHideOnKeyboard` on the focused screen it steps aside while the keyboard is up. The app's own use is `src/app/(tabs)/_layout.tsx`.
 
 ```tsx
 <Tabs tabBar={(props) => <RouterTabBar {...props} routes={{ pod: '(pod)', stats: 'stats', events: 'events', me: 'me' }} onPlay={() => router.push('/tracker')} />}>

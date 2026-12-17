@@ -21,6 +21,7 @@ import {
   Button,
   CardFace,
   Chip,
+  CodeInput,
   ConfirmSheet,
   DeckGrid,
   DeckRail,
@@ -45,6 +46,7 @@ import {
   ManaPips,
   ManaSymbol,
   PlaceChip,
+  PODLESS_TAB_KEYS,
   Podium,
   PulseCard,
   PulseStrip,
@@ -186,6 +188,7 @@ export function KitGallery({ pulseAt }: KitGalleryProps) {
   const [altWin, setAltWin] = useState(true);
   const [picked, setPicked] = useState<string | null>('ninja');
   const [podName, setPodName] = useState('');
+  const [code, setCode] = useState('K7Q');
 
   return (
     <View style={styles.root}>
@@ -239,6 +242,8 @@ export function KitGallery({ pulseAt }: KitGalleryProps) {
           <TextField label="Pod name" defaultValue="Table Two" error="Another pod already has this name" />
           <TextField label="Moxfield, ManaBox or Archidekt link" icon="link" placeholder="moxfield.com/decks/…" />
           <Input icon="search" placeholder="Commander" accessibilityLabel="Commander" />
+          <CodeInput value={code} onChange={setCode} length={6} accessibilityLabel="Invite code" held="focus" />
+          <CodeInput value="KTR49" onChange={nothing} length={6} accessibilityLabel="Invite code, wrong" invalid />
         </View>
 
         <H2>Choices</H2>
@@ -294,6 +299,12 @@ export function KitGallery({ pulseAt }: KitGalleryProps) {
           <DeckTile name="Ninja Tax" sub="Yuriko, the Tiger's Shadow" art={ART.yuriko} colors="UB" winRate={18} wins={2} losses={9} bracket={4} onPress={nothing} />
           <DeckTile name="The Returned King" sub="Kenrith, the Returned King" art={ART.kenrith} colors="WUBRG" winRate={17} wins={1} losses={5} listed onPress={nothing} />
         </DeckRail>
+        <H3>Commanders, win rate alone</H3>
+        <DeckRail>
+          <DeckTile name="Yuriko, the Tiger's Shadow" art={ART.yuriko} colors="UB" winRate={29} record={false} place={1} />
+          <DeckTile name="Kenrith, the Returned King" art={ART.kenrith} colors="WUBRG" winRate={24} record={false} place={2} />
+          <DeckTile name="Narset, Enlightened Master" art={ART.narset} colors="WUR" winRate={31} record={false} place={4} />
+        </DeckRail>
         <H3>Card face</H3>
         <Line>
           <CardFace src={CARD} name="Narset, Enlightened Master" width={110} />
@@ -336,6 +347,12 @@ export function KitGallery({ pulseAt }: KitGalleryProps) {
             </View>
           </Frame>
         </View>
+        <H3>With no pod</H3>
+        <Frame height={110}>
+          <View style={styles.pinBottom}>
+            <TabBar tabs={PODLESS_TAB_KEYS} active="everyone" onSelect={nothing} onPlay={nothing} playLabel="Quick game" safeAreaBottom={34} />
+          </View>
+        </Frame>
 
         <H2>Sheets</H2>
         <Frame height={470} testID="kit-sheet-pods">

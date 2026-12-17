@@ -25,7 +25,7 @@ import { avatarSrc, Button, elevationStyle, EmptyState, PulseStrip, Screen } fro
 
 /**
  * Home, the Pod tab: the header, the stats strip, the live or next game night, the podium, the
- * last game, the games, the top decks and the live or next event. A player with no pod is sent to the welcome screen.
+ * last game, the games, the top decks and the live or next event. A player with no pod is sent to Everyone.
  */
 export function HomeScreen() {
   const { player } = useAuth();
@@ -34,7 +34,7 @@ export function HomeScreen() {
   // Only while home is the page in view: it stays mounted under the other tabs
   useFocusEffect(
     useCallback(() => {
-      if (player && !podId) router.replace('/welcome');
+      if (player && !podId) router.replace('/everyone');
     }, [player, podId]),
   );
 

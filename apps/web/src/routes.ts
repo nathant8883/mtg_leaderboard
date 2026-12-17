@@ -69,7 +69,7 @@ function withTab<T extends string>(path: string, tab: T | undefined, tabs: reado
 
 /** Builds the address of every screen. */
 export const routes = {
-  /** Home, the Pod tab. */
+  /** Home: the Pod tab, or Everyone for a player with no pod. */
   home: () => paths.home,
   /** The current pod's page. */
   pod: () => paths.pod,

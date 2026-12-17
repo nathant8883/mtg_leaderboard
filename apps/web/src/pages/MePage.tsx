@@ -37,20 +37,26 @@ function asDeck(stats: PlayerDeckStats, playerId: string): Deck {
   };
 }
 
-/** Your own profile, the Me tab: your figures, your badges, then your decks, games and rivals. */
+/**
+ * Your own profile, the Me tab: your figures, your badges, then your decks, games and rivals.
+ * With no pod there are no seasons, games, rivals or style to show (each is the pod's): your
+ * all-time figures, badges and decks.
+ */
 function Profile() {
   const navigate = useNavigate();
   const location = useLocation();
   const { currentPlayer, refreshPlayer } = useAuth();
   const { currentPod, loading: podLoading } = usePod();
-  const { selected: season } = useSeason();
+  const { selected: chosenSeason } = useSeason();
   const pending = usePendingDecks();
   const [listStamp, setListStamp] = useState(0);
   const [editingProfile, setEditingProfile] = useState(false);
 
   const playerId = currentPlayer!.id;
   const podId = currentPod?.id;
-  const tab = tabFrom(location.search, ME_TABS);
+  const podless = !currentPod && !podLoading;
+  const season = podless ? 'all' : chosenSeason;
+  const tab = podless ? 'decks' : tabFrom(location.search, ME_TABS);
   const deckParam = new URLSearchParams(location.search).get(DECK_PARAM);
 
   const detailQuery = useQuery({
@@ -73,11 +79,15 @@ function Profile() {
   const eloQuery = useQuery({
     queryKey: podKey(podId, 'elo-history', playerId, 'all'),
     queryFn: () => podDynamicsApi.getEloHistory(playerId, 'all'),
-    enabled: detail != null && !seasonal,
+    enabled: detail != null && !seasonal && !podless,
   });
   const allTimeElo = eloQuery.data && eloQuery.data.games_rated > 0 ? eloQuery.data.current_elo : null;
 
-  const decks = useMemo(() => detail?.decks ?? [], [detail]);
+  // A deck waiting to be kept shows in its review, not among the decks
+  const decks = useMemo(() => {
+    const waiting = new Set(pending.pendingDecks.map((deck) => deck.id));
+    return (detail?.decks ?? []).filter((deck) => !waiting.has(deck.deck_id));
+  }, [detail, pending.pendingDecks]);
   const powerQuery = useQuery({
     queryKey: podKey(podId, 'power-rankings', 'all', listStamp),
     queryFn: () => powerApi.rankings('all'),
@@ -101,8 +111,6 @@ function Profile() {
   useEffect(() => {
     if (unknownDeck) navigate(here(), { replace: true });
   }, [unknownDeck, navigate, here]);
-
-  if (!currentPod && !podLoading) return <Navigate to={routes.home()} replace />;
 
   // Back to where the sheet was opened from; opened cold, to the profile under it
   const closeDeckSheet = () => (location.key === 'default' ? navigate(here(), { replace: true }) : navigate(-1));
@@ -135,16 +143,17 @@ function Profile() {
 
   const name = detail?.player_name ?? currentPlayer!.name;
   const photo = avatarSrc(detail?.custom_avatar ?? currentPlayer!.custom_avatar, detail?.picture ?? currentPlayer!.picture);
+  // Elo is the pod's
   const figures = profileFigures(
     detail
       ? { elo: seasonal ? detail.season_elo : allTimeElo, wins: detail.wins, games: detail.total_games }
       : {},
-  );
+  ).filter((figure) => !podless || figure.key !== 'elo');
   const favorites = profileFavorites({ color: detail?.favorite_single_color, identity: detail?.favorite_color_combo });
 
   return (
     <>
-      <TopBar leading={<SeasonSelector />} actions={<IconButton icon="sliders" label="Settings" variant="plain" to={routes.settings()} />} />
+      <TopBar leading={podless ? null : <SeasonSelector />} actions={<IconButton icon="sliders" label="Settings" variant="plain" to={routes.settings()} />} />
 
       <div className="mt-2 flex items-center gap-4">
         <button type="button" className="me-face" aria-label="Edit profile" onClick={() => setEditingProfile(true)}>
@@ -161,17 +170,22 @@ function Profile() {
 
       <ProfileBadges playerId={playerId} className="mt-6" />
 
-      <Segmented
-        className="mt-[26px]"
-        kind="tabs"
-        label="Show"
-        idBase="me"
-        options={ME_TABS.map((value) => ({ value, label: TAB_LABELS[value] }))}
-        value={tab}
-        onChange={(next) => navigate(meAddress({ tab: next }), { replace: true })}
-      />
+      {podless ? null : (
+        <Segmented
+          className="mt-[26px]"
+          kind="tabs"
+          label="Show"
+          idBase="me"
+          options={ME_TABS.map((value) => ({ value, label: TAB_LABELS[value] }))}
+          value={tab}
+          onChange={(next) => navigate(meAddress({ tab: next }), { replace: true })}
+        />
+      )}
 
-      <div className="mt-3.5" role="tabpanel" id={`me-panel-${tab}`} aria-labelledby={`me-tab-${tab}`}>
+      <div
+        className={podless ? 'mt-[26px]' : 'mt-3.5'}
+        {...(podless ? {} : { role: 'tabpanel', id: `me-panel-${tab}`, 'aria-labelledby': `me-tab-${tab}` })}
+      >
         {tab === 'decks' && (
           <>
             <AddDeckTile bar className="mb-4" onClick={() => navigate(here({ deck: NEW_DECK }))} />

@@ -3376,6 +3376,171 @@
         "title": "EventStatusOk",
         "type": "object"
       },
+      "EveryoneBracket": {
+        "additionalProperties": true,
+        "properties": {
+          "bracket": {
+            "title": "Bracket",
+            "type": "integer"
+          },
+          "share": {
+            "title": "Share",
+            "type": "number"
+          }
+        },
+        "required": [
+          "bracket",
+          "share"
+        ],
+        "title": "EveryoneBracket",
+        "type": "object"
+      },
+      "EveryoneColor": {
+        "additionalProperties": true,
+        "properties": {
+          "color": {
+            "enum": [
+              "W",
+              "U",
+              "B",
+              "R",
+              "G"
+            ],
+            "title": "Color",
+            "type": "string"
+          },
+          "share": {
+            "title": "Share",
+            "type": "number"
+          },
+          "win_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win Rate"
+          }
+        },
+        "required": [
+          "color",
+          "win_rate",
+          "share"
+        ],
+        "title": "EveryoneColor",
+        "type": "object"
+      },
+      "EveryoneCommander": {
+        "additionalProperties": true,
+        "properties": {
+          "colors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Colors",
+            "type": "array"
+          },
+          "image_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Image Url"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "win_rate": {
+            "title": "Win Rate",
+            "type": "number"
+          }
+        },
+        "required": [
+          "name",
+          "image_url",
+          "colors",
+          "win_rate"
+        ],
+        "title": "EveryoneCommander",
+        "type": "object"
+      },
+      "EveryoneResponse": {
+        "additionalProperties": true,
+        "properties": {
+          "average_minutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Minutes"
+          },
+          "average_table": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Table"
+          },
+          "brackets": {
+            "items": {
+              "$ref": "#/components/schemas/EveryoneBracket"
+            },
+            "title": "Brackets",
+            "type": "array"
+          },
+          "colors": {
+            "items": {
+              "$ref": "#/components/schemas/EveryoneColor"
+            },
+            "title": "Colors",
+            "type": "array"
+          },
+          "commanders": {
+            "items": {
+              "$ref": "#/components/schemas/EveryoneCommander"
+            },
+            "title": "Commanders",
+            "type": "array"
+          },
+          "first_seat_win_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Seat Win Rate"
+          }
+        },
+        "required": [
+          "average_minutes",
+          "first_seat_win_rate",
+          "average_table",
+          "commanders",
+          "colors",
+          "brackets"
+        ],
+        "title": "EveryoneResponse",
+        "type": "object"
+      },
       "ExportDeck": {
         "additionalProperties": true,
         "properties": {
@@ -11524,7 +11689,7 @@
   "info": {
     "description": "API for tracking MTG Commander games and leaderboards",
     "title": "Pod Pal API",
-    "version": "3.3.21"
+    "version": "3.3.32"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -14489,6 +14654,32 @@
         "summary": "Start Tournament",
         "tags": [
           "events"
+        ]
+      }
+    },
+    "/api/v1/everyone/": {
+      "get": {
+        "operationId": "everyone-get_everyone",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EveryoneResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Everyone",
+        "tags": [
+          "everyone"
         ]
       }
     },

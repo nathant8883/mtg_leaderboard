@@ -592,6 +592,9 @@ export function podPlayersLabel(count: number): string {
  * there is a fourth ("ktr492" becomes "KTR-492"). Nothing is cut off; the server ignores
  * case and punctuation anyway.
  */
+/** The letters and digits in a pod's invite code ("KTR-492" has 6) */
+export const INVITE_CODE_LENGTH = 6;
+
 export function formatInviteCode(raw: string | null | undefined): string {
   const clean = String(raw ?? '')
     .toUpperCase()

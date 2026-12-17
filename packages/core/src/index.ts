@@ -79,3 +79,4 @@ export * from './areas/launch';
 export * from './areas/nights';
 export * from './areas/nightStory';
 export * from './areas/power';
+export * from './areas/everyone';

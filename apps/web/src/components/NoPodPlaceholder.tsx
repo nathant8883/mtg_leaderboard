@@ -5,7 +5,7 @@ import { CreatePodModal } from './CreatePodModal';
 
 /**
  * What a pod's screens (games, stats, events, seasons) show a signed-in player who has no pod.
- * Home has the welcome screen instead (`home/Welcome`).
+ * Home has Everyone instead (`home/Everyone`).
  */
 export function NoPodPlaceholder() {
   const [creating, setCreating] = useState(false);
