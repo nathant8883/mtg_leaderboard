@@ -55,6 +55,7 @@ function RootNavigator() {
         <Stack.Screen name="recap/[season]" />
         <Stack.Screen name="admin" options={{ headerShown: false }} />
         <Stack.Screen name="link/discord" options={{ title: 'Discord' }} />
+        <Stack.Screen name="learn" options={{ headerShown: false }} />
         {/* No swipe-back mid-game, as in the tracker */}
         <Stack.Screen name="event-match/[eventId]/[podIndex]" options={{ headerShown: false, gestureEnabled: false, animation: 'fade', scrollEdgeEffects: NO_EDGE_EFFECTS }} />
       </Stack.Protected>

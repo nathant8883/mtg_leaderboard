@@ -1,3 +1,4 @@
+import { LEARN_TITLE } from '@podpal/core';
 import { useState, useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router-dom';
 
@@ -123,6 +124,7 @@ export function Settings() {
           <Group>
             <Row plain title="Edit profile" chevron onClick={() => setEditingProfile(true)} />
             <Row plain title="Customize" chevron to={routes.customize()} />
+            <Row plain title={LEARN_TITLE} chevron to={routes.learn()} />
             <NotificationsRow />
             {currentPlayer.discord_username ? (
               <Row

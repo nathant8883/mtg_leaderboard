@@ -12,23 +12,28 @@ import {
 import { everyoneGetEveryoneOptions, podsGetPendingInvitesOptions, podsGetUserPodsOptions } from '@podpal/api-client/query';
 import { manaKey } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
-import { router } from 'expo-router';
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { View } from 'react-native';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { View, type ScrollView, type TextInput } from 'react-native';
 
 import { BarRow, StatsTitle } from '@/features/dynamics/parts';
-import { JoinPodSheet, StartPodSheet } from '@/features/everyone/PodSheets';
-import { YourPod } from '@/features/everyone/YourPod';
+import { fanCards, takeInviteFocus } from '@/features/everyone/hero';
+import { PodHero } from '@/features/everyone/PodHero';
+import { StartPodSheet } from '@/features/everyone/PodSheets';
+import { LearnCard } from '@/features/learn/LearnCard';
 import { useSwitchPod } from '@/features/manage/podSwitch';
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { makeStyles, useTheme } from '@/theme';
-import { DeckRail, DeckTile, Figures, IconButton, LoadFailed, Loading, manaColorNames, ManaSymbol, Screen, Text, TopBar } from '@/ui';
+import { DeckRail, DeckTile, Figures, IconButton, LoadFailed, Loading, manaColorNames, ManaSymbol, Screen, Text } from '@/ui';
+
+/** Long enough for How PodPal works to have gone before the keyboard comes up. */
+const FOCUS_AFTER_MS = 400;
 
 /**
- * Home for a signed-in player with no pod: what the whole of PodPal is playing, with the way
- * into a pod on top. It sits in the Pod tab's place (home sends a podless player here) and hands
- * back to home once there is a pod.
+ * Home for a signed-in player with no pod: the way into a pod as its hero, How PodPal works, then
+ * what the whole of PodPal is playing. It sits in the Pod tab's place (home sends a podless player
+ * here) and hands back to home once there is a pod.
  */
 export function EveryoneScreen() {
   const styles = useStyles();
@@ -39,7 +44,19 @@ export function EveryoneScreen() {
   const { mutateAsync: switchTo } = useSwitchPod();
   const { refreshing, onRefresh } = usePullToRefresh([everyone, invites, pods]);
   const [starting, setStarting] = useState(false);
-  const [joining, setJoining] = useState(false);
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const code = useRef<ComponentRef<typeof TextInput>>(null);
+  const cards = useMemo(() => fanCards(everyoneTiles(everyone.data)), [everyone.data]);
+
+  // How PodPal works' Join comes back here with the cursor in the invite code field
+  useFocusEffect(
+    useCallback(() => {
+      if (!takeInviteFocus()) return undefined;
+      scroll.current?.scrollTo({ y: 0, animated: false });
+      const timer = setTimeout(() => code.current?.focus(), FOCUS_AFTER_MS);
+      return () => clearTimeout(timer);
+    }, []),
+  );
 
   const inPod = !!player?.current_pod_id;
   // In a pod already but with none current (a first invite accepted elsewhere): go into it
@@ -64,14 +81,19 @@ export function EveryoneScreen() {
 
   return (
     <>
-      <Screen refreshing={refreshing} onRefresh={onRefresh} testID="everyone">
-        <TopBar title="Everyone" actions={<IconButton icon="sliders" label="Settings" href="/me/settings" />} />
-        <YourPod style={styles.pod} invites={invites.data ?? []} onStart={() => setStarting(true)} onJoin={() => setJoining(true)} />
+      <Screen refreshing={refreshing} onRefresh={onRefresh} scrollRef={scroll} testID="everyone">
+        <PodHero cards={cards} invites={invites.data ?? []} onStart={() => setStarting(true)} codeRef={code} />
+        <LearnCard style={styles.learn} />
+        <View style={styles.head}>
+          <Text variant="displayM" accessibilityRole="header">
+            Everyone
+          </Text>
+          <IconButton icon="sliders" label="Settings" href="/me/settings" />
+        </View>
         {body}
       </Screen>
 
       <StartPodSheet open={starting} onClose={() => setStarting(false)} />
-      <JoinPodSheet open={joining} onClose={() => setJoining(false)} />
     </>
   );
 }
@@ -209,9 +231,10 @@ function Brackets({ cells }: { cells: readonly EveryoneBracketCell[] }) {
 }
 
 const useStyles = makeStyles(({ colors, radius, space, type }) => ({
-  pod: { marginTop: 6 },
+  learn: { marginTop: 18 },
+  head: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 26 },
   state: { marginTop: space[5] },
-  figures: { marginTop: 20 },
+  figures: { marginTop: 14 },
   // The design's panels: 22 above each title, the title 12 above what it heads
   panel: { paddingTop: 22, paddingBottom: space[1] },
   mix: { flexDirection: 'row', height: 10, gap: 2, borderRadius: 3, overflow: 'hidden' },

@@ -34,6 +34,7 @@ export const paths = {
   settings: '/me/settings',
   customize: '/me/customize',
   matchTracker: '/match-tracker',
+  learn: '/learn',
   login: '/login',
   privacy: '/privacy',
   terms: '/terms',
@@ -106,6 +107,8 @@ export const routes = {
   customize: () => paths.customize,
   /** The tracker: new game, seats, the live game, the winner. */
   matchTracker: () => paths.matchTracker,
+  /** How PodPal works: six panels, full screen. */
+  learn: () => paths.learn,
   /** The tracker in Quick Play, which needs no account. */
   quickPlay: () => `${paths.matchTracker}?mode=quick`,
   login: () => paths.login,
@@ -162,6 +165,7 @@ const SHELL: readonly (ShellPlace & { path: string })[] = [
   { path: paths.me, tab: 'me', bar: true },
   { path: paths.settings, tab: 'me', bar: true },
   { path: paths.customize, tab: 'me', bar: true },
+  { path: paths.learn, tab: null, bar: false },
   { path: paths.admin, tab: 'me', bar: false },
   { path: paths.adminNewGame, tab: 'me', bar: false },
   { path: paths.adminGame, tab: 'me', bar: false },

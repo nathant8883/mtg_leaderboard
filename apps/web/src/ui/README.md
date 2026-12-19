@@ -247,6 +247,8 @@ if (await confirm({ title: `Delete ${deck.name}?`, action: 'Delete' })) await re
 
 **`TabBar`**: Pod, Stats, the raised disc, Events, Me. `active` (`pod` | `stats` | `events` | `me` | `everyone` | `play` | null), `to` (a route per entry: they become links), `onSelect(key, event)`, `counts` (a number on a tab's icon; 0 draws nothing), `hide` (tabs this person does not have; each keeps its place empty so the disc stays in the middle), `podless` (a player with no pod: Everyone, the disc and Me, three across), `playLabel` (the disc's name, default "New game"), `playDisabled`, `onPlayHold` (holding the disc down; the press that follows does nothing), `fixed` (default true: pinned to the bottom of the screen), `safeAreaBottom` (px, for previews). It adds the device's bottom safe area to its height and keeps to the app's column on a wide screen.
 
+**`HandOfCards`**: the disc's mark alone, three cards fanned like a hand (38 square), for a drawing of the bar.
+
 The app's one tab bar is drawn by the shell (`components/MainLayout.tsx`); a page never draws its own. `shellPlace` in `src/routes.ts` says which tab a path lights and which paths have no bar.
 
 ```tsx

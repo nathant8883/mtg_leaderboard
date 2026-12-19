@@ -1,6 +1,6 @@
 /** Pending pod invites as rows, each with Join and a decline button. */
 import type { PendingPodInvite } from '@podpal/api-client';
-import { View, type StyleProp, type ViewStyle } from 'react-native';
+import { View } from 'react-native';
 
 import { apiErrorMessage } from '@/features/manage/apiError';
 import { confirmDestructive } from '@/features/manage/confirm';
@@ -16,12 +16,10 @@ export interface InviteListProps {
   flush?: boolean;
   /** Called once an invite is accepted, with the pod just joined. */
   onJoined?: (podId: string) => void;
-  /** Each row's own box (Everyone's pod card sets each invite apart). */
-  rowStyle?: StyleProp<ViewStyle>;
 }
 
-export function InviteList({ invites, flush = false, onJoined, rowStyle }: InviteListProps) {
-  const styles = useStyles();
+/** Join and Decline for pod invites: Join accepts (a first pod becomes the current one), Decline asks first. */
+export function useInviteAnswers(onJoined?: (podId: string) => void) {
   const { player } = useAuth();
   const { accept, decline } = useInviteResponses();
   const switchPod = useSwitchPod();
@@ -47,13 +45,19 @@ export function InviteList({ invites, flush = false, onJoined, rowStyle }: Invit
       ),
     );
 
+  return { join, turnDown, busy };
+}
+
+export function InviteList({ invites, flush = false, onJoined }: InviteListProps) {
+  const styles = useStyles();
+  const { join, turnDown, busy } = useInviteAnswers(onJoined);
+
   return (
     <>
       {invites.map((invite) => (
         <Row
           key={invite.id}
           flush={flush}
-          style={rowStyle}
           leading={<Avatar name={invite.pod_name} decorative />}
           title={invite.pod_name}
           sub={invite.inviter_name}

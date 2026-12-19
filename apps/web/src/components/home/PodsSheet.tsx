@@ -6,6 +6,7 @@ import { routes } from '../../routes';
 import type { PodInvite } from '../../services/api';
 import { Avatar, Button, Icon, IconButton, Row, Section, Sheet, showToast } from '../../ui';
 import { apiDetail } from './apiDetail';
+import { useInviteAnswer } from './useInviteAnswer';
 
 export interface PodInvitesProps {
   invites: readonly PodInvite[];
@@ -16,28 +17,7 @@ export interface PodInvitesProps {
 
 /** Pending pod invites as rows, each with Join and a decline button. */
 export function PodInviteRows({ invites, onJoined, className }: PodInvitesProps) {
-  const { acceptInvite, declineInvite } = usePod();
-  const [answering, setAnswering] = useState<string | null>(null);
-
-  const answer = async (invite: PodInvite, accept: boolean) => {
-    if (!invite.id) return;
-    try {
-      setAnswering(invite.id);
-      if (accept) {
-        await acceptInvite(invite.id);
-        showToast(invite.pod_name ? `Joined ${invite.pod_name}` : 'Joined');
-        onJoined?.(invite.pod_id, invite.pod_name);
-      } else {
-        await declineInvite(invite.id);
-        showToast('Invite declined');
-      }
-    } catch (error) {
-      console.error('Error answering invite:', error);
-      showToast(apiDetail(error) ?? (accept ? "Couldn't join" : "Couldn't decline"));
-    } finally {
-      setAnswering(null);
-    }
-  };
+  const { answering, answer } = useInviteAnswer(onJoined);
 
   return (
     <>

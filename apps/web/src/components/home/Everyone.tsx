@@ -1,14 +1,13 @@
 import { everyoneBrackets, everyoneColourMix, everyoneColourRows, everyoneFigures, everyoneTiles } from '@podpal/core';
 import { useQuery } from '@tanstack/react-query';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { usePod } from '../../contexts/PodContext';
 import { routes } from '../../routes';
 import { everyoneApi, type EveryoneResponse } from '../../services/api';
-import { Button, DeckRail, DeckTile, Figures, Icon, IconButton, LoadFailed, Loading, manaColorNames, ManaPips, Section, TopBar } from '../../ui';
+import { DeckRail, DeckTile, Figures, IconButton, LoadFailed, Loading, manaColorNames, ManaPips, Section } from '../../ui';
 import { BarRow } from '../pod-dynamics/shared';
-import { JoinPodSheet } from './JoinPodSheet';
-import { PodInviteRows } from './PodsSheet';
+import { EveryoneHero, LearnCard } from './EveryoneHero';
 import { StartPodSheet } from './StartPodSheet';
 import { useEnterPod } from './useEnterPod';
 
@@ -16,13 +15,14 @@ import { useEnterPod } from './useEnterPod';
 const PANEL = 'mt-[22px] pb-1';
 
 /**
- * Home for a signed-in player with no pod: Your pod (Start a pod, Join and any invites waiting),
- * then what the whole of PodPal is playing. The tab bar is Everyone, the disc and Me.
+ * Home for a signed-in player with no pod: the hero (Start a pod, the invite code, any invites
+ * waiting), How PodPal works, then what the whole of PodPal is playing. The tab bar is Everyone,
+ * the disc and Me.
  */
 export function Everyone() {
   const { userPods, pendingInvites } = usePod();
   const enterPod = useEnterPod();
-  const [sheet, setSheet] = useState<'start' | 'join' | null>(null);
+  const [starting, setStarting] = useState(false);
   const query = useQuery({ queryKey: ['everyone'], queryFn: () => everyoneApi.get() });
 
   // In a pod already but with none current (a first invite accepted elsewhere): go into it
@@ -34,7 +34,8 @@ export function Everyone() {
     enterPod(first).catch((err) => console.error('Error entering pod:', err));
   }, [first, enterPod]);
 
-  const invited = pendingInvites.length > 0;
+  // The most played commanders' art, for the fan behind the wizard
+  const art = useMemo(() => everyoneTiles(query.data).flatMap((tile) => (tile.imageUrl ? [tile.imageUrl] : [])), [query.data]);
 
   let body = null;
   if (query.isPending) body = <Loading className="mt-5 min-h-0 py-10" />;
@@ -43,38 +44,18 @@ export function Everyone() {
 
   return (
     <>
-      <TopBar title="Everyone" actions={<IconButton icon="sliders" label="Settings" to={routes.settings()} />} />
+      <EveryoneHero art={art} invites={pendingInvites} onStart={() => setStarting(true)} />
 
-      <section className="home-slot" aria-labelledby="home-slot-title">
-        <div className="home-slot__head">
-          <span className="home-slot__ring">
-            <Icon name="users" size={20} />
-          </span>
-          <h2 id="home-slot-title" className="home-slot__title">
-            Your pod
-          </h2>
-        </div>
-        <div className="home-slot__actions">
-          <Button variant={invited ? 'secondary' : 'primary'} icon="plus" onClick={() => setSheet('start')}>
-            Start a pod
-          </Button>
-          <Button variant="secondary" icon="link" onClick={() => setSheet('join')}>
-            Join
-          </Button>
-        </div>
-        {invited ? (
-          <PodInviteRows
-            invites={pendingInvites}
-            className="home-slot__invite"
-            onJoined={(podId) => enterPod(podId).catch((err) => console.error('Error entering pod:', err))}
-          />
-        ) : null}
-      </section>
+      <LearnCard />
+
+      <div className="home-evhead">
+        <h2 className="home-evhead__title">Everyone</h2>
+        <IconButton icon="sliders" label="Settings" to={routes.settings()} />
+      </div>
 
       {body}
 
-      <StartPodSheet open={sheet === 'start'} onClose={() => setSheet(null)} />
-      <JoinPodSheet open={sheet === 'join'} onClose={() => setSheet(null)} />
+      <StartPodSheet open={starting} onClose={() => setStarting(false)} />
     </>
   );
 }
@@ -89,7 +70,7 @@ function EveryoneStats({ data }: { data: EveryoneResponse }) {
 
   return (
     <>
-      {figures.length > 0 ? <Figures className="mt-5" items={figures} /> : null}
+      {figures.length > 0 ? <Figures className="mt-3.5" items={figures} /> : null}
 
       {tiles.length > 0 ? (
         <Section title="Most played" className={PANEL}>

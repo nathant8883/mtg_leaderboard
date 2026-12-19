@@ -1,8 +1,9 @@
 /**
- * Settings, under Me: the theme, notifications, your profile, your linked Discord, games still to sync, Admin (superusers), your
+ * Settings, under Me: the theme, notifications, your profile, How PodPal works, your linked Discord, games still to sync, Admin (superusers), your
  * data, the legal pages, the version, sign out and delete account. Pods and invites are on home's header. The route is `src/app/(tabs)/me/settings.tsx`.
  */
 import { podsGetUserPodsOptions } from '@podpal/api-client/query';
+import { LEARN_TITLE } from '@podpal/core';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
@@ -67,6 +68,7 @@ export function SettingsScreen() {
       <Group>
         <Row plain title="Edit profile" chevron href="/me/profile" />
         {player ? <Row plain title="Customize" chevron href="/me/customize" /> : null}
+        {player ? <Row plain title={LEARN_TITLE} chevron href="/learn" /> : null}
       </Group>
 
       <DiscordAccount />

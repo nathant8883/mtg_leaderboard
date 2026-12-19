@@ -1,40 +1,32 @@
-/** Everyone's ways into a pod: Join, by its invite code, and Start a pod, by its name. */
+/** Everyone's ways into a pod: joining by invite code, and Start a pod, by its name. */
 import { podsJoinPod } from '@podpal/api-client';
-import { formatInviteCode, INVITE_CODE_LENGTH } from '@podpal/core';
+import { formatInviteCode } from '@podpal/core';
 import { useState } from 'react';
 import { View } from 'react-native';
 
+import { inviteCodeReady } from '@/features/everyone/hero';
 import { apiErrorMessage } from '@/features/manage/apiError';
 import { useCreatePod } from '@/features/manage/pods/podMutations';
 import { useSwitchPod } from '@/features/manage/podSwitch';
 import { podNameError } from '@/features/manage/validation';
 import { makeStyles } from '@/theme';
-import { Button, CodeInput, Sheet, showToast, Text, TextField } from '@/ui';
+import { Button, Sheet, showToast, TextField } from '@/ui';
 
-export interface PodSheetProps {
-  open: boolean;
-  onClose: () => void;
-}
-
-/** Join a pod: the invite code a box a character, then Join. The pod joined becomes the current one. */
-export function JoinPodSheet({ open, onClose }: PodSheetProps) {
-  return (
-    <Sheet open={open} onClose={onClose} title="Join a pod" testID="join-pod-sheet">
-      {open ? <JoinPodForm onJoined={onClose} /> : null}
-    </Sheet>
-  );
-}
-
-function JoinPodForm({ onJoined }: { onJoined: () => void }) {
-  const styles = useStyles();
+/** Join a pod by its invite code. The pod joined becomes the current one. */
+export function useJoinByCode() {
   const { mutateAsync: switchTo } = useSwitchPod();
   const [code, setCode] = useState('');
   const [joining, setJoining] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const complete = code.length === INVITE_CODE_LENGTH;
+  const ready = inviteCodeReady(code);
+
+  const change = (value: string) => {
+    setCode(formatInviteCode(value));
+    setError(null);
+  };
 
   const join = async () => {
-    if (!complete || joining) return;
+    if (!ready || joining) return;
     setJoining(true);
     setError(null);
     try {
@@ -45,7 +37,6 @@ function JoinPodForm({ onJoined }: { onJoined: () => void }) {
       }
       showToast(`Joined ${data.pod_name}`);
       await switchTo({ query: { pod_id: data.pod_id } });
-      onJoined();
     } catch (problem) {
       setError(apiErrorMessage(problem, "Couldn't join"));
     } finally {
@@ -53,41 +44,21 @@ function JoinPodForm({ onJoined }: { onJoined: () => void }) {
     }
   };
 
-  return (
-    <View style={styles.form}>
-      <View style={styles.code}>
-        <CodeInput
-          value={code}
-          onChange={(value) => {
-            setCode(value);
-            setError(null);
-          }}
-          length={INVITE_CODE_LENGTH}
-          accessibilityLabel="Invite code"
-          invalid={error != null}
-          editable={!joining}
-          autoFocus
-          onSubmit={() => void join()}
-          testID="join-code"
-        />
-        {error ? (
-          <Text variant="caption" color="signalLoss" accessibilityRole="alert" accessibilityLiveRegion="polite">
-            {error}
-          </Text>
-        ) : null}
-      </View>
-      <Button block disabled={!complete} loading={joining} onPress={() => void join()} testID="join-pod">
-        Join
-      </Button>
-    </View>
-  );
+  return { code, change, ready, joining, error, join };
+}
+
+export interface StartPodSheetProps {
+  open: boolean;
+  onClose: () => void;
+  /** After the pod is made, in place of `onClose`. */
+  onStarted?: () => void;
 }
 
 /** Start a pod: its name, then Start. The new pod becomes the current one. */
-export function StartPodSheet({ open, onClose }: PodSheetProps) {
+export function StartPodSheet({ open, onClose, onStarted }: StartPodSheetProps) {
   return (
     <Sheet open={open} onClose={onClose} title="Start a pod" testID="start-pod-sheet">
-      {open ? <StartPodForm onStarted={onClose} /> : null}
+      {open ? <StartPodForm onStarted={onStarted ?? onClose} /> : null}
     </Sheet>
   );
 }
@@ -136,7 +107,6 @@ function StartPodForm({ onStarted }: { onStarted: () => void }) {
 }
 
 const useStyles = makeStyles(({ space }) => ({
-  // The design: the code 6 under the title and 18 over Join; the name field 18 over Start
+  // The design: the name field 18 over Start
   form: { gap: 18, paddingTop: 6, paddingBottom: space[2] },
-  code: { gap: 6 },
 }));

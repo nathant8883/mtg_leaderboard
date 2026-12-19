@@ -8,13 +8,24 @@ import { useEnterPod } from './useEnterPod';
 export interface StartPodSheetProps {
   open: boolean;
   onClose: () => void;
+  /** The pod is started and is the current one. Called after `onClose`. */
+  onStarted?: () => void;
+  /** Back closes it. Default true; false when `onStarted` goes somewhere else. */
+  closeOnBack?: boolean;
 }
 
 /** Start a pod: its name, then Start. The new pod becomes the current one. */
-export function StartPodSheet({ open, onClose }: StartPodSheetProps) {
+export function StartPodSheet({ open, onClose, onStarted, closeOnBack }: StartPodSheetProps) {
   return (
-    <Sheet open={open} onClose={onClose} title="Start a pod">
-      {open ? <StartPodForm onStarted={onClose} /> : null}
+    <Sheet open={open} onClose={onClose} title="Start a pod" closeOnBack={closeOnBack}>
+      {open ? (
+        <StartPodForm
+          onStarted={() => {
+            onClose();
+            onStarted?.();
+          }}
+        />
+      ) : null}
     </Sheet>
   );
 }

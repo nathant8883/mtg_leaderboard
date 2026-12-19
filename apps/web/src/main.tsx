@@ -36,6 +36,7 @@ import { DeckPage } from './pages/DeckPage.tsx'
 import { DeckDie } from './pages/DeckDie.tsx'
 import { PowerRedirect } from './pages/PowerRedirect.tsx'
 import { SeasonRecap } from './pages/SeasonRecap.tsx'
+import { Learn } from './pages/Learn.tsx'
 import { AuthProvider, useAuth } from './contexts/AuthContext.tsx'
 import { CacheProvider } from './components/CacheProvider.tsx'
 import { PodProvider } from './contexts/PodContext.tsx'
@@ -118,6 +119,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path={`${paths.me}/*`} element={<MePage />} />
               <Route path={paths.settings} element={<Settings />} />
               <Route path={paths.customize} element={<Customize />} />
+              <Route path={paths.learn} element={<Learn />} />
 
               {/* Moved in v2 */}
               <Route path="/pod-dynamics" element={<Moved to={paths.stats} />} />

@@ -58,7 +58,7 @@ export { GameStory, Story, StoryItem, type GameStoryProps, type StoryItemProps, 
 export { Sheet, SheetActions, type SheetActionsProps, type SheetProps } from './Sheet';
 export { ConfirmSheet, type ConfirmSheetProps } from './Confirm';
 export { useConfirm, type ConfirmOptions } from './useConfirm';
-export { TabBar, type TabBarKey, type TabBarProps, type TabKey } from './TabBar';
+export { HandOfCards, TabBar, type TabBarKey, type TabBarProps, type TabKey } from './TabBar';
 export {
   PulseCard,
   PulseStrip,

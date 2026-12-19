@@ -1,0 +1,581 @@
+/*
+ * How PodPal works. Classes of this area only, named learn-…; tokens for every colour, face and
+ * radius. Sizes that are not tokens are the design's own (docs/design/v2/screens/learn.html).
+ * The pictures are drawings of the app, not the app: panel 3 is a sketch of the table, not the
+ * live game's look.
+ */
+@layer components {
+  /* ---------- The page: close, the picture, its words, the dots, the buttons ---------- */
+
+  .learn {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100dvh - var(--pp-safe-top) - max(var(--space-8), calc(var(--pp-safe-bottom) + var(--space-4))));
+  }
+  .learn-top {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    height: 56px;
+  }
+  .learn-body {
+    touch-action: pan-y;
+  }
+  .learn-panel {
+    animation: learn-in var(--motion-base) var(--ease-standard) backwards;
+  }
+  @keyframes learn-in {
+    from {
+      opacity: 0;
+      transform: translateX(var(--space-3));
+    }
+  }
+  .learn-ill {
+    position: relative;
+    height: 400px;
+    margin-top: 7px;
+    overflow: hidden;
+    border-radius: var(--radius-md);
+    background: var(--color-bg-surface);
+    box-shadow: var(--elevation-1);
+  }
+  .learn-copy {
+    margin-top: 30px;
+    padding: 0 4px;
+  }
+  .learn-copy__title {
+    margin-bottom: 10px;
+    font: var(--type-display-m);
+  }
+  .learn-copy__line {
+    font: var(--type-body);
+    color: var(--color-text-secondary);
+  }
+  .learn-dots {
+    display: flex;
+    justify-content: center;
+    gap: 7px;
+    margin: auto 0 26px;
+    padding-top: var(--space-6);
+  }
+  .learn-dots__dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 4px;
+    background: var(--color-line-strong);
+    transition: width var(--motion-quick) var(--ease-standard);
+  }
+  .learn-dots__dot--on {
+    width: 22px;
+    background: var(--color-accent);
+  }
+  .learn-foot {
+    display: grid;
+    gap: 10px;
+  }
+  .learn-foot--two {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  /* A finger on the screen: a ring with a dot in it */
+  .learn-tap {
+    position: absolute;
+    left: 50%;
+    width: 46px;
+    height: 46px;
+    margin: -23px 0 0 -23px;
+    border-radius: var(--radius-full);
+    box-shadow: 0 0 0 2px var(--color-text-primary);
+    opacity: 0.9;
+  }
+  .learn-tap::after {
+    content: '';
+    position: absolute;
+    inset: 14px;
+    border-radius: var(--radius-full);
+    background: var(--color-text-primary);
+  }
+  .learn-tap--disc {
+    top: 330px;
+  }
+  .learn-tap--centre {
+    top: 117px;
+    width: 56px;
+    height: 56px;
+    margin: -28px 0 0 -28px;
+  }
+  .learn-tap--centre::after {
+    inset: 18px;
+  }
+
+  /* ---------- 1. Your pod: four seats round the knot ---------- */
+
+  .learn-table {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 220px;
+    height: 220px;
+    margin: -110px 0 0 -110px;
+    border-radius: var(--radius-full);
+    background: var(--color-bg-sunken);
+    box-shadow: inset 0 0 0 1px var(--color-line-subtle);
+  }
+  .learn-table__knot {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 80px;
+    height: 80px;
+    margin: -40px 0 0 -40px;
+  }
+  .learn-table__seat {
+    position: absolute;
+    width: 76px;
+    height: 76px;
+    margin: -38px 0 0 -38px;
+    border-radius: var(--radius-full);
+    background-color: var(--color-bg-raised);
+    background-size: cover;
+    background-position: center 22%;
+    box-shadow:
+      0 0 0 3px var(--color-bg-surface),
+      0 0 0 5px var(--color-line-strong);
+  }
+  .learn-table__seat--me {
+    box-shadow:
+      0 0 0 3px var(--color-bg-surface),
+      0 0 0 5.5px var(--color-accent);
+  }
+
+  /* ---------- 2. Start a game: New game's first choices over the bar ---------- */
+
+  .learn-new {
+    position: absolute;
+    left: 24px;
+    right: 24px;
+    top: 34px;
+    padding: 16px;
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-raised);
+  }
+  .learn-new__label {
+    margin-bottom: 8px;
+    font: var(--type-label);
+    color: var(--color-text-secondary);
+  }
+  .learn-new__row {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .learn-new__row--life {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-bottom: 0;
+  }
+  .learn-new__cell {
+    display: grid;
+    place-items: center;
+    height: 38px;
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-sunken);
+    font: 700 17px/1 var(--font-display);
+    font-variant-numeric: lining-nums;
+    color: var(--color-text-secondary);
+  }
+  .learn-new__cell--on {
+    background: var(--color-accent);
+    color: var(--color-action-primary-fg);
+  }
+  .learn-bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 92px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-around;
+    padding-top: 14px;
+    background: var(--color-bg-canvas);
+    box-shadow: inset 0 1px 0 var(--color-line-subtle);
+    color: var(--color-text-tertiary);
+  }
+  .learn-bar__disc {
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: 64px;
+    margin-top: -40px;
+    border-radius: var(--radius-full);
+    background: var(--color-accent);
+    color: var(--color-text-inverse);
+    box-shadow:
+      0 0 0 6px var(--color-bg-canvas),
+      0 0 0 9px var(--color-accent-soft),
+      0 0 0 16px var(--color-accent-soft);
+  }
+
+  /* ---------- 3. Track it: the table sketched in flat mana colours, the key under it ---------- */
+
+  .learn-sketch {
+    position: absolute;
+    left: 50%;
+    top: 42px;
+    width: min(300px, calc(100% - 44px));
+    height: 150px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr 1fr;
+    gap: 5px;
+    padding: 7px;
+    border-radius: 18px;
+    background: var(--color-bg-canvas);
+    box-shadow:
+      0 0 0 2px var(--color-line-strong),
+      var(--elevation-2);
+    transform: translateX(-50%);
+  }
+  .learn-sketch__seat {
+    position: relative;
+    display: grid;
+    place-items: center;
+    border-radius: 9px;
+    font: 800 42px/1 var(--font-ui);
+    font-stretch: 80%;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--color-text-inverse);
+  }
+  [data-theme='day'] .learn-sketch__seat {
+    color: var(--color-text-primary);
+  }
+  .learn-sketch__seat--far {
+    transform: rotate(180deg);
+  }
+  .learn-sketch__seat--w {
+    background: var(--color-mana-w);
+  }
+  .learn-sketch__seat--u {
+    background: var(--color-mana-u);
+  }
+  .learn-sketch__seat--r {
+    background: var(--color-mana-r);
+  }
+  .learn-sketch__seat--g {
+    background: var(--color-mana-g);
+  }
+  .learn-sketch__pm {
+    position: absolute;
+    top: 50%;
+    margin-top: -10px;
+    font: 400 20px/1 var(--font-ui);
+    font-style: normal;
+    opacity: 0.55;
+  }
+  .learn-sketch__pm--l {
+    left: 10px;
+  }
+  .learn-sketch__pm--r {
+    right: 10px;
+  }
+  .learn-sketch__centre {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 34px;
+    height: 34px;
+    margin: -17px 0 0 -17px;
+    border-radius: var(--radius-full);
+    background: var(--color-bg-canvas);
+    box-shadow: 0 0 0 3px var(--color-text-primary);
+  }
+  .learn-calls {
+    position: absolute;
+    left: 22px;
+    right: 22px;
+    top: 226px;
+    display: grid;
+    gap: 10px;
+    margin: 0;
+  }
+  .learn-calls__row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .learn-calls__key {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 92px;
+    height: 34px;
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-raised);
+    font: 700 13px/1 var(--font-ui);
+    color: var(--color-text-primary);
+  }
+  .learn-calls__key--accent {
+    background: var(--color-accent-soft);
+    color: var(--color-accent);
+  }
+  .learn-calls__does {
+    min-width: 0;
+    margin: 0;
+    font: 600 15px/1.2 var(--font-ui);
+  }
+
+  /* ---------- 4. Stats: win rate by table size, a trend, a rival ---------- */
+
+  .learn-stats {
+    padding: 26px 22px 0;
+  }
+  .learn-stats__title {
+    margin-bottom: 10px;
+    font: var(--type-title);
+    color: var(--color-text-secondary);
+  }
+  .learn-stats__title--trend {
+    margin-top: 36px;
+  }
+  .learn-stats__title--rivals {
+    margin-top: 12px;
+  }
+  .learn-stats__bar {
+    display: grid;
+    grid-template-columns: 70px 1fr 40px;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+    font: 600 14px/1 var(--font-ui);
+    font-variant-numeric: tabular-nums lining-nums;
+    white-space: nowrap;
+  }
+  .learn-stats__track {
+    height: 10px;
+    border-radius: 2px;
+    background: var(--color-bg-sunken);
+  }
+  .learn-stats__fill {
+    display: block;
+    height: 100%;
+    border-radius: 2px;
+    background: var(--color-text-tertiary);
+  }
+  .learn-stats__fill--best {
+    background: var(--color-accent);
+  }
+  .learn-stats__value {
+    text-align: right;
+  }
+  .learn-stats__trend {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 64px;
+    color: var(--color-accent);
+  }
+  .learn-stats__trend path {
+    stroke: currentColor;
+    stroke-width: 2.5;
+    stroke-linejoin: round;
+  }
+  .learn-stats__trend circle {
+    fill: currentColor;
+  }
+  .learn-stats__rival {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-raised);
+  }
+  .learn-stats__h2h {
+    flex: 1;
+    min-width: 0;
+    font: 600 14px/1 var(--font-ui);
+  }
+  .learn-stats__record {
+    font: 700 18px/1 var(--font-ui);
+    font-stretch: 80%;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  /* ---------- 5. Power: the score, its bracket, how it is made ---------- */
+
+  .learn-power {
+    padding: 30px 22px 0;
+  }
+  .learn-power__big {
+    font: 800 96px/1 var(--font-display);
+    font-variant-numeric: lining-nums;
+    letter-spacing: -0.02em;
+  }
+  .learn-power__cap {
+    margin-top: 4px;
+    font: var(--type-body-s);
+    color: var(--color-text-secondary);
+  }
+  .learn-power__parts {
+    display: grid;
+    grid-template-columns: 1fr 22px 1fr 22px 1fr;
+    align-items: center;
+    margin-top: 24px;
+    text-align: center;
+    font: 700 16px/1 var(--font-ui);
+    color: var(--color-text-tertiary);
+  }
+  .learn-power__part {
+    padding: 14px 8px;
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-raised);
+    text-align: left;
+  }
+  .learn-power__part > b {
+    display: block;
+    font: 700 24px/1 var(--font-ui);
+    font-stretch: 80%;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--color-text-primary);
+  }
+  .learn-power__part > span {
+    display: block;
+    margin-top: 6px;
+    font: var(--type-caption);
+    font-weight: 500;
+    color: var(--color-text-secondary);
+  }
+  .learn-power__part--gain > b {
+    color: var(--color-signal-gain);
+  }
+  .learn-power__part--sum {
+    box-shadow: inset 0 0 0 1.5px var(--color-accent);
+  }
+  .learn-power__part--sum > b {
+    color: var(--color-accent);
+  }
+
+  /* ---------- 6. Events: a game night and a tournament's standings ---------- */
+
+  .learn-events {
+    display: grid;
+    gap: 28px;
+    padding: 30px 22px 0;
+  }
+  .learn-night {
+    padding: 16px;
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-raised);
+  }
+  .learn-night__head {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .learn-night__date {
+    flex: none;
+    display: grid;
+    place-items: center;
+    align-content: center;
+    gap: 3px;
+    width: 56px;
+    height: 60px;
+    border-radius: 10px;
+    background: var(--color-bg-sunken);
+  }
+  .learn-night__date > span {
+    font: 700 11px/1 var(--font-ui);
+    letter-spacing: 0.06em;
+    color: var(--color-accent);
+  }
+  .learn-night__date > b {
+    font: 800 26px/1 var(--font-display);
+    font-variant-numeric: lining-nums;
+  }
+  .learn-night__name {
+    display: block;
+    font: 700 19px/1.2 var(--font-display);
+  }
+  .learn-night__when {
+    font: var(--type-body-s);
+    color: var(--color-text-secondary);
+  }
+  .learn-night__rsvp {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 14px;
+  }
+  .learn-night__answer {
+    display: grid;
+    place-items: center;
+    height: 38px;
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-sunken);
+    font: 600 14px/1 var(--font-ui);
+    color: var(--color-text-secondary);
+  }
+  .learn-night__answer--on {
+    background: var(--color-accent);
+    color: var(--color-action-primary-fg);
+  }
+  .learn-tour {
+    padding: 14px 16px;
+    border-radius: var(--radius-sm);
+    background: var(--color-bg-raised);
+  }
+  .learn-tour__title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    font: 700 16px/1 var(--font-display);
+  }
+  .learn-tour__row {
+    display: grid;
+    grid-template-columns: 22px 34px 1fr 40px;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 0;
+  }
+  .learn-tour__place {
+    font: 700 15px/1 var(--font-ui);
+    font-stretch: 80%;
+    font-variant-numeric: tabular-nums lining-nums;
+    color: var(--color-text-tertiary);
+  }
+  .learn-tour__place--first {
+    color: var(--color-accent);
+  }
+  .learn-tour__track {
+    height: 8px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--color-bg-sunken);
+  }
+  .learn-tour__fill {
+    display: block;
+    height: 100%;
+    background: var(--color-text-tertiary);
+  }
+  .learn-tour__fill--first {
+    background: var(--color-accent);
+  }
+  .learn-tour__points {
+    text-align: right;
+    font: 700 15px/1 var(--font-ui);
+    font-stretch: 80%;
+    font-variant-numeric: tabular-nums lining-nums;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .learn-panel {
+      animation: none;
+    }
+    .learn-dots__dot {
+      transition: none;
+    }
+  }
+}

@@ -12,7 +12,7 @@ export type TabBarKey = TabKey | 'play';
 /** The Play mark (Milo's): three cards fanned like a hand, each edged in the disc's colour so they read apart. */
 const HAND = [-26, 0, 26];
 
-function HandOfCards() {
+export function HandOfCards() {
   return (
     <svg className="pp-tabbar__hand" viewBox="0 0 32 32" width={38} height={38} aria-hidden="true">
       {HAND.map((angle) => (
