@@ -56,14 +56,16 @@ function RootNavigator() {
         <Stack.Screen name="admin" options={{ headerShown: false }} />
         <Stack.Screen name="link/discord" options={{ title: 'Discord' }} />
         <Stack.Screen name="learn" options={{ headerShown: false }} />
-        {/* No swipe-back mid-game, as in the tracker */}
-        <Stack.Screen name="event-match/[eventId]/[podIndex]" options={{ headerShown: false, gestureEnabled: false, animation: 'fade', scrollEdgeEffects: NO_EDGE_EFFECTS }} />
+        {/* No swipe-back mid-game, and in at once, as the tracker */}
+        <Stack.Screen name="event-match/[eventId]/[podIndex]" options={{ headerShown: false, gestureEnabled: false, animation: 'none', scrollEdgeEffects: NO_EDGE_EFFECTS }} />
       </Stack.Protected>
       <Stack.Protected guard={status === 'signedOut'} redirectTo="/">
         <Stack.Screen name="login" options={{ headerShown: false }} />
       </Stack.Protected>
-      {/* Open to everyone: Quick Play starts from the sign-in screen too */}
-      <Stack.Screen name="tracker" options={{ headerShown: false }} />
+      {/* Open to everyone: Quick Play starts from the sign-in screen too. It comes in at once: the phone
+          turns only after a screen change ends (see useLandscapeScreen), and a fade into its blank
+          screen only held the turn back. */}
+      <Stack.Screen name="tracker" options={{ headerShown: false, animation: 'none' }} />
       <Stack.Screen name="kit" options={{ headerShown: false }} />
     </PageStack>
   );
