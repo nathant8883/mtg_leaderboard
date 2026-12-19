@@ -5,21 +5,22 @@
  * show their total. Tapping another seat's clock gives that seat the turn.
  * Sizes and colours are Milo's (turn_timers.mjs in the design repo).
  */
-import { formatTurnTime } from '@podpal/core';
+import { formatTurnTime, turnTime, type TurnClock } from '@podpal/core';
 import { Timer } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 
+import { useSecondTick } from '@/features/tracker/game/secondTick';
 import { COUNTERS_NARROW } from '@/features/tracker/layout';
 
 /** A seat shallower than this takes the smaller clock */
 const TIGHT_BELOW = 170;
 
 export function TurnFrame({
+  clock,
+  position,
   active,
   out,
-  turn,
-  total,
   showClock,
   counters = false,
   onTake,
@@ -28,9 +29,9 @@ export function TurnFrame({
   active: boolean;
   /** The player is out: their clock fades */
   out: boolean;
-  /** Seconds on this turn, for the seat whose turn it is */
-  turn: number | null;
-  total: number;
+  /** The turn clocks, and this seat's place in them: the times are drawn from them on every tick */
+  clock: TurnClock;
+  position: number;
   /** False while the seat's commander damage panel is open */
   showClock: boolean;
   /** The seat shows counters: on a narrow seat the clock drops its Total word, and the turn's clock its total */
@@ -38,6 +39,7 @@ export function TurnFrame({
   /** The clock tapped: it is this seat's turn */
   onTake: () => void;
 }) {
+  const { turn, total } = turnTime(clock, position, useSecondTick());
   const [tight, setTight] = useState(false);
   const [narrow, setNarrow] = useState(false);
   const measure = (event: LayoutChangeEvent) => {

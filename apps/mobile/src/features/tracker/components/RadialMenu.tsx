@@ -5,11 +5,12 @@
  * (apps/web/src/index.css, "RADIAL MENU STYLES").
  */
 import { ArrowLeft, Clock, Dices } from 'lucide-react-native';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
 
 import { TableCentre } from '@/features/tracker/components/TableGrid';
+import { useSecondTick } from '@/features/tracker/game/secondTick';
 import { formatDuration } from '@/features/tracker/layout';
 
 /** The web's open and close: the button spins, then the pills come out; closing, they go in */
@@ -93,7 +94,7 @@ function Pill({
 
 export function RadialMenu({
   state,
-  seconds,
+  elapsed,
   onDismiss,
   onEndGame,
   onExitGame,
@@ -102,7 +103,8 @@ export function RadialMenu({
   onTurns,
 }: {
   state: MenuState;
-  seconds: number;
+  /** The game's time in seconds, counted by the game */
+  elapsed: RefObject<number>;
   onDismiss: () => void;
   onEndGame: () => void;
   onExitGame: () => void;
@@ -116,7 +118,7 @@ export function RadialMenu({
     <MenuFrame state={state} onDismiss={onDismiss}>
       <Pill index={0} state={state} background={DARK} label="Turns" checked={turns} onPress={onTurns}>
         <Clock color="#FFFFFF" size={14} style={styles.clockIcon} />
-        <Text style={[styles.pillText, styles.tabular]}>{formatDuration(seconds)}</Text>
+        <Elapsed seconds={elapsed} />
         <View style={styles.sep} />
         <Text style={styles.pillText}>Turns</Text>
         <View style={[styles.switch, turns && styles.switchOn]}>
@@ -243,3 +245,9 @@ const styles = StyleSheet.create({
   knob: { position: 'absolute', top: 2, left: 2, width: 14, height: 14, borderRadius: 7, backgroundColor: '#FFFFFF' },
   knobOn: { left: 14 },
 });
+
+/** The game's time on the clock pill, redrawn on the seconds tick while the menu is open */
+function Elapsed({ seconds }: { seconds: RefObject<number> }) {
+  useSecondTick();
+  return <Text style={[styles.pillText, styles.tabular]}>{formatDuration(seconds.current)}</Text>;
+}

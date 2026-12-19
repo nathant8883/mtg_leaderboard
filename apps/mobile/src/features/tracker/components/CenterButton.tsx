@@ -123,8 +123,18 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     boxShadow: '0 4px 12px rgba(0, 0, 0, 0.5)',
   },
-  // The black face inside a 4px ring
-  face: { position: 'absolute', top: 4, left: 4, right: 4, bottom: 4, borderRadius: BUTTON / 2, boxShadow: 'inset 0 0 4px rgba(255, 255, 255, 0.15)' },
+  // The black face inside a 4px ring, with a faint light edge. (An inset shadow drew the edge until
+  // it held the phone up for a third of a second the first time a game opened.)
+  face: {
+    position: 'absolute',
+    top: 4,
+    left: 4,
+    right: 4,
+    bottom: 4,
+    borderRadius: BUTTON / 2,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.12)',
+  },
   pressed: { transform: [{ scale: 0.94 }] },
   disabled: { opacity: 0.6 },
 });

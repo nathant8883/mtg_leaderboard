@@ -20,7 +20,6 @@ import {
   TIE_HOLD_MS,
   TIE_ROLL_MS,
   turnPointer,
-  turnTime,
   type ActiveGameState,
   type Facing,
   type GameAction,
@@ -39,6 +38,7 @@ import { CloseButton, Overlay, PillButton, Title, trackerColors } from '@/featur
 import { TableCentre, TableGrid } from '@/features/tracker/components/TableGrid';
 import { SeatMenuClose, TurnButton } from '@/features/tracker/components/TurnButton';
 import { SeatCard, type SeatMode } from '@/features/tracker/game/SeatCard';
+import { subscribeSecondTick } from '@/features/tracker/game/secondTick';
 import { hasSeatCounters, SeatCounters, SeatMenu } from '@/features/tracker/game/SeatMenu';
 import { TurnFrame } from '@/features/tracker/game/TurnFrame';
 import { createLatestState } from '@/features/tracker/game/latestState';
@@ -115,7 +115,6 @@ export function ActiveGame({
   onPlayAgain: () => void;
 }) {
   const playerCount = players.length;
-  const [seconds, setSeconds] = useState(gameState.elapsedSeconds || 0);
   const [menuState, setMenuState] = useState<MenuState>('closed');
   const menuOpen = menuState === 'spinning' || menuState === 'open';
   const menuTurn = useMenuSpin(menuState);
@@ -140,13 +139,11 @@ export function ActiveGame({
   // Latest game state. Updated synchronously on dispatch so two players
   // pressing in the same tick both land.
   const [latest] = useState(() => createLatestState(gameState));
-  const secondsRef = useRef(seconds);
+  // The game's time in seconds, counted on the shared tick without drawing the table again
+  const secondsRef = useRef(gameState.elapsedSeconds || 0);
   useEffect(() => {
     latest.drawn(gameState);
   }, [gameState, latest]);
-  useEffect(() => {
-    secondsRef.current = seconds;
-  }, [seconds]);
 
   const dispatchGame = useCallback(
     (action: GameAction): ActiveGameState => {
@@ -161,22 +158,22 @@ export function ActiveGame({
     [latest, onUpdateGameState],
   );
 
-  // Clock: display every second, written into the saved game every few seconds
-  // `now` is the turn clocks' time: it moves with the same tick, and with every turn action
-  const [now, setNow] = useState(timestamp);
+  // Clock: counted every second, written into the saved game every few seconds. What shows a
+  // clock (the menu's pill, the turn timers) redraws on the tick itself.
+  const dispatchRef = useRef(dispatchGame);
   useEffect(() => {
-    const interval = setInterval(() => {
-      setSeconds((s) => s + 1);
-      setNow(timestamp());
-    }, 1000);
-    return () => clearInterval(interval);
-  }, []);
-
-  useEffect(() => {
-    if (seconds > 0 && seconds % CLOCK_SAVE_EVERY_S === 0) {
-      dispatchGame({ type: 'setElapsedSeconds', seconds });
-    }
-  }, [seconds, dispatchGame]);
+    dispatchRef.current = dispatchGame;
+  }, [dispatchGame]);
+  useEffect(
+    () =>
+      subscribeSecondTick(() => {
+        secondsRef.current += 1;
+        if (secondsRef.current % CLOCK_SAVE_EVERY_S === 0) {
+          dispatchRef.current({ type: 'setElapsedSeconds', seconds: secondsRef.current });
+        }
+      }),
+    [],
+  );
 
   // ---- end of game --------------------------------------------------------
 
@@ -386,9 +383,7 @@ export function ActiveGame({
 
   /** A turn action at the time it happened, the clocks drawn from then */
   const turnAction = (action: (at: number) => GameAction) => {
-    const at = timestamp();
-    setNow(at);
-    dispatchGame(action(at));
+    dispatchGame(action(timestamp()));
   };
 
   const toggleTurns = () => {
@@ -463,7 +458,7 @@ export function ActiveGame({
 
   const eliminatePlayer = confirmEliminate !== null ? byPosition.get(confirmEliminate) : undefined;
 
-  // Turn timers draw while they run, outside the first-player pick; the seconds tick redraws them
+  // Turn timers draw while they run, outside the first-player pick; each redraws on the seconds tick
   const clock = gameState.turnClock?.on && !selectingFirst ? gameState.turnClock : null;
   const turnHub =
     clock && clock.active !== null && tracking === null && menuState === 'closed' && seatMenu === null
@@ -507,7 +502,6 @@ export function ActiveGame({
               onHoldMenu={canOpenSeatMenu(position) ? () => openSeatMenu(position) : undefined}
             />
           );
-          const time = clock ? turnTime(clock, position, now) : null;
           const monarch = gameState.monarch === position;
           const initiative = gameState.initiative === position;
           // Where the centre button meets the seat, for the menu and the chips to keep clear of
@@ -525,12 +519,12 @@ export function ActiveGame({
                   clock={clock ? (clock.active === position ? 'active' : 'waiting') : null}
                 />
               )}
-              {clock && time && (
+              {clock && (
                 <TurnFrame
+                  clock={clock}
+                  position={position}
                   active={clock.active === position}
                   out={state.eliminated}
-                  turn={time.turn}
-                  total={time.total}
                   // Hidden on the seat whose commander damage is open, and while "Who took them out?" asks
                   showClock={tracking !== position && !(state.eliminated && !state.eliminationConfirmed)}
                   counters={hasSeatCounters(state, monarch, initiative)}
@@ -572,7 +566,7 @@ export function ActiveGame({
 
       <RadialMenu
         state={menuState}
-        seconds={seconds}
+        elapsed={secondsRef}
         onDismiss={closeMenu}
         onEndGame={() => { closeMenu(); setShowWinnerSelect(true); }}
         onExitGame={() => { closeMenu(); setConfirmExit(true); }}
