@@ -17,6 +17,7 @@ import { useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 import { makeStyles, useTheme } from '@/theme';
 import { HeroBar } from '@/ui/internal/heroBar';
 import { useKeyboardRoom, type ViewRef } from '@/ui/internal/keyboardRoom';
+import { evenSides } from '@/ui/internal/sideInsets';
 import { useUnderHeader } from '@/ui/StackHeader';
 
 export interface ScreenProps {
@@ -78,6 +79,7 @@ export function Screen({
   const styles = useStyles();
   const { space } = useTheme();
   const insets = useSafeAreaInsets();
+  const sides = evenSides(insets);
   const underHeader = useUnderHeader();
   const keepClear = edges ?? (underHeader ? SIDE_EDGES : TOP_EDGES);
   const body = useRef<ViewRef>(null);
@@ -105,9 +107,9 @@ export function Screen({
   // screen, so on Android a page that had just opened (Stats' Power tab) drew a frame under the status bar.
   const clear = {
     paddingTop: keepClear.includes('top') ? insets.top : 0,
-    paddingRight: keepClear.includes('right') ? insets.right : 0,
+    paddingRight: keepClear.includes('right') ? sides.right : 0,
     paddingBottom: keepClear.includes('bottom') ? insets.bottom : 0,
-    paddingLeft: keepClear.includes('left') ? insets.left : 0,
+    paddingLeft: keepClear.includes('left') ? sides.left : 0,
   };
 
   return (

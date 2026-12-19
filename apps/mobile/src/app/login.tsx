@@ -12,6 +12,7 @@ import { useAuth } from '@/lib/auth/AuthProvider';
 import { API_URL, DEV_LOGIN_ENABLED, GOOGLE_SIGN_IN_ENABLED } from '@/lib/config';
 import { makeStyles, useTheme } from '@/theme';
 import { Button, Press, showToast, Text } from '@/ui';
+import { evenSides } from '@/ui/internal/sideInsets';
 
 const WIZARD = require('@/assets/images/wizard.png');
 
@@ -61,8 +62,8 @@ export default function LoginScreen() {
             top: layout.footTop,
             opacity: footHeight ? 1 : 0,
             paddingBottom: insets.bottom,
-            paddingLeft: Math.max(24, insets.left),
-            paddingRight: Math.max(24, insets.right),
+            paddingLeft: Math.max(24, evenSides(insets).left),
+            paddingRight: Math.max(24, evenSides(insets).right),
           },
         ]}
       >

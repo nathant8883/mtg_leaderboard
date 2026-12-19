@@ -5,6 +5,7 @@ import Svg, { Rect } from 'react-native-svg';
 import { makeStyles, useTheme } from '@/theme';
 import { Icon, type IconName } from '@/ui/Icon';
 import { Press } from '@/ui/internal/Press';
+import { evenSides } from '@/ui/internal/sideInsets';
 import { Text } from '@/ui/Text';
 
 /** The destinations. The play disc between them is not a tab. */
@@ -93,6 +94,7 @@ export function TabBar({ tabs = TAB_KEYS, active, onSelect, onLongPress, onPlay,
   const styles = useStyles();
   const { colors, size } = useTheme();
   const insets = useSafeAreaInsets();
+  const sides = evenSides(insets);
   const bottom = safeAreaBottom ?? insets.bottom;
 
   const half = Math.ceil(tabs.length / 2);
@@ -132,7 +134,7 @@ export function TabBar({ tabs = TAB_KEYS, active, onSelect, onLongPress, onPlay,
   return (
     <View pointerEvents="box-none" style={[styles.wrap, style]}>
       <View
-        style={[styles.bar, { height: tabBarHeight(size.tabBar, bottom), paddingLeft: 8 + insets.left, paddingRight: 8 + insets.right }]}
+        style={[styles.bar, { height: tabBarHeight(size.tabBar, bottom), paddingLeft: 8 + sides.left, paddingRight: 8 + sides.right }]}
         accessibilityRole="tablist"
       >
         {tabs.slice(0, half).map(tab)}
