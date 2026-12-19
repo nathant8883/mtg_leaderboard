@@ -1,22 +1,20 @@
-import { everyoneTiles, LEARN_PANELS, LEARN_TITLE } from '@podpal/core';
-import { useQuery } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState, type TouchEvent } from 'react';
+import { LEARN_PANELS, LEARN_TITLE } from '@podpal/core';
+import { useEffect, useRef, useState, type TouchEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 
 import { askInviteFocus } from '../components/home/inviteFocus';
 import { StartPodSheet } from '../components/home/StartPodSheet';
-import { LearnPicture } from '../components/learn/LearnPictures';
+import { LearnPicture } from '../components/learn/LearnShots';
 import { useAuth } from '../contexts/AuthContext';
 import { usePod } from '../contexts/PodContext';
 import { routes } from '../routes';
-import { everyoneApi } from '../services/api';
 import { Button, IconButton } from '../ui';
 
 /** How far a finger has to travel sideways, in px, to turn the panel. */
 const SWIPE = 48;
 
 /**
- * How PodPal works: six panels, each a picture, a title and one line (the words are core's
+ * How PodPal works: six panels, each a screenshot of the app, a title and one line (the words are core's
  * LEARN_PANELS), turned with Next or a swipe. Close, and Done on the last, go back to where it was
  * opened from. With no pod the last ends in Start a pod and Join instead of Done.
  */
@@ -28,10 +26,6 @@ export function Learn() {
   const [index, setIndex] = useState(0);
   const [starting, setStarting] = useState(false);
   const touch = useRef<{ x: number; y: number } | null>(null);
-
-  // Everyone's most played commanders give the pictures their art
-  const everyone = useQuery({ queryKey: ['everyone'], queryFn: () => everyoneApi.get(), enabled: !isGuest });
-  const art = useMemo(() => everyoneTiles(everyone.data).flatMap((tile) => (tile.imageUrl ? [tile.imageUrl] : [])), [everyone.data]);
 
   const count = LEARN_PANELS.length;
   const panel = LEARN_PANELS[index];
@@ -85,7 +79,7 @@ export function Learn() {
       <div className="learn-body" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         <div key={panel.key} className="learn-panel">
           <div className="learn-ill">
-            <LearnPicture panel={panel.key} art={art} />
+            <LearnPicture panel={panel.key} />
           </div>
           <div className="learn-copy">
             <h1 className="learn-copy__title">{panel.title}</h1>

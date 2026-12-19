@@ -1,21 +1,19 @@
-import { everyoneTiles, LEARN_PANELS } from '@podpal/core';
-import { everyoneGetEveryoneOptions } from '@podpal/api-client/query';
-import { useQuery } from '@tanstack/react-query';
+import { LEARN_PANELS } from '@podpal/core';
 import { router } from 'expo-router';
-import { useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, useWindowDimensions, View, type LayoutChangeEvent, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { askInviteFocus } from '@/features/everyone/hero';
 import { StartPodSheet } from '@/features/everyone/PodSheets';
 import { learnFoot, learnPage } from '@/features/learn/learnLogic';
-import { LearnFrame, LearnPicture } from '@/features/learn/pictures';
+import { LearnPicture } from '@/features/learn/shots';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { makeStyles, useTheme } from '@/theme';
 import { Button, IconButton, Text } from '@/ui';
 
 /**
- * How PodPal works: six panels, each a picture, a title and one sentence, swiped or stepped with
+ * How PodPal works: six panels, each a screenshot of the app, a title and one sentence, swiped or stepped with
  * Next; the close button leaves at any time. The last panel ends in Start a pod and Join for someone
  * with no pod, and Done for someone in one. The words are @podpal/core's (`LEARN_PANELS`), shared with the website.
  */
@@ -26,12 +24,6 @@ export function LearnScreen() {
   const window = useWindowDimensions();
   const { player } = useAuth();
   const inPod = !!player?.current_pod_id;
-  // The pictures borrow the most played commanders' art for their seats and standings
-  const everyone = useQuery(everyoneGetEveryoneOptions());
-  const art = useMemo(
-    () => everyoneTiles(everyone.data).flatMap((tile) => (tile.imageUrl ? [tile.imageUrl] : [])),
-    [everyone.data],
-  );
   const pager = useRef<ComponentRef<typeof ScrollView>>(null);
   const [size, setSize] = useState({ width: window.width, height: 0 });
   const { width } = size;
@@ -78,9 +70,7 @@ export function LearnScreen() {
       >
         {LEARN_PANELS.map((panel) => (
           <View key={panel.key} style={[styles.page, { width, height: size.height || undefined }]}>
-            <LearnFrame>
-              <LearnPicture panel={panel.key} art={art} />
-            </LearnFrame>
+            <LearnPicture panel={panel.key} />
             <View style={styles.copy}>
               <Text variant="displayM" accessibilityRole="header" style={styles.title}>
                 {panel.title}
