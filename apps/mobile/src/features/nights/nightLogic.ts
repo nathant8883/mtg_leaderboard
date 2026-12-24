@@ -25,6 +25,15 @@ export function discordReturn(url: string): { podId: string; result: DiscordConn
   return { podId: found[1], result: result === 'connected' || result === 'cancelled' ? result : 'failed' };
 }
 
+/**
+ * Discord's way back from linking an account, `podpal://me/settings?discord=<link token>`: the token, 'cancelled'
+ * or 'failed'; null when the address is something else.
+ */
+export function discordLinkReturn(url: string): string | null {
+  const found = /^(?:[a-z][a-z0-9+.-]*:\/\/)?\/*me\/settings\/?\?(?:[^#]*&)?discord=([^&#]+)/i.exec(url);
+  return found ? decodeURIComponent(found[1]) : null;
+}
+
 function pad(n: number): string {
   return String(n).padStart(2, '0');
 }

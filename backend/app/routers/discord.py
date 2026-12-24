@@ -61,6 +61,18 @@ class ChannelRequest(BaseModel):
     channel_id: str
 
 
+def authorize_url(scope: str, state: str, **extra) -> str:
+    query = urlencode({
+        "client_id": settings.discord_application_id,
+        "scope": scope,
+        "response_type": "code",
+        "redirect_uri": settings.discord_redirect_uri,
+        "state": state,
+        **extra,
+    })
+    return f"https://discord.com/oauth2/authorize?{query}"
+
+
 async def load_admin_pod(pod_id: str, player: Player) -> Pod:
     pod = await effects.get_pod(pod_id)
     if not pod:
@@ -102,15 +114,7 @@ async def connect_url(pod_id: str, return_to: Literal["web", "app"] = "web", tim
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Unknown timezone")
     state = _signer("discord-connect").dumps(
         {"pod": pod_id, "player": str(current_player.id), "r": return_to, "tz": timezone})
-    query = urlencode({
-        "client_id": settings.discord_application_id,
-        "scope": "bot applications.commands",
-        "permissions": BOT_PERMISSIONS,
-        "response_type": "code",
-        "redirect_uri": settings.discord_redirect_uri,
-        "state": state,
-    })
-    return {"url": f"https://discord.com/oauth2/authorize?{query}"}
+    return {"url": authorize_url("bot applications.commands", state, permissions=BOT_PERMISSIONS)}
 
 
 def back_to_app(return_to: str, pod_id: str, result: str) -> RedirectResponse:
@@ -125,12 +129,14 @@ async def connect_callback(state: str, code: Optional[str] = None, error: Option
         data = _signer("discord-connect").loads(state)
     except BadSignature:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Bad state")
+    if "link" in data:
+        return await back_from_linking(data, code)
     pod = await effects.get_pod(data["pod"])
     if not pod:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pod not found")
     if error or not code:
         return back_to_app(data["r"], data["pod"], "cancelled")
-    granted = await discord.exchange_install_code(code)
+    granted = await discord.exchange_code(code)
     guild = (granted or {}).get("guild")
     if not guild:
         return back_to_app(data["r"], data["pod"], "failed")
@@ -184,6 +190,10 @@ class LinkResult(ApiModel):
     discord_username: str | None
 
 
+class LinkUrl(ApiModel):
+    url: str | None  # None when the server has no Discord application configured
+
+
 def link_url(discord_user_id: str, username: str) -> str:
     token = _signer("discord-link").dumps({"id": discord_user_id, "name": username})
     return f"{settings.frontend_url.rstrip('/')}/link/discord?t={token}"
@@ -196,6 +206,28 @@ def read_link_token(token: str) -> dict:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="This link isn't valid")
 
 
+@router.get("/link/url", response_model=LinkUrl)
+async def link_start(return_to: Literal["web", "app"] = "web", current_player: Player = Depends(get_current_player)):
+    """Where Settings sends a player to link their Discord account."""
+    if not discord.configured():
+        return {"url": None}
+    # The same callback as connecting a pod, so the Developer Portal needs only the one redirect
+    state = _signer("discord-connect").dumps({"link": str(current_player.id), "r": return_to})
+    return {"url": authorize_url("identify", state)}
+
+
+async def back_from_linking(data: dict, code: Optional[str]) -> RedirectResponse:
+    """Back to Settings with a link token only the player who asked can use; the app then posts it to /link."""
+    result = "cancelled"
+    if code:
+        granted = await discord.exchange_code(code)
+        user = await discord.user(granted["access_token"]) if granted else None
+        result = _signer("discord-link").dumps(
+            {"id": user["id"], "name": user["username"], "player": data["link"]}) if user else "failed"
+    base = "podpal:/" if data["r"] == "app" else settings.frontend_url.rstrip("/")
+    return RedirectResponse(f"{base}/me/settings?{urlencode({'discord': result})}")
+
+
 @router.get("/link", response_model=LinkPreview)
 async def link_preview(t: str, current_player: Player = Depends(get_current_player)):
     return {"discord_username": read_link_token(t)["name"]}
@@ -206,6 +238,8 @@ async def link(request: LinkRequest, current_player: Player = Depends(get_curren
     data = read_link_token(request.token)
     discord_id, username = data["id"], data["name"]
     player_id = str(current_player.id)
+    if data.get("player", player_id) != player_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="This link isn't valid")
 
     # One Pod Pal player per Discord account: a link made again from another account moves
     await Player.find({"discord_id": discord_id, "_id": {"$ne": current_player.id}}).update_many(

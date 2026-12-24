@@ -93,8 +93,8 @@ async def register_commands() -> None:
         await _call("PUT", f"/applications/{settings.discord_application_id}/commands", COMMANDS)
 
 
-async def exchange_install_code(code: str) -> Optional[dict]:
-    """Finish the bot install: Discord answers with the token and the server it was added to."""
+async def exchange_code(code: str) -> Optional[dict]:
+    """Finish an authorization: the access token, and for a bot install the server it was added to."""
     async with httpx.AsyncClient(timeout=15, transport=transport) as c:
         r = await c.post(f"{API}/oauth2/token", data={
             "grant_type": "authorization_code",
@@ -102,6 +102,16 @@ async def exchange_install_code(code: str) -> Optional[dict]:
             "redirect_uri": settings.discord_redirect_uri,
         }, auth=(settings.discord_application_id, settings.discord_client_secret))
     if r.status_code >= 400:
-        logger.warning("Discord install exchange failed: %s %s", r.status_code, r.text[:300])
+        logger.warning("Discord code exchange failed: %s %s", r.status_code, r.text[:300])
+        return None
+    return r.json()
+
+
+async def user(access_token: str) -> Optional[dict]:
+    """Who an access token belongs to."""
+    async with httpx.AsyncClient(timeout=15, transport=transport) as c:
+        r = await c.get(f"{API}/users/@me", headers={"Authorization": f"Bearer {access_token}"})
+    if r.status_code >= 400:
+        logger.warning("Discord user read failed: %s %s", r.status_code, r.text[:300])
         return None
     return r.json()

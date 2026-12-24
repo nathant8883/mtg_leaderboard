@@ -5469,6 +5469,27 @@
         "title": "LinkResult",
         "type": "object"
       },
+      "LinkUrl": {
+        "additionalProperties": true,
+        "properties": {
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "LinkUrl",
+        "type": "object"
+      },
       "LoginPlayer": {
         "additionalProperties": true,
         "properties": {
@@ -11689,7 +11710,7 @@
   "info": {
     "description": "API for tracking MTG Commander games and leaderboards",
     "title": "Pod Pal API",
-    "version": "3.3.32"
+    "version": "3.3.38"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -13469,6 +13490,59 @@
           }
         ],
         "summary": "Link",
+        "tags": [
+          "discord"
+        ]
+      }
+    },
+    "/api/v1/discord/link/url": {
+      "get": {
+        "description": "Where Settings sends a player to link their Discord account.",
+        "operationId": "discord-link_start",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "return_to",
+            "required": false,
+            "schema": {
+              "default": "web",
+              "enum": [
+                "web",
+                "app"
+              ],
+              "title": "Return To",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LinkUrl"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Link Start",
         "tags": [
           "discord"
         ]

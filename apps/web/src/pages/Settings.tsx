@@ -1,7 +1,8 @@
 import { LEARN_TITLE } from '@podpal/core';
-import { useState, useSyncExternalStore } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
+import { apiDetail } from '../components/home/apiDetail';
 import { useShell } from '../components/MainLayout.context';
 import { NotificationsRow } from '../components/nights/NotificationsRow';
 import ProfileEditModal from '../components/ProfileEditModal';
@@ -67,8 +68,55 @@ export function Settings() {
   const [editingProfile, setEditingProfile] = useState(false);
   const [showSteps, setShowSteps] = useState(false);
   const [unlinking, setUnlinking] = useState(false);
+  const [linkUrl, setLinkUrl] = useState<string | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const discordResult = searchParams.get('discord');
+  const handledResult = useRef<string | null>(null);
 
   const signedIn = !isGuest && !!currentPlayer;
+  const unlinked = signedIn && !currentPlayer.discord_username;
+
+  useEffect(() => {
+    if (!unlinked) return;
+    let stale = false;
+    discordApi
+      .linkUrl()
+      .then(({ url }) => {
+        if (!stale) setLinkUrl(url);
+      })
+      .catch((err) => console.error('Error loading the Discord link:', err));
+    return () => {
+      stale = true;
+    };
+  }, [unlinked]);
+
+  // Back from Discord: link the account it named, then the address is Settings' again
+  useEffect(() => {
+    if (!discordResult || handledResult.current === discordResult) return;
+    handledResult.current = discordResult;
+    setSearchParams(
+      (params) => {
+        params.delete('discord');
+        return params;
+      },
+      { replace: true },
+    );
+    if (discordResult === 'cancelled') return;
+    if (discordResult === 'failed') {
+      showToast("Couldn't link Discord");
+      return;
+    }
+    discordApi
+      .link(discordResult)
+      .then(async () => {
+        await refreshPlayer();
+        showToast('Discord linked');
+      })
+      .catch((err) => {
+        console.error('Error linking Discord:', err);
+        showToast(apiDetail(err) ?? "Couldn't link Discord");
+      });
+  }, [discordResult, setSearchParams, refreshPlayer]);
   const canInstall = browserInstall != null || (isIOS && !isInstalled());
 
   const install = async () => {
@@ -134,6 +182,16 @@ export function Settings() {
                 actions={
                   <Button variant="secondary" size="s" onClick={unlinkDiscord} disabled={unlinking}>
                     Unlink
+                  </Button>
+                }
+              />
+            ) : linkUrl ? (
+              <Row
+                plain
+                title="Discord"
+                actions={
+                  <Button variant="secondary" size="s" onClick={() => window.location.assign(linkUrl)}>
+                    Link
                   </Button>
                 }
               />

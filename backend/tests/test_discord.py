@@ -10,6 +10,7 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 
+from app.config import settings
 from app.models.game_night import GameNight, utcnow
 from app.models.player import Player
 from app.models.pod import Pod
@@ -176,6 +177,40 @@ async def test_linking_claims_discord_answers(client, monkeypatch):
     assert me["discord_username"] == "mark"
 
     assert (await client.post("/api/discord/link", json={"token": "forged"}, headers=auth(t[2]))).status_code == 400
+
+
+async def test_linking_from_settings(client, monkeypatch):
+    fake, t = await connected_table(monkeypatch)
+    mark = auth(t[2])
+
+    async def through_discord(return_to: str, **answer) -> str:
+        r = await client.get("/api/discord/link/url", params={"return_to": return_to}, headers=mark)
+        query = parse_qs(urlparse(r.json()["url"]).query)
+        assert query["scope"] == ["identify"]
+        r = await client.get("/api/discord/connect/callback", params={"state": query["state"][0], **answer})
+        assert r.status_code == 307
+        return r.headers["location"]
+
+    assert (await through_discord("web", error="access_denied")).endswith("/me/settings?discord=cancelled")
+    assert (await through_discord("app", code="abc")).startswith("podpal://me/settings?discord=")
+    back = await through_discord("web", code="abc")
+    assert "/me/settings?discord=" in back
+    assert (await Player.get(t[2].id)).discord_id is None  # nothing is linked until the signed-in player's app says so
+
+    token = parse_qs(urlparse(back).query)["discord"][0]
+    # Only the player who asked can use what came back
+    assert (await client.post("/api/discord/link", json={"token": token}, headers=auth(t[1]))).status_code == 400
+    r = await client.post("/api/discord/link", json={"token": token}, headers=mark)
+    assert r.json() == {"discord_username": "mark"}
+    assert (await Player.get(t[2].id)).discord_id == "D-MARK"
+
+
+async def test_no_link_url_without_a_discord_application(client, monkeypatch):
+    install_fake_discord(monkeypatch, PUBLIC_HEX)
+    monkeypatch.setattr(settings, "discord_application_id", "")
+    t = await make_table("Camden", "Aaron", "Mark")
+    r = await client.get("/api/discord/link/url", headers=auth(t[0]))
+    assert r.json() == {"url": None}
 
 
 async def test_admin_connects_a_pod_and_picks_a_channel(client, monkeypatch):

@@ -6,6 +6,7 @@ import {
   clockTime,
   dayFieldLabel,
   dayKey,
+  discordLinkReturn,
   discordReturn,
   lengthChoices,
   minuteChoices,
@@ -27,6 +28,18 @@ describe('where a push leads', () => {
     expect(routeFromPushUrl('events/nights/abc')).toBeNull();
     expect(routeFromPushUrl(undefined)).toBeNull();
     expect(routeFromPushUrl(42)).toBeNull();
+  });
+});
+
+describe("Discord's way back from linking an account", () => {
+  it('reads the token or how it ended', () => {
+    expect(discordLinkReturn('podpal://me/settings?discord=eyJ.a-b_c')).toBe('eyJ.a-b_c');
+    expect(discordLinkReturn('/me/settings?x=1&discord=cancelled')).toBe('cancelled');
+  });
+
+  it('leaves other addresses alone', () => {
+    expect(discordLinkReturn('podpal://me/settings')).toBeNull();
+    expect(discordLinkReturn('podpal://pod/p1?discord=connected')).toBeNull();
   });
 });
 

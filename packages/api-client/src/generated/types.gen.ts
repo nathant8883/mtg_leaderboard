@@ -2939,6 +2939,17 @@ export type LinkResult = {
 };
 
 /**
+ * LinkUrl
+ */
+export type LinkUrl = {
+    /**
+     * Url
+     */
+    url: string | null;
+    [key: string]: unknown;
+};
+
+/**
  * LoginPlayer
  */
 export type LoginPlayer = {
@@ -7427,6 +7438,36 @@ export type DiscordLinkResponses = {
 };
 
 export type DiscordLinkResponse = DiscordLinkResponses[keyof DiscordLinkResponses];
+
+export type DiscordLinkStartData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Return To
+         */
+        return_to?: 'web' | 'app';
+    };
+    url: '/api/v1/discord/link/url';
+};
+
+export type DiscordLinkStartErrors = {
+    /**
+     * Validation Error
+     */
+    422: HttpValidationError;
+};
+
+export type DiscordLinkStartError = DiscordLinkStartErrors[keyof DiscordLinkStartErrors];
+
+export type DiscordLinkStartResponses = {
+    /**
+     * Successful Response
+     */
+    200: LinkUrl;
+};
+
+export type DiscordLinkStartResponse = DiscordLinkStartResponses[keyof DiscordLinkStartResponses];
 
 export type DiscordDisconnectData = {
     body?: never;

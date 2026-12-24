@@ -1838,6 +1838,15 @@ export const discordApi = {
     return response.data;
   },
 
+  /**
+   * Where Settings sends the player to link Discord, null when the server has no Discord application. Discord
+   * comes back to /me/settings?discord=, with a link token, cancelled or failed.
+   */
+  linkUrl: async (): Promise<{ url: string | null }> => {
+    const response = await api.get('/discord/link/url', { params: { return_to: 'web' } });
+    return response.data;
+  },
+
   /** The Discord name a link token carries. */
   linkPreview: async (token: string): Promise<{ discord_username: string }> => {
     const response = await api.get('/discord/link', { params: { t: token } });

@@ -113,6 +113,8 @@ class FakeDiscord:
                 {"id": "V1", "name": "voice", "type": 2, "position": 1},
                 {"id": "C2", "name": "game-nights", "type": 0, "position": 2},
             ])
+        if path.endswith("/users/@me"):
+            return httpx.Response(200, json={"id": "D-MARK", "username": "mark", "global_name": "Mark"})
         if path.endswith("/messages/@original"):
             return httpx.Response(200, json={"id": "ORIG1", "channel_id": "C9"})
         self.next_id += 1
