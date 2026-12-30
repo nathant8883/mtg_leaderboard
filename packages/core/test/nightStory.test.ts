@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   clockBlockLabel,
+  finishedForHome,
   gameClock,
   hasKnockouts,
   namesLabel,
@@ -286,5 +287,33 @@ describe('the card in Events', () => {
   it('names the winner and the games', () => {
     expect(nightCardLine({ mvp: { player_id: 'jess', player_name: 'Jess' }, game_count: 5 })).toEqual({ winner: 'Jess', line: 'Jess · 5 games' });
     expect(nightCardLine({ mvp: null, game_count: 1 })).toEqual({ winner: null, line: '1 game' });
+  });
+});
+
+describe('the finished night at home', () => {
+  const card = (id: string, start: Date, status: StoryNightDetail['status'] = 'wrapped', game_count = 6) => ({
+    id, status, game_count, starts_at: start.toISOString(),
+  });
+  const last = card('last', local(2026, 12, 29, 17, 30));
+
+  it('stays through the day after, then goes', () => {
+    expect(finishedForHome([last], local(2026, 12, 29, 22, 30))?.id).toBe('last');
+    expect(finishedForHome([last], local(2026, 12, 30, 23, 59))?.id).toBe('last');
+    expect(finishedForHome([last], local(2026, 12, 31, 0, 0))).toBeNull();
+  });
+
+  it('crosses a month and a year', () => {
+    const eve = card('eve', local(2026, 12, 31, 19));
+    expect(finishedForHome([eve], local(2027, 1, 1, 20))?.id).toBe('eve');
+    expect(finishedForHome([eve], local(2027, 1, 2, 0, 1))).toBeNull();
+  });
+
+  it('is the latest one with games, never one ahead, on now or cancelled', () => {
+    const now = local(2026, 12, 30, 12);
+    const day = local(2026, 12, 30, 9);
+    expect(finishedForHome([last, card('day', day)], now)?.id).toBe('day');
+    expect(finishedForHome([last, card('empty', day, 'wrapped', 0), card('off', day, 'cancelled')], now)?.id).toBe('last');
+    expect(finishedForHome([card('on', day, 'live'), card('next', local(2027, 1, 5, 18), 'upcoming', 0)], now)).toBeNull();
+    expect(finishedForHome([card('over', day, 'over')], now)?.id).toBe('over');
   });
 });

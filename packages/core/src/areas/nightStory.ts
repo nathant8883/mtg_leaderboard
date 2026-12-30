@@ -106,6 +106,18 @@ export function showsStory(night: Pick<StoryNight, 'status' | 'game_count'>): bo
   return (night.status === 'over' || night.status === 'wrapped') && night.game_count > 0;
 }
 
+/** The latest night that is over with games, through the day after it: Home keeps its card until then. */
+export function finishedForHome<N extends Pick<StoryNight, 'status' | 'game_count' | 'starts_at'>>(
+  nights: readonly N[],
+  now: Date = new Date(),
+): N | null {
+  const recent = nights.filter(night => {
+    const start = new Date(night.starts_at);
+    return showsStory(night) && now < new Date(start.getFullYear(), start.getMonth(), start.getDate() + 2);
+  });
+  return recent.sort((a, b) => Date.parse(b.starts_at) - Date.parse(a.starts_at))[0] ?? null;
+}
+
 /** Each game's winner's commander art, in the order the games were played: the night's strip. */
 export function nightStrip(night: Pick<StoryNight, 'winners'>): (string | null)[] {
   return night.winners.map(w => w.commander_image_url ?? null);

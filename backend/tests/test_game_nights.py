@@ -186,6 +186,70 @@ async def test_loop_reminds_once_and_wraps_once(client, monkeypatch):
     assert len(fake.uploads("POST", "/channels/C1/messages")) == 1
 
 
+async def test_picking_a_channel_posts_the_nights_still_ahead(client, monkeypatch):
+    fake = install_fake_discord(monkeypatch)
+    t = await make_table("Camden", "Aaron", "Mark")
+    await t.pod.set({"discord_guild_id": "G1"})  # connected, no channel picked yet
+    now = utcnow()
+    ahead = await create_night(client, t[0], t.pod, now + timedelta(days=5))
+    live = await create_night(client, t[0], t.pod, now - timedelta(hours=1))
+    past = await create_night(client, t[0], t.pod, now - timedelta(days=7))
+    off = await create_night(client, t[0], t.pod, now + timedelta(days=6))
+    await client.post(f"/api/game-nights/{off['id']}/cancel", headers=auth(t[0]))
+    assert not fake.sent("POST", "/messages")
+
+    async def pick(channel_id: str):
+        r = await client.put(f"/api/discord/pods/{t.pod.id}/channel", json={"channel_id": channel_id}, headers=auth(t[0]))
+        assert r.status_code == 200 and r.json()["channel_id"] == channel_id
+
+    await pick("C2")
+    assert len(fake.sent("POST", "/channels/C2/messages")) == 2
+    for night in (ahead, live):
+        stored = await GameNight.get(night["id"])
+        assert stored.discord_channel_id == "C2" and stored.discord_message_id
+    for night in (past, off):
+        assert (await GameNight.get(night["id"])).discord_channel_id is None
+
+    # Picked again, or changed: a night already posted stays where it is
+    await pick("C2")
+    await pick("C1")
+    assert len(fake.sent("POST", "/messages")) == 2
+
+
+async def test_reminder_and_wrapup_use_the_pods_channel_when_the_night_has_none(client, monkeypatch):
+    fake = install_fake_discord(monkeypatch)
+    t = await make_table("Camden", "Aaron", "Mark")
+    start = utcnow() + timedelta(hours=5)
+    night = await create_night(client, t[0], t.pod, start, hours=3)
+    await t.pod.set({"discord_guild_id": "G1", "discord_channel_id": "C1"})
+
+    await scheduler.tick(start - timedelta(minutes=110))
+    assert len(fake.sent("POST", "/channels/C1/messages")) == 1
+    assert (await GameNight.get(night["id"])).discord_channel_id == "C1"
+
+    # Nothing saved from the reminder: the wrap-up finds the channel by itself
+    await (await GameNight.get(night["id"])).set({GameNight.discord_channel_id: None})
+    await save_game(client, t, 0, start + timedelta(minutes=10))
+    await scheduler.tick(start + timedelta(hours=4, minutes=1))
+    assert len(fake.uploads("POST", "/channels/C1/messages")) == 1
+    stored = await GameNight.get(night["id"])
+    assert stored.discord_channel_id == "C1" and stored.discord_wrapup_message_id
+
+
+async def test_editing_an_old_night_never_posts_its_wrapup(client, monkeypatch):
+    fake = install_fake_discord(monkeypatch)
+    t = await make_table("Camden", "Aaron", "Mark")
+    start = utcnow() - timedelta(days=30)
+    night = await create_night(client, t[0], t.pod, start)
+    await save_game(client, t, 0, start + timedelta(minutes=10))
+    await scheduler.tick()  # wrapped before the pod had Discord
+    await t.pod.set({"discord_guild_id": "G1", "discord_channel_id": "C1"})
+
+    await client.put(f"/api/game-nights/{night['id']}", json={"title": "Renamed"}, headers=auth(t[0]))
+    await save_game(client, t, 1, start + timedelta(minutes=90))
+    assert not fake.sent("POST", "/messages")
+
+
 async def test_rsvp_in_app_edits_the_discord_card(client, monkeypatch):
     fake = install_fake_discord(monkeypatch)
     t = await make_table("Camden", "Aaron", "Mark")

@@ -130,17 +130,38 @@ def due_reminder_at(night: GameNight) -> datetime:
     return night.starts_at - REMIND_BEFORE
 
 
+async def post_card(night: GameNight, pod: Pod) -> None:
+    """Post the night's card to the pod's channel, and keep where it is."""
+    try:
+        posted = await discord.post_message(pod.discord_channel_id, await card_message(night))
+        if posted:
+            await night.set({GameNight.discord_channel_id: pod.discord_channel_id,
+                             GameNight.discord_message_id: posted["id"]})
+    except Exception:
+        logger.exception("Posting the night to Discord failed")
+
+
+async def channel_chosen(pod: Pod) -> None:
+    """The pod's channel was picked: post the nights still ahead that Discord doesn't have yet."""
+    nights = await GameNight.find({
+        "pod_id": str(pod.id), "discord_channel_id": None, "cancelled_at": None, "wrapped_at": None,
+        "ends_at": {"$gt": utcnow()},
+    }).sort(+GameNight.starts_at).to_list()
+    for night in nights:
+        await post_card(night, pod)
+
+
+async def use_pod_channel(night: GameNight, pod: Optional[Pod]) -> None:
+    """A night made before the pod had a channel (or whose card didn't post) takes the pod's."""
+    if not night.discord_channel_id and pod and pod.discord_channel_id:
+        await night.set({GameNight.discord_channel_id: pod.discord_channel_id})
+
+
 async def night_created(night: GameNight, pod: Pod, by_player_id: Optional[str]) -> None:
     """Post the card to the pod's channel (unless it was created from Discord, which replies with it)
     and tell the pod."""
-    try:
-        if night.created_from == "app" and pod.discord_channel_id:
-            posted = await discord.post_message(pod.discord_channel_id, await card_message(night))
-            if posted:
-                await night.set({GameNight.discord_channel_id: pod.discord_channel_id,
-                                 GameNight.discord_message_id: posted["id"]})
-    except Exception:
-        logger.exception("Posting the night to Discord failed")
+    if night.created_from == "app" and pod.discord_channel_id:
+        await post_card(night, pod)
     try:
         start = local(night.starts_at, pod)
         body = f"{start.strftime('%a %b')} {start.day}, {clock(start)}" + (f" · {night.location}" if night.location else "")
@@ -170,6 +191,7 @@ async def send_reminder(night: GameNight) -> None:
         await notify(coming, night.title, body, night_path(night))
     except Exception:
         logger.exception("Reminder push failed")
+    await use_pod_channel(night, pod)
     if night.discord_channel_id:
         try:
             await discord.post_message(night.discord_channel_id, cards.reminder(
@@ -192,6 +214,8 @@ async def wrap(night: GameNight) -> None:
         await notify(played, f"{night.title} · Wrap-up", body, night_path(night))
     except Exception:
         logger.exception("Wrap-up push failed")
+    # Only here, as the night ends: a later edit to an old night must not post it
+    await use_pod_channel(night, await get_pod(night.pod_id))
     await refresh_wrapup(night, wrapup)
 
 

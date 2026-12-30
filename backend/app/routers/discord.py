@@ -158,13 +158,15 @@ async def list_channels(pod_id: str, current_player: Player = Depends(get_curren
 
 
 @router.put("/pods/{pod_id}/channel", response_model=DiscordPodStatus)
-async def set_channel(pod_id: str, request: ChannelRequest, current_player: Player = Depends(get_current_player)):
+async def set_channel(pod_id: str, request: ChannelRequest, background: BackgroundTasks,
+                      current_player: Player = Depends(get_current_player)):
     pod = await load_admin_pod(pod_id, current_player)
     channels = await discord.guild_text_channels(pod.discord_guild_id) if pod.discord_guild_id else []
     channel = next((c for c in channels if c["id"] == request.channel_id), None)
     if not channel:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Channel not found in the server")
     await pod.set({Pod.discord_channel_id: channel["id"], Pod.discord_channel_name: channel["name"]})
+    background.add_task(effects.channel_chosen, pod)
     return pod_status(pod)
 
 

@@ -1,4 +1,4 @@
-import { nightForHome } from '@podpal/core';
+import { finishedForHome, nightForHome } from '@podpal/core';
 
 import type { GameNight } from '../../services/api';
 import { Section } from '../../ui';
@@ -10,13 +10,15 @@ export interface HomeNightProps {
   className?: string;
 }
 
-/** Home's card for the live game night, or the next one. Nothing when none is coming. */
+/** Home's cards for the live game night, or the next one, and for one just finished, through the day after. */
 export function HomeNight({ nights, meId, className }: HomeNightProps) {
   const night = nights ? nightForHome(nights) : null;
-  if (!night) return null;
+  const finished = nights ? finishedForHome(nights) : null;
+  if (!night && !finished) return null;
   return (
     <Section className={className} title="Game night">
-      <NightCard night={night} myId={meId} className="mt-0" />
+      {night ? <NightCard night={night} myId={meId} className="mt-0" /> : null}
+      {finished ? <NightCard night={finished} myId={meId} className={night ? undefined : 'mt-0'} /> : null}
     </Section>
   );
 }
