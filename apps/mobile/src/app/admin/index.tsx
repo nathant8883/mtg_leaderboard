@@ -1,5 +1,7 @@
-import { AdminScreen } from '@/features/admin/AdminScreen';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 
+/** Admin's old address. */
 export default function AdminRoute() {
-  return <AdminScreen />;
+  const params = useLocalSearchParams();
+  return <Redirect href={{ pathname: '/all-pods', params }} />;
 }

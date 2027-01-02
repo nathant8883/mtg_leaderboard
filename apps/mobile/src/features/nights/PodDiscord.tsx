@@ -1,17 +1,19 @@
 /**
- * A pod's Discord, on its manage page (admins): connect a server, choose the channel its game
+ * A pod's Discord, on its Settings tab (admins): connect a server, choose the channel its game
  * nights are posted in, disconnect. Nothing when the server has no Discord bot set up.
  */
 import { discordConnectUrl } from '@podpal/api-client';
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
+import type { StyleProp, ViewStyle } from 'react-native';
 
+import { LeadIcon, SettingValue } from '@/features/admin/parts';
 import { apiErrorMessage } from '@/features/manage/apiError';
 import { discordReturn, type DiscordConnectResult } from '@/features/nights/nightLogic';
 import { useDiscordChannels, useDiscordMutations, usePodDiscord } from '@/features/nights/queries';
 import { useTheme } from '@/theme';
-import { Group, Icon, Loading, Row, Section, Sheet, showToast, Text } from '@/ui';
+import { Button, Group, Icon, Loading, Row, Sheet, showToast, Text } from '@/ui';
 
 /** The device's timezone: the pod reads times typed in Discord in it. */
 function deviceTimezone(): string | undefined {
@@ -22,7 +24,7 @@ function deviceTimezone(): string | undefined {
   }
 }
 
-export function PodDiscord({ podId }: { podId: string }) {
+export function PodDiscord({ podId, style }: { podId: string; style?: StyleProp<ViewStyle> }) {
   const { colors, size } = useTheme();
   const status = usePodDiscord(podId);
   const { setChannel, disconnect } = useDiscordMutations(podId);
@@ -78,18 +80,36 @@ export function PodDiscord({ podId }: { podId: string }) {
     disconnect.mutate({ path: { pod_id: podId } }, { onError: (error) => showToast(apiErrorMessage(error, "Couldn't disconnect Discord")) });
 
   return (
-    <Section title="Discord">
-      {pod.connected ? (
-        <Group>
-          {pod.guild_name ? <Row plain title={pod.guild_name} /> : null}
-          <Row plain title="Channel" value={pod.channel_name ? `#${pod.channel_name}` : undefined} chevron onPress={() => setPicking(true)} />
-          <Row plain title="Disconnect" onPress={leave} disabled={disconnect.isPending} />
-        </Group>
-      ) : (
-        <Group>
-          <Row plain title="Connect" chevron onPress={() => void connect()} disabled={connecting} />
-        </Group>
-      )}
+    <>
+      <Group style={style}>
+        <Row
+          minHeight={52}
+          leading={<LeadIcon name="link" />}
+          title="Discord"
+          sub={pod.connected ? (pod.guild_name ?? undefined) : undefined}
+          trailing={
+            pod.connected ? (
+              <Button size="s" variant="secondary" onPress={leave} disabled={disconnect.isPending} accessibilityLabel="Disconnect Discord">
+                Disconnect
+              </Button>
+            ) : (
+              <Button size="s" variant="secondary" onPress={() => void connect()} disabled={connecting} accessibilityLabel="Connect Discord">
+                Connect
+              </Button>
+            )
+          }
+        />
+        {pod.connected ? (
+          <Row
+            minHeight={52}
+            leading={<LeadIcon name="list" />}
+            title="Channel"
+            trailing={<SettingValue>{pod.channel_name ? `#${pod.channel_name}` : null}</SettingValue>}
+            chevron
+            onPress={() => setPicking(true)}
+          />
+        ) : null}
+      </Group>
 
       <Sheet open={picking} onClose={() => setPicking(false)} title="Channel">
         {channels.isPending ? (
@@ -112,6 +132,6 @@ export function PodDiscord({ podId }: { podId: string }) {
           </Group>
         )}
       </Sheet>
-    </Section>
+    </>
   );
 }

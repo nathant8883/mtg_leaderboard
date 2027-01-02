@@ -1,137 +1,99 @@
 /**
- * A player, from Admin's Players: the photo, the name, their pods and decks; a superuser deletes. New
- * player too. Someone else's real account is there to look at; a guest or myself, to change.
+ * A player, from a pod's Players or All pods': their photo and name (to change, when I may), whether
+ * they are an admin of the pod, their profile, decks and pods; Remove from pod; a site admin deletes. New player too.
  */
-import { playersCreatePlayer, playersDeletePlayer, playersUpdatePlayer, type AdminPlayer, type PodSummary } from '@podpal/api-client';
+import {
+  playersCreatePlayer,
+  playersDeletePlayer,
+  playersUpdatePlayer,
+  podsRemoveMember,
+  type AdminPlayer,
+  type PodMember,
+  type PodSummary,
+} from '@podpal/api-client';
 import { useQueryClient } from '@tanstack/react-query';
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { router } from 'expo-router';
+import { useState } from 'react';
 import { View } from 'react-native';
 
-import { DangerRow, LeadIcon, PhotoChoices, PhotoPencil, SettingValue } from '@/features/admin/parts';
-import { holdDelete } from '@/features/admin/pendingDeletes';
+import { DangerItem, LeadIcon, PhotoChoices, PhotoPencil, PodAvatar, SettingValue } from '@/features/admin/parts';
+import { heldKey, holdDelete, holdRequest } from '@/features/admin/pendingDeletes';
 import { apiErrorMessage } from '@/features/manage/apiError';
 import { pickAvatar } from '@/features/manage/pickImage';
+import { useMemberMutations } from '@/features/manage/pods/podMutations';
+import { SavedField } from '@/features/manage/SavedField';
 import { useAuth } from '@/lib/auth/AuthProvider';
 import { makeStyles } from '@/theme';
-import { Avatar, avatarSrc, Button, Group, Row, Sheet, showToast, TextField } from '@/ui';
+import { Avatar, avatarSrc, Button, Group, Row, Sheet, showToast, Switch, Text, TextField } from '@/ui';
 
 export interface PlayerSheetProps {
-  /** The player to edit, 'new' to add one, null when closed. */
+  /** The player to open, 'new' to add one, null when closed. */
   player: AdminPlayer | 'new' | null;
   onClose: () => void;
-  /** Their pods. */
-  pods: PodSummary[];
   deckCount: number;
   onDecks: (playerId: string) => void;
-  onPods: (podIds: string[]) => void;
+  /** Their pods, to go to. Left out, there is no Pods row. */
+  pods?: PodSummary[];
+  /** The pod whose page this is on; `member` when I may change what they are in it. */
+  here?: { podId: string; member: PodMember | null };
 }
 
-export function PlayerSheet({ player, onClose, pods, deckCount, onDecks, onPods }: PlayerSheetProps) {
+export function PlayerSheet({ player, ...rest }: PlayerSheetProps) {
   // The sheet keeps what it showed while it slides away
   const [shown, setShown] = useState(player);
   const [opening, setOpening] = useState(0);
-  if (player && player !== shown) {
-    setShown(player);
-    setOpening((count) => count + 1);
+  const [wasOpen, setWasOpen] = useState(player != null);
+  if (player && player !== shown) setShown(player);
+  if ((player != null) !== wasOpen) {
+    setWasOpen(player != null);
+    if (player != null) setOpening((count) => count + 1);
   }
   const target = player ?? shown;
   const isNew = target === 'new';
-  const locked = target != null && target !== 'new' && !target.can_edit;
-  const styles = useStyles();
-  const saveRef = useRef<(() => void) | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [ready, setReady] = useState(false);
-
   return (
-    <Sheet
-      open={player != null}
-      onClose={onClose}
-      title={isNew ? 'New player' : locked ? target.name : 'Edit player'}
-      action={
-        locked ? undefined : (
-          <Button size="s" style={styles.save} onPress={() => saveRef.current?.()} disabled={!ready} loading={busy}>
-            Save
-          </Button>
-        )
-      }
-    >
-      {target ? (
-        <PlayerFields
-          key={`${isNew ? 'new' : target.id}:${opening}`}
-          saveRef={saveRef}
-          setBusy={setBusy}
-          setReady={setReady}
-          player={isNew ? null : target}
-          onClose={onClose}
-          pods={pods}
-          deckCount={deckCount}
-          onDecks={onDecks}
-          onPods={onPods}
-        />
+    <Sheet open={player != null} onClose={rest.onClose} title={isNew ? 'New player' : undefined} label={isNew ? undefined : target?.name} testID="player-sheet">
+      {isNew ? (
+        <NewPlayer key={opening} onClose={rest.onClose} />
+      ) : target ? (
+        <PlayerFields key={`${target.id}:${opening}`} player={target} {...rest} />
       ) : null}
     </Sheet>
   );
 }
 
-function PlayerFields({
-  player,
-  onClose,
-  pods,
-  deckCount,
-  onDecks,
-  onPods,
-  saveRef,
-  setBusy,
-  setReady,
-}: Omit<PlayerSheetProps, 'player'> & {
-  player: AdminPlayer | null;
-  saveRef: RefObject<(() => void) | null>;
-  setBusy: (busy: boolean) => void;
-  setReady: (ready: boolean) => void;
-}) {
+async function pickPhoto(): Promise<string | null> {
+  try {
+    return (await pickAvatar()) ?? null;
+  } catch (problem) {
+    showToast(problem instanceof Error ? problem.message : "Couldn't load that photo");
+    return null;
+  }
+}
+
+function NewPlayer({ onClose }: { onClose: () => void }) {
   const styles = useStyles();
   const queryClient = useQueryClient();
-  const { player: me } = useAuth();
-  const locked = player != null && !player.can_edit;
-  const [name, setName] = useState(player?.name ?? '');
-  // Their own photo: an address or a data URI; null for none
-  const [photo, setPhoto] = useState<string | null>(player?.custom_avatar ?? null);
-  const [photoChanged, setPhotoChanged] = useState(false);
+  const [name, setName] = useState('');
+  const [photo, setPhoto] = useState<string | null>(null);
   const [choosing, setChoosing] = useState(false);
-  const ready = name.trim().length > 0;
-  useEffect(() => setReady(ready), [ready, setReady]);
+  const [busy, setBusy] = useState(false);
 
-  const choosePhoto = async () => {
+  const choose = async () => {
     setChoosing(false);
-    try {
-      const picked = await pickAvatar();
-      if (picked) {
-        setPhoto(picked);
-        setPhotoChanged(true);
-      }
-    } catch (problem) {
-      showToast(problem instanceof Error ? problem.message : "Couldn't load that photo");
-    }
+    const picked = await pickPhoto();
+    if (picked) setPhoto(picked);
   };
 
   const save = async () => {
     const trimmed = name.trim();
-    if (!trimmed || locked) return;
+    if (!trimmed || busy) return;
     setBusy(true);
     try {
-      if (player) {
-        await playersUpdatePlayer({
-          path: { player_id: player.id },
-          body: { name: trimmed, ...(photoChanged ? { custom_avatar: photo ?? '' } : {}) },
-          throwOnError: true,
-        });
-      } else {
-        const { data } = await playersCreatePlayer({ body: { name: trimmed }, throwOnError: true });
-        if (photo && data?.id) {
-          await playersUpdatePlayer({ path: { player_id: String(data.id) }, body: { name: trimmed, custom_avatar: photo }, throwOnError: true });
-        }
+      const { data } = await playersCreatePlayer({ body: { name: trimmed }, throwOnError: true });
+      if (photo && data?.id) {
+        await playersUpdatePlayer({ path: { player_id: String(data.id) }, body: { name: trimmed, custom_avatar: photo }, throwOnError: true });
       }
-      showToast(player ? 'Player saved' : 'Player added');
+      showToast('Player added');
       void queryClient.invalidateQueries();
       onClose();
     } catch (problem) {
@@ -141,85 +103,204 @@ function PlayerFields({
     }
   };
 
-  useEffect(() => {
-    saveRef.current = () => void save();
-  });
-
-  const remove = () => {
-    if (!player) return;
-    const id = player.id;
-    onClose();
-    holdDelete('player', id, 'Player deleted', () => playersDeletePlayer({ path: { player_id: id }, throwOnError: true }), "Couldn't delete the player");
-  };
-
   return (
     <View style={styles.body}>
-      {locked ? (
-        <View style={styles.who}>
-          <Avatar name={player.name} src={avatarSrc(player.custom_avatar, player.picture)} size="l" decorative />
-        </View>
-      ) : (
-        <View style={styles.who}>
-          <PhotoPencil
-            name={name}
-            src={photo ? photo : photoChanged ? null : avatarSrc(null, player?.picture ?? null)}
-            label="Change photo"
-            on="surface"
-            onPress={() => (photo ? setChoosing(true) : void choosePhoto())}
-          />
-          <TextField
-            label="Name"
-            value={name}
-            onChangeText={setName}
-            autoCorrect={false}
-            autoFocus={!player}
-            fieldStyle={styles.name}
-          />
-        </View>
-      )}
-
+      <View style={styles.who}>
+        <PhotoPencil name={name} src={photo} label="Change photo" on="surface" onPress={() => (photo ? setChoosing(true) : void choose())} />
+        <TextField label="Name" value={name} onChangeText={setName} autoCorrect={false} autoFocus fieldStyle={styles.name} />
+      </View>
       <PhotoChoices
         open={choosing}
         noun="photo"
         onClose={() => setChoosing(false)}
-        onChoose={() => void choosePhoto()}
+        onChoose={() => void choose()}
         onRemove={() => {
           setChoosing(false);
           setPhoto(null);
-          setPhotoChanged(true);
         }}
       />
+      <Button style={styles.add} onPress={() => void save()} disabled={!name.trim()} loading={busy}>
+        Add
+      </Button>
+    </View>
+  );
+}
 
-      {player ? (
-        <>
-          <Group style={styles.group}>
-            <Row
-              plain
-              leading={<LeadIcon name="users" />}
-              title="Pods"
-              trailing={<SettingValue>{pods.map((pod) => pod.name).join(', ')}</SettingValue>}
-              chevron
-              onPress={() => onPods(pods.map((pod) => pod.id))}
-            />
-            <Row plain leading={<LeadIcon name="deck" />} title="Decks" trailing={<SettingValue>{deckCount}</SettingValue>} chevron onPress={() => onDecks(player.id)} />
-          </Group>
-          {me?.is_superuser ? (
-            <DangerRow onPress={remove} style={styles.delete}>
-              Delete player
-            </DangerRow>
-          ) : null}
-        </>
+function PlayerFields({ player, onClose, deckCount, onDecks, pods, here }: Omit<PlayerSheetProps, 'player'> & { player: AdminPlayer }) {
+  const styles = useStyles();
+  const queryClient = useQueryClient();
+  const { player: me } = useAuth();
+  const { promote, demote } = useMemberMutations();
+  const [name, setName] = useState(player.name);
+  const [savedName, setSavedName] = useState(player.name);
+  // Their own photo: an address or a data URI; null for none
+  const [photo, setPhoto] = useState<string | null>(player.custom_avatar ?? null);
+  const [choosing, setChoosing] = useState(false);
+  const [pickingPod, setPickingPod] = useState(false);
+  const member = here?.member ?? null;
+  const [admin, setAdmin] = useState(Boolean(member?.is_admin));
+  const src = avatarSrc(photo, player.picture);
+
+  const update = async (body: { name: string; custom_avatar?: string }): Promise<boolean> => {
+    try {
+      await playersUpdatePlayer({ path: { player_id: player.id }, body, throwOnError: true });
+      void queryClient.invalidateQueries();
+      return true;
+    } catch (problem) {
+      showToast(apiErrorMessage(problem, "Couldn't save the player"));
+      return false;
+    }
+  };
+
+  const savePhoto = async (next: string | null) => {
+    const before = photo;
+    setChoosing(false);
+    setPhoto(next);
+    if (!(await update({ name: savedName, custom_avatar: next ?? '' }))) setPhoto(before);
+  };
+  const choosePhoto = async () => {
+    setChoosing(false);
+    const picked = await pickPhoto();
+    if (picked) await savePhoto(picked);
+  };
+
+  const switchAdmin = (on: boolean) => {
+    if (!here) return;
+    setAdmin(on);
+    (on ? promote : demote).mutate(
+      { path: { pod_id: here.podId, player_id: player.id } },
+      {
+        onError: (problem) => {
+          setAdmin(!on);
+          showToast(apiErrorMessage(problem, "Couldn't change them"));
+        },
+      },
+    );
+  };
+
+  const leaveHere = () => {
+    if (!here) return;
+    const path = { pod_id: here.podId, player_id: player.id };
+    onClose();
+    holdRequest({
+      keys: [heldKey('member', `${here.podId}/${player.id}`)],
+      message: `${savedName} removed`,
+      failed: "Couldn't remove them",
+      run: () => podsRemoveMember({ path, throwOnError: true }),
+    });
+  };
+
+  const remove = () => {
+    onClose();
+    holdDelete(
+      'player',
+      player.id,
+      'Player deleted',
+      () => playersDeletePlayer({ path: { player_id: player.id }, throwOnError: true }),
+      "Couldn't delete the player",
+    );
+  };
+
+  const openPod = (podId: string) => {
+    onClose();
+    router.push({ pathname: '/pod/[podId]', params: { podId } });
+  };
+  const elsewhere = (pods ?? []).filter((pod) => pod.id !== here?.podId);
+
+  return (
+    <View style={styles.body}>
+      {player.can_edit ? (
+        <View style={styles.who}>
+          <PhotoPencil name={name} src={src} label="Change photo" on="surface" onPress={() => (photo ? setChoosing(true) : void choosePhoto())} />
+          <SavedField
+            label="Name"
+            value={savedName}
+            required
+            onDraft={setName}
+            onSave={async (next) => {
+              const saved = await update({ name: next });
+              if (saved) setSavedName(next);
+              return saved;
+            }}
+            autoCorrect={false}
+            fieldStyle={styles.name}
+          />
+        </View>
+      ) : (
+        <View style={styles.who}>
+          <Avatar name={player.name} src={src} size="l" decorative />
+          <Text variant="displayM" numberOfLines={1} accessibilityRole="header" style={styles.name}>
+            {player.name}
+          </Text>
+        </View>
+      )}
+
+      <PhotoChoices open={choosing} noun="photo" onClose={() => setChoosing(false)} onChoose={() => void choosePhoto()} onRemove={() => void savePhoto(null)} />
+
+      <Group style={styles.group}>
+        {member ? (
+          <Row minHeight={52} leading={<LeadIcon name="crown" />}>
+            <Switch label="Admin" checked={admin} onChange={switchAdmin} disabled={promote.isPending || demote.isPending} style={styles.switch} />
+          </Row>
+        ) : null}
+        <Row
+          minHeight={52}
+          leading={<LeadIcon name="profile" />}
+          title="Profile"
+          chevron
+          onPress={() => {
+            onClose();
+            router.push({ pathname: '/players/[playerId]', params: { playerId: player.id } });
+          }}
+        />
+        <Row
+          minHeight={52}
+          leading={<LeadIcon name="deck" />}
+          title="Decks"
+          trailing={<SettingValue>{deckCount}</SettingValue>}
+          chevron
+          onPress={() => {
+            onClose();
+            onDecks(player.id);
+          }}
+        />
+        {pods ? (
+          <Row
+            minHeight={52}
+            leading={<LeadIcon name="users" />}
+            title="Pods"
+            trailing={<SettingValue>{pods.length}</SettingValue>}
+            chevron={elsewhere.length > 0}
+            onPress={elsewhere.length === 0 ? undefined : pods.length === 1 ? () => openPod(pods[0].id) : () => setPickingPod(true)}
+          />
+        ) : null}
+      </Group>
+
+      {member || me?.is_superuser ? (
+        <Group style={styles.out}>
+          {member ? <DangerItem onPress={leaveHere}>Remove from pod</DangerItem> : null}
+          {me?.is_superuser ? <DangerItem onPress={remove}>Delete player</DangerItem> : null}
+        </Group>
       ) : null}
+
+      <Sheet open={pickingPod} onClose={() => setPickingPod(false)} title="Pods">
+        <Group plain>
+          {(pods ?? []).map((pod) => (
+            <Row key={pod.id} flush leading={<PodAvatar name={pod.name} src={pod.custom_image} />} title={pod.name} chevron onPress={() => openPod(pod.id)} />
+          ))}
+        </Group>
+      </Sheet>
     </View>
   );
 }
 
 const useStyles = makeStyles(({ colors, space }) => ({
   body: { paddingBottom: space[2] },
-  who: { flexDirection: 'row', alignItems: 'flex-end', gap: space[4], marginTop: space[2] },
+  who: { flexDirection: 'row', alignItems: 'center', gap: space[4], marginTop: space[1] },
   name: { flex: 1 },
-  save: { minWidth: 64 },
+  add: { marginTop: space[5] },
+  switch: { minHeight: 0 },
   // Groups on a sheet are raised off it
-  group: { marginTop: space[5], backgroundColor: colors.bgRaised },
-  delete: { marginTop: 14, backgroundColor: colors.bgRaised },
+  group: { marginTop: space[4], backgroundColor: colors.bgRaised },
+  out: { marginTop: space[4], backgroundColor: colors.bgRaised },
 }));

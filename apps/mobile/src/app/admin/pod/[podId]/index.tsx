@@ -1,8 +1,7 @@
-import { useLocalSearchParams } from 'expo-router';
+import { Redirect, useLocalSearchParams } from 'expo-router';
 
-import { PodEditScreen } from '@/features/admin/PodEditScreen';
-
+/** A pod's old address in Admin. */
 export default function AdminPodRoute() {
-  const { podId } = useLocalSearchParams<{ podId: string }>();
-  return <PodEditScreen key={podId} podId={podId} />;
+  const { podId, ...params } = useLocalSearchParams<{ podId: string }>();
+  return <Redirect href={{ pathname: '/pod/[podId]', params: { tab: 'settings', ...params, podId } }} />;
 }

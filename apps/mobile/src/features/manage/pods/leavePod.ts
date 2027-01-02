@@ -1,58 +1,61 @@
-import type { PodSummary } from '@podpal/api-client';
+import { authSwitchPod, podsDeletePod, podsLeavePod, type PodSummary } from '@podpal/api-client';
+import { podAfter } from '@podpal/core';
+import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
+import { useState } from 'react';
 
+import { heldKey, holdRequest } from '@/features/admin/pendingDeletes';
 import { apiErrorMessage } from '@/features/manage/apiError';
-import { confirmDestructive } from '@/features/manage/confirm';
-import { useDeletePod, useLeavePod } from '@/features/manage/pods/podMutations';
-import { useAfterPodChange } from '@/features/manage/podSwitch';
+import { useUserPods } from '@/features/manage/pods/userPods';
+import { useAuth } from '@/lib/auth/AuthProvider';
 import { showToast } from '@/ui';
 
 /**
- * The way out of a pod: its creator deletes it, everyone else leaves it. Both ask first, and
- * both end on home, which is Everyone once no pod is left.
+ * The ways out of a pod: Leave and Delete, at once, with Undo in the toast. Out of the current pod,
+ * home shows the next of mine, or Everyone when there is none; Undo makes this one current again.
  */
-export function useLeaveOrDeletePod(pod: PodSummary | undefined, onAsked?: () => void) {
-  const leave = useLeavePod();
-  const remove = useDeletePod();
-  const afterPodChange = useAfterPodChange();
+export function usePodExit(pod: PodSummary) {
+  const { player, refreshPlayer } = useAuth();
+  const queryClient = useQueryClient();
+  const { pods } = useUserPods();
+  const [busy, setBusy] = useState(false);
 
-  const gone = (said: string) => {
-    showToast(said);
-    router.dismissTo('/');
+  const moveTo = async (podId: string) => {
+    await authSwitchPod({ query: { pod_id: podId }, throwOnError: true });
+    await refreshPlayer();
+    void queryClient.invalidateQueries();
   };
 
-  const askLeave = () => {
-    if (!pod) return;
-    confirmDestructive(`Leave ${pod.name}?`, 'Leave pod', () =>
-      leave.mutate(
-        { path: { pod_id: pod.id } },
-        { onSuccess: () => gone(`Left ${pod.name}`), onError: (error) => showToast(apiErrorMessage(error, "Couldn't leave the pod")) },
-      ),
-    );
-  };
-
-  const askDelete = () => {
-    if (!pod) return;
-    confirmDestructive(`Delete ${pod.name}?`, 'Delete pod', async () => {
+  const out = async (way: 'leave' | 'delete') => {
+    if (busy) return;
+    const current = player?.current_pod_id === pod.id;
+    const next = current ? podAfter(pods, pod.id) : null;
+    const failed = way === 'leave' ? "Couldn't leave the pod" : "Couldn't delete the pod";
+    if (next) {
+      // Really moved there, so the server has nothing left to move when the request goes
+      setBusy(true);
       try {
-        await remove.mutateAsync({ path: { pod_id: pod.id } });
-        // The API moves the profile to another of your pods, or to none
-        await afterPodChange();
-        gone(`${pod.name} deleted`);
-      } catch (error) {
-        showToast(apiErrorMessage(error, "Couldn't delete the pod"));
+        await moveTo(next.id);
+      } catch (problem) {
+        showToast(apiErrorMessage(problem, failed));
+        return;
+      } finally {
+        setBusy(false);
       }
+    }
+    if (current) router.dismissTo('/');
+    else if (router.canGoBack()) router.back();
+    else router.replace('/');
+    const path = { pod_id: pod.id };
+    holdRequest({
+      keys: [heldKey(way === 'leave' ? 'myPod' : 'pod', pod.id), ...(current && !next ? [heldKey('current', pod.id)] : [])],
+      message: way === 'leave' ? `Left ${pod.name}` : `${pod.name} deleted`,
+      failed,
+      run: () => (way === 'leave' ? podsLeavePod({ path, throwOnError: true }) : podsDeletePod({ path, throwOnError: true })),
+      after: refreshPlayer,
+      undo: next ? () => void moveTo(pod.id).catch((problem) => showToast(apiErrorMessage(problem, "Couldn't switch pods"))) : undefined,
     });
   };
 
-  const creator = !!pod?.is_creator;
-  return {
-    label: creator ? 'Delete pod' : 'Leave pod',
-    busy: leave.isPending || remove.isPending,
-    ask: () => {
-      onAsked?.();
-      if (creator) askDelete();
-      else askLeave();
-    },
-  };
+  return { busy, leave: () => void out('leave'), remove: () => void out('delete') };
 }

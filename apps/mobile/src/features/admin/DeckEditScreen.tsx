@@ -46,7 +46,7 @@ import {
 
 function leave() {
   if (router.canGoBack()) router.back();
-  else router.replace({ pathname: '/admin', params: { tab: 'decks' } });
+  else router.replace({ pathname: '/all-pods', params: { tab: 'decks' } });
 }
 
 export function DeckEditScreen({ deckId }: { deckId: string }) {

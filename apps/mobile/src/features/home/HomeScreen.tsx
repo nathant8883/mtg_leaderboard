@@ -141,6 +141,7 @@ function Home() {
         testID="home"
         header={
           <HomeHeader
+            pod={pod ? { id: pod.id, src: pod.custom_image } : null}
             name={pod?.name ?? ''}
             onPods={() => setPodsOpen(true)}
             invites={pendingInvites}

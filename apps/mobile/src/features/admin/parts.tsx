@@ -84,14 +84,21 @@ export function CountTrail({ value, word }: { value: number; word: string }) {
   );
 }
 
-/** A delete in its own group: the words in the danger colour, in the middle. */
-export function DangerRow({ children, onPress, style }: { children: string; onPress: () => void; style?: StyleProp<ViewStyle> }) {
+/** One of a group of them: the words in the danger colour, in the middle. */
+export function DangerItem({ children, onPress, disabled }: { children: string; onPress: () => void; disabled?: boolean }) {
   const styles = useStyles();
   return (
+    <Row minHeight={52} onPress={onPress} disabled={disabled} accessibilityLabel={children}>
+      <Text style={styles.danger}>{children}</Text>
+    </Row>
+  );
+}
+
+/** A delete in its own group. */
+export function DangerRow({ children, onPress, style }: { children: string; onPress: () => void; style?: StyleProp<ViewStyle> }) {
+  return (
     <Group style={style}>
-      <Row minHeight={52} onPress={onPress} accessibilityLabel={children}>
-        <Text style={styles.danger}>{children}</Text>
-      </Row>
+      <DangerItem onPress={onPress}>{children}</DangerItem>
     </Group>
   );
 }
@@ -153,13 +160,14 @@ export function PodAvatar({ name, src, size = 'm' }: { name: string; src?: strin
   );
 }
 
-/** A photo or picture, 72 across, with a pencil on its corner to change it. */
+/** A photo or picture with a pencil on its corner to change it. */
 export function PhotoPencil({
   name,
   src,
   onPress,
   label,
   on = 'canvas',
+  size = 72,
   placeholder,
 }: {
   name: string;
@@ -167,14 +175,15 @@ export function PhotoPencil({
   onPress: () => void;
   label: string;
   on?: 'canvas' | 'surface';
+  size?: number;
   /** In place of the initial when there is no photo. */
   placeholder?: ReactNode;
 }) {
   const styles = useStyles();
   const { colors } = useTheme();
   return (
-    <Press onPress={onPress} label={label} scale={0.98} style={styles.photo}>
-      <Avatar name={name || ' '} src={src} size="l" decorative>
+    <Press onPress={onPress} label={label} scale={0.98} style={{ width: size, height: size }}>
+      <Avatar name={name || ' '} src={src} size={size} decorative>
         {placeholder}
       </Avatar>
       <View style={[styles.pencil, { borderColor: on === 'canvas' ? colors.bgCanvas : colors.bgSurface }]}>
@@ -220,7 +229,6 @@ const useStyles = makeStyles(({ colors, radius, space, type }) => ({
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline', marginTop: 20, marginBottom: space[2] },
   rail: { marginHorizontal: -space.gutter, flexGrow: 0 },
   railContent: { gap: space[2], paddingHorizontal: space.gutter },
-  photo: { width: 72, height: 72 },
   pencil: {
     position: 'absolute',
     right: -2,

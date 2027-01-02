@@ -2,12 +2,9 @@ import {
   podsAcceptInviteMutation,
   podsCreatePodMutation,
   podsDeclineInviteMutation,
-  podsDeletePodMutation,
   podsDemoteFromAdminMutation,
   podsInviteToPodMutation,
-  podsLeavePodMutation,
   podsPromoteToAdminMutation,
-  podsRemoveMemberMutation,
   podsUpdatePodMutation,
 } from '@podpal/api-client/query';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -37,23 +34,12 @@ export function useUpdatePod() {
   return useMutation({ ...podsUpdatePodMutation(), onSuccess: (_d, vars) => invalidate(vars.path.pod_id) });
 }
 
-/** The API moves current_pod_id off a pod you leave */
-export function useLeavePod() {
-  const afterPodChange = useAfterPodChange();
-  return useMutation({ ...podsLeavePodMutation(), onSuccess: afterPodChange });
-}
-
-export function useDeletePod() {
-  return useMutation(podsDeletePodMutation());
-}
-
 export function useMemberMutations() {
   const invalidate = useInvalidatePods();
   const onSuccess = (_d: unknown, vars: { path: { pod_id: string } }) => invalidate(vars.path.pod_id);
   return {
     promote: useMutation({ ...podsPromoteToAdminMutation(), onSuccess }),
     demote: useMutation({ ...podsDemoteFromAdminMutation(), onSuccess }),
-    remove: useMutation({ ...podsRemoveMemberMutation(), onSuccess }),
   };
 }
 

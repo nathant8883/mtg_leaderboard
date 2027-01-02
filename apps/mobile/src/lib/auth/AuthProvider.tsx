@@ -13,6 +13,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import Storage from 'expo-sqlite/kv-store';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { sendHeldDeletes, useHiddenByDelete } from '@/features/admin/pendingDeletes';
 import { forgetPushTarget } from '@/features/nights/push';
 import { queryClient } from '@/lib/api';
 import { clearTokens, getRefreshToken, loadSession, onSignedOut, saveTokens } from '@/lib/auth/session';
@@ -139,6 +140,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [completeLogin]);
 
   const signOut = useCallback(async () => {
+    // What waits for its Undo to go is still this player's to send
+    await sendHeldDeletes();
     const refreshToken = await getRefreshToken();
     await forgetPushTarget();
     // So the next sign-in offers the account picker again
@@ -161,9 +164,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await loadPlayer();
   }, [loadPlayer]);
 
+  // Just out of the only pod, with Undo still up: nobody's pod is current meanwhile
+  const podless = useHiddenByDelete()('current', player?.current_pod_id);
+  const shown = useMemo(() => (player && podless ? { ...player, current_pod_id: null } : player), [player, podless]);
+
   const value = useMemo(
-    () => ({ status, player, signInWithApple, signInWithGoogle, signInDev, signOut, deleteAccount, refreshPlayer }),
-    [status, player, signInWithApple, signInWithGoogle, signInDev, signOut, deleteAccount, refreshPlayer],
+    () => ({ status, player: shown, signInWithApple, signInWithGoogle, signInDev, signOut, deleteAccount, refreshPlayer }),
+    [status, shown, signInWithApple, signInWithGoogle, signInDev, signOut, deleteAccount, refreshPlayer],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

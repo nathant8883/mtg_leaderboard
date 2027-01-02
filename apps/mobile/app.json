@@ -11,6 +11,7 @@
       "bundleIdentifier": "app.podpal",
       "supportsTablet": false,
       "usesAppleSignIn": true,
+      "associatedDomains": ["applinks:podpal.app"],
       "icon": "./assets/images/icon.png",
       "requireFullScreen": true,
       "infoPlist": {
@@ -33,6 +34,14 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [{ "scheme": "https", "host": "podpal.app", "pathPrefix": "/join/" }],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ],
       "predictiveBackGestureEnabled": false,
       "versionCode": 2
     },

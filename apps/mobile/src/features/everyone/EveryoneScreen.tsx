@@ -9,7 +9,7 @@ import {
   type EveryoneMixSegment,
   type EveryoneTile,
 } from '@podpal/core';
-import { everyoneGetEveryoneOptions, podsGetPendingInvitesOptions, podsGetUserPodsOptions } from '@podpal/api-client/query';
+import { everyoneGetEveryoneOptions, podsGetPendingInvitesOptions } from '@podpal/api-client/query';
 import { manaKey } from '@podpal/tokens';
 import { useQuery } from '@tanstack/react-query';
 import { router, useFocusEffect } from 'expo-router';
@@ -21,6 +21,7 @@ import { fanCards, takeInviteFocus } from '@/features/everyone/hero';
 import { PodHero } from '@/features/everyone/PodHero';
 import { StartPodSheet } from '@/features/everyone/PodSheets';
 import { LearnCard } from '@/features/learn/LearnCard';
+import { useUserPods } from '@/features/manage/pods/userPods';
 import { useSwitchPod } from '@/features/manage/podSwitch';
 import { usePullToRefresh } from '@/features/stats/usePullToRefresh';
 import { useAuth } from '@/lib/auth/AuthProvider';
@@ -40,7 +41,7 @@ export function EveryoneScreen() {
   const { player } = useAuth();
   const everyone = useQuery(everyoneGetEveryoneOptions());
   const invites = useQuery(podsGetPendingInvitesOptions());
-  const pods = useQuery(podsGetUserPodsOptions());
+  const { query: pods, pods: mine } = useUserPods();
   const { mutateAsync: switchTo } = useSwitchPod();
   const { refreshing, onRefresh } = usePullToRefresh([everyone, invites, pods]);
   const [starting, setStarting] = useState(false);
@@ -60,7 +61,7 @@ export function EveryoneScreen() {
 
   const inPod = !!player?.current_pod_id;
   // In a pod already but with none current (a first invite accepted elsewhere): go into it
-  const first = !inPod && pods.isFetchedAfterMount && !pods.isFetching ? (pods.data?.[0]?.id ?? null) : null;
+  const first = !inPod && pods.isFetchedAfterMount && !pods.isFetching ? (mine[0]?.id ?? null) : null;
 
   // Once there is a pod, home takes over
   useEffect(() => {

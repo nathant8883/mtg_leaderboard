@@ -89,13 +89,13 @@ export function Button({
   );
 }
 
-export type IconButtonVariant = 'raised' | 'plain' | 'scrim';
+export type IconButtonVariant = 'raised' | 'secondary' | 'plain' | 'scrim';
 
 export interface IconButtonProps extends PressTarget {
   icon: IconName;
   /** Its name for screen readers. */
   label: string;
-  /** `raised` on a fill (default), `plain` with none, `scrim` over art. */
+  /** `raised` on a fill (default), `secondary` outlined like the button beside it, `plain` with none, `scrim` over art. */
   variant?: IconButtonVariant;
   /** `m` is 44 square (default), `s` 36, or any size. */
   size?: 'm' | 's' | number;
@@ -109,7 +109,7 @@ export interface IconButtonProps extends PressTarget {
 /** A square button that is only an icon. */
 export function IconButton({ icon, label, variant = 'raised', size = 'm', iconSize, held, testID, style, ...target }: IconButtonProps) {
   const styles = useStyles();
-  const { colors, size: sizes } = useTheme();
+  const { colors, radius, size: sizes } = useTheme();
   const side = size === 'm' ? sizes.touch : size === 's' ? 36 : size;
   return (
     <Press
@@ -123,6 +123,7 @@ export function IconButton({ icon, label, variant = 'raised', size = 'm', iconSi
       style={[styles.button, styles.icon, styles[`icon_${variant}`], { width: side, height: side }, style]}
       disabledStyle={styles.disabled}
     >
+      {variant === 'secondary' ? <Ring color={colors.lineStrong} radius={radius.sm} /> : null}
       <Icon name={icon} size={iconSize ?? sizes.iconM} color={variant === 'scrim' ? onArt : colors.textPrimary} />
     </Press>
   );
@@ -151,6 +152,7 @@ const useStyles = makeStyles(({ colors, radius, space, type }) => ({
   labelSmall: { fontFamily: type.title.fontFamily, fontSize: 14, lineHeight: 18 },
   icon: { paddingHorizontal: 0 },
   icon_raised: { backgroundColor: colors.bgRaised },
+  icon_secondary: { backgroundColor: colors.actionSecondaryBg },
   icon_plain: { backgroundColor: 'transparent' },
   icon_scrim: { backgroundColor: alpha(artShade, 0.55) },
 }));

@@ -41,7 +41,7 @@ import { ArtThumb, avatarSrc, EmptyState, Group, LoadFailed, Loading, Row, Scree
 
 function leave() {
   if (router.canGoBack()) router.back();
-  else router.replace('/admin');
+  else router.replace({ pathname: '/all-pods', params: { tab: 'games' } });
 }
 
 async function loadGame(matchId: string, signal: AbortSignal): Promise<MatchResponse | null> {
@@ -51,7 +51,7 @@ async function loadGame(matchId: string, signal: AbortSignal): Promise<MatchResp
   throw error ?? new Error('Game did not load');
 }
 
-export function GameEditScreen({ matchId }: { matchId: string }) {
+export function GameEditScreen({ matchId, podId }: { matchId: string; podId?: string }) {
   const styles = useStyles();
   const isNew = matchId === 'new';
   const { player } = useAuth();
@@ -63,7 +63,7 @@ export function GameEditScreen({ matchId }: { matchId: string }) {
     staleTime: 0,
   });
 
-  if (isNew) return <GameEditor start={newGameDraft(dayString(new Date()), player?.current_pod_id ?? null)} />;
+  if (isNew) return <GameEditor start={newGameDraft(dayString(new Date()), podId ?? player?.current_pod_id ?? null)} />;
   if (game.data) return <GameEditor key={game.data.id} start={gameDraftFrom(game.data)} />;
   return (
     <Screen header={<NavBar leading="close" onLeading={leave} title="Edit game" />}>
@@ -107,7 +107,7 @@ function GameEditor({ start }: { start: GameDraft }) {
 
   const pod = (pods.data ?? []).find((one) => one.id === draft.pod_id);
 
-  // A new game starts in the current pod; when I am not its admin, in the first of mine
+  // A new game starts in the pod it was added from, or the current one; when I am not its admin, in the first of mine
   const mine = pods.data;
   const fallback = mine?.[0]?.id ?? null;
   if (!draft.id && mine && !mine.some((one) => one.id === draft.pod_id) && draft.pod_id !== fallback) {

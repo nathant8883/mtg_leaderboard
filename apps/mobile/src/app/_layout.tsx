@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { UpdatePrompt } from '@/components/shell/UpdatePrompt';
 import { VersionGate } from '@/components/VersionGate';
+import { useJoinLink } from '@/features/join/useJoinLink';
 import { Launch } from '@/features/launch/Launch';
 import { LaunchStage, LoadingScreen } from '@/features/launch/LoadingScreen';
 import { usePush } from '@/features/nights/push';
@@ -39,6 +40,7 @@ export const unstable_settings = { anchor: '(tabs)' };
 function RootNavigator() {
   const { status, player } = useAuth();
   usePush(status === 'signedIn', player?.id);
+  useJoinLink(status === 'signedIn');
 
   // The loading screen is over this until the session is known
   if (status === 'loading') return null;
@@ -66,6 +68,8 @@ function RootNavigator() {
           turns only after a screen change ends (see useLandscapeScreen), and a fade into its blank
           screen only held the turn back. */}
       <Stack.Screen name="tracker" options={{ headerShown: false, animation: 'none' }} />
+      {/* Keeps the code of a join link, signed in or not */}
+      <Stack.Screen name="join/[code]" options={{ headerShown: false, animation: 'none' }} />
       <Stack.Screen name="kit" options={{ headerShown: false }} />
     </PageStack>
   );

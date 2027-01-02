@@ -3,11 +3,14 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { PodAvatar } from '@/features/admin/parts';
 import { SeasonSheet } from '@/features/stats/SeasonSelector';
 import { makeStyles, useTheme } from '@/theme';
 import { Avatar, Icon, Knot, Press, SeasonLine, Text } from '@/ui';
 
 export interface HomeHeaderProps {
+  /** The pod, for its picture and the way to its page. Without one the knot stands there. */
+  pod?: { id: string; src?: string | null } | null;
   /** The pod's name. */
   name: string;
   /** Opens the pod switcher. */
@@ -20,11 +23,11 @@ export interface HomeHeaderProps {
 }
 
 /**
- * Home's header, the only one in the app: the knot, the pod's name (opens the pod switcher),
+ * Home's header, the only one in the app: the pod's picture (opens its page), its name (opens the pod switcher),
  * the season line (opens the season picker, with the way to the Seasons list) and your face (goes to Me). It stays at the top while the
  * page scrolls under it.
  */
-export function HomeHeader({ name, onPods, invites = 0, season, me }: HomeHeaderProps) {
+export function HomeHeader({ pod, name, onPods, invites = 0, season, me }: HomeHeaderProps) {
   const styles = useStyles();
   const { colors, space } = useTheme();
   const insets = useSafeAreaInsets();
@@ -39,7 +42,13 @@ export function HomeHeader({ name, onPods, invites = 0, season, me }: HomeHeader
   return (
     <View style={[styles.head, { paddingTop: Math.max(insets.top, space[3]) }]}>
       <View style={styles.bar}>
-        <Knot size={38} />
+        {pod ? (
+          <Press scale={0.98} href={{ pathname: '/pod/[podId]', params: { podId: pod.id } }} label="Pod" testID="home-pod" style={styles.me}>
+            <PodAvatar name={name} src={pod.src} />
+          </Press>
+        ) : (
+          <Knot size={38} />
+        )}
         <View style={styles.main}>
           <Press
         scale={0.98}
