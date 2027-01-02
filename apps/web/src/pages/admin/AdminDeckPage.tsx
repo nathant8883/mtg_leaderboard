@@ -1,6 +1,6 @@
 import { adminDeckFigures, bracketTag, suggestDeckName } from '@podpal/core';
 import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 
 import ArtSelectorModal from '../../components/ArtSelectorModal';
 import CommanderAutocomplete from '../../components/CommanderAutocomplete';
@@ -70,8 +70,7 @@ function useListLabel(deckId: string | undefined): string | null {
  */
 export function AdminDeckPage() {
   const { deckId } = useParams<{ deckId: string }>();
-  const navigate = useNavigate();
-  const back = useBack(routes.admin('decks'));
+  const back = useBack(routes.allPods('decks'));
   const { currentPlayer } = useAuth();
   const { data, failed, hidden, reload, patch, remove } = useAdmin(['decks', 'counts', 'players', 'pods', 'totals']);
   const deck = deckId ? ((data.decks ?? []).find((one) => one.id === deckId) ?? null) : null;
@@ -116,7 +115,7 @@ export function AdminDeckPage() {
       onDelete={() => {
         const id = deck.id!;
         remove('deck', id, () => deckApi.delete(id));
-        navigate(routes.admin('decks'), { replace: true });
+        back();
       }}
     />
   );

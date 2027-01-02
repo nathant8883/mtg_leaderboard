@@ -2,7 +2,7 @@
  * Every address in the web app. Link through `routes`; main.tsx mounts `paths`.
  * docs/plans/2026-12-06-design-v2-app-notes/web-shell.md has the table.
  */
-import { DECK_TABS, type DeckTab } from '@podpal/core';
+import { ALL_PODS_TABS, DECK_TABS, POD_TABS, type AllPodsTab, type DeckTab, type PodTab } from '@podpal/core';
 import { matchPath } from 'react-router-dom';
 
 import type { TabKey } from './ui/TabBar';
@@ -10,7 +10,11 @@ import type { TabKey } from './ui/TabBar';
 /** The patterns main.tsx mounts. */
 export const paths = {
   home: '/',
-  pod: '/pod',
+  /** The current pod's page, whichever that is. */
+  currentPod: '/pod',
+  pod: '/pod/:podId',
+  allPods: '/all-pods',
+  join: '/join/:code',
   leaderboard: '/leaderboard',
   player: '/players/:playerId',
   matches: '/matches',
@@ -38,12 +42,10 @@ export const paths = {
   login: '/login',
   privacy: '/privacy',
   terms: '/terms',
-  admin: '/admin',
   adminNewGame: '/admin/games/new',
   adminGame: '/admin/games/:matchId',
   adminNewDeck: '/admin/decks/new',
   adminDeck: '/admin/decks/:deckId',
-  adminPod: '/admin/pods/:podId',
   kit: '/kit',
 } as const;
 
@@ -58,8 +60,8 @@ export type StatsTab = (typeof STATS_TABS)[number];
 
 export { DECK_TABS, type DeckTab };
 
-export const ADMIN_TAB_VALUES = ['games', 'decks', 'players', 'pods'] as const;
-export type AdminTabValue = (typeof ADMIN_TAB_VALUES)[number];
+export const POD_TAB_VALUES: readonly PodTab[] = POD_TABS.map((tab) => tab.value);
+export const ALL_PODS_TAB_VALUES: readonly AllPodsTab[] = ALL_PODS_TABS.map((tab) => tab.value);
 
 const id = (value: string | number) => encodeURIComponent(String(value));
 
@@ -72,8 +74,10 @@ function withTab<T extends string>(path: string, tab: T | undefined, tabs: reado
 export const routes = {
   /** Home: the Pod tab, or Everyone for a player with no pod. */
   home: () => paths.home,
-  /** The current pod's page. */
-  pod: () => paths.pod,
+  /** A pod's page; without an id, the current pod's. */
+  pod: (podId?: string, tab?: PodTab) => (podId ? withTab(`/pod/${id(podId)}`, tab, POD_TAB_VALUES) : paths.currentPod),
+  /** Every pod I manage: their pods, players, games and decks. */
+  allPods: (tab?: AllPodsTab) => withTab(paths.allPods, tab, ALL_PODS_TAB_VALUES),
   leaderboard: (tab?: LeaderboardTab) => withTab(paths.leaderboard, tab, LEADERBOARD_TABS),
   /** A player's page. Your own id lands on `me()`. */
   player: (playerId: string) => `/players/${id(playerId)}`,
@@ -114,16 +118,13 @@ export const routes = {
   login: () => paths.login,
   privacy: () => paths.privacy,
   terms: () => paths.terms,
-  /** Admin, for superusers: Games, Decks, Players and Pods. */
-  admin: (tab?: AdminTabValue) => withTab(paths.admin, tab, ADMIN_TAB_VALUES),
-  /** A new game, edited as its story. */
-  adminNewGame: () => paths.adminNewGame,
-  /** Editing a recorded game: its seats and how it went. */
-  adminGame: (matchId: string) => `/admin/games/${id(matchId)}`,
+  /** A new game, edited as its story; `podId` is the pod it starts in. */
+  adminNewGame: (podId?: string) => (podId ? `${paths.adminNewGame}?pod=${id(podId)}` : paths.adminNewGame),
+  /** Editing a recorded game: its seats and how it went. `from` the game's own page, which a delete doesn't go back to. */
+  adminGame: (matchId: string, from?: 'match') => `/admin/games/${id(matchId)}${from ? `?from=${from}` : ''}`,
   /** A new deck, for any player. */
   adminNewDeck: () => paths.adminNewDeck,
   adminDeck: (deckId: string) => `/admin/decks/${id(deckId)}`,
-  adminPod: (podId: string) => `/admin/pods/${id(podId)}`,
 } as const;
 
 /**
@@ -144,7 +145,9 @@ export interface ShellPlace {
 
 const SHELL: readonly (ShellPlace & { path: string })[] = [
   { path: paths.home, tab: 'pod', bar: true },
+  { path: paths.currentPod, tab: 'pod', bar: true },
   { path: paths.pod, tab: 'pod', bar: true },
+  { path: paths.allPods, tab: 'pod', bar: true },
   { path: paths.leaderboard, tab: 'pod', bar: true },
   { path: paths.player, tab: 'pod', bar: true },
   { path: paths.matches, tab: 'pod', bar: true },
@@ -166,12 +169,10 @@ const SHELL: readonly (ShellPlace & { path: string })[] = [
   { path: paths.settings, tab: 'me', bar: true },
   { path: paths.customize, tab: 'me', bar: true },
   { path: paths.learn, tab: null, bar: false },
-  { path: paths.admin, tab: 'me', bar: false },
-  { path: paths.adminNewGame, tab: 'me', bar: false },
-  { path: paths.adminGame, tab: 'me', bar: false },
-  { path: paths.adminNewDeck, tab: 'me', bar: false },
-  { path: paths.adminDeck, tab: 'me', bar: false },
-  { path: paths.adminPod, tab: 'me', bar: false },
+  { path: paths.adminNewGame, tab: 'pod', bar: false },
+  { path: paths.adminGame, tab: 'pod', bar: false },
+  { path: paths.adminNewDeck, tab: 'pod', bar: false },
+  { path: paths.adminDeck, tab: 'pod', bar: false },
 ];
 
 /** Where a path sits in the shell. A path it does not know gets the bar with nothing lit. */

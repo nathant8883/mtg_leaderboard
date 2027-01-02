@@ -18,8 +18,7 @@ import { Seasons } from './pages/Seasons.tsx'
 import { AdminDeckPage } from './pages/admin/AdminDeckPage.tsx'
 import { AdminGamePage } from './pages/admin/AdminGamePage.tsx'
 import { AdminLayout } from './pages/admin/AdminLayout.tsx'
-import { AdminPage } from './pages/admin/AdminPage.tsx'
-import { AdminPodPage } from './pages/admin/AdminPodPage.tsx'
+import { AllPodsPage } from './pages/admin/AllPodsPage.tsx'
 import { EventsList } from './pages/EventsList.tsx'
 import { EventCreate } from './pages/EventCreate.tsx'
 import { EventDashboard } from './pages/EventDashboard.tsx'
@@ -30,7 +29,8 @@ import { NightPage } from './pages/NightPage.tsx'
 import { LinkDiscord } from './pages/LinkDiscord.tsx'
 import { Settings } from './pages/Settings.tsx'
 import Customize from './pages/Customize.tsx'
-import { PodPage } from './pages/PodPage.tsx'
+import { CurrentPod, MovedPod, PodPage } from './pages/PodPage.tsx'
+import { JoinPage } from './pages/JoinPage.tsx'
 import { MePage } from './pages/MePage.tsx'
 import { DeckPage } from './pages/DeckPage.tsx'
 import { DeckDie } from './pages/DeckDie.tsx'
@@ -102,6 +102,16 @@ createRoot(document.getElementById('root')!).render(
               }
             />
 
+            {/* A pod's join link or QR code: no shell, signed in first */}
+            <Route
+              path={paths.join}
+              element={
+                <RequireAuth guestSignsIn>
+                  <JoinPage />
+                </RequireAuth>
+              }
+            />
+
             {/* An event's live view: public, full screen */}
             <Route path={paths.eventLive} element={<EventLiveView />} />
 
@@ -123,20 +133,22 @@ createRoot(document.getElementById('root')!).render(
 
               {/* Moved in v2 */}
               <Route path="/pod-dynamics" element={<Moved to={paths.stats} />} />
+              <Route path="/admin" element={<Moved to={paths.allPods} />} />
+              <Route path="/admin/pods/:podId" element={<MovedPod />} />
 
               {/* Signed in only */}
               <Route element={<RequireAuth allowGuest={false}><Outlet /></RequireAuth>}>
-                <Route path={paths.pod} element={<PodPage />} />
+                <Route path={paths.currentPod} element={<CurrentPod />} />
                 <Route path={paths.seasonRecap} element={<SeasonRecap />} />
                 <Route path={paths.deck} element={<DeckPage />} />
                 <Route path={paths.deckDie} element={<DeckDie />} />
-                <Route path={paths.admin} element={<AdminLayout />}>
-                  <Route index element={<AdminPage />} />
+                <Route element={<AdminLayout />}>
+                  <Route path={paths.pod} element={<PodPage />} />
+                  <Route path={paths.allPods} element={<AllPodsPage />} />
                   <Route path={paths.adminNewGame} element={<AdminGamePage />} />
                   <Route path={paths.adminGame} element={<AdminGamePage />} />
                   <Route path={paths.adminNewDeck} element={<AdminDeckPage />} />
                   <Route path={paths.adminDeck} element={<AdminDeckPage />} />
-                  <Route path={paths.adminPod} element={<AdminPodPage />} />
                 </Route>
                 <Route path={paths.eventCreate} element={<EventCreate />} />
                 <Route path={paths.event} element={<EventDashboard />} />

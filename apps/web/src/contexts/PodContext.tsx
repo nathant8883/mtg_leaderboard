@@ -2,6 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useR
 import type { ReactNode } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Pod, PodInvite, podApi, authApi } from '../services/api';
+import { podHeldKey, useHeld } from '../services/held';
 import { forgetOtherPods, meKey } from '../services/queryCache';
 import { useAuth } from './AuthContext';
 
@@ -50,14 +51,18 @@ export const PodProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const podsQuery = useQuery({ queryKey: podsKey, queryFn: () => podApi.getAll(), enabled: signedInId !== null });
   const invitesQuery = useQuery({ queryKey: invitesKey, queryFn: () => podApi.getPendingInvites(), enabled: signedInId !== null });
 
-  const userPods = (signedInId && podsQuery.data) || NO_PODS;
+  // A pod just left or deleted is gone from here while Undo is still up
+  const held = useHeld();
+  const allPods = (signedInId && podsQuery.data) || NO_PODS;
+  const userPods = useMemo(() => (allPods.some((pod) => held.has(podHeldKey(pod.id!))) ? allPods.filter((pod) => !held.has(podHeldKey(pod.id!))) : allPods), [allPods, held]);
   const pendingInvites = (signedInId && invitesQuery.data) || NO_INVITES;
 
   // A pod switched to: current here once the server has it, before the profile says so
   const [switched, setSwitched] = useState<{ playerId: string; podId: string } | null>(null);
-  const currentPodId = signedInId
+  const namedPodId = signedInId
     ? ((switched?.playerId === signedInId ? switched.podId : currentPlayer?.current_pod_id) ?? null)
     : null;
+  const currentPodId = namedPodId && held.has(podHeldKey(namedPodId)) ? null : namedPodId;
   const currentPod = useMemo(() => userPods.find((pod) => pod.id === currentPodId) ?? null, [userPods, currentPodId]);
 
   // The profile caught up with the switch: it leads again

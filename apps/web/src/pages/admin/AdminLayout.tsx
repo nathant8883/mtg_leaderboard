@@ -1,27 +1,23 @@
 import { useEffect } from 'react';
-import { Outlet } from 'react-router-dom';
+import { matchPath, Outlet } from 'react-router-dom';
 
 import { paths } from '../../routes';
-import { flushAdminDeletes, resetAdmin } from './adminStore';
+import { resetAdmin } from './adminStore';
 
-/** Whether a path is in the admin area. */
-const inAdmin = (pathname: string) => pathname === paths.admin || pathname.startsWith(`${paths.admin}/`);
+const AREA = [paths.pod, paths.allPods, paths.adminNewGame, paths.adminGame, paths.adminNewDeck, paths.adminDeck];
+const inArea = (pathname: string) => AREA.some((path) => matchPath({ path, end: true }, pathname));
 
 /**
- * The admin area's frame. Moving between its pages keeps what they loaded; leaving it (or the
- * page) sends the deletes still waiting for Undo, and the next visit loads afresh.
+ * The frame of the pod page, All pods and the game and deck editors. Moving between them keeps what
+ * they loaded; the next visit loads afresh.
  */
 export function AdminLayout() {
-  useEffect(() => {
-    window.addEventListener('pagehide', flushAdminDeletes);
-    return () => {
-      window.removeEventListener('pagehide', flushAdminDeletes);
-      // The router has already moved on: is it still in the admin area?
-      if (!inAdmin(window.location.pathname)) {
-        flushAdminDeletes();
-        resetAdmin();
-      }
-    };
-  }, []);
+  useEffect(
+    () => () => {
+      // The router has already moved on: is it still on one of them?
+      if (!inArea(window.location.pathname)) resetAdmin();
+    },
+    [],
+  );
   return <Outlet />;
 }

@@ -7,7 +7,6 @@ import { useShell } from '../components/MainLayout.context';
 import { NotificationsRow } from '../components/nights/NotificationsRow';
 import ProfileEditModal from '../components/ProfileEditModal';
 import { useAuth } from '../contexts/AuthContext';
-import { usePod } from '../contexts/PodContext';
 import { routes } from '../routes';
 import { discordApi } from '../services/api';
 import { authService } from '../services/auth';
@@ -60,8 +59,6 @@ const THEMES: { value: ThemePreference; label: string }[] = [
 export function Settings() {
   const navigate = useNavigate();
   const { currentPlayer, isGuest, logout, refreshPlayer } = useAuth();
-  const { userPods } = usePod();
-  const adminOfAPod = userPods.some((pod) => pod.is_admin);
   const { preference, setPreference } = useTheme();
   const { recordGame, openUnsynced, unsynced } = useShell();
   const browserInstall = useSyncExternalStore(subscribeInstall, () => installEvent);
@@ -206,7 +203,6 @@ export function Settings() {
         </Group>
 
         <Group>
-          {signedIn && (currentPlayer.is_superuser || adminOfAPod) && <Row plain title="Admin" chevron to={routes.admin()} />}
           <Row plain title="Privacy" chevron to={routes.privacy()} />
           <Row plain title="Terms" chevron to={routes.terms()} />
           <Row plain title="Version" value={APP_VERSION} />

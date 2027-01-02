@@ -121,6 +121,7 @@ export function Dashboard() {
   return (
     <>
       <HomeHeader
+        pod={me && currentPod?.id ? { id: currentPod.id, src: currentPod.custom_image } : null}
         name={me ? (currentPod?.name ?? '') : 'PodPal'}
         onPods={me && currentPod ? () => setPodsOpen(true) : undefined}
         invites={pendingInvites.length}

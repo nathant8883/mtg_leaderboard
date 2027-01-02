@@ -61,6 +61,7 @@ export interface PhotoFieldProps {
   onPick: (data: string) => void;
   onRemove: () => void;
   disabled?: boolean;
+  size?: AvatarSize;
   /** What the pencil changes: "photo", "picture". */
   noun?: string;
   /** In place of the initial when there is no photo. */
@@ -68,7 +69,7 @@ export interface PhotoFieldProps {
 }
 
 /** A photo with a pencil on it: choose another, or take it away. */
-export function PhotoField({ name, src, removable, onPick, onRemove, disabled, noun = 'photo', placeholder }: PhotoFieldProps) {
+export function PhotoField({ name, src, removable, onPick, onRemove, disabled, size = 'l', noun = 'photo', placeholder }: PhotoFieldProps) {
   const file = useRef<HTMLInputElement>(null);
   const [asking, setAsking] = useState(false);
 
@@ -103,7 +104,7 @@ export function PhotoField({ name, src, removable, onPick, onRemove, disabled, n
 
   return (
     <span className="admin-photo">
-      <Avatar name={name} src={src} size="l" decorative>
+      <Avatar name={name} src={src} size={size} decorative>
         {placeholder}
       </Avatar>
       <button type="button" className="admin-photo__pencil" aria-label={`Change ${noun}`} onClick={press} disabled={disabled}>

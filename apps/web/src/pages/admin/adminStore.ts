@@ -1,15 +1,13 @@
 /**
- * The admin area's data, kept while you move between its pages (the shell remounts a page on
- * every path, so it lives here and not in a component): what the pages load, the filters each
- * tab was left on, and the deletes waiting for Undo. AdminLayout sends the waiting deletes and
- * forgets the rest when you leave the admin area.
+ * What the pod page, All pods and the game and deck editors load, kept while you move between them
+ * (the shell remounts a page on every path, so it lives here and not in a component), with the
+ * filters each was left on. AdminLayout forgets it when you leave them all.
  */
 import { mergeGames, reachesBefore, type AdminGame, type AdminGameFilter } from '@podpal/core';
 import { useEffect, useMemo, useSyncExternalStore } from 'react';
 
-import { apiDetail } from '../../components/home/apiDetail';
+import { hold, useHeld } from '../../services/held';
 import { adminApi, deckApi, matchApi, podApi, type AdminDeck, type AdminPlayer, type AdminTotals, type DeckMatchCounts, type Pod, type PodMember } from '../../services/api';
-import { dismissToast, showToast } from '../../ui';
 
 /** A recorded game as the admin screens read it. */
 export type AdminMatch = AdminGame & { id: string };
@@ -33,7 +31,7 @@ export interface AdminData {
 
 export type AdminKey = keyof AdminData;
 
-export type DeleteKind = 'game' | 'deck' | 'player' | 'pod';
+export type DeleteKind = 'game' | 'deck' | 'player';
 
 /** What each tab was left on, so coming back from an edit page finds it as it was. */
 export interface AdminView {
@@ -46,12 +44,12 @@ export interface AdminView {
 interface AdminState {
   data: AdminData;
   failed: ReadonlySet<AdminKey>;
-  /** `${kind}:${id}` of what is deleted and waiting for Undo: lists leave it out. */
-  hidden: ReadonlySet<string>;
-  view: AdminView;
+  /** By pod id, or "all" for All pods. */
+  views: Readonly<Record<string, AdminView>>;
 }
 
-const FRESH: AdminState = { data: {}, failed: new Set(), hidden: new Set(), view: { query: '', gameFilter: 'all', deckOwner: 'all' } };
+const FRESH_VIEW: AdminView = { query: '', gameFilter: 'all', deckOwner: 'all' };
+const FRESH: AdminState = { data: {}, failed: new Set(), views: {} };
 
 let state: AdminState = FRESH;
 const listeners = new Set<() => void>();
@@ -75,8 +73,6 @@ function subscribe(listener: () => void) {
 }
 
 const PAGE = 200;
-/** How long a delete waits for Undo: as long as its toast is up. */
-const HOLD_MS = 5000;
 
 /** How far back the games are loaded: a first day, null for all of them, undefined before any are */
 let gamesFrom: string | null | undefined;
@@ -161,80 +157,27 @@ function patch(change: (now: AdminData) => AdminData) {
   set((now) => ({ ...now, data: change(now.data) }));
 }
 
-function setView(change: (now: AdminView) => AdminView) {
-  set((now) => ({ ...now, view: change(now.view) }));
-}
-
-function unhide(key: string) {
-  set((now) => {
-    const hidden = new Set(now.hidden);
-    hidden.delete(key);
-    return { ...now, hidden };
-  });
-}
-
 const DELETED: Record<DeleteKind, { done: string; failed: string; key: AdminKey }> = {
   game: { done: 'Game deleted', failed: "Couldn't delete the game", key: 'games' },
   deck: { done: 'Deck deleted', failed: "Couldn't delete the deck", key: 'decks' },
   player: { done: 'Player deleted', failed: "Couldn't delete the player", key: 'players' },
-  pod: { done: 'Pod deleted', failed: "Couldn't delete the pod", key: 'pods' },
 };
 
-interface Pending {
-  timer: ReturnType<typeof setTimeout>;
-  commit: () => void;
-}
-
-const pending = new Map<string, Pending>();
-
-/**
- * Deletes with an Undo toast and no question first. The request waits until the toast goes;
- * Undo takes it back; leaving the admin area sends it at once. `after` runs once it is done.
- */
-function remove(kind: DeleteKind, id: string, run: () => Promise<unknown>, after?: () => void) {
-  const key = `${kind}:${id}`;
-  if (pending.has(key)) return;
-  set((now) => ({ ...now, hidden: new Set(now.hidden).add(key) }));
-  const commit = () => {
-    pending.delete(key);
-    run()
-      .then(() => {
-        const list = DELETED[kind].key;
-        patch((now) => ({ ...now, [list]: (now[list] as { id?: string }[] | undefined)?.filter((item) => item.id !== id) }));
-        unhide(key);
-        if (kind === 'game') {
-          reload(['totals', 'counts']);
-          window.dispatchEvent(new CustomEvent('refreshMatches'));
-        }
-        after?.();
-      })
-      .catch((error) => {
-        console.error(`Error deleting ${kind}:`, error);
-        showToast(apiDetail(error) ?? DELETED[kind].failed);
-        unhide(key);
-      });
-  };
-  const timer = setTimeout(commit, HOLD_MS);
-  pending.set(key, { timer, commit });
-  showToast(DELETED[kind].done, {
-    id: key,
-    duration: HOLD_MS,
-    actionLabel: 'Undo',
-    onAction: () => {
-      clearTimeout(timer);
-      pending.delete(key);
-      unhide(key);
+/** Deletes with an Undo toast and no question first (see services/held). */
+function remove(kind: DeleteKind, id: string, run: () => Promise<unknown>) {
+  const { done, failed, key } = DELETED[kind];
+  hold(`${kind}:${id}`, {
+    message: done,
+    failed,
+    run,
+    after: () => {
+      patch((now) => ({ ...now, [key]: (now[key] as { id?: string }[] | undefined)?.filter((item) => item.id !== id) }));
+      if (kind === 'game') {
+        reload(['totals', 'counts']);
+        window.dispatchEvent(new CustomEvent('refreshMatches'));
+      }
     },
   });
-}
-
-/** Sends every delete still waiting for its toast to go. */
-export function flushAdminDeletes() {
-  for (const [key, held] of [...pending]) {
-    clearTimeout(held.timer);
-    dismissToast(key);
-    held.commit();
-  }
 }
 
 /** Forgets what was loaded: the next visit loads afresh. */
@@ -242,29 +185,46 @@ export function resetAdmin() {
   visit += 1;
   asked.clear();
   gamesFrom = undefined;
-  // What is still being deleted stays hidden until its answer comes
-  set((now) => ({ ...FRESH, hidden: now.hidden }));
+  set(() => FRESH);
 }
 
-export interface AdminStore extends AdminState {
-  need: typeof need;
+export interface AdminStore {
+  data: AdminData;
+  failed: ReadonlySet<AdminKey>;
+  /** What is deleted and waiting for Undo: lists leave it out. */
+  hidden: ReadonlySet<string>;
+  view: AdminView;
   coverGames: typeof coverGames;
   reload: typeof reload;
   patch: typeof patch;
   remove: typeof remove;
-  setView: typeof setView;
+  setView: (change: (now: AdminView) => AdminView) => void;
 }
 
-/** The admin area's data. `keys` are loaded on first use. */
-export function useAdmin(keys: readonly AdminKey[] = []): AdminStore {
+/** The admin data. `keys` are loaded on first use; `scope` is whose filters to keep: a pod's id, or "all". */
+export function useAdmin(keys: readonly AdminKey[] = [], scope = 'all'): AdminStore {
   const now = useSyncExternalStore(subscribe, () => state);
+  const hidden = useHeld();
   const wanted = keys.join(',');
   useEffect(() => {
     if (wanted) need(wanted.split(',') as AdminKey[]);
   }, [wanted]);
-  return useMemo(() => ({ ...now, need, coverGames, reload, patch, remove, setView }), [now]);
+  return useMemo(
+    () => ({
+      data: now.data,
+      failed: now.failed,
+      hidden,
+      view: now.views[scope] ?? FRESH_VIEW,
+      coverGames,
+      reload,
+      patch,
+      remove,
+      setView: (change) => set((was) => ({ ...was, views: { ...was.views, [scope]: change(was.views[scope] ?? FRESH_VIEW) } })),
+    }),
+    [now, hidden, scope],
+  );
 }
 
-export function isHidden(hidden: ReadonlySet<string>, kind: DeleteKind, id: string | null | undefined): boolean {
+export function isHidden(hidden: ReadonlySet<string>, kind: DeleteKind | 'pod', id: string | null | undefined): boolean {
   return id != null && hidden.has(`${kind}:${id}`);
 }

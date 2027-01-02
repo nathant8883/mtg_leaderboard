@@ -15,7 +15,7 @@ import {
   type GameDraft,
 } from '@podpal/core';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 
 import { useBack } from '../../components/events/useBack';
 import { apiDetail, apiStatus } from '../../components/home/apiDetail';
@@ -39,7 +39,8 @@ type SeatAt = { index: number } | { index: null };
 export function AdminGamePage() {
   const { matchId } = useParams<{ matchId: string }>();
   const navigate = useNavigate();
-  const close = useBack(routes.admin());
+  const [params] = useSearchParams();
+  const close = useBack(routes.allPods('games'));
   const { currentPod } = usePod();
   const { data, reload, remove } = useAdmin(['pods', 'members', 'decks', 'players']);
   const [draft, setDraft] = useState<GameDraft | null>(() => (matchId ? null : newGameDraft(toLocalDateString(), null)));
@@ -69,9 +70,10 @@ export function AdminGamePage() {
     };
   }, [matchId, attempt]);
 
-  // A new game is played in the current pod (or, when I am not its admin, the first of mine) unless another is picked
+  // A new game is played in the pod it was started from, else the current one (or, when I am not its admin, the first of mine) unless another is picked
   const mine = data.pods;
-  const podForNew = mine ? (mine.find((one) => one.id === currentPod?.id) ?? mine[0])?.id ?? null : null;
+  const wantedPod = params.get('pod') ?? currentPod?.id;
+  const podForNew = mine ? (mine.find((one) => one.id === wantedPod) ?? mine[0])?.id ?? null : null;
   useEffect(() => {
     if (!matchId && podForNew) setDraft((now) => (now && !now.id && !now.pod_id ? { ...now, pod_id: podForNew } : now));
   }, [matchId, podForNew]);
@@ -115,7 +117,8 @@ export function AdminGamePage() {
     const id = draft?.id;
     if (!id) return;
     remove('game', id, () => matchApi.delete(id));
-    navigate(routes.admin(), { replace: true });
+    if (params.get('from') === 'match') navigate(draft.pod_id ? routes.pod(draft.pod_id, 'games') : routes.home(), { replace: true });
+    else close();
   };
 
   const pickDate = () => {

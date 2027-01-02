@@ -1,7 +1,9 @@
-import { podPlayersLabel } from '@podpal/core';
+import { hasAllPods, podPlayersLabel } from '@podpal/core';
 import { useState } from 'react';
 
+import { useAuth } from '../../contexts/AuthContext';
 import { usePod } from '../../contexts/PodContext';
+import { PodAvatar } from '../../pages/admin/parts';
 import { routes } from '../../routes';
 import type { PodInvite } from '../../services/api';
 import { Avatar, Button, Icon, IconButton, Row, Section, Sheet, showToast } from '../../ui';
@@ -57,10 +59,11 @@ export interface PodsSheetProps {
 }
 
 /**
- * The pod switcher: your pods with the current one checked, New pod, and any invites waiting.
+ * The pod switcher: your pods with the current one checked, New pod, All pods for whoever manages more than one, and any invites waiting.
  * Pressing another pod switches to it; pressing the current one opens its page.
  */
 export function PodsSheet({ open, onClose, onNewPod }: PodsSheetProps) {
+  const { currentPlayer } = useAuth();
   const { currentPod, userPods, pendingInvites, switchPod } = usePod();
   const [switching, setSwitching] = useState<string | null>(null);
 
@@ -82,7 +85,7 @@ export function PodsSheet({ open, onClose, onNewPod }: PodsSheetProps) {
       {userPods.map((pod) => {
         const current = pod.id === currentPod?.id;
         const sub = podPlayersLabel(pod.member_count ?? pod.member_ids?.length ?? 0);
-        const face = <Avatar name={pod.name} src={pod.custom_image} decorative className={current ? 'bg-accent text-text-inverse' : undefined} />;
+        const face = <PodAvatar name={pod.name} src={pod.custom_image} />;
         return current ? (
           <Row
             key={pod.id}
@@ -92,7 +95,7 @@ export function PodsSheet({ open, onClose, onNewPod }: PodsSheetProps) {
             sub={sub}
             trailing={<Icon name="check" size={20} className="flex-none text-accent" />}
             aria-current="true"
-            to={routes.pod()}
+            to={routes.pod(pod.id)}
           />
         ) : (
           <Row key={pod.id} className="px-0" leading={face} title={pod.name} sub={sub} disabled={switching != null} onClick={() => choose(pod.id!)} />
@@ -111,6 +114,19 @@ export function PodsSheet({ open, onClose, onNewPod }: PodsSheetProps) {
           onNewPod();
         }}
       />
+      {hasAllPods(currentPlayer, userPods) ? (
+        <Row
+          className="px-0"
+          leading={
+            <Avatar name="All pods" decorative className="bg-transparent">
+              <Icon name="grid" size={20} />
+            </Avatar>
+          }
+          title="All pods"
+          chevron
+          to={routes.allPods()}
+        />
+      ) : null}
 
       {pendingInvites.length > 0 ? (
         <Section title="Invites" className="mt-5">

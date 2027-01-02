@@ -3,10 +3,13 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 
 import { routes } from '../../routes';
+import { PodAvatar } from '../../pages/admin/parts';
 import { Avatar, Icon, Knot, SeasonLine } from '../../ui';
 import { SeasonSheet } from '../SeasonSelector';
 
 export interface HomeHeaderProps {
+  /** The pod, for its picture and the way to its page. Without one the knot stands there. */
+  pod?: { id: string; src?: string | null } | null;
   /** The pod's name. A guest has none: the app's name stands in. */
   name: string;
   /** Opens the pod switcher. Without it the name is not pressable. */
@@ -19,11 +22,11 @@ export interface HomeHeaderProps {
 }
 
 /**
- * Home's header, the only one in the app: the knot, the pod's name (opens the pod switcher),
+ * Home's header, the only one in the app: the pod's picture (opens its page), its name (opens the pod switcher),
  * the season line (opens the season picker, with the way to the Seasons list) and your face (goes to Me). It stays at the top while the
  * page scrolls under it.
  */
-export function HomeHeader({ name, onPods, invites = 0, season, me }: HomeHeaderProps) {
+export function HomeHeader({ pod, name, onPods, invites = 0, season, me }: HomeHeaderProps) {
   const head = useRef<HTMLElement>(null);
   const [seasonOpen, setSeasonOpen] = useState(false);
 
@@ -48,7 +51,13 @@ export function HomeHeader({ name, onPods, invites = 0, season, me }: HomeHeader
   return (
     <header ref={head} className="home-head">
       <div className="home-head__bar">
-        <Knot size={38} />
+        {pod ? (
+          <Link to={routes.pod(pod.id)} className="home-head__me" aria-label="Pod">
+            <PodAvatar name={name} src={pod.src} />
+          </Link>
+        ) : (
+          <Knot size={38} />
+        )}
         <div className="home-head__main">
           <h1 className="flex min-w-0">
             {onPods ? (

@@ -606,7 +606,8 @@ export const adminApi = {
 export interface AdminTotals {
   decks: Record<string, { games: number; wins: number }>;
   players: Record<string, number>;
-  pods: Record<string, { games: number; seasons: number }>;
+  /** `players` is each player's games in that pod alone */
+  pods: Record<string, { games: number; seasons: number; players: Record<string, number> }>;
 }
 
 export type DeckMatchCounts = Record<string, number>;
@@ -1070,7 +1071,8 @@ export const podApi = {
     return response.data;
   },
 
-  getById: async (id: string): Promise<Pod> => {
+  /** With its all-time games and the seasons they were played in. */
+  getById: async (id: string): Promise<Pod & { games: number; seasons: number }> => {
     const response = await api.get(`/pods/${id}`);
     return response.data;
   },
@@ -1140,7 +1142,7 @@ export const podApi = {
     return response.data;
   },
 
-  /** The pod's invite code. Pod admins and superusers only: an ordinary member gets a 403. */
+  /** The pod's invite code, for its members and superusers. */
   getInviteCode: async (podId: string): Promise<PodInviteCode> => {
     const response = await api.get(`/pods/${podId}/invite-code`);
     return response.data;

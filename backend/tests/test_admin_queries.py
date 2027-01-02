@@ -165,7 +165,10 @@ async def check_admin_totals():
         str(ben_decks[0].id): {"games": 4, "wins": 1},
         str(cal_decks[0].id): {"games": 4, "wins": 2},
     }
-    assert every["pods"] == {str(home.id): {"games": 3, "seasons": 2}, str(away.id): {"games": 1, "seasons": 1}}
+    assert every["pods"] == {
+        str(home.id): {"games": 3, "seasons": 2, "players": {str(ann.id): 3, str(ben.id): 3, str(cal.id): 3}},
+        str(away.id): {"games": 1, "seasons": 1, "players": {str(ben.id): 1, str(cal.id): 1}},
+    }
 
     # Ann is only in Home: Away's game is not counted
     mine = await get_admin_totals(current_player=ann)
@@ -216,7 +219,9 @@ async def check_pod_admin_scope():
     assert all(d["can_edit"] for d in await get_admin_decks(current_player=admin))
 
     # Totals over Ben's pod only
-    assert (await get_admin_totals(current_player=ben))["pods"] == {str(away.id): {"games": 1, "seasons": 1}}
+    assert (await get_admin_totals(current_player=ben))["pods"] == {
+        str(away.id): {"games": 1, "seasons": 1, "players": {str(ben.id): 1, str(cal.id): 1}},
+    }
 
 
 async def check_new_game_in_a_chosen_pod():

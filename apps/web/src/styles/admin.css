@@ -1,4 +1,4 @@
-/* Admin: every game, deck, player and pod, editable. Classes of this area only; name them admin-…. Tokens for every value. */
+/* All pods, and the lists, sheets and editors it shares with a pod's page. Classes of this area only; name them admin-…. Tokens for every value. */
 @layer components {
   /* ---------- The bar at the top: back or close, the title in the middle, one action ---------- */
 
@@ -35,14 +35,6 @@
     margin-left: -10px;
   }
 
-  .admin-title {
-    margin-top: 2px;
-    font: var(--type-display-l);
-    letter-spacing: -0.01em;
-  }
-  .admin-tabs {
-    margin-top: 14px;
-  }
   .admin-find {
     margin-top: 12px;
   }
@@ -81,6 +73,11 @@
   .admin-row {
     gap: 10px;
     padding-right: 10px;
+  }
+  /* Long lists (115 decks): a row off the screen is not drawn, and its art waits */
+  .admin-row--lazy {
+    content-visibility: auto;
+    contain-intrinsic-height: auto 60px;
   }
   .admin-row--dim .pp-art-thumb,
   .admin-row--dim .pp-avatar {
@@ -227,6 +224,17 @@
     box-shadow: none;
   }
   .admin-danger-text .pp-row__name {
+    color: var(--color-action-danger-fg);
+  }
+
+  /* Leave pod, Remove from pod, Delete…: a row of a group, its words in the middle */
+  .admin-out {
+    justify-content: center;
+    min-height: 50px;
+    text-align: center;
+  }
+  .admin-out .pp-row__name {
+    font: 600 15px/1 var(--font-ui);
     color: var(--color-action-danger-fg);
   }
 

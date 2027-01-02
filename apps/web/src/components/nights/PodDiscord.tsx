@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { discordApi, type DiscordChannel, type DiscordPodStatus } from '../../services/api';
-import { Button, Icon, Loading, Row, Sheet, showToast } from '../../ui';
+import { Button, Group, Icon, Loading, Row, Sheet, showToast } from '../../ui';
 import { apiDetail } from '../home/apiDetail';
 
 export interface PodDiscordProps {
@@ -14,7 +14,7 @@ export interface PodDiscordProps {
 
 /**
  * The pod's Discord, for its admins: Connect sends them to Discord to add the bot; once it's in,
- * the row names the server and channel and opens the channel picker with Disconnect. Nothing when
+ * the row names the server with Disconnect, and the channel has a row of its own. Nothing when
  * the server has no Discord application.
  */
 export function PodDiscord({ podId, pick, onPicked }: PodDiscordProps) {
@@ -101,34 +101,38 @@ export function PodDiscord({ podId, pick, onPicked }: PodDiscordProps) {
 
   return (
     <>
-      {status.connected ? (
+      <Group className="mt-3.5">
         <Row
-          className="px-0"
+          className="admin-setting"
+          leading={<Icon name="link" size={20} className="admin-lead" />}
           title="Discord"
-          sub={status.channel_name ? `${status.guild_name ?? ''} · #${status.channel_name}` : status.guild_name}
-          chevron
-          onClick={openPicker}
-        />
-      ) : (
-        <Row
-          className="px-0"
-          title="Discord"
+          sub={status.connected ? status.guild_name : undefined}
           actions={
-            <Button variant="secondary" size="s" onClick={connect} disabled={busy}>
-              Connect
+            <Button variant="secondary" size="s" onClick={status.connected ? disconnect : connect} disabled={busy}>
+              {status.connected ? 'Disconnect' : 'Connect'}
             </Button>
           }
         />
-      )}
+        {status.connected ? (
+          <Row
+            className="admin-setting"
+            leading={<Icon name="list" size={20} className="admin-lead" />}
+            title="Channel"
+            value={status.channel_name ? `#${status.channel_name}` : undefined}
+            chevron
+            onClick={openPicker}
+          />
+        ) : null}
+      </Group>
 
-      <Sheet open={picking} onClose={() => setPicking(false)} title={status.guild_name ?? 'Discord'}>
+      <Sheet open={picking} onClose={() => setPicking(false)} title="Channel">
         {channels === null ? (
           <Loading />
         ) : (
           channels.map((channel) => (
             <Row
               key={channel.id}
-              className="px-0"
+              flush
               title={`#${channel.name}`}
               trailing={channel.id === status.channel_id ? <Icon name="check" size={20} className="flex-none text-accent" /> : undefined}
               aria-current={channel.id === status.channel_id ? 'true' : undefined}
@@ -137,9 +141,6 @@ export function PodDiscord({ podId, pick, onPicked }: PodDiscordProps) {
             />
           ))
         )}
-        <Button className="mt-4" variant="danger" block onClick={disconnect} disabled={busy}>
-          Disconnect
-        </Button>
       </Sheet>
     </>
   );

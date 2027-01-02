@@ -594,17 +594,50 @@
   /* ---------- Pod page ---------- */
 
   .home-pod__head {
-    display: grid;
-    justify-items: center;
-    gap: var(--space-3);
+    display: flex;
+    align-items: center;
+    gap: 14px;
     margin-top: var(--space-1);
-    text-align: center;
+  }
+  .home-pod__head .pp-avatar {
+    font-size: 28px;
+  }
+  .home-pod__head-main {
+    flex: 1;
+    min-width: 0;
   }
   .home-pod__title {
-    max-width: 100%;
-    font: var(--type-display-l);
-    letter-spacing: -0.01em;
+    font: var(--type-display-m);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .home-pod__figures {
+    gap: 6px 14px;
+    min-height: 20px;
+    margin-top: 6px;
+    align-items: center;
+  }
+  .home-pod__figures .pp-ifig__item {
+    gap: var(--space-1);
+    font-size: 17px;
+  }
+  .home-pod__figures .pp-ifig__word {
+    font: var(--type-body-s);
+  }
+  .home-pod__about {
+    margin-top: var(--space-3);
+    font: var(--type-body-s);
+    color: var(--color-text-secondary);
     overflow-wrap: anywhere;
+  }
+  .home-pod__tabs {
+    margin-top: var(--space-4);
+  }
+  .home-pod__fields {
+    display: grid;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
   }
   .home-pod__members {
     display: grid;
@@ -636,9 +669,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
   }
-  .home-pod__member--invite > .home-pod__member-name {
-    color: var(--color-text-secondary);
-  }
   /* On the pod's admins */
   .home-pod__crown {
     position: absolute;
@@ -651,22 +681,49 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
-    margin-top: 26px;
-    padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
+    padding: 10px 10px 10px var(--space-4);
     border-radius: var(--radius-sm);
     background: var(--color-bg-surface);
     box-shadow: var(--elevation-1);
   }
   .home-pod__code-text {
     min-width: 0;
-    font: 700 24px/1 var(--font-ui);
+    font: 700 22px/1 var(--font-ui);
     font-stretch: 80%;
     font-variant-numeric: tabular-nums lining-nums;
     letter-spacing: 0.06em;
     user-select: all;
   }
 
-  /* ---------- Pod management and the pod forms (no mock: the kit's look) ---------- */
+  .home-pod__code-acts {
+    display: flex;
+    flex: none;
+    gap: var(--space-2);
+  }
+  .home-pod__code-qr {
+    background: var(--color-action-secondary-bg);
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+  }
+  .pp-sheet .home-pod__code {
+    background: var(--color-bg-raised);
+    box-shadow: none;
+  }
+  /* Dark on light in both themes: scanners need it that way round */
+  .home-pod__qr {
+    display: block;
+    width: 100%;
+    max-width: 350px;
+    margin: 14px auto 0;
+    border-radius: var(--radius-sm);
+    background: var(--color-text-primary);
+    color: var(--color-text-inverse);
+  }
+  [data-theme='day'] .home-pod__qr {
+    background: var(--color-bg-surface);
+    color: var(--color-text-primary);
+  }
+
+  /* ---------- The pod forms (no mock: the kit's look) ---------- */
 
   .home-form {
     display: grid;
@@ -682,11 +739,5 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
-  }
-  .home-search__results {
-    margin-top: var(--space-2);
-  }
-  .home-search__picked {
-    background: var(--color-bg-raised);
   }
 }

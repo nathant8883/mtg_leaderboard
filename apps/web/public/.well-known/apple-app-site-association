@@ -1,0 +1,10 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["6X6Q9D3TP2.app.podpal"],
+        "components": [{ "/": "/join/*" }]
+      }
+    ]
+  }
+}

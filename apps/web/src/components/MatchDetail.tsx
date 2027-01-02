@@ -105,7 +105,7 @@ function MatchDetail() {
       <ArtHero
         art={winner?.commander_image_url}
         onBack={back}
-        actions={canManage && match.id ? <IconButton icon="edit" label="Edit game" variant="scrim" to={routes.adminGame(match.id)} /> : undefined}
+        actions={canManage && match.id ? <IconButton icon="edit" label="Edit game" variant="scrim" to={routes.adminGame(match.id, 'match')} /> : undefined}
         kicker={winner ? <Icon name="crown" size={22} title="Winner" /> : undefined}
         title={winner?.player_name ?? 'Game'}
         sub={winner?.deck_name}
