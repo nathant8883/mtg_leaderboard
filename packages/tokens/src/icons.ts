@@ -45,6 +45,12 @@ const set = {
     ['rect', { x: 8, y: 3.5, width: 11, height: 15, rx: 1.25 }],
     ['path', { d: 'M5 6.5v13.25c0 .4.35.75.75.75H15' }],
   ],
+  qr: [
+    ['rect', { x: 4.5, y: 4.5, width: 6, height: 6 }],
+    ['rect', { x: 13.5, y: 4.5, width: 6, height: 6 }],
+    ['rect', { x: 4.5, y: 13.5, width: 6, height: 6 }],
+    ['path', { d: 'M13.5 13.5h2.5v2.5h-2.5zM19.5 13.5v2.5M16.5 19.5h-3M19.5 19.5h-.5' }],
+  ],
   star: [
     ['path', { d: 'M12 3.25l2.6 5.55 6.05.75-4.45 4.15 1.15 6-5.35-2.95-5.35 2.95 1.15-6-4.45-4.15 6.05-.75z', fill: 'currentColor', stroke: 'none' }],
   ],

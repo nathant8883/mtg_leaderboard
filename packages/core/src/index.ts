@@ -66,6 +66,7 @@ export * from './utils/identity';
 export * from './utils/initial';
 export * from './utils/setColors';
 export * from './utils/accessToken';
+export * from './utils/qr';
 
 // One module per screen area; each area team owns its own file
 export * from './areas/home';
@@ -75,6 +76,7 @@ export * from './areas/style';
 export * from './areas/games';
 export * from './areas/play';
 export * from './areas/admin';
+export * from './areas/podPage';
 export * from './areas/launch';
 export * from './areas/nights';
 export * from './areas/nightStory';

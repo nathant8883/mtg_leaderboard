@@ -4138,6 +4138,10 @@ export type PodDetail = {
      */
     description: string | null;
     /**
+     * Games
+     */
+    games: number;
+    /**
      * Id
      */
     id: string;
@@ -4157,6 +4161,10 @@ export type PodDetail = {
      * Plus
      */
     plus: boolean;
+    /**
+     * Seasons
+     */
+    seasons: number;
     [key: string]: unknown;
 };
 
@@ -4509,6 +4517,12 @@ export type PodTotals = {
      * Games
      */
     games: number;
+    /**
+     * Players
+     */
+    players: {
+        [key: string]: number;
+    };
     /**
      * Seasons
      */

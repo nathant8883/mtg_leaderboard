@@ -34,6 +34,8 @@ class DeckTotals(ApiModel):
 class PodTotals(ApiModel):
     games: int
     seasons: int
+    # Games of each player in this pod alone
+    players: dict[str, int]
 
 
 class AdminTotals(ApiModel):

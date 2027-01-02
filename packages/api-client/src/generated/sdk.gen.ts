@@ -1340,7 +1340,8 @@ export const podsJoinPod = <ThrowOnError extends boolean = false>(options: Optio
 /**
  * Delete Pod
  *
- * Delete a pod (creator only, requires empty pod)
+ * Delete a pod, with its members still in it (its creator or a superuser). Its games stay as they
+ * are; its game nights still to come are cancelled.
  */
 export const podsDeletePod = <ThrowOnError extends boolean = false>(options: Options<PodsDeletePodData, ThrowOnError>): RequestResult<PodsDeletePodResponses, PodsDeletePodErrors, ThrowOnError> => (options.client ?? client).delete<PodsDeletePodResponses, PodsDeletePodErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],

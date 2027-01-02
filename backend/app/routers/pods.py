@@ -7,10 +7,13 @@ from datetime import datetime
 import secrets
 import string
 
+from app.models.game_night import GameNight, utcnow
 from app.models.pod import Pod, PodInvite
+from app.services.game_nights import effects
 from app.services.images import is_image_address
 from app.models.player import Player
 from app.middleware.auth import get_current_player
+from app.routers.admin import pod_games
 from app.schemas.pods import (
     AcceptPodInviteResponse, JoinPodResponse, PendingPodInvite, PodDetail, PodInviteCode, PodInviteResponse,
     PodMember, PodMessage, PodResponse, PodSummary,
@@ -144,7 +147,8 @@ async def get_pod(
         "member_ids": pod.member_ids,
         "member_count": len(pod.member_ids),
         "plus": pod.plus,
-        "created_at": pod.created_at
+        "created_at": pod.created_at,
+        **(await pod_games({"pod_id": str(pod.id)})).get(str(pod.id), {"games": 0, "seasons": 0}),
     }
 
 
@@ -240,7 +244,8 @@ async def delete_pod(
     pod_id: PydanticObjectId,
     current_player: Player = Depends(get_current_player)
 ):
-    """Delete a pod (creator only, requires empty pod)"""
+    """Delete a pod, with its members still in it (its creator or a superuser). Its games stay as they
+    are; its game nights still to come are cancelled."""
     pod = await Pod.get(pod_id)
     if not pod:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Pod not found")
@@ -254,13 +259,6 @@ async def delete_pod(
             detail="Only the pod creator can delete the pod"
         )
 
-    # Check if pod has other members
-    if len(pod.member_ids) > 1:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot delete pod with members. Remove all members first."
-        )
-
     await pod.delete()
     # Don't leave anyone pointing at the deleted pod
     pod_id_str = str(pod_id)
@@ -270,6 +268,18 @@ async def delete_pod(
         if member.current_pod_id == pod_id_str:
             update[Player.current_pod_id] = remaining[0] if remaining else None
         await member.set(update)
+    await cancel_coming_nights(pod_id_str)
+
+
+async def cancel_coming_nights(pod_id: str) -> None:
+    """Cancel a deleted pod's nights that haven't started. Quietly: a card already in Discord shows
+    it, and nothing is posted or pushed."""
+    nights = await GameNight.find({
+        "pod_id": pod_id, "starts_at": {"$gt": utcnow()}, "cancelled_at": None, "wrapped_at": None,
+    }).to_list()
+    for night in nights:
+        await night.set({GameNight.cancelled_at: utcnow()})
+        await effects.refresh_card(night)
 
 
 @router.post("/{pod_id}/leave", response_model=PodMessage)

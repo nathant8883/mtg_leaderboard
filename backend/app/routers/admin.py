@@ -47,6 +47,27 @@ async def can_edit_player(admin: Player, player: Player) -> bool:
     return found is not None
 
 
+async def pod_games(scope: dict) -> dict[str, dict[str, int]]:
+    """Games and seasons played of each pod, by pod id, over the games the filter finds."""
+    # Games of each pod by month; months before Season 1 are all the Founder's Season
+    months = await Match.aggregate([
+        {"$match": scope},
+        {"$group": {
+            "_id": {"pod": "$pod_id", "year": {"$year": "$match_date"}, "month": {"$month": "$match_date"}},
+            "games": {"$sum": 1},
+        }},
+    ]).to_list()
+    games: dict[str, int] = {}
+    seasons: dict[str, set[int]] = {}
+    for row in months:
+        pod_id: Optional[str] = row["_id"].get("pod")
+        if not pod_id:
+            continue
+        games[pod_id] = games.get(pod_id, 0) + row["games"]
+        seasons.setdefault(pod_id, set()).add(season_number_for_date(date(row["_id"]["year"], row["_id"]["month"], 1)))
+    return {pod_id: {"games": count, "seasons": len(seasons[pod_id])} for pod_id, count in games.items()}
+
+
 @router.get("/pods", response_model=list[PodSummary])
 async def get_admin_pods(current_player: Player = Depends(get_current_player)):
     """The pods I administer."""
@@ -149,7 +170,7 @@ async def get_admin_totals(current_player: Player = Depends(get_current_player))
         {"$match": scope},
         {"$unwind": "$players"},
         {"$group": {
-            "_id": {"deck": "$players.deck_id", "player": "$players.player_id"},
+            "_id": {"deck": "$players.deck_id", "player": "$players.player_id", "pod": "$pod_id"},
             "games": {"$sum": 1},
             "wins": {"$sum": {"$cond": [{"$or": [
                 {"$eq": ["$players.is_winner", True]},
@@ -168,24 +189,15 @@ async def get_admin_totals(current_player: Player = Depends(get_current_player))
         if player_id:
             players[player_id] = players.get(player_id, 0) + row["games"]
 
-    # Games of each pod by month; months before Season 1 are all the Founder's Season
-    months = await Match.aggregate([
-        {"$match": scope},
-        {"$group": {
-            "_id": {"pod": "$pod_id", "year": {"$year": "$match_date"}, "month": {"$month": "$match_date"}},
-            "games": {"$sum": 1},
-        }},
-    ]).to_list()
-    pods: dict[str, dict[str, Any]] = {}
-    for row in months:
-        pod_id: Optional[str] = row["_id"].get("pod")
-        if not pod_id:
-            continue
-        totals = pods.setdefault(pod_id, {"games": 0, "seasons": set()})
-        totals["games"] += row["games"]
-        totals["seasons"].add(season_number_for_date(date(row["_id"]["year"], row["_id"]["month"], 1)))
+    pod_players: dict[str, dict[str, int]] = {}
+    for row in seats:
+        pod_id, player_id = row["_id"].get("pod"), row["_id"].get("player")
+        if pod_id and player_id:
+            counts = pod_players.setdefault(pod_id, {})
+            counts[player_id] = counts.get(player_id, 0) + row["games"]
+    pods = await pod_games(scope)
     return {
         "decks": decks,
         "players": players,
-        "pods": {pod_id: {"games": t["games"], "seasons": len(t["seasons"])} for pod_id, t in pods.items()},
+        "pods": {pod_id: {**t, "players": pod_players.get(pod_id, {})} for pod_id, t in pods.items()},
     }

@@ -2275,7 +2275,8 @@ export const podsJoinPodMutation = (options?: Partial<Options<PodsJoinPodData>>)
 /**
  * Delete Pod
  *
- * Delete a pod (creator only, requires empty pod)
+ * Delete a pod, with its members still in it (its creator or a superuser). Its games stay as they
+ * are; its game nights still to come are cancelled.
  */
 export const podsDeletePodMutation = (options?: Partial<Options<PodsDeletePodData>>): UseMutationOptions<PodsDeletePodResponse, PodsDeletePodError, Options<PodsDeletePodData>> => {
     const mutationOptions: UseMutationOptions<PodsDeletePodResponse, PodsDeletePodError, Options<PodsDeletePodData>> = {

@@ -218,6 +218,8 @@ describe('the admin tabs', () => {
   it('lists games from every pod, newest first, with pod and event chips and a search', () => {
     const all = mergeGames([[game], [officeGame, game]]);
     expect(all.map((g) => g.id)).toEqual(['g2', 'g1']);
+    // One pod's page: no chip for the pod
+    expect(adminGameChips([], all).map((chip) => chip.label)).toEqual(['All', 'Events']);
     expect(adminGameChips(pods, all).map((chip) => chip.label)).toEqual(['All pods', 'Thursday Night Magic', 'Office', 'Events']);
     expect(filterAdminGames(all, { pod: 'tnm' }, '').map((g) => g.id)).toEqual(['g1']);
     expect(filterAdminGames(all, 'events', '').map((g) => g.id)).toEqual(['g2']);
@@ -242,7 +244,7 @@ describe('the admin tabs', () => {
     expect(groups[0].rows[1].sub).toBe('Jess · Teysa Karlov');
     expect(adminDeckGroups(decks, players, {}, 'nathan', '').map((g) => g.rows.length)).toEqual([1]);
     expect(adminDeckGroups(decks, players, {}, 'all', 'yuriko').map((g) => g.rows[0].deck.name)).toEqual(['Ninja Tax']);
-    expect(adminDeckChips(decks, players).map((chip) => chip.label)).toEqual(['Everyone', 'Jess', 'Nathan']);
+    expect(adminDeckChips(decks, players).map((chip) => chip.label)).toEqual(['All', 'Jess', 'Nathan']);
   });
 
   it('counts a deck’s games and wins', () => {

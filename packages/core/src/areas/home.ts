@@ -607,6 +607,11 @@ export function inviteShareText(podName: string, code: string): string {
   return `Join ${podName} on PodPal with invite code ${code}`;
 }
 
+/** The address that joins a pod: what the QR code holds, and the link Share sends. `site` is the website's origin. */
+export function joinLink(site: string, code: string): string {
+  return `${site.replace(/\/+$/, '')}/join/${encodeURIComponent(code)}`;
+}
+
 /** A pod member, as `/pods/{id}/members` gives them. */
 export interface HomePodMember {
   player_id: string;

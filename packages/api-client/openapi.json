@@ -7735,6 +7735,10 @@
             ],
             "title": "Description"
           },
+          "games": {
+            "title": "Games",
+            "type": "integer"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -7757,6 +7761,10 @@
           "plus": {
             "title": "Plus",
             "type": "boolean"
+          },
+          "seasons": {
+            "title": "Seasons",
+            "type": "integer"
           }
         },
         "required": [
@@ -7768,7 +7776,9 @@
           "member_ids",
           "member_count",
           "plus",
-          "created_at"
+          "created_at",
+          "games",
+          "seasons"
         ],
         "title": "PodDetail",
         "type": "object"
@@ -8372,6 +8382,13 @@
             "title": "Games",
             "type": "integer"
           },
+          "players": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Players",
+            "type": "object"
+          },
           "seasons": {
             "title": "Seasons",
             "type": "integer"
@@ -8379,7 +8396,8 @@
         },
         "required": [
           "games",
-          "seasons"
+          "seasons",
+          "players"
         ],
         "title": "PodTotals",
         "type": "object"
@@ -11710,7 +11728,7 @@
   "info": {
     "description": "API for tracking MTG Commander games and leaderboards",
     "title": "Pod Pal API",
-    "version": "3.3.38"
+    "version": "3.3.40"
   },
   "openapi": "3.1.0",
   "paths": {
@@ -16934,7 +16952,7 @@
     },
     "/api/v1/pods/{pod_id}": {
       "delete": {
-        "description": "Delete a pod (creator only, requires empty pod)",
+        "description": "Delete a pod, with its members still in it (its creator or a superuser). Its games stay as they\nare; its game nights still to come are cancelled.",
         "operationId": "pods-delete_pod",
         "parameters": [
           {

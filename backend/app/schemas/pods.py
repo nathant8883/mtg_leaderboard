@@ -44,6 +44,9 @@ class PodDetail(ApiModel):
     member_count: int
     plus: bool
     created_at: datetime
+    # All-time games, and the seasons they were played in
+    games: int
+    seasons: int
 
 
 class PodMember(ApiModel):

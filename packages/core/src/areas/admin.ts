@@ -400,17 +400,6 @@ export function lengthSeconds(hours: number, minutes: number): number | null {
   return total > 0 ? total : null;
 }
 
-// ─── The tabs ───────────────────────────────────────────────────
-
-export type AdminTab = 'games' | 'decks' | 'players' | 'pods';
-
-export const ADMIN_TABS: readonly { value: AdminTab; label: string }[] = [
-  { value: 'games', label: 'Games' },
-  { value: 'decks', label: 'Decks' },
-  { value: 'players', label: 'Players' },
-  { value: 'pods', label: 'Pods' },
-];
-
 function matches(query: string, ...texts: (string | null | undefined)[]): boolean {
   const q = query.trim().toLowerCase();
   return q === '' || texts.some((text) => (text ?? '').toLowerCase().includes(q));
@@ -431,8 +420,9 @@ export interface AdminChip<F> {
   label: string;
 }
 
+/** A chip for everything, one per pod (none when `pods` is empty: one pod's page), and Events if any were played at one. */
 export function adminGameChips(pods: readonly { id?: string | null; name: string }[], games: readonly AdminGame[]): AdminChip<AdminGameFilter>[] {
-  const chips: AdminChip<AdminGameFilter>[] = [{ filter: 'all', label: 'All pods' }];
+  const chips: AdminChip<AdminGameFilter>[] = [{ filter: 'all', label: pods.length ? 'All pods' : 'All' }];
   for (const pod of pods) if (pod.id) chips.push({ filter: { pod: pod.id }, label: pod.name });
   if (games.some((game) => game.event_id)) chips.push({ filter: 'events', label: 'Events' });
   return chips;
@@ -506,11 +496,11 @@ export interface AdminDeckGroup<D extends AdminDeck> {
   rows: AdminDeckRow<D>[];
 }
 
-/** Everyone, then each owner of a deck by name. */
+/** All, then each owner of a deck by name. */
 export function adminDeckChips(decks: readonly AdminDeck[], players: readonly { id?: string | null; name: string }[]): AdminChip<string>[] {
   const owners = new Set(decks.map((deck) => deck.player_id));
   return [
-    { filter: 'all', label: 'Everyone' },
+    { filter: 'all', label: 'All' },
     ...players
       .filter((player) => player.id && owners.has(player.id))
       .sort((a, b) => a.name.localeCompare(b.name))
