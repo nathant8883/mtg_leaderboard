@@ -439,6 +439,7 @@
   }
   .admin-photo {
     position: relative;
+    display: flex;
     flex: none;
   }
   .admin-photo__pencil {
